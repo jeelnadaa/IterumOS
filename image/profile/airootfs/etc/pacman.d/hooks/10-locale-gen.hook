@@ -1,0 +1,13 @@
+# Creates the languages listed in /etc/locale.gen while the image is built.
+[Trigger]
+Operation = Install
+Type = Package
+Target = glibc
+
+[Action]
+Description = Generating languages...
+When = PostTransaction
+Depends = glibc
+Depends = sed
+Depends = gzip
+Exec = /usr/bin/locale-gen

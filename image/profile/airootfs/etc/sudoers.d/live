@@ -1,0 +1,2 @@
+# Live system only. An installed system asks for the password.
+live ALL=(ALL:ALL) NOPASSWD: ALL

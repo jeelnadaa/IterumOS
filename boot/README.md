@@ -58,6 +58,5 @@ GitHub runs both on every push.
 ## Known limits
 
 - **Hiding a message:** `plymouth hide-message` does nothing in Plymouth 24.004.60. Its own `spinner` theme has the same problem. Send an empty message instead: `plymouth display-message --text=""`.
-- **Not tested on a physical PC.** It has run on real Plymouth in a virtual display, but not yet during a real boot. Task 1.2 will cover that.
-- **Caps Lock detection is not tested.** Plymouth's virtual display can't report the key, so the test only proves the warning is drawn. Task 1.2 will check it with a real keyboard driver.
+- **Not tested on a physical PC.** It runs during a real start in virtual machines, including Caps Lock detection. See [image/README.md](../image/README.md).
 - **Caps Lock text** is English only until translations exist.

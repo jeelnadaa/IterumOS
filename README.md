@@ -7,7 +7,7 @@
 
 <p align="center">A Linux desktop that starts out the way you know, and becomes whatever you want.</p>
 
-> **Early development.** There is nothing to install yet. **1 of 30 tasks done**, see [PROGRESS.md](PROGRESS.md).
+> **Early development.** The image starts in a virtual machine to a text login. There is no desktop and no installer yet. **2 of 30 tasks done**, see [PROGRESS.md](PROGRESS.md).
 
 ## The idea
 
@@ -26,6 +26,8 @@ The boot animation, recorded here from real Linux boot software:
 <p align="center"><img src="boot/preview.gif" alt="The IterumOS boot animation" width="480"></p>
 
 [How it works and what can be changed](boot/README.md)
+
+The ISO, which starts to a login with network: [how to build and test it](image/README.md)
 
 ## Plan
 

@@ -1,13 +1,13 @@
 # Progress
 
-**1 of 30 tasks done** · Current phase: 1 · Updated: 2026-12-31
+**2 of 30 tasks done** · Current phase: 1 · Updated: 2026-12-31
 
 The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finished, tested and documented, as [AGENTS.md](AGENTS.md) requires.
 
 ## Now
 
-- **Working on:** 1.2 Bootable image
-- **Next:** 1.4 Config and components, 1.3 Compositor
+- **Working on:** 1.4 Config and components
+- **Next:** 1.3 Compositor, 1.5 UI toolkit proof
 - **Choices made without the owner:** see [DECISIONS.md](DECISIONS.md)
 
 ## Tasks
@@ -16,10 +16,10 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 
 | ID | Task | Status | Tests and notes |
 |---|---|---|---|
-| 1.1 | Boot animation | Done | Runs on real Plymouth in a virtual display on every push. **Not tested:** a real boot and Caps Lock detection, both moved to 1.2. See [boot/README.md](boot/README.md). |
-| 1.2 | Bootable image | In progress | – |
+| 1.1 | Boot animation | Done | Runs on real Plymouth in a virtual display on every push. A real start and Caps Lock are covered by 1.2. See [boot/README.md](boot/README.md). |
+| 1.2 | Bootable image | Done | Starts with new and old firmware in QEMU, 30 checks. Caps Lock detection works on a real start. **Not tested:** a physical PC. See [image/README.md](image/README.md). |
 | 1.3 | Compositor | Not started | – |
-| 1.4 | Config and components | Not started | – |
+| 1.4 | Config and components | In progress | – |
 | 1.5 | UI toolkit proof | Not started | – |
 
 ### Phase 2: Desktop
@@ -71,6 +71,8 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 
 Newest first.
 
+- **2026-12-31:** Finished the bootable image (1.2). One command builds it, and it starts to a login with network in virtual machines. Testing found two open network ports, now closed.
+- **2026-12-31:** Plan change: everything possible in a window must also be possible by command, including the installer. The installer offers dual boot, a whole disk or one partition. Hardware testing now means virtual machines first, then the owner's PC, instead of 10 PCs.
 - **2026-12-31:** Plan change: full Hyprland-level control, visually and in files, is now task 2.8 with its own section in the spec (5.9). Removed the separate config service from the design.
 - **2026-12-30:** Fixed a timing fault in the boot animation test. It recorded for a fixed time that could run out before the animation finished, so it failed on a slow machine. The animation itself was fine.
 - **2026-12-30:** Chose the licences: GPL-3.0-or-later for the OS, MIT or Apache-2.0 for the add-on kit.

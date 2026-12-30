@@ -73,6 +73,6 @@ A task is **Done** only when its "Finished when" is met, its tests pass and its 
 ## Quality
 
 - A change that breaks a speed budget in SPEC section 9 is not finished.
-- Everything a user can change in a file must also be changeable visually.
+- Everything a user can do in a window must also be possible in a file or by command, and the other way round.
 - Everything works with the keyboard and a screen reader.
 - Prefer deleting code to adding it, and an existing library to a new one.

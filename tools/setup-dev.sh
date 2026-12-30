@@ -15,22 +15,19 @@ cd "$(dirname "$0")/.."
 snapshot=$(tr -d '[:space:]' < image/snapshot)
 mirrors=/etc/pacman.d/mirrorlist
 line="Server = https://archive.archlinux.org/repos/$snapshot/\$repo/os/\$arch"
-if ! grep -qxF "$line" "$mirrors"; then
+if ! { grep -qxF "$line" "$mirrors" && grep -q "^CacheServer" "$mirrors"; }; then
   [ -e "$mirrors.before-iterum" ] || cp "$mirrors" "$mirrors.before-iterum"
-  printf '# Pinned for IterumOS. The original is %s.before-iterum\n%s\n' "$mirrors" "$line" > "$mirrors"
+  {
+    echo "# Pinned for IterumOS. The original is $mirrors.before-iterum"
+    echo "# Versions come from the archive. CacheServer is a faster source of the same signed files."
+    echo 'CacheServer = https://fastly.mirror.pkgbuild.com/$repo/os/$arch'
+    echo "$line"
+  } > "$mirrors"
 fi
 sed -i 's/^#\?ParallelDownloads.*/ParallelDownloads = 10/' /etc/pacman.conf
 
-# The package list comes from the archive, so versions are fixed. The files come
-# from the fast mirror when it still has them. pacman checks every signature.
-pacman -Syy
-fast=$(mktemp)
-trap 'rm -f "$fast" "$fast.mirrors"' EXIT
-{ echo 'Server = https://fastly.mirror.pkgbuild.com/$repo/os/$arch'; echo "$line"; } > "$fast.mirrors"
-sed "s#^Include = $mirrors#Include = $fast.mirrors#" /etc/pacman.conf > "$fast"
-
 # -uu also moves packages back if this system is newer than the snapshot.
-pacman --config "$fast" -Suu --noconfirm --needed \
+pacman -Syyuu --noconfirm --needed \
   base-devel git rsync python python-pillow python-gobject python-dbus jq \
   rust clang mold pkgconf \
   gtk4 gtk4-layer-shell vte4 libadwaita \
@@ -39,4 +36,5 @@ pacman --config "$fast" -Suu --noconfirm --needed \
   at-spi2-core dbus ttf-dejavu inter-font \
   archiso squashfs-tools qemu-system-x86 qemu-img qemu-hw-display-virtio-gpu \
   qemu-hw-display-virtio-vga qemu-hw-display-qxl edk2-ovmf socat ffmpeg
+
 echo "Ready. Snapshot: $snapshot"

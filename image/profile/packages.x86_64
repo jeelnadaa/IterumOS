@@ -1,0 +1,29 @@
+# Boot and hardware
+base
+linux
+linux-firmware
+amd-ucode
+intel-ucode
+mkinitcpio
+mkinitcpio-archiso
+plymouth
+syslinux
+efibootmgr
+
+# Disks
+btrfs-progs
+cryptsetup
+dosfstools
+e2fsprogs
+exfatprogs
+ntfs-3g
+
+# Network
+networkmanager
+wpa_supplicant
+bluez
+
+# Command line
+sudo
+nano
+less

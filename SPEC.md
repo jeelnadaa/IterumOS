@@ -59,13 +59,26 @@ IterumOS is a complete desktop operating system. It uses the Linux kernel and Li
 
 ## 2. Principles
 
-1. **One config, two editors.** The visual editor and the text files change the same thing. Neither is second-class.
+1. **Everything three ways: visually, in files and by command.** Anything that can be done in a window can also be done in a terminal, and the other way round. This covers customizing, installing the system, packages, updates and recovery. Neither side is second-class, because both call the same code (see below).
 2. **Simple first, everything reachable.** Show the few settings people use. Keep the rest one click away.
 3. **Every change can be undone.** This covers a setting, a theme, a package and a whole system update.
 4. **Speed is a release requirement.** A change that breaks a budget in section 9 does not ship.
 5. **Secure by default.** Security does not depend on the user knowing what to turn on.
 6. **Reuse what works.** We write new code where it makes a difference to the user.
 7. **Say what doesn't work.** Unsupported hardware and apps are listed openly before install.
+
+**How principle 1 is kept.** Each job has one library that does the work, and the window and the command are both thin layers on top:
+
+| Job | Window | Command |
+|---|---|---|
+| Change any setting, theme or shortcut | Settings, or right-click → Customize | `iterumctl set`, `get`, `reset`, `theme`, `undo`, or edit the file |
+| Control windows and desktops | Mouse and shortcuts | `iterumctl action …` |
+| Install the system | Installer | `iterum-install`, with questions or from an answer file |
+| Packages, updates, rollback | Store | `iter` |
+| Hardware check | Welcome app | `iterumctl hardware` |
+| Read the guide | Guide app | `iterumctl help …` |
+
+A test lists every action each window can take and fails if the command is missing, or the reverse.
 
 ## 3. Architecture
 
@@ -594,7 +607,16 @@ Measured on a reference PC we choose in Phase 1: a mid-range machine about five 
 ### Installer
 
 - Try everything from the USB without installing.
-- Three choices: next to Windows, replace everything, or manual.
+- **Three clear choices**, each with a picture of the disk before and after:
+
+| Choice | What happens |
+|---|---|
+| **Next to Windows** (dual boot) | Makes room by shrinking a partition you pick, or uses free space. A menu at start picks the system. |
+| **A whole disk** | You pick the disk. Everything on it is erased. |
+| **A partition you choose** | Installs into one existing partition or free space. Nothing else on the disk is touched. |
+
+- Options that suit most people are already chosen. Someone who only presses **Next** gets a safe result, and the disk choice is the only thing they must decide.
+- The same installer runs in a terminal: `iterum-install`. It can also read its answers from a file, to install many PCs the same way.
 - Checks for BitLocker, disk health and enough space first, and warns to back up.
 - Shows exactly what will change on the disk, and changes nothing until confirmed.
 - Can copy documents, pictures, browser bookmarks and wallpaper from Windows.
@@ -764,10 +786,10 @@ Safe to put on a real PC.
 
 | ID | Task | Finished when |
 |---|---|---|
-| 4.1 | Installer | Installs next to Windows and on an empty disk without data loss in tests |
+| 4.1 | Installer | Installs next to Windows, on a whole disk and into a chosen partition without data loss in tests, both from the window and from the command |
 | 4.2 | Updates and rollback | A deliberately broken update recovers by itself |
 | 4.3 | Security | Encryption, sandboxing, firewall and Secure Boot setup pass their tests |
-| 4.4 | Drivers | AMD, Intel and NVIDIA graphics, Wi-Fi, sound and sleep work on test PCs |
+| 4.4 | Drivers | Graphics, network, sound and sleep work in virtual machines, and on the owner's PC (Intel and NVIDIA graphics) |
 | 4.5 | Move-in tools | Files, bookmarks and wallpaper come across; the hardware check gives correct answers |
 
 ### Phase 5: Polish
@@ -778,7 +800,7 @@ Fast, accessible and ready for the public.
 |---|---|---|
 | 5.1 | Speed | Every budget in section 9 is met on the reference PC |
 | 5.2 | Accessibility and languages | People who rely on assistive tools complete the main tasks |
-| 5.3 | Hardware testing | Works on at least 10 different PCs; the hardware list is published |
+| 5.3 | Hardware testing | Works in virtual machines with old and new firmware and different graphics and disks, then on the owner's PC; users can report their PC to a published list |
 | 5.4 | Outside security audit | Serious problems are fixed |
 | 5.5 | Public beta | Feedback handled; no known data-loss bugs |
 | 5.6 | Version 1.0 | Every task above is finished |
@@ -805,7 +827,7 @@ Speed, security and accessibility are checked from Phase 1 on. Phase 5 is for tu
 
 | # | Question | My recommendation | Needed by |
 |---|---|---|---|
-| 1 | Which PCs do you have for testing, and with which graphics? | At least one spare PC, not your main one | Phase 1 |
+| 1 | Which PCs do you have for testing? | Decided: virtual machines first, then dual boot on the owner's laptop (Intel i7-12650H, NVIDIA RTX 3070 Ti) after a backup | Phase 4 |
 | 2 | Start the compositor new, or from an existing Smithay one? | New on Smithay, studying niri and cosmic-comp. Our GPL licence allows reusing their code where the terms match. | Phase 1 |
 | 3 | Is the name free to use? | Get a trademark search. A drug company, Iterum Therapeutics, uses the word in another field. | Before the first release |
 | 4 | Who pays for hosting? | Donations and sponsors first | Phase 4 |
