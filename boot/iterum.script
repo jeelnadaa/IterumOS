@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # IterumOS boot animation, in Plymouth's script language.
 # build.py puts the user's settings above this line: bg_*, fg_*, speed, motion.
 #

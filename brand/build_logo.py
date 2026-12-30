@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Generates every IterumOS logo SVG in this folder from one set of shapes.
 
 Run:  python build_logo.py

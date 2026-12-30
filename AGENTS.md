@@ -63,6 +63,13 @@ A task is **Done** only when its "Finished when" is met, its tests pass and its 
 - Build only from sources with a pinned version and checksum.
 - `unsafe` Rust needs a written reason and a second reviewer.
 
+## Licences
+
+- Contributions use the licence of the folder they are in: GPL-3.0-or-later, or MIT OR Apache-2.0 in `kit/`.
+- Every new code file starts with an `SPDX-License-Identifier` line.
+- Nothing in `kit/` may depend on or copy from GPL code, or add-ons would have to be GPL too.
+- Before adding a library or copying code, check that its licence fits and keep its notices.
+
 ## Quality
 
 - A change that breaks a speed budget in SPEC section 9 is not finished.

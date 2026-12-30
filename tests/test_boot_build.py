@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Tests the boot theme builder. Run: python -m unittest discover tests"""
 import json
 import re

@@ -101,6 +101,18 @@ IterumOS is a complete desktop operating system. It uses the Linux kernel and Li
 | Services | systemd | Fast parallel boot, strong service sandboxing | Not written in Rust |
 | Filesystem | Btrfs with LUKS2 encryption | Instant snapshots make rollback possible | Slower than ext4 for some database and VM workloads |
 
+### Licences
+
+| Part | Licence | What it means |
+|---|---|---|
+| Everything, unless listed below | [GPL-3.0-or-later](LICENSE) | Anyone may use, change and share it. Changed versions that are shared must stay open under the same terms. |
+| Component kit for add-ons (`kit/`) | [MIT](LICENSES/MIT.txt) or [Apache-2.0](LICENSES/Apache-2.0.txt), the user's choice | Anyone may build add-ons with it, including paid or closed ones |
+| Linux, Arch packages and other reused software | Their own licences | We follow each one and keep its notices |
+
+The licences cover the code and files. They give no trademark rights in the IterumOS name or logo, so a changed version that is shared should use its own name and logo.
+
+The GPL also lets us reuse code from niri and cosmic-comp, which are GPL too, after checking the exact terms of what we take.
+
 ### Processes
 
 - `iterum-compositor` draws windows and handles input. It runs no add-on code.
@@ -625,6 +637,7 @@ iterum/
   ui/             shared widgets, theme, accessibility
   apps/           files, settings, terminal, task-manager, store, welcome
   adapters/       third-party app support
+  kit/            component kit for add-ons (MIT or Apache-2.0)
   iter/           package tool
   installer/
   packages/       recipes, kernel config, patches
@@ -739,10 +752,9 @@ Speed, security and accessibility are checked from Phase 1 on. Phase 5 is for tu
 | # | Question | My recommendation | Needed by |
 |---|---|---|---|
 | 1 | Which PCs do you have for testing, and with which graphics? | At least one spare PC, not your main one | Phase 1 |
-| 2 | Start the compositor new, or from an existing Smithay one? | New on Smithay, studying niri and cosmic-comp. Both are GPL, so reusing their code decides our licence. | Phase 1 |
-| 3 | Licence | GPL-3.0 for the OS, MIT/Apache-2.0 for the component kit so anyone can build add-ons | **Now.** The repository is public, and without a licence nobody may legally reuse the code. |
-| 4 | Is the name free to use? | Get a trademark search. A drug company, Iterum Therapeutics, uses the word in another field. | Before the first release |
-| 5 | Who pays for hosting? | Donations and sponsors first | Phase 4 |
+| 2 | Start the compositor new, or from an existing Smithay one? | New on Smithay, studying niri and cosmic-comp. Our GPL licence allows reusing their code where the terms match. | Phase 1 |
+| 3 | Is the name free to use? | Get a trademark search. A drug company, Iterum Therapeutics, uses the word in another field. | Before the first release |
+| 4 | Who pays for hosting? | Donations and sponsors first | Phase 4 |
 
 Arch's trademark policy also applies: we can say "based on Arch Linux", but can't present IterumOS as Arch or use its logo as ours.
 

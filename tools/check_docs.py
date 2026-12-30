@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Fails if the project documents disagree with each other or contain broken local links.
 
 Run:  python tools/check_docs.py

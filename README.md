@@ -59,6 +59,10 @@ GitHub also runs the boot animation on real Plymouth.
 
 ## Licence
 
-Not chosen yet, so normal copyright applies for now. See question 3 in [SPEC.md](SPEC.md#18-open-decisions).
+IterumOS is free software under the [GNU GPL, version 3 or later](LICENSE). You may use, change and share it. If you share a changed version, it must stay open under the same terms.
+
+The component kit for add-ons, in the future `kit/` folder, will be under [MIT](LICENSES/MIT.txt) or [Apache-2.0](LICENSES/Apache-2.0.txt), whichever you prefer, so add-ons can use any licence.
+
+These licences don't cover the IterumOS name and logo as trademarks. Please use your own for a changed version.
 
 IterumOS is not connected to Microsoft, Apple or Arch Linux.

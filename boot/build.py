@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Builds the Plymouth theme from settings.json.
 
 Run:  python boot/build.py [--settings FILE] [--out FOLDER] [--install-dir PATH]

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Runs the boot animation on real Plymouth in a virtual display and checks what appears.
 
 Linux only, as root:  sudo python3 tests/boot_on_plymouth.py OUTPUT_FOLDER

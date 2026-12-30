@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Proves the document check really catches mistakes. Run: python -m unittest discover tests"""
 import shutil
 import sys
@@ -16,7 +17,8 @@ class CheckDocs(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.dir)
         for f in ROOT.glob("*.md"):
             shutil.copy(f, self.dir)
-        for folder in ("brand", "boot"):
+        shutil.copy(ROOT / "LICENSE", self.dir)
+        for folder in ("brand", "boot", "LICENSES"):
             if (ROOT / folder).exists():
                 shutil.copytree(ROOT / folder, self.dir / folder)
         self.addCleanup(setattr, check_docs, "ROOT", check_docs.ROOT)
