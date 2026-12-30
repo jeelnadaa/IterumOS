@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=IterumOS
+Description=A bar of music, played again and changed
+ModuleName=script
+
+[script]
+ImageDir=@DIR@
+ScriptFile=@DIR@/iterum.script

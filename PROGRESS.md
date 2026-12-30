@@ -1,12 +1,12 @@
 # Progress
 
-**0 of 29 tasks done** · Current phase: 1 · Updated: 2026-12-30
+**1 of 29 tasks done** · Current phase: 1 · Updated: 2026-12-30
 
 The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finished, tested and documented, as [AGENTS.md](AGENTS.md) requires.
 
 ## Now
 
-- **Working on:** 1.1 Boot animation
+- **Working on:** nothing
 - **Next:** 1.2 Bootable image
 - **Needed from the owner:** a licence choice (SPEC section 18, question 3), and WSL2 installed on the development PC for 1.2
 
@@ -16,7 +16,7 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 
 | ID | Task | Status | Tests and notes |
 |---|---|---|---|
-| 1.1 | Boot animation | In progress | – |
+| 1.1 | Boot animation | Done | Runs on real Plymouth in a virtual display on every push. **Not tested:** a real boot and Caps Lock detection, both moved to 1.2. See [boot/README.md](boot/README.md). |
 | 1.2 | Bootable image | Not started | – |
 | 1.3 | Compositor | Not started | – |
 | 1.4 | Config and components | Not started | – |
@@ -70,5 +70,6 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 
 Newest first.
 
+- **2026-12-30:** Finished the boot animation (1.1). Found that Plymouth's `hide-message` does nothing, even in its own themes, so IterumOS sends an empty message instead.
 - **2026-12-30:** Changed the plan to five phases. Added the Windows-style and Mac-style themes, the first-start question, the boot animation, the project rules and the document check.
 - **2026-12-30:** Wrote the first spec and designed the logo.

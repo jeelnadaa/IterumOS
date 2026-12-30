@@ -339,7 +339,7 @@ boot-animation {
 - The change is tested before it replaces the working one. If it fails, the default is used, and the PC still starts.
 - Saving rebuilds the boot image, which needs an admin password and takes several seconds.
 
-It runs on Plymouth, the standard Linux boot screen, which works before the desktop and drivers have loaded.
+It runs on Plymouth, the standard Linux boot screen, which works before the desktop and drivers have loaded. The default animation and its settings are described in [boot/README.md](boot/README.md).
 
 ## 6. Customizing other apps
 
@@ -659,7 +659,7 @@ A bootable system with working windows.
 | ID | Task | Finished when |
 |---|---|---|
 | 1.1 | Boot animation | Runs on real Plymouth; password and message screens are readable |
-| 1.2 | Bootable image | One command builds an ISO that starts in QEMU to a login with network |
+| 1.2 | Bootable image | One command builds an ISO that starts in QEMU to a login with network; the boot animation shows during that boot, with Caps Lock detection working |
 | 1.3 | Compositor | Windows open, move, resize and snap; Firefox and a terminal run |
 | 1.4 | Config and components | One schema makes both controls and files; round-trip, live reload and undo tests pass |
 | 1.5 | UI toolkit proof | Screen reader and text input work in a sample window |

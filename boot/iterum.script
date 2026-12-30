@@ -1,0 +1,274 @@
+# IterumOS boot animation, in Plymouth's script language.
+# build.py puts the user's settings above this line: bg_*, fg_*, speed, motion.
+#
+# Story: two bars draw in and a dot appears. The dot plays again and lands as a
+# square: the same thing again, changed. That move repeats until the PC is ready.
+
+Window.SetBackgroundTopColor(bg_r, bg_g, bg_b);
+Window.SetBackgroundBottomColor(bg_r, bg_g, bg_b);
+
+# ---------- Layout: the logo's 64-unit grid, u pixels per unit ----------
+
+screen_w = Window.GetWidth();
+screen_h = Window.GetHeight();
+left = Window.GetX();
+top = Window.GetY();
+
+size = "1x";
+u = 2.5;
+if (screen_h >= 1600) { size = "2x"; u = 5; }
+
+mid_x = left + screen_w / 2;
+mark_x = mid_x - 32 * u;
+mark_y = top + screen_h * 0.42 - 32 * u;
+
+thick_img  = Image("thick-" + size + ".png");
+thin_img   = Image("thin-" + size + ".png");
+circle_img = Image("circle-" + size + ".png");
+word_img   = Image("word-" + size + ".png");
+STEPS = 12;
+for (i = 0; i <= STEPS; i++) change_img[i] = Image("change-" + i + "-" + size + ".png");
+
+thick = Sprite();
+thin = Sprite();
+circle = Sprite();
+square = Sprite();
+moving = Sprite();
+word = Sprite(word_img);
+square.SetZ(1);
+moving.SetZ(2);
+circle.SetZ(3);
+
+CIRCLE_X = mark_x + 49 * u;
+CIRCLE_Y = mark_y + 20.5 * u;
+SQUARE_Y = mark_y + 43.5 * u;
+WORD_X = mid_x - word_img.GetWidth() / 2;
+WORD_Y = mark_y + 78 * u;
+TEXT_Y = WORD_Y + word_img.GetHeight() + 14 * u;
+
+# ---------- Helpers ----------
+
+# How far through a step we are, from 0 to 1.
+fun part(time, start, length) { return Math.Clamp((time - start) / length, 0, 1); }
+fun ease_out(p) { return 1 - (1 - p) * (1 - p) * (1 - p); }
+fun ease_both(p) { return p * p * (3 - 2 * p); }
+# Rises to 1 and returns to 0.
+fun bump(p) { return 4 * p * (1 - p); }
+
+# Draws an image centred on a point at a given size.
+fun put(sprite, image, x, y, scale_x, scale_y)
+{
+  if (scale_x < 0.03 || scale_y < 0.03) { sprite.SetOpacity(0); return; }
+  if (scale_x != 1 || scale_y != 1)
+    image = image.Scale(Math.Int(image.GetWidth() * scale_x + 0.5), Math.Int(image.GetHeight() * scale_y + 0.5));
+  sprite.SetImage(image);
+  sprite.SetX(Math.Int(x - image.GetWidth() / 2 + 0.5));
+  sprite.SetY(Math.Int(y - image.GetHeight() / 2 + 0.5));
+  sprite.SetOpacity(1);
+}
+
+# The dot leaves the circle, falls, and turns into the square on the way.
+fun play_again(p)
+{
+  if (p <= 0 || p >= 1) { moving.SetOpacity(0); return; }
+  put(moving, change_img[Math.Int(ease_both(p) * STEPS)], CIRCLE_X, CIRCLE_Y + (SQUARE_Y - CIRCLE_Y) * ease_both(p), 1, 1);
+}
+
+fun draw_square(land) { put(square, change_img[STEPS], CIRCLE_X, SQUARE_Y, 1 + 0.16 * bump(land), 1 + 0.16 * bump(land)); }
+fun draw_circle(push) { put(circle, circle_img, CIRCLE_X, CIRCLE_Y, 1 - 0.12 * bump(push), 1 - 0.12 * bump(push)); }
+
+# ---------- Animation ----------
+
+INTRO = 1.4;
+LOOP = 2.6;
+
+fun draw_logo()
+{
+  put(thick, thick_img, mark_x + 15 * u, mark_y + 32 * u, 1, 1);
+  put(thin, thin_img, mark_x + 31 * u, mark_y + 32 * u, 1, 1);
+  draw_circle(0);
+  draw_square(0);
+  moving.SetOpacity(0);
+  word.SetPosition(Math.Int(WORD_X), Math.Int(WORD_Y), 1);
+  word.SetOpacity(1);
+}
+
+fun draw_intro(t)
+{
+  put(thick, thick_img, mark_x + 15 * u, mark_y + 32 * u, 1, ease_out(part(t, 0, 0.4)));
+  put(thin, thin_img, mark_x + 31 * u, mark_y + 32 * u, 1, ease_out(part(t, 0.1, 0.4)));
+  pop = ease_out(part(t, 0.32, 0.24));
+  put(circle, circle_img, CIRCLE_X, CIRCLE_Y, pop, pop);
+  play_again(part(t, 0.62, 0.44));
+  if (t >= 1.06) draw_square(part(t, 1.06, 0.26)); else square.SetOpacity(0);
+  shown = ease_out(part(t, 0.8, 0.5));
+  word.SetPosition(Math.Int(WORD_X), Math.Int(WORD_Y + (1 - shown) * 4 * u), 1);
+  word.SetOpacity(shown);
+}
+
+fun draw_loop(t)
+{
+  draw_circle(part(t, 0.6, 0.24));
+  play_again(part(t, 0.7, 0.5));
+  draw_square(part(t, 1.2, 0.26));
+}
+
+clock = 0;
+waiting = 0;      # 1 while the user is typing: the logo holds still
+settled = 0;      # 1 while the finished, still logo is on screen
+caps_on = 0;
+
+fun refresh()
+{
+  if (waiting) show_caps(Plymouth.GetCapslockState());
+  if (!motion) return;
+  clock += speed / 50;
+  if (clock < INTRO) { draw_intro(clock); return; }
+  t = clock - INTRO;
+  if (t >= LOOP) { clock -= LOOP; t -= LOOP; }
+  if (waiting || t < 0.6 || t > 1.5)
+  {
+    # Nothing moves here, so draw once and leave the processor to the boot.
+    if (!settled) { draw_logo(); settled = 1; }
+    if (waiting) clock = INTRO;
+    return;
+  }
+  settled = 0;
+  draw_loop(t);
+}
+
+if (!motion || Plymouth.GetMode() == "shutdown" || Plymouth.GetMode() == "reboot")
+{
+  draw_logo();
+  settled = 1;
+  clock = INTRO;
+}
+Plymouth.SetRefreshFunction(refresh);
+
+# ---------- Text, always on top and always in the readable colour ----------
+
+fun make_text(text, points)
+{
+  image = Image.Text(text, fg_r, fg_g, fg_b, 1, "Sans " + points);
+  if (image.GetWidth() > screen_w * 0.9)
+    image = image.Scale(Math.Int(screen_w * 0.9), Math.Int(image.GetHeight() * screen_w * 0.9 / image.GetWidth()));
+  return image;
+}
+
+fun put_text(sprite, text, y, points)
+{
+  image = make_text(text, points);
+  sprite.SetImage(image);
+  sprite.SetPosition(Math.Int(mid_x - image.GetWidth() / 2), Math.Int(y), 100);
+  sprite.SetOpacity(1);
+}
+
+prompt_sprite = Sprite();
+entry_sprite = Sprite();
+caps_sprite = Sprite();
+note_sprite = Sprite();
+field_img = Image("field-" + size + ".png");
+field = Sprite(field_img);
+field.SetPosition(Math.Int(mid_x - field_img.GetWidth() / 2), Math.Int(TEXT_Y + 14 * u), 99);
+field.SetOpacity(0);
+bullet_img = Image("bullet-" + size + ".png");
+MAX_BULLETS = 16;
+for (i = 0; i < MAX_BULLETS; i++)
+{
+  bullets[i] = Sprite(bullet_img);
+  bullets[i].SetOpacity(0);
+}
+
+fun show_caps(on)
+{
+  if (on == caps_on) return;
+  caps_on = on;
+  if (on) put_text(caps_sprite, "Caps Lock is on", TEXT_Y + 36 * u, 11);
+  else caps_sprite.SetOpacity(0);
+}
+
+fun show_bullets(count)
+{
+  if (count > MAX_BULLETS) count = MAX_BULLETS;
+  gap = 7 * u;
+  start = mid_x - (count - 1) * gap / 2 - bullet_img.GetWidth() / 2;
+  for (i = 0; i < MAX_BULLETS; i++)
+  {
+    if (i < count)
+    {
+      bullets[i].SetPosition(Math.Int(start + i * gap), Math.Int(TEXT_Y + 14 * u + (field_img.GetHeight() - bullet_img.GetHeight()) / 2), 100);
+      bullets[i].SetOpacity(1);
+    }
+    else bullets[i].SetOpacity(0);
+  }
+}
+
+fun on_password(prompt, count)
+{
+  waiting = 1;
+  entry_sprite.SetOpacity(0);
+  put_text(prompt_sprite, prompt, TEXT_Y, 13);
+  field.SetOpacity(1);
+  show_bullets(count);
+}
+
+fun on_question(prompt, entry)
+{
+  waiting = 1;
+  show_bullets(0);
+  put_text(prompt_sprite, prompt, TEXT_Y, 13);
+  field.SetOpacity(1);
+  if (entry == "") entry_sprite.SetOpacity(0);
+  else put_text(entry_sprite, entry, TEXT_Y + 17 * u, 13);
+}
+
+fun on_normal()
+{
+  waiting = 0;
+  show_caps(0);
+  show_bullets(0);
+  prompt_sprite.SetOpacity(0);
+  entry_sprite.SetOpacity(0);
+  field.SetOpacity(0);
+}
+
+fun on_message(text)
+{
+  if (text == "") note_sprite.SetOpacity(0);
+  else put_text(note_sprite, text, top + screen_h * 0.9, 11);
+}
+
+# Plymouth 24.004.60 never calls this, even for its own themes. Send an empty message to clear the text.
+fun on_hide_message(text) { note_sprite.SetOpacity(0); }
+
+Plymouth.SetDisplayPasswordFunction(on_password);
+Plymouth.SetDisplayQuestionFunction(on_question);
+Plymouth.SetDisplayNormalFunction(on_normal);
+Plymouth.SetDisplayMessageFunction(on_message);
+Plymouth.SetHideMessageFunction(on_hide_message);
+
+# ---------- Update progress ----------
+
+track_img = Image("track-" + size + ".png");
+fill_img = Image("fill-" + size + ".png");
+track = Sprite(track_img);
+fill = Sprite();
+track.SetOpacity(0);
+BAR_X = Math.Int(mid_x - track_img.GetWidth() / 2);
+BAR_Y = Math.Int(TEXT_Y + 6 * u);
+track.SetPosition(BAR_X, BAR_Y, 99);
+percent_sprite = Sprite();
+
+fun on_update(percent)
+{
+  percent = Math.Clamp(percent, 0, 100);
+  track.SetOpacity(1);
+  width = Math.Int(track_img.GetWidth() * percent / 100);
+  if (width > 0)
+  {
+    fill.SetImage(fill_img.Crop(0, 0, width, fill_img.GetHeight()));
+    fill.SetPosition(BAR_X, BAR_Y, 100);
+  }
+  put_text(percent_sprite, Math.Int(percent) + "%", BAR_Y + 6 * u, 11);
+}
+Plymouth.SetSystemUpdateFunction(on_update);

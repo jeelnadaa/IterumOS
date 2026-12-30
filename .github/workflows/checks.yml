@@ -1,14 +1,34 @@
 name: checks
 on:
   push:
-    branches: [main]
   pull_request:
 permissions:
   contents: read
 jobs:
-  documents:
+  documents-and-tools:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - run: python3 -m pip install --break-system-packages Pillow==11.3.0
       - run: python3 tools/check_docs.py
       - run: python3 -m unittest discover tests -v
+
+  boot-animation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Plymouth and a virtual display
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends plymouth plymouth-x11 plymouth-label plymouth-themes xvfb xdotool ffmpeg python3-pil fonts-dejavu-core
+      - name: Run the animation on real Plymouth
+        run: sudo python3 tests/boot_on_plymouth.py out
+      - name: Make the results readable
+        if: always()
+        run: sudo chmod -R a+rX out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-animation
+          path: out

@@ -7,7 +7,7 @@
 
 <p align="center">A Linux desktop that starts out the way you know, and becomes whatever you want.</p>
 
-> **Early development.** There is nothing to install yet. **0 of 29 tasks done**, see [PROGRESS.md](PROGRESS.md).
+> **Early development.** There is nothing to install yet. **1 of 29 tasks done**, see [PROGRESS.md](PROGRESS.md).
 
 ## The idea
 
@@ -18,6 +18,14 @@
 - **Fast and secure by default.** Speed limits are checked on every change. Encryption, app permissions and automatic rollback are on from the start.
 
 These describe the goal. PROGRESS.md shows what works today.
+
+## What works today
+
+The boot animation, recorded here from real Linux boot software:
+
+<p align="center"><img src="boot/preview.gif" alt="The IterumOS boot animation" width="480"></p>
+
+[How it works and what can be changed](boot/README.md)
 
 ## Plan
 
@@ -40,9 +48,14 @@ These describe the goal. PROGRESS.md shows what works today.
 
 ## Checking a change
 
+Needs Python with Pillow.
+
 ```
 python tools/check_docs.py
+python -m unittest discover tests
 ```
+
+GitHub also runs the boot animation on real Plymouth.
 
 ## Licence
 

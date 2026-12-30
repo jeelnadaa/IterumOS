@@ -1,0 +1,8 @@
+{
+  "background": "#15171C",
+  "foreground": "#F4F6F9",
+  "accent": "#F2B01E",
+  "wordmark": "assets/wordmark.png",
+  "speed": 1.0,
+  "motion": true
+}
