@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Everything that must pass before a commit. Stops at the first failure.
+# Run on Linux:  bash tools/check.sh [--quick]     --quick leaves out the window tests
+set -euo pipefail
+cd "$(dirname "$0")/.."
+step() { printf '\n== %s\n' "$1"; shift; "$@"; }
+step "Documents" python3 tools/check_docs.py
+step "Tools" python3 -m unittest discover tests
+step "Formatting" cargo fmt --all --check
+step "Lints" cargo clippy -q --workspace --all-targets --locked -- -D warnings
+step "Tests" cargo test -q --workspace --locked
+if [ "${1:-}" != --quick ]; then
+  step "Build" cargo build -q --workspace --locked
+  step "Settings as a screen reader uses it" python3 tests/ui/test_settings.py "${CARGO_TARGET_DIR:-target}/debug"
+fi
+printf '\nAll checks passed.\n'

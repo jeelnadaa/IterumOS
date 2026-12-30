@@ -41,7 +41,8 @@ pub fn readable(accent: &str, background: &str, needed: f32) -> String {
     let (Some(mut c), Some(bg)) = (parse_color(accent), parse_color(background)) else { return accent.into() };
     let to = if luminance(bg) > 0.18 { 0.0 } else { 1.0 };
     for _ in 0..40 {
-        if contrast(c, bg) >= needed {
+        // Measured on the rounded colour, which is the one people see.
+        if parse_color(&hex(c)).is_some_and(|c| contrast(c, bg) >= needed) {
             break;
         }
         for v in &mut c[..3] {

@@ -13,14 +13,11 @@ import check_docs  # noqa: E402
 
 class CheckDocs(unittest.TestCase):
     def setUp(self):
-        self.dir = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.dir)
-        for f in ROOT.glob("*.md"):
-            shutil.copy(f, self.dir)
-        shutil.copy(ROOT / "LICENSE", self.dir)
-        for folder in ("brand", "boot", "LICENSES"):
-            if (ROOT / folder).exists():
-                shutil.copytree(ROOT / folder, self.dir / folder)
+        self.dir = Path(tempfile.mkdtemp()) / "copy"
+        self.addCleanup(shutil.rmtree, self.dir.parent)
+        # Documents link to files all over the project, so everything is copied.
+        skip = shutil.ignore_patterns(".git", "target", "out", "__pycache__", "theme", "*.iso", "*.qcow2")
+        shutil.copytree(ROOT, self.dir, ignore=skip)
         self.addCleanup(setattr, check_docs, "ROOT", check_docs.ROOT)
         check_docs.ROOT = self.dir
 
