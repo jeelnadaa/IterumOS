@@ -7,7 +7,7 @@
 
 # IterumOS specification
 
-**Version:** 0.2 draft · **Date:** 2026-12-30 · **Status:** see [PROGRESS.md](PROGRESS.md). Every number here is a target, not a measurement, unless it says otherwise.
+**Version:** 0.3 draft · **Date:** 2026-12-31 · **Status:** see [PROGRESS.md](PROGRESS.md). Every number here is a target, not a measurement, unless it says otherwise.
 
 *Iterum* is Latin for "again". Take what exists, change it, and make it yours.
 
@@ -52,7 +52,7 @@ IterumOS is a complete desktop operating system. It uses the Linux kernel and Li
 
 - A person who has never used Linux can install it, get online, browse, play media and print without a terminal.
 - That person can change the taskbar, Alt+Tab and the file manager without seeing code.
-- A Hyprland user can run the same system entirely from text files.
+- A Hyprland user can run the same system entirely from text files, with the same level of control.
 - Any package in our repositories can be changed, rebuilt and kept up to date with one tool.
 
 **Not in scope for 1.0:** our own kernel, our own web browser, phones, ARM machines, and 32-bit-only PCs.
@@ -75,7 +75,7 @@ IterumOS is a complete desktop operating system. It uses the Linux kernel and Li
 ├──────────────────────────────────────────────────────────────┤
 │ Shell     Taskbar · Start · Alt+Tab · Notifications · Lock   │  Rust, ours
 ├──────────────────────────────────────────────────────────────┤
-│ Core      Config service · Component runtime · IPC           │  Rust, ours
+│ Core      Config library · Component runtime · IPC           │  Rust, ours
 ├──────────────────────────────────────────────────────────────┤
 │ Compositor (Wayland, on Smithay) · XWayland for older apps   │  Rust, ours
 ├──────────────────────────────────────────────────────────────┤
@@ -117,8 +117,9 @@ The GPL also lets us reuse code from niri and cosmic-comp, which are GPL too, af
 
 - `iterum-compositor` draws windows and handles input. It runs no add-on code.
 - `iterum-shell` runs the taskbar, Start menu and other surfaces. If it crashes, it restarts and apps stay open.
-- `iterum-configd` reads, checks and saves configuration, and tells the others what changed.
 - `iterum-runtime` runs add-ons in isolated sandboxes.
+
+There is no separate config service. Every program reads the files through the same library, and the kernel tells it when a file changes. That is one process and one point of failure less.
 
 ## 4. Desktop and default experience
 
@@ -325,7 +326,9 @@ Any program can also control the desktop through a documented socket and the `it
 
 ### 5.7 Hyprland import
 
-A converter reads `hyprland.conf` and brings over shortcuts, gaps, borders, animations, monitor settings and window rules where there is an equivalent. It lists everything it could not convert.
+A converter reads a Hyprland config and brings over shortcuts, gaps, borders, animations, monitor settings and window rules where there is an equivalent. It lists everything it could not convert.
+
+Hyprland 0.55 replaced its `hyprland.conf` format with Lua. The converter reads the old format fully. From a Lua config it reads plain settings and calls. It never runs the file, because a config from the internet can contain any program.
 
 ### 5.8 Boot animation
 
@@ -352,6 +355,56 @@ boot-animation {
 - Saving rebuilds the boot image, which needs an admin password and takes several seconds.
 
 It runs on Plymouth, the standard Linux boot screen, which works before the desktop and drivers have loaded. The default animation and its settings are described in [boot/README.md](boot/README.md).
+
+### 5.9 Hyprland-level control
+
+Everything Hyprland lets a user change about windows, input and screens can be changed in IterumOS, **in the visual editor and in the files**. It works with every theme, so someone on the Windows-style theme can turn on tiling, gaps or window rules without switching.
+
+| Area | What can be changed | File |
+|---|---|---|
+| Window look | Border size and gradients, corner radius and curve, gaps inside and outside, opacity, dimming, shadow, glow, blur strength and tint | `windows.kdl` |
+| Layouts | Floating, dwindle, master, scrolling and one-at-a-time, with each layout's own settings; per desktop | `tiling.kdl` |
+| Tabbed groups | Join windows into tabs, tab bar look, lock a group | `tiling.kdl` |
+| Animations | On or off, speed, curve and style for each action: open, close, move, desktop change, fade, border, panels. Own Bézier and spring curves | `animations.kdl` |
+| Shortcuts | Any key, mouse button, wheel or lid switch. On press, on release, long press, repeat, while locked, pass through to the app, and shortcut modes ("submaps") | `shortcuts.kdl` |
+| Gestures | Swipe and pinch, by finger count and direction, to any action | `gestures.kdl` |
+| Input | Keyboard layouts and options, repeat, mouse and touchpad speed and scrolling, focus follows mouse, **per device** | `input.kdl` |
+| Screens | Resolution, refresh rate, scale, rotation, position, mirroring, variable refresh rate, reserved space | `screens.kdl` |
+| Window rules | Match by app, title, state or tag, then set position, size, desktop, opacity, border, floating, focus, sharing and more | `rules.kdl` |
+| Panel and desktop rules | Blur, order and animation per panel; layout, gaps and screen per desktop | `rules.kdl` |
+| Pointer | Theme, size, hide when idle or typing, zoom, warping | `pointer.kdl` |
+| Hidden desktops | Named desktops that slide over the current one ("special workspaces") | `tiling.kdl` |
+| Automation | **When** something happens (a window opens, a desktop changes, a screen connects) → **do** any action or command | `automation.kdl` |
+| Startup and environment | Programs and variables at login | `automation.kdl` |
+| Live control | `iterumctl` reads and changes everything above at once, and streams events to scripts | – |
+
+```kdl
+// windows.kdl
+windows {
+    corner-radius 12
+    gap-inner 6
+    gap-outer 12
+    border-width 2
+    border-active "#F2B01E" "#C27A00" angle=45
+    blur #true
+}
+
+// rules.kdl
+window-rule app="pavucontrol" {
+    floating #true
+    size 800 600
+}
+
+// automation.kdl
+on "window-open" app="steam" action="move-to-desktop" to="games"
+```
+
+**Two ways to stay honest about "Hyprland level":**
+
+- [docs/hyprland.md](docs/hyprland.md) lists every Hyprland option, and says what the IterumOS equivalent is, or why there is none. A test fails if an option is missing from the list or points to a setting that doesn't exist.
+- Options that only exist for Hyprland itself, such as its update news or debug switches, are marked *not needed*. Real gaps are marked *missing*, never hidden.
+
+In the visual editor these controls sit under **Advanced** on each page, so they are there for everyone without getting in the way.
 
 ## 6. Customizing other apps
 
@@ -690,6 +743,7 @@ A desktop people recognise and can make their own.
 | 2.5 | Visual editor | A new user changes the taskbar and the switcher with no help |
 | 2.6 | Boot animation editor | Style, colours, logo and speed change from Settings; a broken design falls back to the default |
 | 2.7 | Built-in guide | Every setting has a help page made from its schema |
+| 2.8 | Hyprland-level control | Every area in section 5.9 works from the files and from the visual editor; the Hyprland list has no unexplained gap |
 
 ### Phase 3: Apps and packages
 
