@@ -32,6 +32,14 @@ def check(name, ok, detail=""):
         failures.append(name)
 
 
+def wait_until(what, ready, seconds=30):
+    end = time.monotonic() + seconds
+    while not ready():
+        if time.monotonic() > end:
+            raise TimeoutError(f"Waited {seconds} seconds, but it never happened: {what}")
+        time.sleep(0.05)
+
+
 def shot(name, size=None):
     path = OUT / f"{name}.png"
     run("ffmpeg", "-loglevel", "error", "-y", "-f", "x11grab", "-video_size", size or f"{W}x{H}", "-draw_mouse", "0",
@@ -60,8 +68,9 @@ def differs(a, b, box=None):
 class Splash:
     """One run of plymouthd with a given theme configuration."""
 
-    def __init__(self, name, mode="boot", caps_lock_forced_on=False, **settings):
+    def __init__(self, name, mode="boot", caps_lock_forced_on=False, video=None, **settings):
         self.name = name
+        self.video = video
         base = json.loads((ROOT / "boot/settings.json").read_text())
         base["wordmark"] = str(ROOT / "boot" / base["wordmark"])
         path = OUT / f"{name}.json"
@@ -78,12 +87,20 @@ class Splash:
              "--kernel-command-line=quiet splash plymouth.ignore-serial-consoles"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def __enter__(self):
-        for _ in range(50):
-            if subprocess.run(["plymouth", "--ping"]).returncode == 0:
-                break
-            time.sleep(0.1)
+        # Plymouth's first start can take several seconds on a slow machine.
+        wait_until("Plymouth is ready", lambda: subprocess.run(["plymouth", "--ping"]).returncode == 0)
+        if self.video:
+            self.record()
         run("plymouth", "show-splash")
         return self
+
+    def record(self):
+        """Starts recording and returns once pictures are being saved, so the start of the animation is never missed."""
+        self.recorder = subprocess.Popen(
+            ["ffmpeg", "-loglevel", "error", "-y", "-f", "x11grab", "-framerate", "50", "-video_size", f"{W}x{H}",
+             "-draw_mouse", "0", "-i", os.environ["DISPLAY"], "-t", "9", "-c:v", "libx264", "-qp", "0",
+             "-preset", "ultrafast", "-f", "matroska", "-flush_packets", "1", str(self.video)])
+        wait_until("the recording has started", lambda: self.video.exists() and self.video.stat().st_size > 2000)
 
     def __exit__(self, *_):
         crashed = self.daemon.poll() is not None
@@ -109,14 +126,10 @@ CAPS = (0, 590, W, 625)
 
 
 def boot_and_password():
-    video = OUT / "boot.mp4"
-    # Recording starts first, so the very beginning of the animation is in it.
-    recorder = subprocess.Popen(
-        ["ffmpeg", "-loglevel", "error", "-y", "-f", "x11grab", "-framerate", "50", "-video_size", f"{W}x{H}",
-         "-draw_mouse", "0", "-i", os.environ["DISPLAY"], "-t", "9", "-c:v", "libx264", "-qp", "0",
-         "-preset", "ultrafast", str(video)])
-    with Splash("boot"):
-        recorder.wait(30)
+    video = OUT / "boot.mkv"
+    video.unlink(missing_ok=True)
+    with Splash("boot", video=video) as splash:
+        splash.recorder.wait(30)
         full = shot("logo")
         check("background colour", full.getpixel((5, 5)) == BG, str(full.getpixel((5, 5))))
         check("logo is drawn", count(full, FG, MARK) > 4500, f"{count(full, FG, MARK)} light pixels")
@@ -175,6 +188,9 @@ def movement(video):
     change = [sum(abs(a - b) for a, b in zip(x, y)) / n for x, y in zip(frames, frames[1:])]
     moving = [i for i, c in enumerate(change) if c > 0.05]
     check("something moves", len(moving) > 40, f"{len(moving)} of {len(change)} frames")
+    if not moving:
+        return
+    check("the recording has the whole intro and two loops", len(change) - moving[0] > 50 * 6.6, f"{(len(change) - moving[0]) / 50:.1f} seconds from the first movement")
     after = [i for i in moving if i > moving[0] + 75]
     starts = [i for i, before in zip(after, [-99] + after) if i - before > 25]
     gaps = [(b - a) / 50 for a, b in zip(starts, starts[1:])]
