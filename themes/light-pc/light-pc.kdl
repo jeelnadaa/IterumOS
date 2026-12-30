@@ -1,0 +1,22 @@
+// For older PCs. Use it as "look", on top of any desktop style:
+//     theme { look "light-pc" }
+
+windows {
+    blur #false
+    shadow #false
+}
+animations {
+    enabled #false
+}
+theme {
+    opacity 1.0
+}
+switcher {
+    style "list"
+}
+taskbar {
+    previews #false
+}
+dock {
+    magnify #false
+}

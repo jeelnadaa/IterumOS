@@ -1,0 +1,151 @@
+// For people who come from Hyprland or another tiling desktop: windows arrange
+// themselves and the keyboard does everything.
+
+tiling {
+    layout "dwindle"
+}
+title-bar {
+    enabled #false
+}
+taskbar {
+    position "top"
+    height 32
+    align "start"
+    icon-size 18
+    margin 6
+    item "desktops"
+    item "title"
+    item "space"
+    item "clock"
+    item "space"
+    item "tray"
+    item "keyboard"
+    item "monitor"
+    item "status"
+    item "notifications"
+}
+desktops {
+    count 5
+    automatic #true
+}
+windows {
+    corner-radius 10
+    border-width 2
+    border-active "#F2B01E" "#C27A00" angle=45
+    border-inactive "#30353A"
+    gap-inner 6
+    gap-outer 12
+    opacity-inactive 0.96
+    focus "hover"
+}
+animations {
+    animation "window-open" style="grow" duration=250 curve="snappy"
+    animation "window-move" duration=250 curve="snappy"
+    animation "desktop" style="slide-horizontal" duration=300 curve="snappy"
+}
+start-menu {
+    style "list"
+}
+notifications {
+    position "top-right"
+}
+
+bind "Super+Enter" action="open" app="org.iterum.Terminal" name="Terminal"
+bind "Super+E" action="open" app="org.iterum.Files" name="Files"
+bind "Super+R" action="search" name="Search"
+bind "Super+D" action="search" name="Search"
+bind "Super" on="release" action="start-menu" name="Start menu"
+bind "Super+Q" action="close" name="Close the window"
+bind "Super+Shift+Q" action="force-quit" name="End the program"
+bind "Super+F" action="fullscreen" name="Fullscreen"
+bind "Super+M" action="maximize" name="Maximize"
+bind "Super+V" action="toggle-floating" name="Float or tile"
+bind "Super+P" action="all-desktops" name="Show on every desktop"
+bind "Super+T" action="toggle-split" name="Turn the split"
+bind "Super+G" action="toggle-tabs" name="Join into tabs"
+bind "Super+Tab" action="next-tab" name="Next tab"
+bind "Super+Shift+Tab" action="previous-tab" name="Previous tab"
+bind "Super+N" action="layout" to="next" name="Next layout"
+bind "Super+Backspace" action="make-main" name="Make it the main window"
+bind "Super+A" action="overview" name="All windows and desktops"
+bind "Super+S" action="hidden-desktop" to="extra" name="Hidden desktop"
+bind "Super+Shift+S" action="move-to-hidden-desktop" to="extra" name="Move to the hidden desktop"
+bind "Super+C" action="clipboard-history" name="Clipboard history"
+bind "Super+." action="emoji-picker" name="Emoji"
+bind "Super+I" action="settings" name="Settings"
+bind "Super+Esc" action="power-menu" name="Lock, sign out or shut down"
+bind "Super+Ctrl+L" action="lock" name="Lock"
+bind "Print" action="screenshot" to="area" name="Screenshot of an area"
+bind "Shift+Print" action="screenshot" to="screen" name="Screenshot of the screen"
+bind "Alt+Tab" action="switch-windows" to="next" name="Next window"
+bind "Alt+Shift+Tab" action="switch-windows" to="previous" name="Previous window"
+bind "Super+Space" action="keyboard-layout" to="next" name="Next keyboard layout"
+bind "Super+MouseLeft" action="drag-move" name="Move the window"
+bind "Super+MouseRight" action="drag-resize" name="Resize the window"
+bind "Super+WheelDown" action="desktop" to="next" name="Next desktop"
+bind "Super+WheelUp" action="desktop" to="previous" name="Previous desktop"
+
+bind "Super+Left" action="focus" to="left" name="Focus left"
+bind "Super+Shift+Left" action="move" to="left" name="Move left"
+bind "Super+H" action="focus" to="left" name="Focus left"
+bind "Super+Shift+H" action="move" to="left" name="Move left"
+bind "Super+Ctrl+Left" action="resize" to="left" amount=40 repeat=#true name="Resize left"
+bind "Super+Right" action="focus" to="right" name="Focus right"
+bind "Super+Shift+Right" action="move" to="right" name="Move right"
+bind "Super+L" action="focus" to="right" name="Focus right"
+bind "Super+Shift+L" action="move" to="right" name="Move right"
+bind "Super+Ctrl+Right" action="resize" to="right" amount=40 repeat=#true name="Resize right"
+bind "Super+Up" action="focus" to="up" name="Focus up"
+bind "Super+Shift+Up" action="move" to="up" name="Move up"
+bind "Super+K" action="focus" to="up" name="Focus up"
+bind "Super+Shift+K" action="move" to="up" name="Move up"
+bind "Super+Ctrl+Up" action="resize" to="up" amount=40 repeat=#true name="Resize up"
+bind "Super+Down" action="focus" to="down" name="Focus down"
+bind "Super+Shift+Down" action="move" to="down" name="Move down"
+bind "Super+J" action="focus" to="down" name="Focus down"
+bind "Super+Shift+J" action="move" to="down" name="Move down"
+bind "Super+Ctrl+Down" action="resize" to="down" amount=40 repeat=#true name="Resize down"
+bind "Super+1" action="desktop" to="1" name="Desktop 1"
+bind "Super+Shift+1" action="move-to-desktop" to="1" name="Move to desktop 1"
+bind "Super+2" action="desktop" to="2" name="Desktop 2"
+bind "Super+Shift+2" action="move-to-desktop" to="2" name="Move to desktop 2"
+bind "Super+3" action="desktop" to="3" name="Desktop 3"
+bind "Super+Shift+3" action="move-to-desktop" to="3" name="Move to desktop 3"
+bind "Super+4" action="desktop" to="4" name="Desktop 4"
+bind "Super+Shift+4" action="move-to-desktop" to="4" name="Move to desktop 4"
+bind "Super+5" action="desktop" to="5" name="Desktop 5"
+bind "Super+Shift+5" action="move-to-desktop" to="5" name="Move to desktop 5"
+bind "Super+6" action="desktop" to="6" name="Desktop 6"
+bind "Super+Shift+6" action="move-to-desktop" to="6" name="Move to desktop 6"
+bind "Super+7" action="desktop" to="7" name="Desktop 7"
+bind "Super+Shift+7" action="move-to-desktop" to="7" name="Move to desktop 7"
+bind "Super+8" action="desktop" to="8" name="Desktop 8"
+bind "Super+Shift+8" action="move-to-desktop" to="8" name="Move to desktop 8"
+bind "Super+9" action="desktop" to="9" name="Desktop 9"
+bind "Super+Shift+9" action="move-to-desktop" to="9" name="Move to desktop 9"
+bind "Super+0" action="desktop" to="10" name="Desktop 10"
+bind "Super+Shift+0" action="move-to-desktop" to="10" name="Move to desktop 10"
+
+// Press Super+Shift+R, then arrows to resize. Esc or Enter ends it.
+bind "Super+Shift+R" action="mode" to="resize" name="Resize mode"
+bind "Left" mode="resize" action="resize" to="left" amount=20 repeat=#true
+bind "Right" mode="resize" action="resize" to="right" amount=20 repeat=#true
+bind "Up" mode="resize" action="resize" to="up" amount=20 repeat=#true
+bind "Down" mode="resize" action="resize" to="down" amount=20 repeat=#true
+bind "Esc" mode="resize" action="mode"
+bind "Enter" mode="resize" action="mode"
+
+gesture "swipe-left" fingers=3 action="desktop" to="next"
+gesture "swipe-right" fingers=3 action="desktop" to="previous"
+gesture "swipe-up" fingers=3 action="overview"
+
+// Keys on the keyboard itself. They also work on the lock screen.
+bind "XF86AudioRaiseVolume" action="volume-up" repeat=#true locked=#true name="Louder"
+bind "XF86AudioLowerVolume" action="volume-down" repeat=#true locked=#true name="Quieter"
+bind "XF86AudioMute" action="volume-mute" locked=#true name="Sound off"
+bind "XF86AudioMicMute" action="microphone-mute" locked=#true name="Microphone off"
+bind "XF86MonBrightnessUp" action="brightness-up" repeat=#true locked=#true name="Brighter"
+bind "XF86MonBrightnessDown" action="brightness-down" repeat=#true locked=#true name="Darker"
+bind "XF86AudioPlay" action="media-play" locked=#true name="Play or pause"
+bind "XF86AudioNext" action="media-next" locked=#true name="Next track"
+bind "XF86AudioPrev" action="media-previous" locked=#true name="Previous track"

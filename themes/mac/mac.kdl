@@ -1,0 +1,112 @@
+// Mac-style. "Super" is the Cmd key. With cmd-key "alt" that is the key next to
+// the space bar, where Cmd is on a Mac. Cmd+C, Cmd+V and similar work in every
+// program, because they are translated to what Linux programs expect.
+
+taskbar {
+    enabled #false
+}
+menu-bar {
+    enabled #true
+}
+dock {
+    enabled #true
+}
+start-menu {
+    style "grid"
+}
+title-bar {
+    height 28
+    buttons-side "left"
+    button-style "circles"
+    center-title #true
+    icon #false
+    button "close"
+    button "minimize"
+    button "maximize"
+}
+windows {
+    corner-radius 10
+    border-width 1
+    shadow-size 40
+    shadow-y 12
+}
+snapping {
+    top-maximizes #true
+    suggest #false
+}
+desktops {
+    automatic #true
+}
+overview {
+    desktops-position "top"
+}
+notifications {
+    position "top-right"
+}
+switcher {
+    style "icons"
+    scope "all-desktops"
+    size 96
+}
+keyboard {
+    cmd-key "alt"
+}
+mouse {
+    natural-scroll #true
+}
+file-manager {
+    view "columns"
+}
+animations {
+    animation "window-minimize" style="default" duration=300
+}
+
+bind "Super+Space" action="search" name="Search"
+bind "Super+Tab" action="switch-apps" to="next" name="Next program"
+bind "Super+Shift+Tab" action="switch-apps" to="previous" name="Previous program"
+bind "Super+`" action="switch-app-windows" to="next" name="Next window of this program"
+bind "Super+Shift+`" action="switch-app-windows" to="previous" name="Previous window of this program"
+bind "Ctrl+Up" action="overview" name="All windows"
+bind "Ctrl+Down" action="app-overview" name="Windows of this program"
+bind "Ctrl+Left" action="desktop" to="previous" name="Previous desktop"
+bind "Ctrl+Right" action="desktop" to="next" name="Next desktop"
+bind "F11" action="show-desktop" name="Show the desktop"
+bind "F4" action="app-grid" name="All programs"
+bind "Super+Q" action="quit-app" name="Quit the program"
+bind "Super+W" action="close" name="Close the window"
+bind "Super+M" action="minimize" name="Minimize"
+bind "Super+H" action="hide-app" name="Hide the program"
+bind "Super+Alt+H" action="hide-others" name="Hide other programs"
+bind "Super+Alt+Esc" action="open" app="org.iterum.TaskManager" name="Force quit"
+bind "Super+," action="settings" name="Settings"
+bind "Super+Ctrl+F" action="fullscreen" name="Fullscreen"
+bind "Super+Ctrl+Q" action="lock" name="Lock"
+bind "Super+Ctrl+Space" action="emoji-picker" name="Emoji"
+bind "Super+Shift+3" action="screenshot" to="screen" name="Screenshot of the screen"
+bind "Super+Shift+4" action="screenshot" to="area" name="Screenshot of an area"
+bind "Super+Shift+5" action="screenshot" to="tools" name="Screenshot tools"
+bind "Super+Shift+Q" action="log-out" name="Log out"
+bind "Super+Ctrl+Alt+Left" action="snap" to="left" name="Left half"
+bind "Super+Ctrl+Alt+Right" action="snap" to="right" name="Right half"
+bind "Super+Alt+D" action="toggle-dock" name="Show or hide the Dock"
+bind "Super+Alt+MouseLeft" action="drag-move" name="Move the window"
+bind "Super+Alt+MouseRight" action="drag-resize" name="Resize the window"
+bind "Ctrl+Space" action="keyboard-layout" to="next" name="Next keyboard layout"
+
+gesture "swipe-up" fingers=3 action="overview"
+gesture "swipe-down" fingers=3 action="app-overview"
+gesture "swipe-left" fingers=3 action="desktop" to="next"
+gesture "swipe-right" fingers=3 action="desktop" to="previous"
+gesture "pinch-in" fingers=4 action="app-grid"
+gesture "pinch-out" fingers=4 action="show-desktop"
+
+// Keys on the keyboard itself. They also work on the lock screen.
+bind "XF86AudioRaiseVolume" action="volume-up" repeat=#true locked=#true name="Louder"
+bind "XF86AudioLowerVolume" action="volume-down" repeat=#true locked=#true name="Quieter"
+bind "XF86AudioMute" action="volume-mute" locked=#true name="Sound off"
+bind "XF86AudioMicMute" action="microphone-mute" locked=#true name="Microphone off"
+bind "XF86MonBrightnessUp" action="brightness-up" repeat=#true locked=#true name="Brighter"
+bind "XF86MonBrightnessDown" action="brightness-down" repeat=#true locked=#true name="Darker"
+bind "XF86AudioPlay" action="media-play" locked=#true name="Play or pause"
+bind "XF86AudioNext" action="media-next" locked=#true name="Next track"
+bind "XF86AudioPrev" action="media-previous" locked=#true name="Previous track"

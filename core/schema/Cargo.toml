@@ -1,0 +1,16 @@
+[package]
+name = "iterum-schema"
+description = "Declares settings once, for files, visual controls and help"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+iterum-schema-derive.workspace = true
+serde.workspace = true
+strsim.workspace = true
+
+[lints]
+workspace = true

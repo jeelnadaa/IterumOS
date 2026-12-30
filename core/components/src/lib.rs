@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Every customizable part of IterumOS, declared once.
+//!
+//! Adding a setting here gives it a place in the files, a control in Settings,
+//! a command and a help page. The program that uses it reads it with
+//! `config.get::<Taskbar>()`.
+
+pub mod action;
+pub mod apps;
+pub mod input;
+pub mod look;
+pub mod rules;
+pub mod shell;
+pub mod windows;
+
+pub use action::Action;
+pub use apps::*;
+pub use input::*;
+use iterum_schema::{Component, ComponentInfo};
+pub use look::*;
+pub use rules::*;
+pub use shell::*;
+pub use windows::*;
+
+/// In the order Settings shows them.
+pub fn all() -> Vec<&'static ComponentInfo> {
+    vec![
+        Theme::info(),
+        Wallpaper::info(),
+        Taskbar::info(),
+        Dock::info(),
+        MenuBar::info(),
+        StartMenu::info(),
+        Search::info(),
+        Switcher::info(),
+        Overview::info(),
+        Notifications::info(),
+        QuickSettings::info(),
+        LockScreen::info(),
+        BootAnimation::info(),
+        Windows::info(),
+        TitleBar::info(),
+        Snapping::info(),
+        Desktops::info(),
+        Tiling::info(),
+        Dwindle::info(),
+        Master::info(),
+        Scrolling::info(),
+        Tabs::info(),
+        Animations::info(),
+        Rules::info(),
+        Shortcuts::info(),
+        Gestures::info(),
+        HotCorners::info(),
+        Keyboard::info(),
+        Mouse::info(),
+        Touchpad::info(),
+        Devices::info(),
+        Pointer::info(),
+        Screens::info(),
+        Power::info(),
+        Automation::info(),
+        FileManager::info(),
+        Terminal::info(),
+        TaskManager::info(),
+        Screenshots::info(),
+    ]
+}
+
+/// Reads the user's config from the normal places.
+pub fn load() -> iterum_config::Config {
+    iterum_config::Config::load(iterum_config::Paths::standard(), all())
+}

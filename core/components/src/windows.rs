@@ -1,0 +1,391 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! How windows look and how they are arranged.
+
+use iterum_schema::{Choice, Component, Gradient};
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FocusMouse {
+    /// A window gets the focus when you click it.
+    Click,
+    /// A window gets the focus when the pointer enters it.
+    Hover,
+}
+
+/// Borders, corners, gaps, shadow and see-through windows.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Windows")]
+pub struct Windows {
+    /// How round window corners are.
+    #[setting(default = 8u32, range = 0..=64, unit = "px")]
+    pub corner_radius: u32,
+    /// Thickness of the border.
+    #[setting(default = 1u32, range = 0..=20, unit = "px")]
+    pub border_width: u32,
+    /// Border of the current window. Several colours make a gradient.
+    #[setting(default = "#4A5158")]
+    pub border_active: Gradient,
+    /// Border of the other windows.
+    #[setting(default = "#30353A")]
+    pub border_inactive: Gradient,
+    /// Space between tiled windows.
+    #[setting(default = 6u32, range = 0..=100, unit = "px")]
+    pub gap_inner: u32,
+    /// Space between tiled windows and the edge of the screen.
+    #[setting(default = 6u32, range = 0..=200, unit = "px")]
+    pub gap_outer: u32,
+    /// Leaves out gaps, border and round corners when there is only one tiled window.
+    #[setting(default = false, advanced)]
+    pub smart_gaps: bool,
+    /// How solid the current window is.
+    #[setting(default = 1.0, range = 0.1..=1.0)]
+    pub opacity_active: f64,
+    /// How solid other windows are.
+    #[setting(default = 1.0, range = 0.1..=1.0)]
+    pub opacity_inactive: f64,
+    /// How solid fullscreen windows are.
+    #[setting(default = 1.0, range = 0.1..=1.0, advanced)]
+    pub opacity_fullscreen: f64,
+    /// Darkens windows that aren't in use.
+    #[setting(default = 0.0, range = 0.0..=1.0)]
+    pub dim_inactive: f64,
+    /// Darkens the window behind a question or dialog.
+    #[setting(default = 0.0, range = 0.0..=1.0, advanced)]
+    pub dim_behind_dialog: f64,
+    /// Draws a shadow around windows.
+    #[setting(default = true)]
+    pub shadow: bool,
+    /// How far the shadow reaches.
+    #[setting(default = 24u32, range = 0..=100, unit = "px", advanced)]
+    pub shadow_size: u32,
+    /// Colour and strength of the shadow. The last two digits are the strength.
+    #[setting(default = "#00000066", kind = "Color", advanced)]
+    pub shadow_color: String,
+    /// Shadow of windows that aren't in use.
+    #[setting(default = "#00000033", kind = "Color", advanced)]
+    pub shadow_color_inactive: String,
+    /// Moves the shadow sideways.
+    #[setting(default = 0, range = -100..=100, unit = "px", advanced)]
+    pub shadow_x: i32,
+    /// Moves the shadow down.
+    #[setting(default = 6, range = -100..=100, unit = "px", advanced)]
+    pub shadow_y: i32,
+    /// Lights up the edge of the current window.
+    #[setting(default = false, advanced)]
+    pub glow: bool,
+    /// Colour of that light.
+    #[setting(default = "#F2B01E66", kind = "Color", advanced)]
+    pub glow_color: String,
+    /// Blurs what is behind see-through windows and panels.
+    #[setting(default = true)]
+    pub blur: bool,
+    /// How strong the blur is. More passes cost more power.
+    #[setting(default = 3u32, range = 1..=8, advanced)]
+    pub blur_passes: u32,
+    /// How wide the blur spreads.
+    #[setting(default = 4.0, range = 0.5..=20.0, step = 0.5, advanced)]
+    pub blur_size: f64,
+    /// Fine grain that hides colour steps in the blur.
+    #[setting(default = 0.02, range = 0.0..=0.5, step = 0.01, advanced)]
+    pub blur_noise: f64,
+    /// Colour strength of the blur.
+    #[setting(default = 1.1, range = 0.0..=3.0, advanced)]
+    pub blur_saturation: f64,
+    /// Whether windows need a click to get the focus.
+    #[setting(default = FocusMouse::Click)]
+    pub focus: FocusMouse,
+    /// Brings a window to the front when it gets the focus.
+    #[setting(default = true, advanced)]
+    pub raise_on_focus: bool,
+    /// Lets a program take the focus by itself. Otherwise its button lights up.
+    #[setting(default = false, advanced)]
+    pub allow_focus_stealing: bool,
+    /// Resizes by dragging the border.
+    #[setting(default = true, advanced)]
+    pub resize_on_border: bool,
+    /// How close to the border counts.
+    #[setting(default = 8u32, range = 1..=50, unit = "px", advanced)]
+    pub resize_area: u32,
+    /// Lets fullscreen games show frames at once. Less delay, but the picture can tear.
+    #[setting(default = false, advanced)]
+    pub allow_tearing: bool,
+    /// Hides a terminal while a program started from it is open.
+    #[setting(default = false, advanced)]
+    pub swallow_terminals: bool,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    /// On the right, as in Windows.
+    Right,
+    /// On the left, as on a Mac.
+    Left,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ButtonStyle {
+    /// Wide buttons with thin symbols.
+    Flat,
+    /// Small coloured circles.
+    Circles,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum WindowButton {
+    /// Hides the window.
+    Minimize,
+    /// Fills the screen.
+    Maximize,
+    /// Closes the window.
+    Close,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TitleClick {
+    /// Makes the window fill the screen.
+    Maximize,
+    /// Hides the window.
+    Minimize,
+    /// Nothing.
+    None,
+}
+
+/// The bar at the top of a window with its title and buttons.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Windows")]
+pub struct TitleBar {
+    /// Shows title bars. Turn off for a tiling desktop.
+    #[setting(default = true)]
+    pub enabled: bool,
+    /// How high it is.
+    #[setting(default = 32u32, range = 16..=64, unit = "px")]
+    pub height: u32,
+    /// Which side the buttons are on.
+    #[setting(default = Side::Right)]
+    pub buttons_side: Side,
+    /// How the buttons look.
+    #[setting(default = ButtonStyle::Flat)]
+    pub button_style: ButtonStyle,
+    /// Puts the title in the middle.
+    #[setting(default = false)]
+    pub center_title: bool,
+    /// Shows the program's icon.
+    #[setting(default = true)]
+    pub icon: bool,
+    /// What a double click does.
+    #[setting(default = TitleClick::Maximize)]
+    pub double_click: TitleClick,
+    /// The buttons, in order.
+    #[setting(node = "button", default = vec![WindowButton::Minimize, WindowButton::Maximize, WindowButton::Close])]
+    pub buttons: Vec<WindowButton>,
+}
+
+/// Snapping windows to edges and corners.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Windows")]
+pub struct Snapping {
+    /// Snaps a window when you drag it to an edge.
+    #[setting(default = true)]
+    pub enabled: bool,
+    /// How close to the edge the pointer must be.
+    #[setting(default = 12u32, range = 1..=100, unit = "px")]
+    pub distance: u32,
+    /// Fills the screen when you drag to the top.
+    #[setting(default = true)]
+    pub top_maximizes: bool,
+    /// Offers your other windows for the empty half.
+    #[setting(default = true)]
+    pub suggest: bool,
+    /// Space around snapped windows.
+    #[setting(default = 0u32, range = 0..=50, unit = "px")]
+    pub gap: u32,
+    /// Makes floating windows stick to other windows while you move them.
+    #[setting(default = false, advanced)]
+    pub to_windows: bool,
+}
+
+/// Several desktops for different work.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Windows")]
+pub struct Desktops {
+    /// How many desktops there are at the start.
+    #[setting(default = 1u32, range = 1..=20)]
+    pub count: u32,
+    /// Going past the last desktop goes to the first.
+    #[setting(default = false)]
+    pub wrap: bool,
+    /// Makes a new desktop when a window moves past the last one, and removes empty ones.
+    #[setting(default = false)]
+    pub automatic: bool,
+    /// Going to the desktop you are on goes back to the one before.
+    #[setting(default = false, advanced)]
+    pub back_and_forth: bool,
+    /// Names, in order.
+    #[setting(node = "name", advanced)]
+    pub names: Vec<String>,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum LayoutKind {
+    /// Windows go where you put them.
+    Floating,
+    /// Each new window splits the space of the current one.
+    Dwindle,
+    /// One large main window, the others beside it.
+    Master,
+    /// Columns on an endless strip.
+    Scrolling,
+    /// One window at a time, filling the desktop.
+    Single,
+}
+
+/// Arranging windows automatically.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Windows", file = "tiling")]
+pub struct Tiling {
+    /// How new desktops arrange windows.
+    #[setting(default = LayoutKind::Floating)]
+    pub layout: LayoutKind,
+    /// Limits how wide a single window gets on a wide screen, as width divided by height. 0 for no limit.
+    #[setting(default = 0.0, range = 0.0..=5.0, advanced)]
+    pub single_aspect: f64,
+    /// Dialogs and small fixed windows float above the tiles.
+    #[setting(default = true, advanced)]
+    pub float_dialogs: bool,
+    /// How dark the desktop gets behind a hidden desktop.
+    #[setting(default = 0.3, range = 0.0..=1.0, advanced)]
+    pub hidden_desktop_dim: f64,
+    /// Size of a hidden desktop.
+    #[setting(default = 0.8, range = 0.2..=1.0, advanced)]
+    pub hidden_desktop_size: f64,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SplitSide {
+    /// Where the pointer is.
+    Pointer,
+    /// Left or above.
+    First,
+    /// Right or below.
+    Second,
+}
+
+/// The layout where each window splits the space of the current one.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Windows", file = "tiling", title = "Dwindle layout")]
+pub struct Dwindle {
+    /// Where a new window goes.
+    #[setting(default = SplitSide::Second)]
+    pub new_window: SplitSide,
+    /// Share of the first window. 0.5 is even.
+    #[setting(default = 0.5, range = 0.1..=0.9)]
+    pub split: f64,
+    /// Keeps the direction of a split when sizes change.
+    #[setting(default = false)]
+    pub keep_direction: bool,
+    /// Splits side by side only when the space is this many times wider than high.
+    #[setting(default = 1.0, range = 0.1..=3.0, advanced)]
+    pub width_factor: f64,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MainPlace {
+    /// On the left.
+    Left,
+    /// On the right.
+    Right,
+    /// At the top.
+    Top,
+    /// At the bottom.
+    Bottom,
+    /// In the middle, others on both sides.
+    Center,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NewWindow {
+    /// Becomes the main window.
+    Main,
+    /// Goes to the top of the others.
+    First,
+    /// Goes to the end.
+    Last,
+    /// Goes after the current window.
+    AfterCurrent,
+}
+
+/// The layout with one large main window.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Windows", file = "tiling", title = "Main window layout")]
+pub struct Master {
+    /// Where the main window is.
+    #[setting(default = MainPlace::Left)]
+    pub main: MainPlace,
+    /// How much of the screen it takes.
+    #[setting(default = 0.55, range = 0.1..=0.9)]
+    pub size: f64,
+    /// How many windows are in the main area.
+    #[setting(default = 1u32, range = 1..=5)]
+    pub count: u32,
+    /// Where a new window goes.
+    #[setting(default = NewWindow::AfterCurrent)]
+    pub new_window: NewWindow,
+    /// Keeps the main window's size when it is alone.
+    #[setting(default = false, advanced)]
+    pub keep_when_alone: bool,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Follow {
+    /// Only as far as needed.
+    Fit,
+    /// Always in the middle.
+    Center,
+}
+
+/// The layout with columns on an endless strip.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Windows", file = "tiling", title = "Scrolling layout")]
+pub struct Scrolling {
+    /// Width of a new column, as a share of the screen.
+    #[setting(default = 0.5, range = 0.1..=1.0)]
+    pub column_width: f64,
+    /// How the strip moves to the current column.
+    #[setting(default = Follow::Fit)]
+    pub follow: Follow,
+    /// A single column fills the screen.
+    #[setting(default = true)]
+    pub fill_single: bool,
+}
+
+/// Windows joined into tabs.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Windows", file = "tiling")]
+pub struct Tabs {
+    /// Height of the row of tabs.
+    #[setting(default = 24u32, range = 12..=64, unit = "px")]
+    pub height: u32,
+    /// Shows titles on the tabs.
+    #[setting(default = true)]
+    pub titles: bool,
+    /// Colour of the current tab.
+    #[setting(default = "#F2B01E")]
+    pub active: Gradient,
+    /// Colour of the other tabs.
+    #[setting(default = "#30353A")]
+    pub inactive: Gradient,
+    /// Colour of the current tab when the tabs are locked.
+    #[setting(default = "#C27A00", advanced)]
+    pub locked: Gradient,
+    /// Text on the current tab.
+    #[setting(default = "#15171C", kind = "Color", advanced)]
+    pub text_active: String,
+    /// Text on the other tabs.
+    #[setting(default = "#F4F6F9", kind = "Color", advanced)]
+    pub text_inactive: String,
+    /// New windows join the tabs of the current window.
+    #[setting(default = false)]
+    pub join_new: bool,
+    /// Closes a tab with a middle click.
+    #[setting(default = true, advanced)]
+    pub middle_click_close: bool,
+}

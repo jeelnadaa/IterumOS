@@ -1,0 +1,20 @@
+[package]
+name = "iterum-config"
+description = "Reads, checks and edits IterumOS config files without disturbing them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+iterum-schema.workspace = true
+kdl.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1", features = ["fs", "event"] }
+
+[lints]
+workspace = true

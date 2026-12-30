@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Prepares an Arch Linux system (WSL2 or a container) to build and test IterumOS.
-# Run as root:  bash tools/setup-dev.sh
+# Run as root:  bash tools/setup-dev.sh [--build-only]
+# --build-only leaves out virtual machines and the ISO tools.
 #
 # Packages come from the dated snapshot in image/snapshot, the same one the ISO
 # is built from. Without that, a program could be built against newer libraries
@@ -15,7 +16,7 @@ cd "$(dirname "$0")/.."
 snapshot=$(tr -d '[:space:]' < image/snapshot)
 mirrors=/etc/pacman.d/mirrorlist
 line="Server = https://archive.archlinux.org/repos/$snapshot/\$repo/os/\$arch"
-if ! { grep -qxF "$line" "$mirrors" && grep -q "^CacheServer" "$mirrors"; }; then
+if ! grep -qxF "$line" "$mirrors"; then
   [ -e "$mirrors.before-iterum" ] || cp "$mirrors" "$mirrors.before-iterum"
   {
     echo "# Pinned for IterumOS. The original is $mirrors.before-iterum"
@@ -27,14 +28,24 @@ fi
 sed -i 's/^#\?ParallelDownloads.*/ParallelDownloads = 10/' /etc/pacman.conf
 
 # -uu also moves packages back if this system is newer than the snapshot.
-pacman -Syyuu --noconfirm --needed \
-  base-devel git rsync python python-pillow python-gobject python-dbus jq \
-  rust clang mold pkgconf \
-  gtk4 gtk4-layer-shell vte4 libadwaita \
-  libinput seatd libxkbcommon libdisplay-info mesa wayland-protocols pixman systemd-libs \
-  xorg-server-xvfb xorg-xwayland xdotool xorg-xeyes weston foot wtype grim wl-clipboard \
-  at-spi2-core dbus ttf-dejavu inter-font \
-  archiso squashfs-tools qemu-system-x86 qemu-img qemu-hw-display-virtio-gpu \
+build=(
+  base-devel git rsync python python-pillow python-gobject python-dbus jq
+  rust clang mold pkgconf
+  gtk4 gtk4-layer-shell vte4 libadwaita
+  libinput seatd libxkbcommon libdisplay-info mesa wayland-protocols pixman systemd-libs
+  xorg-server-xvfb xorg-xwayland xdotool xorg-xeyes weston foot wtype grim wl-clipboard
+  at-spi2-core dbus ttf-dejavu inter-font
+)
+machines=(
+  archiso squashfs-tools qemu-system-x86 qemu-img qemu-hw-display-virtio-gpu
   qemu-hw-display-virtio-vga qemu-hw-display-qxl edk2-ovmf socat ffmpeg
+)
+[ "${1:-}" = --build-only ] && machines=()
+install=(pacman -Syyuu --noconfirm --needed "${build[@]}" "${machines[@]}")
+# The fast mirror drops old versions. If one is missing, take all from the archive.
+"${install[@]}" || {
+  sed -i '/^CacheServer/d' "$mirrors"
+  "${install[@]}"
+}
 
 echo "Ready. Snapshot: $snapshot"

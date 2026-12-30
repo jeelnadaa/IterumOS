@@ -1,0 +1,404 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Keys, mouse, touchpad, screens.
+
+use iterum_schema::{Choice, Component};
+
+use crate::Action;
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Trigger {
+    /// When the keys go down.
+    Press,
+    /// When the keys go up again.
+    Release,
+    /// When the keys are held for half a second.
+    LongPress,
+}
+
+/// One shortcut.
+#[derive(Component, Clone, Debug, PartialEq)]
+pub struct Bind {
+    /// The keys, such as Super+E. Super is the Windows key.
+    #[setting(positional, identity, kind = "Keys")]
+    pub keys: String,
+    /// When it happens.
+    #[setting(identity, default = Trigger::Press)]
+    pub on: Trigger,
+    /// Only works in this mode. Empty for the normal one.
+    #[setting(identity, default = "")]
+    pub mode: String,
+    /// What it does.
+    #[setting(default = Action::None)]
+    pub action: Action,
+    /// Direction, desktop or name the action uses.
+    #[setting(default = "")]
+    pub to: String,
+    /// The program to open.
+    #[setting(default = "", kind = "App")]
+    pub app: String,
+    /// The command to run.
+    #[setting(default = "", kind = "Command")]
+    pub run: String,
+    /// How much, for actions that need a number.
+    #[setting(default = 0.0)]
+    pub amount: f64,
+    /// Repeats while the keys are held.
+    #[setting(default = false)]
+    pub repeat: bool,
+    /// Also works on the lock screen.
+    #[setting(default = false)]
+    pub locked: bool,
+    /// The program gets the keys too.
+    #[setting(default = false)]
+    pub pass: bool,
+    /// Works even when a program, such as a virtual machine, takes all keys.
+    #[setting(default = false)]
+    pub always: bool,
+    /// Your own words for it, shown in the list of shortcuts.
+    #[setting(default = "")]
+    pub name: String,
+}
+
+/// Keys and mouse buttons that do something everywhere.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Input", bare)]
+pub struct Shortcuts {
+    /// One shortcut.
+    #[setting(node = "bind", records, merge, title = "Shortcut")]
+    pub binds: Vec<Bind>,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Motion {
+    /// Fingers move left.
+    SwipeLeft,
+    /// Fingers move right.
+    SwipeRight,
+    /// Fingers move up.
+    SwipeUp,
+    /// Fingers move down.
+    SwipeDown,
+    /// Fingers come together.
+    PinchIn,
+    /// Fingers move apart.
+    PinchOut,
+}
+
+/// One touchpad gesture.
+#[derive(Component, Clone, Debug, PartialEq)]
+pub struct Gesture {
+    /// The movement.
+    #[setting(positional, identity, default = Motion::SwipeUp)]
+    pub motion: Motion,
+    /// Number of fingers.
+    #[setting(identity, default = 3u32, range = 2..=5)]
+    pub fingers: u32,
+    /// Keys that must be held, such as Super. Empty for none.
+    #[setting(identity, default = "")]
+    pub keys: String,
+    /// What it does.
+    #[setting(default = Action::None)]
+    pub action: Action,
+    /// Direction, desktop or name the action uses.
+    #[setting(default = "")]
+    pub to: String,
+    /// The program to open.
+    #[setting(default = "", kind = "App")]
+    pub app: String,
+    /// The command to run.
+    #[setting(default = "", kind = "Command")]
+    pub run: String,
+    /// How much, for actions that need a number.
+    #[setting(default = 0.0)]
+    pub amount: f64,
+}
+
+/// Touchpad gestures.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Input", bare)]
+pub struct Gestures {
+    /// One gesture.
+    #[setting(node = "gesture", records, merge)]
+    pub gestures: Vec<Gesture>,
+}
+
+/// Layout and repeat of the keyboard.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Input", file = "input")]
+pub struct Keyboard {
+    /// Layouts, separated by commas, such as us,de.
+    #[setting(default = "us", suggest = "us|gb|de|fr|es|in|ru|jp")]
+    pub layout: String,
+    /// Variant of each layout, such as dvorak. Usually empty.
+    #[setting(default = "", advanced)]
+    pub variant: String,
+    /// Extra options, such as ctrl:nocaps to use Caps Lock as Ctrl.
+    #[setting(default = "", suggest = "ctrl:nocaps|caps:escape|compose:ralt|grp:alt_shift_toggle", advanced)]
+    pub options: String,
+    /// How long to hold a key before it repeats.
+    #[setting(default = 500u32, range = 100..=2000, unit = "ms")]
+    pub repeat_delay: u32,
+    /// How often a held key repeats each second. 0 turns it off.
+    #[setting(default = 30u32, range = 0..=200)]
+    pub repeat_rate: u32,
+    /// Turns Num Lock on at the start.
+    #[setting(default = true)]
+    pub num_lock: bool,
+    /// Makes one key next to the space bar work like Cmd on a Mac: Cmd+C copies, Cmd+V pastes.
+    #[setting(default = CmdKey::None, title = "Mac Cmd key")]
+    pub cmd_key: CmdKey,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CmdKey {
+    /// Off.
+    None,
+    /// The Alt key, which is where Cmd is on a Mac.
+    Alt,
+    /// The Windows key.
+    Super,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Acceleration {
+    /// Faster movement goes further.
+    Adaptive,
+    /// Always the same distance. Preferred for games.
+    Flat,
+}
+
+/// Pointer speed, buttons and wheel.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Input", file = "input")]
+pub struct Mouse {
+    /// Pointer speed. 0 is normal.
+    #[setting(default = 0.0, range = -1.0..=1.0)]
+    pub speed: f64,
+    /// Whether faster movement goes further.
+    #[setting(default = Acceleration::Adaptive)]
+    pub acceleration: Acceleration,
+    /// Scrolling moves the page like paper, as on a Mac.
+    #[setting(default = false)]
+    pub natural_scroll: bool,
+    /// How far one wheel step scrolls. 1 is normal.
+    #[setting(default = 1.0, range = 0.1..=10.0, step = 0.1)]
+    pub scroll_speed: f64,
+    /// Swaps the left and right button.
+    #[setting(default = false)]
+    pub left_handed: bool,
+    /// The middle button pastes selected text.
+    #[setting(default = false, advanced)]
+    pub middle_click_paste: bool,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ClickMethod {
+    /// Two fingers for a right click, three for the middle.
+    Fingers,
+    /// The lower right corner is the right button.
+    Corners,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScrollMethod {
+    /// Two fingers.
+    TwoFingers,
+    /// One finger at the right edge.
+    Edge,
+    /// No scrolling.
+    None,
+}
+
+/// Tapping, scrolling and speed of the touchpad.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Input", file = "input")]
+pub struct Touchpad {
+    /// Turns the touchpad on.
+    #[setting(default = true)]
+    pub enabled: bool,
+    /// Turns the touchpad off while a mouse is connected.
+    #[setting(default = false)]
+    pub off_with_mouse: bool,
+    /// A light tap is a click.
+    #[setting(default = true)]
+    pub tap_to_click: bool,
+    /// Tap, then move to drag.
+    #[setting(default = true)]
+    pub tap_and_drag: bool,
+    /// Scrolling moves the page like paper.
+    #[setting(default = true)]
+    pub natural_scroll: bool,
+    /// How far scrolling goes. 1 is normal.
+    #[setting(default = 1.0, range = 0.1..=10.0, step = 0.1)]
+    pub scroll_speed: f64,
+    /// How to scroll.
+    #[setting(default = ScrollMethod::TwoFingers)]
+    pub scroll: ScrollMethod,
+    /// How to right click.
+    #[setting(default = ClickMethod::Fingers)]
+    pub click: ClickMethod,
+    /// Pointer speed. 0 is normal.
+    #[setting(default = 0.0, range = -1.0..=1.0)]
+    pub speed: f64,
+    /// Whether faster movement goes further.
+    #[setting(default = Acceleration::Adaptive, advanced)]
+    pub acceleration: Acceleration,
+    /// Ignores the touchpad while you type.
+    #[setting(default = true)]
+    pub off_while_typing: bool,
+    /// How far fingers must swipe for a gesture.
+    #[setting(default = 120u32, range = 20..=1000, unit = "px", advanced)]
+    pub swipe_distance: u32,
+}
+
+/// Settings for one keyboard, mouse or touchpad only.
+#[derive(Component, Clone, Debug, PartialEq)]
+pub struct Device {
+    /// The name of the device. `iterumctl devices` lists them.
+    #[setting(positional, identity)]
+    pub name: String,
+    /// Turns the device on or off.
+    #[setting(child)]
+    pub enabled: Option<bool>,
+    /// Keyboard layout.
+    #[setting(child)]
+    pub layout: Option<String>,
+    /// Keyboard layout variant.
+    #[setting(child)]
+    pub variant: Option<String>,
+    /// Keyboard options.
+    #[setting(child)]
+    pub options: Option<String>,
+    /// Pointer speed.
+    #[setting(child, range = -1.0..=1.0)]
+    pub speed: Option<f64>,
+    /// Whether faster movement goes further.
+    #[setting(child)]
+    pub acceleration: Option<Acceleration>,
+    /// Scrolling moves the page like paper.
+    #[setting(child)]
+    pub natural_scroll: Option<bool>,
+    /// How far scrolling goes.
+    #[setting(child, range = 0.1..=10.0)]
+    pub scroll_speed: Option<f64>,
+    /// Swaps the buttons.
+    #[setting(child)]
+    pub left_handed: Option<bool>,
+    /// A light tap is a click.
+    #[setting(child)]
+    pub tap_to_click: Option<bool>,
+}
+
+/// Different settings for one device.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Input", file = "input", bare)]
+pub struct Devices {
+    /// One device.
+    #[setting(node = "device", records, merge)]
+    pub devices: Vec<Device>,
+}
+
+/// How the pointer looks and behaves.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Input")]
+pub struct Pointer {
+    /// Pointer set.
+    #[setting(default = "Adwaita")]
+    pub theme: String,
+    /// Size of the pointer.
+    #[setting(default = 24u32, range = 12..=128, unit = "px")]
+    pub size: u32,
+    /// Hides the pointer after this many seconds without moving. 0 for never.
+    #[setting(default = 0u32, range = 0..=600, unit = "s")]
+    pub hide_after: u32,
+    /// Hides the pointer while you type.
+    #[setting(default = false)]
+    pub hide_while_typing: bool,
+    /// Moves the pointer to a window when the keyboard changes the focus.
+    #[setting(default = false, advanced)]
+    pub follow_focus: bool,
+    /// How much larger one zoom step makes the screen.
+    #[setting(default = 0.5, range = 0.1..=4.0, step = 0.1, advanced)]
+    pub zoom_step: f64,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Rotation {
+    /// Not turned.
+    #[choice(name = "normal")]
+    Normal,
+    /// A quarter to the left.
+    #[choice(name = "90")]
+    Left,
+    /// Upside down.
+    #[choice(name = "180")]
+    Half,
+    /// A quarter to the right.
+    #[choice(name = "270")]
+    Right,
+    /// Mirrored.
+    Flipped,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VariableRefresh {
+    /// Never.
+    Off,
+    /// Always.
+    On,
+    /// Only for fullscreen programs.
+    Fullscreen,
+}
+
+/// Settings for one screen.
+#[derive(Component, Clone, Debug, PartialEq)]
+pub struct Screen {
+    /// The connection, such as DP-1, or the maker and model. `*` is every other screen.
+    #[setting(positional, identity)]
+    pub name: String,
+    /// Turns the screen on.
+    #[setting(child, default = true)]
+    pub enabled: bool,
+    /// Resolution and refresh rate, such as 1920x1080@144. "best" chooses for you.
+    #[setting(child, default = "best", suggest = "best|1920x1080@60|1920x1080@144|2560x1440@144|3840x2160@60")]
+    pub mode: String,
+    /// Size of everything. 0 chooses for you.
+    #[setting(child, default = 0.0, range = 0.0..=4.0, step = 0.25)]
+    pub scale: f64,
+    /// Place, such as 1920,0. "auto" puts it to the right of the others.
+    #[setting(child, default = "auto")]
+    pub position: String,
+    /// Turns the picture.
+    #[setting(child, default = Rotation::Normal)]
+    pub rotation: Rotation,
+    /// Shows the same as this screen.
+    #[setting(child, default = "")]
+    pub mirror: String,
+    /// Lets the screen follow the speed of games and video.
+    #[setting(child, default = VariableRefresh::Off)]
+    pub variable_refresh: VariableRefresh,
+    /// Uses this screen as the main one.
+    #[setting(child, default = false)]
+    pub main: bool,
+    /// Keeps this many pixels free at the top.
+    #[setting(child, default = 0u32, range = 0..=2000, unit = "px")]
+    pub reserve_top: u32,
+    /// Keeps this many pixels free at the bottom.
+    #[setting(child, default = 0u32, range = 0..=2000, unit = "px")]
+    pub reserve_bottom: u32,
+    /// Keeps this many pixels free on the left.
+    #[setting(child, default = 0u32, range = 0..=2000, unit = "px")]
+    pub reserve_left: u32,
+    /// Keeps this many pixels free on the right.
+    #[setting(child, default = 0u32, range = 0..=2000, unit = "px")]
+    pub reserve_right: u32,
+}
+
+/// Resolution, size and place of your screens.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "System", bare)]
+pub struct Screens {
+    /// One screen.
+    #[setting(node = "screen", records, merge)]
+    pub screens: Vec<Screen>,
+}
