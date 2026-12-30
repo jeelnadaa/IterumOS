@@ -70,7 +70,7 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 
 Newest first.
 
-- **2026-12-30:** Fixed a timing fault in the boot animation test. It started recording before Plymouth was ready, so it failed on a slow machine. The animation itself was fine.
+- **2026-12-30:** Fixed a timing fault in the boot animation test. It recorded for a fixed time that could run out before the animation finished, so it failed on a slow machine. The animation itself was fine.
 - **2026-12-30:** Chose the licences: GPL-3.0-or-later for the OS, MIT or Apache-2.0 for the add-on kit.
 - **2026-12-30:** Finished the boot animation (1.1). Found that Plymouth's `hide-message` does nothing, even in its own themes, so IterumOS sends an empty message instead.
 - **2026-12-30:** Changed the plan to five phases. Added the Windows-style and Mac-style themes, the first-start question, the boot animation, the project rules and the document check.

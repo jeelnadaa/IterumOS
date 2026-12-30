@@ -7,6 +7,7 @@ It changes the Plymouth settings of the machine, so use a virtual machine or CI.
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -95,12 +96,18 @@ class Splash:
         return self
 
     def record(self):
-        """Starts recording and returns once pictures are being saved, so the start of the animation is never missed."""
+        """Starts recording and returns once the first frame is saved, so the start of the animation is never missed."""
+        progress = OUT / "recording-progress.txt"
+        progress.write_text("")
         self.recorder = subprocess.Popen(
-            ["ffmpeg", "-loglevel", "error", "-y", "-f", "x11grab", "-framerate", "50", "-video_size", f"{W}x{H}",
-             "-draw_mouse", "0", "-i", os.environ["DISPLAY"], "-t", "9", "-c:v", "libx264", "-qp", "0",
-             "-preset", "ultrafast", "-f", "matroska", "-flush_packets", "1", str(self.video)])
-        wait_until("the recording has started", lambda: self.video.exists() and self.video.stat().st_size > 2000)
+            ["ffmpeg", "-loglevel", "error", "-y", "-stats_period", "0.1", "-progress", str(progress),
+             "-f", "x11grab", "-framerate", "50", "-video_size", f"{W}x{H}", "-draw_mouse", "0",
+             "-i", os.environ["DISPLAY"], "-t", "60", "-c:v", "libx264", "-qp", "0", "-preset", "ultrafast",
+             str(self.video)], stdin=subprocess.PIPE)
+        wait_until("the recording has started", lambda: re.search(r"^frame=[1-9]", progress.read_text(), re.M))
+
+    def stop_recording(self):
+        self.recorder.communicate(b"q", timeout=30)
 
     def __exit__(self, *_):
         crashed = self.daemon.poll() is not None
@@ -127,9 +134,9 @@ CAPS = (0, 590, W, 625)
 
 def boot_and_password():
     video = OUT / "boot.mkv"
-    video.unlink(missing_ok=True)
     with Splash("boot", video=video) as splash:
-        splash.recorder.wait(30)
+        time.sleep(8)  # the intro and at least two loops, counted from when the animation starts
+        splash.stop_recording()
         full = shot("logo")
         check("background colour", full.getpixel((5, 5)) == BG, str(full.getpixel((5, 5))))
         check("logo is drawn", count(full, FG, MARK) > 4500, f"{count(full, FG, MARK)} light pixels")
