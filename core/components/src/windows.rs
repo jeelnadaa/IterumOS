@@ -22,28 +22,28 @@ pub struct Windows {
     #[setting(default = 1u32, range = 0..=20, unit = "px")]
     pub border_width: u32,
     /// Border of the current window. Several colours make a gradient.
-    #[setting(default = "#4A5158")]
+    #[setting(default = "#4A5158", title = "Border, current window")]
     pub border_active: Gradient,
     /// Border of the other windows.
-    #[setting(default = "#30353A")]
+    #[setting(default = "#30353A", title = "Border, other windows")]
     pub border_inactive: Gradient,
     /// Space between tiled windows.
-    #[setting(default = 6u32, range = 0..=100, unit = "px")]
+    #[setting(default = 6u32, range = 0..=100, unit = "px", title = "Gap between windows")]
     pub gap_inner: u32,
     /// Space between tiled windows and the edge of the screen.
-    #[setting(default = 6u32, range = 0..=200, unit = "px")]
+    #[setting(default = 6u32, range = 0..=200, unit = "px", title = "Gap around windows")]
     pub gap_outer: u32,
     /// Leaves out gaps, border and round corners when there is only one tiled window.
     #[setting(default = false, advanced)]
     pub smart_gaps: bool,
     /// How solid the current window is.
-    #[setting(default = 1.0, range = 0.1..=1.0)]
+    #[setting(default = 1.0, range = 0.1..=1.0, title = "Opacity, current window")]
     pub opacity_active: f64,
     /// How solid other windows are.
-    #[setting(default = 1.0, range = 0.1..=1.0)]
+    #[setting(default = 1.0, range = 0.1..=1.0, title = "Opacity, other windows")]
     pub opacity_inactive: f64,
     /// How solid fullscreen windows are.
-    #[setting(default = 1.0, range = 0.1..=1.0, advanced)]
+    #[setting(default = 1.0, range = 0.1..=1.0, advanced, title = "Opacity, fullscreen")]
     pub opacity_fullscreen: f64,
     /// Darkens windows that aren't in use.
     #[setting(default = 0.0, range = 0.0..=1.0)]
@@ -58,22 +58,22 @@ pub struct Windows {
     #[setting(default = 24u32, range = 0..=100, unit = "px", advanced)]
     pub shadow_size: u32,
     /// Colour and strength of the shadow. The last two digits are the strength.
-    #[setting(default = "#00000066", kind = "Color", advanced)]
+    #[setting(default = "#00000066", kind = "Color", advanced, title = "Shadow colour")]
     pub shadow_color: String,
     /// Shadow of windows that aren't in use.
-    #[setting(default = "#00000033", kind = "Color", advanced)]
+    #[setting(default = "#00000033", kind = "Color", advanced, title = "Shadow colour, other windows")]
     pub shadow_color_inactive: String,
     /// Moves the shadow sideways.
-    #[setting(default = 0, range = -100..=100, unit = "px", advanced)]
+    #[setting(default = 0, range = -100..=100, unit = "px", advanced, title = "Shadow sideways")]
     pub shadow_x: i32,
     /// Moves the shadow down.
-    #[setting(default = 6, range = -100..=100, unit = "px", advanced)]
+    #[setting(default = 6, range = -100..=100, unit = "px", advanced, title = "Shadow down")]
     pub shadow_y: i32,
     /// Lights up the edge of the current window.
     #[setting(default = false, advanced)]
     pub glow: bool,
     /// Colour of that light.
-    #[setting(default = "#F2B01E66", kind = "Color", advanced)]
+    #[setting(default = "#F2B01E66", kind = "Color", advanced, title = "Glow colour")]
     pub glow_color: String,
     /// Blurs what is behind see-through windows and panels.
     #[setting(default = true)]
@@ -91,7 +91,7 @@ pub struct Windows {
     #[setting(default = 1.1, range = 0.0..=3.0, advanced)]
     pub blur_saturation: f64,
     /// Whether windows need a click to get the focus.
-    #[setting(default = FocusMouse::Click)]
+    #[setting(default = FocusMouse::Click, title = "Focus follows")]
     pub focus: FocusMouse,
     /// Brings a window to the front when it gets the focus.
     #[setting(default = true, advanced)]

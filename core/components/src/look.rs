@@ -39,7 +39,7 @@ pub struct Theme {
     #[setting(default = 11u32, range = 6..=32, unit = "pt", title = "Text size")]
     pub font_size: u32,
     /// Icon set.
-    #[setting(default = "Adwaita", title = "Icons")]
+    #[setting(default = "Papirus", title = "Icons", suggest = "Papirus|Adwaita")]
     pub icons: String,
     /// How round the corners of buttons and panels are.
     #[setting(default = 8u32, range = 0..=32, unit = "px", title = "Panel corners")]

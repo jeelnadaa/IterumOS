@@ -7,7 +7,7 @@
 
 <p align="center">A Linux desktop that starts out the way you know, and becomes whatever you want.</p>
 
-> **Early development.** The image starts in a virtual machine to a text login. There is no desktop and no installer yet. **2 of 30 tasks done**, see [PROGRESS.md](PROGRESS.md).
+> **Early development.** The image starts in a virtual machine to a text login. There is no desktop and no installer yet. **4 of 30 tasks done**, see [PROGRESS.md](PROGRESS.md).
 
 ## The idea
 
@@ -28,6 +28,8 @@ The boot animation, recorded here from real Linux boot software:
 [How it works and what can be changed](boot/README.md)
 
 The ISO, which starts to a login with network: [how to build and test it](image/README.md)
+
+Settings, made automatically from one description of every setting, and the `iterumctl` command that does the same: [how it works](core/README.md)
 
 ## Plan
 

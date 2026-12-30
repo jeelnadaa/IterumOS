@@ -470,3 +470,8 @@ pub fn set(text: &str, doc: &KdlDocument, info: &ComponentInfo, setting: &Settin
     }
     splice(text, cuts)
 }
+
+/// The lines that set a value, as they would stand in a new file.
+pub fn snippet(info: &ComponentInfo, setting: &Setting, value: &Value) -> String {
+    set("", &KdlDocument::new(), info, setting, Some(value))
+}

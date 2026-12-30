@@ -108,7 +108,7 @@ A test lists every action each window can take and fails if the command is missi
 | Package base | Arch packages, released through our own tested channel | Large, current, simple build recipes | Rolling updates can break things, so we stage them (section 12) |
 | Compositor | Built on Smithay | Rust library already used by COSMIC and niri | Its API still changes; we pin versions |
 | Display | Wayland, with XWayland | Apps can't read each other's windows or keystrokes | A few old X11 tools won't work |
-| UI toolkit | iced, to be confirmed by a prototype in Phase 1 | Rust, GPU-drawn, used by COSMIC | Accessibility and text input must be proven first |
+| UI toolkit | GTK 4, used from Rust | In our test a screen reader could read and use every control, and all scripts could be typed. The first choice, iced, was invisible to screen readers. | GTK itself is written in C. Our code on top is Rust. |
 | Config format | KDL | Readable, supports comments, and can be edited without losing formatting | Less known than TOML |
 | Add-ons | WebAssembly components | Sandboxed, any language, near-native speed | More work than plain scripts |
 | Services | systemd | Fast parallel boot, strong service sandboxing | Not written in Rust |
@@ -216,9 +216,9 @@ Every shortcut in every theme can be changed. The editor warns about conflicts b
 | **Windows-style** | People coming from Windows |
 | **Mac-style** | People coming from macOS |
 | **Tiling** | Hyprland users: automatic tiling, keyboard-first, gaps and animations |
-| **Light** | Older PCs: no blur, few animations. Works with any theme above. |
+| **Light** | Older PCs: no blur, no animations. It is a *look*, so it works on top of any theme above. |
 
-A theme is only a set of config files, called a preset in the config. Switching keeps your own changes and can be undone.
+A theme is only a set of config files, in [`themes/`](themes). Switching keeps your own changes and can be undone.
 
 ## 5. Customization system
 
@@ -229,14 +229,15 @@ This is the main reason for IterumOS to exist.
 Every customizable part is a **component**. Each component declares its settings once, in a schema:
 
 ```rust
+/// Shows what is inside the selected file.
 #[derive(Component)]
 struct PreviewPanel {
     /// Which side of the window the panel sits on.
     #[setting(default = Side::Right)]
     position: Side,
 
-    /// Panel width in pixels.
-    #[setting(default = 320, range = 160..=800)]
+    /// Panel width.
+    #[setting(default = 320u32, range = 160..=800, unit = "px")]
     width: u32,
 }
 ```
@@ -285,36 +286,37 @@ taskbar {
     position "bottom"
     height 48
     align "center"
-    autohide #false
+    autohide "never"
+    clock "%H:%M"
 
     item "start"
-    item "pinned" {
-        app "files"
-        app "firefox"
-    }
-    item "clock" format="%H:%M"
+    item "apps"
+    item "space"
+    item "clock"
+
+    pin "org.iterum.Files"
+    pin "firefox"
 }
 
-// alt-tab.kdl
-alt-tab {
+// switcher.kdl
+switcher {
     style "thumbnails"
     scope "all-desktops"
 }
 
 // files.kdl
 file-manager {
-    panel "preview" {
-        position "right"
-        width 320
-        on "file-selected" action="show-preview"
-    }
+    preview #true
+    preview-width 320
 }
 
 // shortcuts.kdl
-bind "Super+E" action="open" app="files"
+bind "Super+E" action="open" app="org.iterum.Files"
 ```
 
-**Order of priority:** system defaults → preset → look (colours and icons) → your files. Only your changes are saved in your files, so they stay short and updates can improve the defaults.
+**Order of priority:** built-in defaults → theme → look (an extra layer, such as colours and icons) → your files. Only your changes are saved in your files, so they stay short and updates can improve the defaults.
+
+The files can be split or joined freely, because every `.kdl` file in the folder is read. Every example in this document is checked by a test.
 
 ### 5.5 Rules for keeping both editors in sync
 
@@ -405,11 +407,13 @@ windows {
 // rules.kdl
 window-rule app="pavucontrol" {
     floating #true
-    size 800 600
+    width 800
+    height 600
 }
 
 // automation.kdl
 on "window-open" app="steam" action="move-to-desktop" to="games"
+startup "nextcloud --background"
 ```
 
 **Two ways to stay honest about "Hyprland level":**
@@ -817,7 +821,7 @@ Speed, security and accessibility are checked from Phase 1 on. Phase 5 is for tu
 | Arch update breaks something | Users lose trust | Staged channels, snapshots, automatic rollback |
 | Malicious component or package | Users harmed | No default permissions, signing, AUR off, fast removal |
 | Secure Boot approval is slow | Harder install | Start early; support enrolling our key |
-| UI toolkit lacks accessibility | Excludes people | Prove it in Phase 1, before building on it |
+| UI toolkit lacks accessibility | Excludes people | Proven in Phase 1 by a test that reads and uses a window as a screen reader does |
 | Too few maintainers | Slow security fixes | Keep our own code small; grow contributors before 1.0 |
 | Hosting and build costs | Updates become slow or stop | Only rebuild packages that benefit; use mirrors |
 | Name conflict | Forced rename | Professional trademark search before the first release |

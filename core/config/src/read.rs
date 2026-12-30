@@ -289,3 +289,43 @@ pub fn strays(all: &[&'static ComponentInfo], source: &Source, problems: &mut Ve
         ));
     }
 }
+
+/// Reads a value given as words on a command line.
+pub fn parse_value(setting: &Setting, words: &[&str]) -> Result<Value, Problem> {
+    let one = words.join(" ");
+    let nodes = |text: &str| parse(Path::new("value"), text).map(|s| s.doc).map_err(|d| Problem::new(d.message, d.hint));
+    match setting.kind {
+        Kind::Bool => match one.to_lowercase().as_str() {
+            "true" | "#true" | "on" | "yes" | "1" => Ok(Value::Bool(true)),
+            "false" | "#false" | "off" | "no" | "0" => Ok(Value::Bool(false)),
+            _ => setting.check(Value::Text(one)),
+        },
+        Kind::Int { .. } | Kind::Float { .. } => {
+            let value = one.parse::<i64>().map(Value::Int).or_else(|_| one.parse::<f64>().map(Value::Float)).unwrap_or(Value::Text(one));
+            setting.check(value)
+        }
+        Kind::Text { .. } | Kind::Choice(_) => setting.check(Value::Text(one)),
+        Kind::List { .. } => setting.check(Value::List(words.iter().map(|w| (*w).to_string()).collect())),
+        Kind::Gradient => {
+            let mut g = Gradient { colors: vec![], angle: 0 };
+            for w in one.split_whitespace() {
+                match w.strip_prefix("angle=").map(str::parse) {
+                    Some(Ok(a)) => g.angle = a,
+                    Some(Err(_)) => return Err(Problem::new(format!("\"{w}\" isn't an angle."), "For example: angle=45")),
+                    None => g.colors.push(w.into()),
+                }
+            }
+            setting.check(Value::Gradient(g))
+        }
+        Kind::Records { settings, .. } => {
+            let mut all = Vec::new();
+            for w in words {
+                let line = if w.trim_start().starts_with(setting.key) { (*w).to_string() } else { format!("{} {w}", setting.key) };
+                for node in nodes(&line)?.nodes() {
+                    all.push(record(settings, node).map_err(|(_, p)| p)?);
+                }
+            }
+            Ok(Value::Records(all))
+        }
+    }
+}

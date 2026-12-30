@@ -1,0 +1,23 @@
+[package]
+name = "iterum-ui"
+description = "What every IterumOS window shares: live settings, theme and controls"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+gio-unix.workspace = true
+glib-unix.workspace = true
+gtk.workspace = true
+gettext-rs = { version = "0.7", features = ["gettext-system"] }
+iterum-components.workspace = true
+iterum-config.workspace = true
+iterum-schema.workspace = true
+
+[build-dependencies]
+glib-build-tools = "0.22"
+
+[lints]
+workspace = true

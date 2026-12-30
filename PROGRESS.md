@@ -1,13 +1,13 @@
 # Progress
 
-**2 of 30 tasks done** · Current phase: 1 · Updated: 2026-12-31
+**4 of 30 tasks done** · Current phase: 1 · Updated: 2026-12-31
 
 The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finished, tested and documented, as [AGENTS.md](AGENTS.md) requires.
 
 ## Now
 
-- **Working on:** 1.4 Config and components
-- **Next:** 1.3 Compositor, 1.5 UI toolkit proof
+- **Working on:** 1.3 Compositor
+- **Next:** 2.1 Shell parts
 - **Choices made without the owner:** see [DECISIONS.md](DECISIONS.md)
 
 ## Tasks
@@ -19,8 +19,8 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 | 1.1 | Boot animation | Done | Runs on real Plymouth in a virtual display on every push. A real start and Caps Lock are covered by 1.2. See [boot/README.md](boot/README.md). |
 | 1.2 | Bootable image | Done | Starts with new and old firmware in QEMU, 30 checks. Caps Lock detection works on a real start. **Not tested:** a physical PC. See [image/README.md](image/README.md). |
 | 1.3 | Compositor | Not started | – |
-| 1.4 | Config and components | In progress | – |
-| 1.5 | UI toolkit proof | Not started | – |
+| 1.4 | Config and components | Done | One schema makes the files, the controls, the command and the help. 3,200 random edits keep comments and undo exactly. A change in a file shows in an open window in about 20 ms. See [core/README.md](core/README.md). |
+| 1.5 | UI toolkit proof | Done | GTK 4 chosen over iced after testing both. The test uses Settings as a screen reader does: every control has a name and help, and five scripts can be typed. **Not tested:** the Orca screen reader itself, moved to 5.2. See [ui/README.md](ui/README.md). |
 
 ### Phase 2: Desktop
 
@@ -71,6 +71,7 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 
 Newest first.
 
+- **2026-12-31:** Finished config and components (1.4) and the toolkit proof (1.5). Settings and `iterumctl` can change everything that is declared. Plan change: GTK 4 instead of iced, because iced windows were invisible to screen readers.
 - **2026-12-31:** Finished the bootable image (1.2). One command builds it, and it starts to a login with network in virtual machines. Testing found two open network ports, now closed.
 - **2026-12-31:** Plan change: everything possible in a window must also be possible by command, including the installer. The installer offers dual boot, a whole disk or one partition. Hardware testing now means virtual machines first, then the owner's PC, instead of 10 PCs.
 - **2026-12-31:** Plan change: full Hyprland-level control, visually and in files, is now task 2.8 with its own section in the spec (5.9). Removed the separate config service from the design.

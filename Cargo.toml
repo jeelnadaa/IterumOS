@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
-members = ["core/*"]
+members = ["core/*", "ui", "apps/*"]
+# Linux only. The core also builds on Windows, where much of the work happens.
+default-members = ["core/*"]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,6 +15,11 @@ publish = false
 iterum-schema = { path = "core/schema" }
 iterum-schema-derive = { path = "core/schema-derive" }
 iterum-config = { path = "core/config" }
+iterum-components = { path = "core/components" }
+iterum-ui = { path = "ui" }
+gio-unix = "0.22"
+glib-unix = "0.22"
+gtk = { package = "gtk4", version = "0.11", features = ["v4_20"] }
 kdl = "6.7"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

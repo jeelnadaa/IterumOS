@@ -61,6 +61,35 @@ fn themes() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../themes")
 }
 
+/// Every config example in the documents must work as written.
+#[test]
+fn the_examples_in_the_documents_work() {
+    let root = themes().join("..");
+    let mut count = 0;
+    let mut folders = vec![root.clone()];
+    while let Some(folder) = folders.pop() {
+        for path in std::fs::read_dir(folder).unwrap().map(|e| e.unwrap().path()) {
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            if path.is_dir() && !name.starts_with('.') && !["target", "node_modules", "out"].contains(&name.as_str()) {
+                folders.push(path);
+            } else if name.ends_with(".md") {
+                let text = std::fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
+                for block in text.split("```kdl\n").skip(1).map(|b| b.split("```").next().unwrap()) {
+                    let dir = std::env::temp_dir().join(format!("iterum-example-{}-{count}", std::process::id()));
+                    std::fs::create_dir_all(dir.join("user")).unwrap();
+                    std::fs::write(dir.join("user/x.kdl"), block).unwrap();
+                    let c = Config::load(Paths { themes: vec![themes()], user: dir.join("user"), state: dir.join("state") }, all());
+                    let problems: Vec<_> = c.problems().iter().map(ToString::to_string).collect();
+                    assert!(problems.is_empty(), "{}: {problems:#?}", path.display());
+                    std::fs::remove_dir_all(dir).unwrap();
+                    count += 1;
+                }
+            }
+        }
+    }
+    assert!(count >= 3, "found only {count} examples");
+}
+
 fn load(base: &str, look: &str) -> (Config, PathBuf) {
     static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);

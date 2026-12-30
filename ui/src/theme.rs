@@ -1,0 +1,272 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Makes GTK programs look like the chosen theme.
+
+use std::cell::RefCell;
+
+use gtk::{gdk, glib};
+use iterum_components::{Pointer, Scheme, Theme};
+use iterum_schema::parse_color;
+
+use crate::Live;
+
+/// Colours from DESIGN.md. `(name, light, dark)`
+const COLORS: [(&str, &str, &str); 8] = [
+    ("bg", "#F6FAFC", "#111619"),
+    ("surface", "#FCFEFF", "#1A1F23"),
+    ("raised", "#FFFFFF", "#242A2F"),
+    ("text", "#111619", "#F6FAFC"),
+    ("muted", "#555C61", "#9EA6AB"),
+    ("line", "#D5DCE0", "#30373C"),
+    ("bad", "#B3261E", "#FF8A80"),
+    ("good", "#1B6E3C", "#7BD69A"),
+];
+
+fn luminance(c: [f32; 4]) -> f32 {
+    let f = |v: f32| if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) };
+    0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2])
+}
+
+fn contrast(a: [f32; 4], b: [f32; 4]) -> f32 {
+    let (a, b) = (luminance(a), luminance(b));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
+fn hex(c: [f32; 4]) -> String {
+    format!("#{:02X}{:02X}{:02X}", (c[0] * 255.0).round() as u8, (c[1] * 255.0).round() as u8, (c[2] * 255.0).round() as u8)
+}
+
+/// The user's accent, made darker or lighter until it can be read as text on
+/// the background. The colour itself is kept for buttons.
+pub fn readable(accent: &str, background: &str, needed: f32) -> String {
+    let (Some(mut c), Some(bg)) = (parse_color(accent), parse_color(background)) else { return accent.into() };
+    let to = if luminance(bg) > 0.18 { 0.0 } else { 1.0 };
+    for _ in 0..40 {
+        if contrast(c, bg) >= needed {
+            break;
+        }
+        for v in &mut c[..3] {
+            *v += (to - *v) * 0.06;
+        }
+    }
+    hex(c)
+}
+
+/// Black or white, whichever can be read on the colour. One of them always
+/// reaches 4.5:1; softer versions of them don't on some reds and greys.
+pub fn text_on(color: &str) -> &'static str {
+    let Some(c) = parse_color(color) else { return "#000000" };
+    if contrast(c, [0.0, 0.0, 0.0, 1.0]) >= contrast(c, [1.0; 4]) { "#000000" } else { "#FFFFFF" }
+}
+
+pub fn is_dark(theme: &Theme) -> bool {
+    match theme.scheme {
+        Scheme::Dark => true,
+        Scheme::Light => false,
+        Scheme::Auto => glib::DateTime::now_local().is_ok_and(|t| !(7..19).contains(&t.hour())),
+    }
+}
+
+/// The style sheet for a theme. Separate from GTK so it can be tested.
+pub fn css(theme: &Theme) -> String {
+    let dark = is_dark(theme);
+    let mut colors: Vec<(&str, String)> = COLORS.iter().map(|(n, l, d)| (*n, (if dark { d } else { l }).to_string())).collect();
+    if theme.high_contrast {
+        for (n, c) in &mut colors {
+            match *n {
+                "bg" | "surface" | "raised" => *c = if dark { "#000000" } else { "#FFFFFF" }.into(),
+                "text" | "muted" | "line" => *c = if dark { "#FFFFFF" } else { "#000000" }.into(),
+                _ => {}
+            }
+        }
+    }
+    let surface = colors[1].1.clone();
+    let needed = if theme.high_contrast { 7.0 } else { 4.5 };
+    colors.push(("accent", theme.accent.clone()));
+    colors.push(("on_accent", text_on(&theme.accent).into()));
+    colors.push(("accent_text", readable(&theme.accent, &surface, needed)));
+    // Shapes such as sliders need less contrast than text.
+    colors.push(("accent_shape", readable(&theme.accent, &surface, 3.0)));
+    let mut out = String::new();
+    for (name, color) in &colors {
+        out.push_str(&format!("@define-color it_{name} {color};\n"));
+    }
+    let radius = theme.corners;
+    let small = radius / 2;
+    let opacity = if theme.high_contrast { 1.0 } else { theme.opacity };
+    let hover = if dark { "alpha(white, 0.08)" } else { "alpha(black, 0.06)" };
+    let press = if dark { "alpha(white, 0.14)" } else { "alpha(black, 0.12)" };
+    out.push_str(&format!(
+        r#"
+@define-color theme_bg_color @it_bg;
+@define-color theme_fg_color @it_text;
+@define-color theme_base_color @it_surface;
+@define-color theme_text_color @it_text;
+@define-color theme_selected_bg_color @it_accent;
+@define-color theme_selected_fg_color @it_on_accent;
+@define-color accent_bg_color @it_accent;
+@define-color accent_fg_color @it_on_accent;
+@define-color accent_color @it_accent_text;
+@define-color window_bg_color @it_bg;
+@define-color window_fg_color @it_text;
+@define-color view_bg_color @it_surface;
+@define-color view_fg_color @it_text;
+
+* {{ outline-color: @it_accent_shape; }}
+window {{ background: @it_bg; color: @it_text; }}
+window.bare {{ background: transparent; }}
+.muted {{ color: @it_muted; }}
+.title {{ font-size: 1.45em; font-weight: 600; }}
+.heading {{ font-weight: 600; }}
+.small {{ font-size: 0.88em; }}
+.bad {{ color: @it_bad; }}
+.good {{ color: @it_good; }}
+.mono {{ font-family: "{code}"; }}
+separator {{ background: @it_line; min-width: 1px; min-height: 1px; }}
+
+button {{ background: @it_raised; color: @it_text; border: 1px solid @it_line; border-radius: {small}px; padding: 5px 12px; box-shadow: none; text-shadow: none; }}
+button:hover {{ background: mix(@it_raised, @it_text, 0.07); }}
+button:active, button:checked {{ background: mix(@it_raised, @it_text, 0.14); }}
+button:disabled {{ color: @it_muted; opacity: 0.6; }}
+button.suggested-action {{ background: @it_accent; color: @it_on_accent; border-color: transparent; font-weight: 600; }}
+button.suggested-action:hover {{ background: mix(@it_accent, white, 0.12); }}
+button.destructive-action {{ background: @it_bad; color: @it_bg; border-color: transparent; }}
+button.flat, .flat > button {{ background: transparent; border-color: transparent; }}
+button.flat:hover, .flat > button:hover {{ background: {hover}; }}
+button.flat:active, button.flat:checked {{ background: {press}; }}
+button:focus-visible, row:focus-visible, entry:focus-within, switch:focus-visible, scale:focus-visible > trough, check:focus-visible {{ outline: 2px solid @it_accent_shape; outline-offset: 1px; }}
+
+entry, spinbutton, textview, dropdown > button {{ background: @it_surface; color: @it_text; border: 1px solid @it_line; border-radius: {small}px; box-shadow: none; }}
+entry {{ padding: 4px 8px; min-height: 26px; }}
+entry selection, textview selection, label selection {{ background: @it_accent; color: @it_on_accent; }}
+placeholder {{ color: @it_muted; }}
+switch {{ background: @it_line; border-radius: 99px; border: 1px solid @it_muted; min-width: 40px; min-height: 20px; }}
+switch:checked {{ background: @it_accent_shape; border-color: transparent; }}
+switch > slider {{ background: @it_text; border-radius: 99px; min-width: 14px; min-height: 14px; margin: 2px; box-shadow: none; border: none; }}
+switch:checked > slider {{ background: @it_surface; }}
+scale > trough {{ background: @it_line; border-radius: 99px; min-height: 4px; min-width: 4px; }}
+scale > trough, scale > trough > highlight {{ border: none; box-shadow: none; }}
+scale > trough > highlight {{ background: @it_accent_shape; border-radius: 99px; margin: 0; }}
+scale > trough > slider {{ background: @it_accent_shape; border: 4px solid @it_raised; border-radius: 99px; min-width: 12px; min-height: 12px; margin: -8px; box-shadow: 0 0 0 1px @it_line; }}
+check, radio {{ background: @it_surface; border: 1px solid @it_muted; color: transparent; min-width: 16px; min-height: 16px; }}
+check {{ border-radius: 4px; }}
+check:checked, radio:checked {{ background: @it_accent_shape; border-color: transparent; color: @it_surface; }}
+progressbar > trough {{ background: @it_line; border-radius: 99px; }}
+progressbar > trough > progress {{ background: @it_accent_shape; border-radius: 99px; }}
+
+popover > contents, menu {{ background: @it_raised; color: @it_text; border: 1px solid @it_line; border-radius: {radius}px; box-shadow: 0 8px 24px alpha(black, 0.3); padding: 4px; }}
+popover modelbutton, popover listview > row {{ border-radius: {small}px; padding: 5px 10px; }}
+popover modelbutton:hover, popover listview > row:hover {{ background: {hover}; }}
+tooltip {{ background: @it_raised; color: @it_text; border: 1px solid @it_line; border-radius: {small}px; }}
+tooltip > box {{ padding: 2px 4px; }}
+scrollbar {{ background: transparent; border: none; }}
+scrollbar slider {{ background: alpha(@it_text, 0.3); border-radius: 99px; min-width: 6px; min-height: 6px; border: 3px solid transparent; }}
+scrollbar slider:hover {{ background: alpha(@it_text, 0.5); }}
+
+headerbar {{ background: @it_bg; color: @it_text; border: none; box-shadow: none; min-height: 40px; padding: 0 6px; }}
+list, listview, gridview, columnview, iconview {{ background: transparent; color: @it_text; }}
+row {{ border-radius: {small}px; }}
+row:hover {{ background: {hover}; }}
+row:selected {{ background: alpha(@it_accent, 0.22); color: @it_text; }}
+.sidebar {{ background: @it_bg; padding: 6px; }}
+.sidebar row {{ padding: 7px 10px; margin: 1px 0; }}
+.sidebar row:selected {{ box-shadow: inset 3px 0 @it_accent_shape; }}
+.card {{ background: @it_surface; border: 1px solid @it_line; border-radius: {radius}px; }}
+.card > row {{ border-radius: 0; padding: 10px 14px; border-bottom: 1px solid @it_line; }}
+.card > row:hover {{ background: transparent; }}
+.card > row:first-child {{ border-radius: {radius}px {radius}px 0 0; }}
+.card > row:last-child {{ border-radius: 0 0 {radius}px {radius}px; border-bottom: none; }}
+.code {{ background: @it_bg; border: 1px solid @it_line; border-radius: {small}px; padding: 8px 10px; font-family: "{code}"; font-size: 0.92em; }}
+
+.panel {{ background: alpha(@it_surface, {opacity}); color: @it_text; border: 1px solid alpha(@it_line, 0.8); border-radius: {radius}px; }}
+"#,
+        code = theme.code_font.replace('"', ""),
+    ));
+    out
+}
+
+/// Applies the theme now and whenever it changes.
+pub fn install(live: &Live) {
+    let Some(display) = gdk::Display::default() else { return };
+    // Our own icons, built into the program.
+    let icons = glib::Bytes::from_static(include_bytes!(concat!(env!("OUT_DIR"), "/icons.gresource")));
+    match gtk::gio::Resource::from_data(&icons) {
+        Ok(r) => gtk::gio::resources_register(&r),
+        Err(e) => eprintln!("The built-in icons can't be used: {e}"),
+    }
+    gtk::IconTheme::for_display(&display).add_resource_path("/org/iterum/icons");
+    let provider = gtk::CssProvider::new();
+    // Above the built-in theme, below a style sheet the user writes in ~/.config/gtk-4.0.
+    gtk::style_context_add_provider_for_display(&display, &provider, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
+    let shown: RefCell<Option<(Theme, Pointer, bool)>> = RefCell::new(None);
+    let update = {
+        let live = live.clone();
+        move || {
+            let now = (live.get::<Theme>(), live.get::<Pointer>(), is_dark(&live.get()));
+            if shown.borrow().as_ref() == Some(&now) {
+                return;
+            }
+            let (theme, pointer, dark) = &now;
+            provider.load_from_string(&css(theme));
+            if let Some(s) = gtk::Settings::default() {
+                s.set_gtk_interface_color_scheme(if *dark { gtk::InterfaceColorScheme::Dark } else { gtk::InterfaceColorScheme::Light });
+                s.set_gtk_font_name(Some(&format!("{} {}", theme.font, theme.font_size)));
+                let icons = if *dark && theme.icons == "Papirus" { "Papirus-Dark".to_string() } else { theme.icons.clone() };
+                s.set_gtk_icon_theme_name(Some(&icons));
+                s.set_gtk_cursor_theme_name(Some(&pointer.theme));
+                s.set_gtk_cursor_theme_size(pointer.size as i32);
+                s.set_gtk_enable_animations(!theme.reduce_motion);
+            }
+            *shown.borrow_mut() = Some(now);
+        }
+    };
+    update();
+    let update = std::rc::Rc::new(update);
+    let again = update.clone();
+    std::mem::forget(live.on_change(move |_| again()));
+    // For colours that follow the time of day.
+    glib::timeout_add_seconds_local(60, move || {
+        update();
+        glib::ControlFlow::Continue
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn color(css: &str, name: &str) -> [f32; 4] {
+        let start = css.find(&format!("it_{name} ")).unwrap() + name.len() + 4;
+        parse_color(css[start..].split(';').next().unwrap()).unwrap()
+    }
+
+    /// Whatever accent someone picks, text must stay readable.
+    #[test]
+    fn text_is_readable_with_any_accent() {
+        for scheme in [Scheme::Light, Scheme::Dark] {
+            for high_contrast in [false, true] {
+                for accent in ["#F2B01E", "#000000", "#FFFFFF", "#0000FF", "#FFFF00", "#808080", "#FF0000", "#00FF00", "#946B0E"] {
+                    let css = css(&Theme { scheme, accent: accent.into(), high_contrast, ..Theme::default() });
+                    let need = if high_contrast { 7.0 } else { 4.5 };
+                    let what = format!("{accent} {scheme:?} {high_contrast}");
+                    for (text, back) in [
+                        ("text", "bg"),
+                        ("text", "surface"),
+                        ("text", "raised"),
+                        ("muted", "bg"),
+                        ("muted", "surface"),
+                        ("accent_text", "surface"),
+                    ] {
+                        let c = contrast(color(&css, text), color(&css, back));
+                        assert!(c >= need, "{text} on {back} with {what}: {c}");
+                    }
+                    for (text, back, need) in
+                        [("on_accent", "accent", 4.5), ("bad", "surface", 4.5), ("good", "surface", 4.5), ("accent_shape", "surface", 3.0)]
+                    {
+                        let c = contrast(color(&css, text), color(&css, back));
+                        assert!(c >= need, "{text} on {back} with {what}: {c}");
+                    }
+                }
+            }
+        }
+    }
+}

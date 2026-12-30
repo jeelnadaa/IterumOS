@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Settings that stay current while a program runs.
+
+use std::cell::{Cell, RefCell};
+use std::os::fd::{AsFd, AsRawFd};
+use std::rc::{Rc, Weak};
+
+use gtk::glib;
+use iterum_config::{Change, Config, Error, Watcher};
+use iterum_schema::{Component, Value};
+
+type Listener = Rc<dyn Fn(&[&'static str])>;
+
+struct Inner {
+    config: RefCell<Config>,
+    listeners: RefCell<Vec<(u64, Listener)>>,
+    next: Cell<u64>,
+}
+
+#[derive(Clone)]
+pub struct Live(Rc<Inner>);
+
+/// Stops listening when dropped.
+pub struct Listening(u64, Weak<Inner>);
+
+impl Drop for Listening {
+    fn drop(&mut self) {
+        if let Some(inner) = self.1.upgrade() {
+            inner.listeners.borrow_mut().retain(|(id, _)| *id != self.0);
+        }
+    }
+}
+
+impl Live {
+    pub fn start() -> Self {
+        let live =
+            Self(Rc::new(Inner { config: RefCell::new(iterum_components::load()), listeners: RefCell::default(), next: Cell::new(0) }));
+        let paths = live.0.config.borrow().paths().clone();
+        match Watcher::new(&paths) {
+            Ok(watcher) => {
+                let weak = Rc::downgrade(&live.0);
+                glib_unix::unix_fd_add_local(watcher.as_fd().as_raw_fd(), glib::IOCondition::IN, move |_, _| {
+                    let Some(inner) = weak.upgrade() else { return glib::ControlFlow::Break };
+                    if watcher.changed() {
+                        inner.config.borrow_mut().reload();
+                        Live(inner).tell();
+                    }
+                    glib::ControlFlow::Continue
+                });
+            }
+            // Settings still work, they just don't follow edits by hand.
+            Err(e) => eprintln!("Can't watch the config folder: {e}"),
+        }
+        live
+    }
+
+    pub fn get<C: Component>(&self) -> C {
+        self.0.config.borrow().get()
+    }
+
+    pub fn with<T>(&self, f: impl FnOnce(&Config) -> T) -> T {
+        f(&self.0.config.borrow())
+    }
+
+    pub fn value(&self, component: &str, key: &str) -> Value {
+        self.with(|c| c.values(component).and_then(|v| v.get(key)).cloned()).unwrap_or(Value::None)
+    }
+
+    /// Changes one setting. `None` goes back to the theme's value.
+    pub fn set(&self, component: &str, key: &str, value: Option<Value>) -> Result<(), Error> {
+        self.act(|c| c.set(component, key, value))
+    }
+
+    pub fn apply(&self, title: &str, changes: &[Change]) -> Result<(), Error> {
+        self.act(|c| c.apply(title, changes))
+    }
+
+    pub fn undo(&self) -> Result<String, Error> {
+        self.act(Config::undo)
+    }
+
+    pub fn redo(&self) -> Result<String, Error> {
+        self.act(Config::redo)
+    }
+
+    fn act<T>(&self, f: impl FnOnce(&mut Config) -> Result<T, Error>) -> Result<T, Error> {
+        let result = f(&mut self.0.config.borrow_mut());
+        self.tell();
+        result
+    }
+
+    fn tell(&self) {
+        let changed = self.0.config.borrow_mut().take_changed();
+        let listeners: Vec<Listener> = self.0.listeners.borrow().iter().map(|(_, l)| l.clone()).collect();
+        for l in listeners {
+            l(&changed);
+        }
+    }
+
+    /// Runs `f` after every reload, with the names of the components that
+    /// changed. The list is empty when only the mistakes in the files changed.
+    #[must_use = "listening stops when this is dropped"]
+    pub fn on_change(&self, f: impl Fn(&[&'static str]) + 'static) -> Listening {
+        let id = self.0.next.replace(self.0.next.get() + 1);
+        self.0.listeners.borrow_mut().push((id, Rc::new(f)));
+        Listening(id, Rc::downgrade(&self.0))
+    }
+
+    /// Like [`Live::on_change`], for as long as the widget exists.
+    pub fn follow(&self, widget: &impl gtk::prelude::IsA<gtk::Widget>, f: impl Fn(&[&'static str]) + 'static) {
+        use gtk::prelude::*;
+        let guard = RefCell::new(Some(self.on_change(f)));
+        widget.as_ref().connect_destroy(move |_| drop(guard.borrow_mut().take()));
+    }
+}

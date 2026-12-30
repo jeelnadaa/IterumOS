@@ -72,6 +72,7 @@ pub struct Config {
     layers: Vec<(Origin, Vec<Loaded>)>,
     resolved: Resolved,
     problems: Vec<Diagnostic>,
+    changed: std::collections::BTreeSet<&'static str>,
 }
 
 /// The component and settings that say which theme and look are in use.
@@ -80,8 +81,9 @@ const THEME: (&str, &str, &str) = ("theme", "base", "look");
 impl Config {
     /// Never fails: whatever can't be read is reported and replaced by something that works.
     pub fn load(paths: Paths, all: Vec<&'static ComponentInfo>) -> Self {
-        let mut config = Self { paths, all, layers: vec![], resolved: Resolved::new(), problems: vec![] };
+        let mut config = Self { paths, all, layers: vec![], resolved: Resolved::new(), problems: vec![], changed: Default::default() };
         config.reload();
+        config.changed.clear();
         config
     }
 
@@ -160,9 +162,16 @@ impl Config {
         self.problems = self.layers.iter().flat_map(|(_, l)| l.iter().flat_map(|f| f.problems.clone())).chain(missing).collect();
 
         let new = self.resolve();
-        let changed = new.iter().filter(|(k, v)| self.resolved.get(*k).map(|o| &o.0) != Some(&v.0)).map(|(k, _)| *k).collect();
+        let changed: Vec<&'static str> =
+            new.iter().filter(|(k, v)| self.resolved.get(*k).map(|o| &o.0) != Some(&v.0)).map(|(k, _)| *k).collect();
         self.resolved = new;
+        self.changed.extend(&changed);
         changed
+    }
+
+    /// Components that changed since the last call, however it happened.
+    pub fn take_changed(&mut self) -> Vec<&'static str> {
+        std::mem::take(&mut self.changed).into_iter().collect()
     }
 
     fn read_folder(&self, folder: &Path, before: &[Loaded], user: bool) -> Vec<Loaded> {
@@ -206,7 +215,8 @@ impl Config {
                         && fs::read_to_string(kept).ok().as_deref() != Some(&source.text)
                     {
                         // Only a convenience for the next start, so failing is fine.
-                        let _ = write(kept, &source.text);
+                        // Waiting for the disk here would delay every change by the user.
+                        let _ = write(kept, &source.text, false);
                     }
                     Some(source.clone())
                 } else {
@@ -266,14 +276,20 @@ impl Config {
             let (info, setting) = self.find(&change.component, &change.key)?;
             let value = change.value.clone().map(|v| setting.check(v)).transpose()?;
             let lower = self.resolve_one(info, Origin::Look).0.remove(setting.key).expect("known");
+            let before = layer_values(info, self.user_files(), &mut vec![]).remove(setting.key);
             let own = value.and_then(|v| match (&setting.kind, v, &lower) {
                 (_, v, l) if v == *l => None,
                 (Kind::Records { settings, merge: true }, Value::Records(want), Value::Records(low)) => {
-                    Some(Value::Records(difference(settings, low, &want)))
+                    {
+                        // Lines that are already in the file keep their order.
+                        let old = if let Some(Value::Records(r)) = &before { r.as_slice() } else { &[] };
+                        let mut new = difference(settings, low, &want);
+                        new.sort_by_key(|n| old.iter().position(|o| identity(settings, o) == identity(settings, n)).unwrap_or(usize::MAX));
+                        Some(Value::Records(new))
+                    }
                 }
                 (_, v, _) => Some(v),
             });
-            let before = layer_values(info, self.user_files(), &mut vec![]).remove(setting.key);
             record.push(SettingChange { component: info.name.into(), key: setting.key.into(), before });
             self.edit_files(info, setting, own.as_ref(), &mut texts)?;
         }
@@ -379,6 +395,16 @@ impl Config {
         Ok(entry.title)
     }
 
+    /// Installed desktop styles and looks.
+    pub fn themes(&self) -> Vec<String> {
+        let folders = self.paths.themes.iter().filter_map(|t| fs::read_dir(t).ok()).flatten().filter_map(|e| Some(e.ok()?.path()));
+        let mut names: Vec<String> =
+            folders.filter(|p| p.is_dir() && !hidden(p)).filter_map(|p| Some(p.file_name()?.to_string_lossy().into_owned())).collect();
+        names.sort();
+        names.dedup();
+        names
+    }
+
     /// Every change, oldest first, and whether it is in effect.
     pub fn history(&self) -> Vec<Entry> {
         History::load(&self.paths.state).entries
@@ -467,7 +493,7 @@ fn difference(settings: &[Setting], low: &[Record], want: &[Record]) -> Vec<Reco
 
 /// Replaces a file in one step, so a power cut leaves the old or the new one, never half.
 /// A file that is a link, as many people keep in a dotfiles folder, stays a link.
-fn write(path: &Path, text: &str) -> io::Result<()> {
+fn write(path: &Path, text: &str, safe: bool) -> io::Result<()> {
     let target = fs::canonicalize(path).unwrap_or_else(|_| path.into());
     let folder = target.parent().unwrap_or(Path::new("."));
     fs::create_dir_all(folder)?;
@@ -479,7 +505,9 @@ fn write(path: &Path, text: &str) -> io::Result<()> {
         if let Ok(old) = fs::metadata(&target) {
             f.set_permissions(old.permissions())?;
         }
-        f.sync_all()?;
+        if safe {
+            f.sync_all()?;
+        }
         fs::rename(&temporary, &target)
     })();
     if result.is_err() {
@@ -490,7 +518,7 @@ fn write(path: &Path, text: &str) -> io::Result<()> {
 
 fn put(path: &Path, text: Option<&String>) -> io::Result<()> {
     match text {
-        Some(t) => write(path, t),
+        Some(t) => write(path, t, true),
         None => match fs::remove_file(path) {
             Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
             _ => Ok(()),
