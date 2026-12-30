@@ -1,0 +1,1141 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Keys, mouse, touchpad, touch and pen.
+
+use std::time::Duration;
+
+use iterum_components::{
+    Acceleration, Action, Bind, ClickMethod, CmdKey, Event as Happening, FocusMouse, Motion, PowerAction, ScrollMethod, Side, TitleClick,
+    WindowButton,
+};
+use smithay::backend::input::{
+    AbsolutePositionEvent, Axis, AxisSource, ButtonState, Event, GestureBeginEvent, GestureEndEvent, GesturePinchUpdateEvent as _,
+    GestureSwipeUpdateEvent as _, InputBackend, InputEvent, KeyState, KeyboardKeyEvent, PointerAxisEvent, PointerButtonEvent,
+    PointerMotionEvent, ProximityState, Switch, SwitchState, SwitchToggleEvent, TabletToolButtonEvent, TabletToolEvent,
+    TabletToolProximityEvent, TabletToolTipEvent, TabletToolTipState, TouchEvent,
+};
+use smithay::desktop::{WindowSurfaceType, layer_map_for_output};
+use smithay::input::keyboard::{FilterResult, Keycode, LedState, ModifiersState, XkbConfig, xkb};
+use smithay::input::pointer::{
+    AxisFrame, ButtonEvent, CursorIcon, GestureHoldBeginEvent, GestureHoldEndEvent, GesturePinchBeginEvent, GesturePinchEndEvent,
+    GesturePinchUpdateEvent, GestureSwipeBeginEvent, GestureSwipeEndEvent, GestureSwipeUpdateEvent, MotionEvent, RelativeMotionEvent,
+};
+use smithay::input::tablet::TabletSeatTrait;
+use smithay::input::touch::{DownEvent, MotionEvent as TouchMotion, UpEvent};
+use smithay::reexports::input as libinput;
+use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+use smithay::utils::{Logical, Point, SERIAL_COUNTER};
+use smithay::wayland::pointer_constraints::{PointerConstraint, with_pointer_constraint};
+use smithay::wayland::shell::wlr_layer::{KeyboardInteractivity, Layer};
+use smithay::wayland::virtual_keyboard::VirtualKeyboardBackend;
+use tracing::{info, warn};
+
+use crate::actions::Doing;
+use crate::binds::{Context, Held, key_name};
+use crate::geometry::{Rect, Snap, rect};
+use crate::grabs::Edges;
+use crate::state::State;
+use crate::windows::{Place, Win};
+
+type Under = Option<(WlSurface, Point<f64, Logical>)>;
+
+#[derive(Default)]
+pub struct Input {
+    pub held: Held,
+    /// Mouse buttons that are down, oldest first.
+    pub buttons: Vec<u32>,
+    pub devices: Vec<libinput::Device>,
+    pub pointer_hint: Option<(WlSurface, Point<f64, Logical>)>,
+    /// Where the window being dragged would go.
+    pub snap_to: Option<Snap>,
+    pub dragged_tile: Option<u64>,
+    pub resized: (i32, i32),
+    last_click: Option<(Duration, u64)>,
+    /// The part of a frame the pointer is on, for highlighting.
+    pub hover: Option<(u64, Part)>,
+    /// A frame button that is held down.
+    pub pressed: Option<(u64, WindowButton)>,
+    swipe: Option<Swipe>,
+    corner: Option<(usize, Duration, bool)>,
+    /// Keys sent as Ctrl because Cmd was held.
+    translated: Vec<Keycode>,
+    leds: LedState,
+    wheel: (f64, f64),
+    screens_off: bool,
+    pub ignored: Vec<Keycode>,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Swipe {
+    fingers: u32,
+    x: f64,
+    y: f64,
+    scale: f64,
+    pinch: bool,
+}
+
+impl Input {
+    pub fn set_leds(&mut self, leds: LedState) {
+        self.leds = leds;
+        for d in &mut self.devices {
+            d.led_update(leds.into());
+        }
+    }
+}
+
+/// What the pointer can be on, outside the program's own picture.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Part {
+    Title,
+    Button(WindowButton),
+    Edge(Edges),
+    Tab(u64),
+}
+
+/// Places of the buttons in a title bar, for drawing and for clicks.
+pub fn title_buttons(set: &iterum_components::TitleBar, bar: Rect) -> Vec<(WindowButton, Rect)> {
+    use iterum_components::ButtonStyle;
+    let n = set.buttons.len() as i32;
+    let (w, edge) = match set.button_style {
+        ButtonStyle::Flat => (46, 0),
+        ButtonStyle::Circles => (22, 8),
+    };
+    // Narrow windows get smaller buttons, so they never cover each other.
+    let w = w.min((bar.size.w - 2 * edge) / n.max(1)).max(1);
+    let start = match set.buttons_side {
+        Side::Left => bar.loc.x + edge,
+        Side::Right => bar.loc.x + bar.size.w - edge - n * w,
+    };
+    set.buttons.iter().enumerate().map(|(i, b)| (*b, rect(start + i as i32 * w, bar.loc.y, w, bar.size.h))).collect()
+}
+
+/// Programs where Ctrl+C means "stop", so copying needs Shift too.
+fn is_terminal(app: &str) -> bool {
+    let a = app.to_lowercase();
+    ["terminal", "foot", "alacritty", "kitty", "konsole", "wezterm", "ghostty", "xterm", "ptyxis", "console"].iter().any(|t| a.contains(t))
+}
+
+impl State {
+    pub fn activity(&mut self) {
+        let seat = self.seat.clone();
+        self.proto.idle_notify.notify_activity(&seat);
+        if self.input.screens_off {
+            self.screens_off(false);
+        }
+    }
+
+    pub fn screens_off(&mut self, off: bool) {
+        self.input.screens_off = off;
+        self.backend_power(!off);
+        if !off {
+            self.redraw_all();
+        }
+    }
+
+    pub fn input_event<B: InputBackend>(&mut self, event: InputEvent<B>) {
+        match event {
+            InputEvent::DeviceAdded { .. } | InputEvent::DeviceRemoved { .. } => {}
+            _ => self.activity(),
+        }
+        match event {
+            InputEvent::Keyboard { event } => self.key(event.key_code(), event.state(), event.time()),
+            InputEvent::PointerMotion { event } => self.pointer_moved::<B>(&event),
+            InputEvent::PointerMotionAbsolute { event } => {
+                if let Some(p) = self.absolute(&event) {
+                    self.point_at(p, event.time());
+                }
+            }
+            InputEvent::PointerButton { event } => self.pointer_button(event.button_code(), event.state(), event.time()),
+            InputEvent::PointerAxis { event } => self.scroll::<B>(&event),
+            InputEvent::GestureSwipeBegin { event } => {
+                self.input.swipe = Some(Swipe { fingers: event.fingers(), x: 0.0, y: 0.0, scale: 1.0, pinch: false });
+                let e = GestureSwipeBeginEvent { serial: SERIAL_COUNTER.next_serial(), time: event.time(), fingers: event.fingers() };
+                self.pointer.clone().gesture_swipe_begin(self, &e);
+            }
+            InputEvent::GestureSwipeUpdate { event } => {
+                if let Some(s) = &mut self.input.swipe {
+                    s.x += event.delta_x();
+                    s.y += event.delta_y();
+                }
+                self.pointer.clone().gesture_swipe_update(self, &GestureSwipeUpdateEvent { time: event.time(), delta: event.delta() });
+            }
+            InputEvent::GestureSwipeEnd { event } => {
+                self.gesture_done(event.cancelled());
+                let e = GestureSwipeEndEvent { serial: SERIAL_COUNTER.next_serial(), time: event.time(), cancelled: event.cancelled() };
+                self.pointer.clone().gesture_swipe_end(self, &e);
+            }
+            InputEvent::GesturePinchBegin { event } => {
+                self.input.swipe = Some(Swipe { fingers: event.fingers(), x: 0.0, y: 0.0, scale: 1.0, pinch: true });
+                let e = GesturePinchBeginEvent { serial: SERIAL_COUNTER.next_serial(), time: event.time(), fingers: event.fingers() };
+                self.pointer.clone().gesture_pinch_begin(self, &e);
+            }
+            InputEvent::GesturePinchUpdate { event } => {
+                if let Some(s) = &mut self.input.swipe {
+                    s.scale = event.scale();
+                }
+                let e =
+                    GesturePinchUpdateEvent { time: event.time(), delta: event.delta(), scale: event.scale(), rotation: event.rotation() };
+                self.pointer.clone().gesture_pinch_update(self, &e);
+            }
+            InputEvent::GesturePinchEnd { event } => {
+                self.gesture_done(event.cancelled());
+                let e = GesturePinchEndEvent { serial: SERIAL_COUNTER.next_serial(), time: event.time(), cancelled: event.cancelled() };
+                self.pointer.clone().gesture_pinch_end(self, &e);
+            }
+            InputEvent::GestureHoldBegin { event } => {
+                let e = GestureHoldBeginEvent { serial: SERIAL_COUNTER.next_serial(), time: event.time(), fingers: event.fingers() };
+                self.pointer.clone().gesture_hold_begin(self, &e);
+            }
+            InputEvent::GestureHoldEnd { event } => {
+                let e = GestureHoldEndEvent { serial: SERIAL_COUNTER.next_serial(), time: event.time(), cancelled: event.cancelled() };
+                self.pointer.clone().gesture_hold_end(self, &e);
+            }
+            InputEvent::TouchDown { event } => {
+                let (Some(touch), Some(p)) = (self.seat.get_touch(), self.touch_point(&event)) else { return };
+                self.press_at(p, 0x110, true);
+                let under = self.surface_under(p);
+                let e = DownEvent { slot: event.slot(), location: p, serial: SERIAL_COUNTER.next_serial(), time: event.time() };
+                touch.down(self, under, &e);
+            }
+            InputEvent::TouchMotion { event } => {
+                let (Some(touch), Some(p)) = (self.seat.get_touch(), self.touch_point(&event)) else { return };
+                let under = self.surface_under(p);
+                touch.motion(self, under, &TouchMotion { slot: event.slot(), location: p, time: event.time() });
+            }
+            InputEvent::TouchUp { event } => {
+                if let Some(touch) = self.seat.get_touch() {
+                    touch.up(self, &UpEvent { slot: event.slot(), serial: SERIAL_COUNTER.next_serial(), time: event.time() });
+                }
+            }
+            InputEvent::TouchFrame { .. } => {
+                if let Some(touch) = self.seat.get_touch() {
+                    touch.frame(self);
+                }
+            }
+            InputEvent::TouchCancel { .. } => {
+                if let Some(touch) = self.seat.get_touch() {
+                    touch.cancel(self);
+                }
+            }
+            InputEvent::SwitchToggle { event } => {
+                if event.switch() == Some(Switch::Lid) {
+                    self.lid(event.state() == SwitchState::On);
+                }
+            }
+            InputEvent::TabletToolAxis { event } => {
+                if let Some(p) = self.touch_point(&event) {
+                    self.point_at(p, event.time());
+                    let under = self.surface_under(p);
+                    if let Some(tool) = self.seat.tablet_seat().get_tool(&event.tool()) {
+                        use smithay::input::tablet::tool::{AxisFrame, MotionEvent};
+                        let frame = AxisFrame {
+                            pressure: event.pressure_has_changed().then(|| event.pressure()),
+                            distance: event.distance_has_changed().then(|| event.distance()),
+                            tilt: event.tilt_has_changed().then(|| event.tilt()),
+                            rotation: event.rotation_has_changed().then(|| event.rotation()),
+                            slider: event.slider_has_changed().then(|| event.slider_position()),
+                            wheel: event.wheel_has_changed().then(|| (event.wheel_delta(), event.wheel_delta_discrete())),
+                        };
+                        tool.axis(self, frame);
+                        tool.motion(self, under, &MotionEvent { location: p, serial: SERIAL_COUNTER.next_serial(), time: event.time() });
+                        tool.frame(self, event.time());
+                    }
+                }
+            }
+            InputEvent::TabletToolProximity { event } => self.pen_near::<B>(&event),
+            InputEvent::TabletToolTip { event } => {
+                let down = event.tip_state() == TabletToolTipState::Down;
+                if let Some(tool) = self.seat.tablet_seat().get_tool(&event.tool()) {
+                    let serial = SERIAL_COUNTER.next_serial();
+                    if down {
+                        self.press_at(self.pointer.current_location(), 0x110, true);
+                        tool.down(self, &smithay::input::tablet::tool::DownEvent { serial, time: event.time() });
+                    } else {
+                        tool.up(self, &smithay::input::tablet::tool::UpEvent { serial, time: event.time() });
+                    }
+                    tool.frame(self, event.time());
+                }
+            }
+            InputEvent::TabletToolButton { event } => {
+                if let Some(tool) = self.seat.tablet_seat().get_tool(&event.tool()) {
+                    let e = smithay::input::tablet::tool::ButtonEvent {
+                        button: event.button(),
+                        state: event.button_state(),
+                        serial: SERIAL_COUNTER.next_serial(),
+                        time: event.time(),
+                    };
+                    tool.button(self, &e);
+                    tool.frame(self, event.time());
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn pen_near<B: InputBackend>(&mut self, event: &B::TabletToolProximityEvent) {
+        use smithay::input::tablet::tool::{AxisFrame, ProximityInEvent, ProximityOutEvent};
+        let seat = self.seat.tablet_seat();
+        let Some(p) = self.touch_point(event) else { return };
+        let dh = self.dh.clone();
+        let Some(tablet) = seat.get_tablet(&(&event.device()).into()) else { return };
+        let tool = seat.add_wp_tool(self, &dh, &event.tool());
+        let serial = SERIAL_COUNTER.next_serial();
+        match event.state() {
+            ProximityState::In => {
+                self.point_at(p, event.time());
+                let under = self.surface_under(p);
+                tool.proximity_in(
+                    self,
+                    under,
+                    tablet,
+                    &ProximityInEvent { location: p, serial, time: event.time(), axis: Some(AxisFrame::default()) },
+                );
+            }
+            ProximityState::Out => tool.proximity_out(self, &ProximityOutEvent { serial, time: event.time() }),
+        }
+        tool.frame(self, event.time());
+    }
+
+    // -- keys
+
+    pub fn virtual_key(&mut self, event: InputEvent<VirtualKeyboardBackend>) {
+        if let InputEvent::Keyboard { event } = &event
+            && let Some(k) = self.seat.get_keyboard()
+            && let Some(map) = event.device().keymap()
+            && let Err(e) = k.set_keymap_from_keymap_file(self, map)
+        {
+            warn!("A program sent a keyboard layout that doesn't work: {e:?}");
+        }
+        self.input_event(event);
+    }
+
+    fn key(&mut self, code: Keycode, state: KeyState, time: smithay::backend::input::InputTime) {
+        let Some(keyboard) = self.seat.get_keyboard() else { return };
+        let serial = SERIAL_COUNTER.next_serial();
+        self.repeat_for_programs(&keyboard, code, state, time);
+        let pressed = state == KeyState::Pressed;
+        if let Some(t) = self.bind_repeat.take() {
+            self.handle.remove(t);
+        }
+        if pressed && self.set.pointer.hide_while_typing {
+            self.cursor_hidden = true;
+            self.redraw_all();
+        }
+        let focus = keyboard.current_focus();
+        let grabbed = focus.as_ref().and_then(|s| {
+            use smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitorSeat;
+            self.seat.keyboard_shortcuts_inhibitor_for_surface(s)
+        });
+        let cx = Context { locked: self.lock.active, grabbed: grabbed.is_some_and(|i| i.is_active()) };
+        let cmd = self.set.keyboard.cmd_key != CmdKey::None && !cx.grabbed;
+
+        let mut actions = Vec::new();
+        let mut repeat = false;
+        let mut wait = None;
+        let mut finish = None;
+        let mut translate = false;
+        keyboard.input::<(), _>(self, code, state, serial, time, |s, mods, key| {
+            let sym = key.raw_latin_sym_or_raw_current_sym().unwrap_or_else(|| key.modified_sym());
+            let held: Held = [mods.logo, mods.ctrl, mods.alt, mods.shift];
+            // xkb counts a modifier as held from its own press on. We want what was held besides it.
+            let name = key_name(&xkb::keysym_get_name(sym), sym.key_char());
+            let Some(name) = name else { return FilterResult::Forward };
+            let me = iterum_schema::keys::MODIFIERS.iter().position(|m| *m == name);
+            let mut before = held;
+            if let (Some(m), true) = (me, pressed) {
+                before[m] = false;
+            }
+            s.input.held = held;
+            if let (Some(m), false) = (me, pressed) {
+                s.input.held[m] = false;
+                before[m] = true;
+            }
+            if pressed && s.vt_key(&key, mods) {
+                return FilterResult::Intercept(());
+            }
+            if let Some(sw) = &s.switcher {
+                // The switcher stays open while its modifiers are held.
+                if !pressed && sw.held.iter().zip(s.input.held).any(|(needed, now)| *needed && !now) {
+                    finish = Some(true);
+                } else if pressed && name == "Esc" {
+                    finish = Some(false);
+                    return FilterResult::Intercept(());
+                } else if pressed && matches!(name.as_str(), "Left" | "Right") {
+                    actions.push(Doing::just(Action::SwitchWindows, if name == "Left" { "previous" } else { "next" }));
+                    return FilterResult::Intercept(());
+                }
+            }
+            let code = code.raw();
+            let d = if pressed { s.binds.press(code, &name, before, cx) } else { s.binds.release(code, &name, before, cx) };
+            actions.extend(d.run.iter().map(doing));
+            (repeat, wait) = (d.repeat, d.wait_for);
+            if d.swallow {
+                s.input.ignored.push(key.raw_code());
+                return FilterResult::Intercept(());
+            }
+            if cmd && pressed && me.is_none() && before[0] && !before[1] && !before[2] {
+                translate = true;
+                return FilterResult::Intercept(());
+            }
+            FilterResult::Forward
+        });
+        if !pressed {
+            self.input.ignored.retain(|c| *c != code);
+        }
+        if translate {
+            self.press_as_ctrl(code, time);
+        } else if !pressed && self.input.translated.contains(&code) {
+            self.input.translated.retain(|c| *c != code);
+        }
+        if let Some(choose) = finish {
+            self.finish_switch(choose);
+        }
+        if let Some(wait) = wait {
+            self.bind_repeat = self.after(Duration::from_millis(500), move |s| {
+                if let Some(b) = s.binds.held_long(wait) {
+                    s.act(&doing(&b));
+                }
+            });
+        }
+        if repeat && let Some(first) = actions.first().cloned() {
+            self.repeat_action(first, Duration::from_millis(u64::from(self.set.keyboard.repeat_delay)));
+        }
+        for a in actions {
+            self.act(&a);
+        }
+    }
+
+    fn repeat_action(&mut self, d: Doing, wait: Duration) {
+        self.bind_repeat = self.after(wait, move |s| {
+            s.act(&d);
+            let rate = u64::from(s.set.keyboard.repeat_rate.max(1));
+            s.repeat_action(d, Duration::from_millis(1000 / rate));
+        });
+    }
+
+    fn repeat_for_programs(
+        &mut self,
+        keyboard: &smithay::input::keyboard::KeyboardHandle<Self>,
+        code: Keycode,
+        state: KeyState,
+        time: smithay::backend::input::InputTime,
+    ) {
+        let mut repeat = std::mem::replace(&mut self.repeat, smithay::input::keyboard::repeat::KeyRepeat::new(self.handle.clone()));
+        repeat.key_event(keyboard, code, state, time, |s: &mut Self, code, time| {
+            let Some(k) = s.seat.get_keyboard() else { return };
+            k.input_repeat::<(), _>(s, code, SERIAL_COUNTER.next_serial(), time, |s, _, key| {
+                if s.input.ignored.contains(&key.raw_code()) { FilterResult::Intercept(()) } else { FilterResult::Forward }
+            });
+        });
+        self.repeat = repeat;
+    }
+
+    /// Cmd+C on a Mac keyboard becomes Ctrl+C, or Ctrl+Shift+C in a terminal.
+    fn press_as_ctrl(&mut self, code: Keycode, time: smithay::backend::input::InputTime) {
+        let Some(k) = self.seat.get_keyboard() else { return };
+        let real = k.modifier_state();
+        let terminal = self.active.and_then(|id| self.win(id)).is_some_and(|w| is_terminal(&w.app));
+        let mods = ModifiersState { ctrl: true, logo: false, alt: false, shift: real.shift || terminal, ..real };
+        k.set_modifier_state(mods);
+        for state in [KeyState::Pressed, KeyState::Released] {
+            k.input::<(), _>(self, code, state, SERIAL_COUNTER.next_serial(), time, |_, _, _| FilterResult::Forward);
+        }
+        k.set_modifier_state(real);
+        k.advertise_modifier_state(self);
+        self.input.translated.push(code);
+    }
+
+    /// Ctrl+Alt+F1 and so on go to a text screen, even if the desktop is stuck.
+    fn vt_key(&mut self, key: &smithay::input::keyboard::KeysymHandle<'_>, _: &ModifiersState) -> bool {
+        let sym = key.modified_sym().raw();
+        let (first, last) = (xkb::keysyms::KEY_XF86Switch_VT_1, xkb::keysyms::KEY_XF86Switch_VT_12);
+        if (first..=last).contains(&sym) {
+            let vt = (sym - first + 1) as i32;
+            self.handle.insert_idle(move |s| s.backend_switch_vt(vt));
+            return true;
+        }
+        false
+    }
+
+    pub fn send_keys(&mut self, keys: &str) {
+        let Ok(combo) = iterum_schema::keys::parse(keys) else {
+            warn!("\"{keys}\" isn't a key combination");
+            return;
+        };
+        let Some(k) = self.seat.get_keyboard() else { return };
+        // Find the key that makes this name in the current layout.
+        let code = k.with_xkb_state(self, |cx| {
+            let xkb_lock = cx.xkb().lock().expect("not poisoned");
+            // SAFETY: the keymap is only read here, while the lock is held.
+            #[allow(unsafe_code)]
+            let map = unsafe { xkb_lock.keymap() };
+            (map.min_keycode().raw()..=map.max_keycode().raw()).map(Keycode::new).find(|c| {
+                let syms = map.key_get_syms_by_level(*c, 0, 0);
+                syms.iter().any(|s| key_name(&xkb::keysym_get_name(*s), s.key_char()).as_deref() == Some(&combo.key))
+            })
+        });
+        let Some(code) = code else { return };
+        let real = k.modifier_state();
+        let [logo, ctrl, alt, shift] = combo.modifiers;
+        k.set_modifier_state(ModifiersState { logo, ctrl, alt, shift, ..real });
+        for state in [KeyState::Pressed, KeyState::Released] {
+            k.input::<(), _>(self, code, state, SERIAL_COUNTER.next_serial(), smithay::backend::input::InputTime::now(), |_, _, _| {
+                FilterResult::Forward
+            });
+        }
+        k.set_modifier_state(real);
+        k.advertise_modifier_state(self);
+    }
+
+    pub fn apply_keyboard(&mut self) {
+        let set = self.set.keyboard.clone();
+        let Some(k) = self.seat.get_keyboard() else { return };
+        let mut options = set.options.clone();
+        if set.cmd_key == CmdKey::Alt {
+            // The key next to the space bar becomes Super, and Super becomes Alt.
+            let swap = "altwin:swap_alt_win";
+            options = if options.is_empty() { swap.into() } else { format!("{options},{swap}") };
+        }
+        let config = XkbConfig {
+            layout: &set.layout,
+            variant: &set.variant,
+            options: (!options.is_empty()).then_some(options),
+            ..XkbConfig::default()
+        };
+        if let Err(e) = k.set_xkb_config(self, config) {
+            warn!("The keyboard layout \"{}\" doesn't exist: {e:?}", set.layout);
+        }
+        k.change_repeat_info(set.repeat_rate as i32, set.repeat_delay as i32);
+        if set.num_lock {
+            let mut m = k.modifier_state();
+            m.num_lock = true;
+            let leds = k.set_modifier_state(m);
+            let _ = leds;
+            self.input.set_leds(k.led_state());
+        }
+        self.dirty = true;
+    }
+
+    pub fn layouts(&self) -> (Vec<String>, usize) {
+        let list = self.set.keyboard.layout.split(',').map(|l| l.trim().to_string()).collect();
+        (list, self.input_layout)
+    }
+
+    pub fn next_layout(&mut self, to: &str) {
+        let Some(k) = self.seat.get_keyboard() else { return };
+        k.with_xkb_state(self, |mut cx| match to {
+            "previous" => cx.cycle_prev_layout(),
+            _ => match to.parse::<u32>() {
+                Ok(n) if n > 0 => cx.set_layout(smithay::input::keyboard::Layout(n - 1)),
+                _ => cx.cycle_next_layout(),
+            },
+        });
+        let now = k.with_xkb_state(self, |cx| cx.xkb().lock().expect("not poisoned").active_layout().0);
+        self.input_layout = now as usize;
+        self.dirty = true;
+    }
+
+    // -- pointer
+
+    /// What the pointer is on: the program's picture, or nothing when it's on a frame.
+    pub fn surface_under(&self, p: Point<f64, Logical>) -> Under {
+        let s = self.screen_at(p)?;
+        let local = p - s.rect.loc.to_f64();
+        if self.lock.active {
+            let l = self.lock.surfaces.get(&s.name)?;
+            return smithay::desktop::utils::under_from_surface_tree(l.wl_surface(), local, (0, 0), WindowSurfaceType::ALL)
+                .map(|(surface, at)| (surface, (at + s.rect.loc).to_f64()));
+        }
+        let map = layer_map_for_output(&s.output);
+        let on_layer = |layer: Layer| {
+            map.layers_on(layer).rev().find_map(|l| {
+                let at = map.layer_geometry(l)?.loc;
+                l.surface_under(local - at.to_f64(), WindowSurfaceType::ALL).map(|(surface, o)| (surface, (o + at + s.rect.loc).to_f64()))
+            })
+        };
+        if let Some(hit) = on_layer(Layer::Overlay) {
+            return Some(hit);
+        }
+        let full = self.fullscreen_on(&s.name).is_some();
+        if !full && let Some(hit) = on_layer(Layer::Top) {
+            return Some(hit);
+        }
+        for w in self.windows.iter().rev().filter(|w| w.screen == s.name && self.is_visible(w)) {
+            if let Some(hit) = w.under(p) {
+                return Some(hit);
+            }
+            if self.part_of(w, p).is_some() {
+                return None;
+            }
+        }
+        on_layer(Layer::Bottom).or_else(|| on_layer(Layer::Background))
+    }
+
+    /// The window that covers this whole screen, panels included.
+    pub fn fullscreen_on(&self, screen: &str) -> Option<&Win> {
+        let top = self.windows.iter().rev().find(|w| w.screen == screen && self.is_visible(w) && !w.on_top)?;
+        top.fullscreen.then_some(top)
+    }
+
+    /// The part of a window's frame at a point.
+    fn part_of(&self, w: &Win, p: Point<f64, Logical>) -> Option<Part> {
+        if w.fullscreen {
+            return None;
+        }
+        let tab = self.tab_height();
+        let o = w.outer(tab);
+        let set = &self.set.windows;
+        let can_resize = set.resize_on_border && !w.own_title && w.place != Place::Maximized;
+        let reach = if can_resize { set.resize_area as i32 } else { 0 };
+        let grown = rect(o.loc.x - reach, o.loc.y - reach, o.size.w + 2 * reach, o.size.h + 2 * reach);
+        if !grown.to_f64().contains(p) {
+            return None;
+        }
+        let b = f64::from(w.style.border.max(2));
+        if can_resize {
+            let (x, y) = (p.x - f64::from(o.loc.x), p.y - f64::from(o.loc.y));
+            let (width, height) = (f64::from(o.size.w), f64::from(o.size.h));
+            let mut e = Edges { left: x < b, right: x >= width - b, top: y < b, bottom: y >= height - b };
+            if e != Edges::default() {
+                // Near a corner both edges move.
+                let c = 16.0;
+                if e.top || e.bottom {
+                    (e.left, e.right) = (x < c, x >= width - c);
+                }
+                if e.left || e.right {
+                    (e.top, e.bottom) = (e.top || y < c, e.bottom || y >= height - c);
+                }
+                return Some(Part::Edge(e));
+            }
+        }
+        if !o.to_f64().contains(p) {
+            return None;
+        }
+        if let Some((id, _)) = self.tab_places(w).into_iter().find(|(_, r)| r.to_f64().contains(p)) {
+            return Some(Part::Tab(id));
+        }
+        let bar = title_bar(w);
+        if bar.to_f64().contains(p) {
+            let hit = title_buttons(&self.set.title, bar).into_iter().find(|(_, r)| r.to_f64().contains(p));
+            return Some(hit.map_or(Part::Title, |(b, _)| Part::Button(b)));
+        }
+        None
+    }
+
+    /// Each tab of a window's frame and where it is.
+    pub fn tab_places(&self, w: &Win) -> Vec<(u64, Rect)> {
+        let Some(t) = w.tabs.and_then(|t| self.tab_sets.get(&t)).filter(|_| !w.fullscreen) else { return vec![] };
+        let h = self.tab_height();
+        let n = t.members.len() as i32;
+        let y = w.rect.loc.y - w.head(h);
+        let at = |i: i32| w.rect.loc.x + w.rect.size.w * i / n;
+        t.members.iter().enumerate().map(|(i, id)| (*id, rect(at(i as i32), y, at(i as i32 + 1) - at(i as i32), h))).collect()
+    }
+
+    pub fn frame_under(&self, p: Point<f64, Logical>) -> Option<(u64, Part)> {
+        let s = self.screen_at(p)?;
+        if self.lock.active || self.surface_under(p).is_some() {
+            return None;
+        }
+        self.windows
+            .iter()
+            .rev()
+            .filter(|w| w.screen == s.name && self.is_visible(w))
+            .find_map(|w| self.part_of(w, p).map(|part| (w.id, part)))
+    }
+
+    fn absolute<B: InputBackend, E: AbsolutePositionEvent<B>>(&self, event: &E) -> Option<Point<f64, Logical>> {
+        // Virtual machines and remote desktops point at all screens together.
+        let all = self.screens.iter().map(|s| s.rect).reduce(|a, b| a.merge(b))?;
+        Some(event.position_transformed(all.size) + all.loc.to_f64())
+    }
+
+    fn touch_point<B: InputBackend, E: AbsolutePositionEvent<B>>(&self, event: &E) -> Option<Point<f64, Logical>> {
+        // Touch belongs to the built-in screen.
+        let s = self.screens.iter().find(|s| s.name.starts_with("eDP")).or(self.screens.first())?;
+        let t = s.output.current_transform();
+        let size = t.invert().transform_size(s.rect.size);
+        Some(t.transform_point_in(event.position_transformed(size), &size.to_f64()) + s.rect.loc.to_f64())
+    }
+
+    fn clamp(&self, from: Point<f64, Logical>, to: Point<f64, Logical>) -> Point<f64, Logical> {
+        if self.screen_at(to).is_some() {
+            return to;
+        }
+        let Some(r) = self.screen_at(from).or(self.screens.first()).map(|s| s.rect.to_f64()) else { return to };
+        let end = |start: f64, size: f64| start + size - 0.5;
+        (to.x.clamp(r.loc.x, end(r.loc.x, r.size.w)), to.y.clamp(r.loc.y, end(r.loc.y, r.size.h))).into()
+    }
+
+    fn pointer_moved<B: InputBackend>(&mut self, event: &B::PointerMotionEvent) {
+        let pointer = self.pointer.clone();
+        let at = pointer.current_location();
+        let under = self.surface_under(at);
+        let (mut locked, mut region) = (false, None);
+        if let Some((surface, origin)) = &under {
+            with_pointer_constraint(surface, &pointer, |c| {
+                let Some(c) = c.filter(|c| c.is_active()) else { return };
+                if !c.region().is_none_or(|r| r.contains((at - *origin).to_i32_round())) {
+                    return;
+                }
+                match &*c {
+                    PointerConstraint::Locked(_) => locked = true,
+                    PointerConstraint::Confined(c) => region = Some(c.region().cloned()),
+                }
+            });
+        }
+        let e = RelativeMotionEvent { delta: event.delta(), delta_unaccel: event.delta_unaccel(), time: event.time() };
+        pointer.relative_motion(self, under.clone(), &e);
+        if locked {
+            pointer.frame(self);
+            return;
+        }
+        let to = self.clamp(at, at + event.delta());
+        if let Some(region) = region {
+            // Kept inside the window, as games in a window ask for.
+            let inside = under.as_ref().is_some_and(|(s, origin)| {
+                region.is_none_or(|r| r.contains((to - *origin).to_i32_round())) && self.surface_under(to).is_some_and(|(n, _)| n == *s)
+            });
+            if !inside {
+                pointer.frame(self);
+                return;
+            }
+        }
+        self.point_at(to, event.time());
+        let after = self.surface_under(to);
+        if let Some((surface, origin)) = after {
+            with_pointer_constraint(&surface, &pointer, |c| {
+                if let Some(c) = c.filter(|c| !c.is_active())
+                    && c.region().is_none_or(|r| r.contains((to - origin).to_i32_round()))
+                {
+                    c.activate();
+                }
+            });
+        }
+    }
+
+    fn point_at(&mut self, p: Point<f64, Logical>, time: smithay::backend::input::InputTime) {
+        let pointer = self.pointer.clone();
+        let p = self.clamp(pointer.current_location(), p);
+        self.cursor_hidden = false;
+        self.cursor_moved = self.now();
+        let under = self.surface_under(p);
+        let frame = if pointer.is_grabbed() { None } else { self.frame_under(p) };
+        if self.input.hover != frame {
+            self.input.hover = frame;
+            self.redraw_all();
+        }
+        if !pointer.is_grabbed() {
+            self.own_cursor = match frame {
+                Some((_, Part::Edge(e))) => Some(e.cursor()),
+                Some(_) => Some(CursorIcon::Default),
+                None => None,
+            };
+        }
+        pointer.motion(self, under.clone(), &MotionEvent { location: p, serial: SERIAL_COUNTER.next_serial(), time });
+        pointer.frame(self);
+        if self.set.windows.focus == FocusMouse::Hover && self.input.buttons.is_empty() && !pointer.is_grabbed() && !self.lock.active {
+            let id = frame
+                .map(|(id, _)| id)
+                .or_else(|| self.windows.iter().rev().find(|w| self.is_visible(w) && w.under(p).is_some()).map(|w| w.id));
+            if let Some(id) = id.filter(|id| Some(*id) != self.active && self.panel_focus.is_none()) {
+                let raise = std::mem::replace(&mut self.set.windows.raise_on_focus, false);
+                self.focus(id);
+                self.set.windows.raise_on_focus = raise;
+            }
+        }
+        self.touch_corner(p);
+        self.redraw_pointer();
+    }
+
+    /// Looks again at what is under the pointer after windows moved.
+    pub fn point_again(&mut self) {
+        let p = self.pointer.current_location();
+        let under = self.surface_under(p);
+        self.pointer.clone().motion(
+            self,
+            under,
+            &MotionEvent { location: p, serial: SERIAL_COUNTER.next_serial(), time: smithay::backend::input::InputTime::now() },
+        );
+        self.pointer.clone().frame(self);
+    }
+
+    pub fn warp(&mut self, p: Point<f64, Logical>) {
+        self.pointer.set_location(p);
+        self.point_again();
+        self.redraw_all();
+    }
+
+    pub fn pull_pointer_in(&mut self) {
+        let p = self.pointer.current_location();
+        if self.screen_at(p).is_none()
+            && let Some(r) = self.screens.first().map(|s| s.rect)
+        {
+            self.pointer.set_location((r.loc + r.size.downscale(2)).to_f64());
+        }
+    }
+
+    fn touch_corner(&mut self, p: Point<f64, Logical>) {
+        let Some(r) = self.screen_at(p).map(|s| s.rect.to_f64()) else { return };
+        let (x, y) = (p.x - r.loc.x, p.y - r.loc.y);
+        let (left, right, top, bottom) = (x < 2.0, x > r.size.w - 2.0, y < 2.0, y > r.size.h - 2.0);
+        let corner = match (left, right, top, bottom) {
+            (true, _, true, _) => Some(0),
+            (_, true, true, _) => Some(1),
+            (true, _, _, true) => Some(2),
+            (_, true, _, true) => Some(3),
+            _ => None,
+        };
+        let Some(c) = corner else {
+            self.input.corner = None;
+            return;
+        };
+        if self.input.corner.is_some_and(|(i, ..)| i == c) || !self.input.buttons.is_empty() {
+            return;
+        }
+        let since = self.now();
+        self.input.corner = Some((c, since, false));
+        let set = &self.set.corners;
+        let action = [set.top_left, set.top_right, set.bottom_left, set.bottom_right][c];
+        if action == Action::None || self.lock.active {
+            return;
+        }
+        self.after(Duration::from_millis(u64::from(set.delay)), move |s| {
+            if s.input.corner == Some((c, since, false)) {
+                s.input.corner = Some((c, since, true));
+                s.act(&Doing::just(action, ""));
+            }
+        });
+    }
+
+    fn pointer_button(&mut self, button: u32, state: ButtonState, time: smithay::backend::input::InputTime) {
+        let down = state == ButtonState::Pressed;
+        self.binds.disturb();
+        if down {
+            self.input.buttons.push(button);
+            let name = match button {
+                0x110 => "MouseLeft",
+                0x111 => "MouseRight",
+                0x112 => "MouseMiddle",
+                0x113 | 0x116 => "MouseBack",
+                0x114 | 0x115 => "MouseForward",
+                _ => "",
+            };
+            let cx = Context { locked: self.lock.active, grabbed: false };
+            let d = self.binds.press(button, name, self.input.held, cx);
+            if d.swallow {
+                let id = self.window_at(self.pointer.current_location());
+                for b in &d.run {
+                    self.act(&Doing { window: id, ..doing(b) });
+                }
+                return;
+            }
+            if self.press_at(self.pointer.current_location(), button, false) {
+                return;
+            }
+        } else {
+            self.input.buttons.retain(|b| *b != button);
+            let used = self.binds.release(button, "", [false; 4], Context::default()).swallow;
+            if self.release_frame(button) {
+                return;
+            }
+            if used && !self.pointer.is_grabbed() {
+                return;
+            }
+        }
+        let e = ButtonEvent { button, state, serial: SERIAL_COUNTER.next_serial(), time };
+        let pointer = self.pointer.clone();
+        pointer.button(self, &e);
+        pointer.frame(self);
+        if !down {
+            self.point_again();
+        }
+    }
+
+    pub fn window_at(&self, p: Point<f64, Logical>) -> Option<u64> {
+        let name = self.screen_at(p)?.name.clone();
+        let tab = self.tab_height();
+        self.windows
+            .iter()
+            .rev()
+            .find(|w| w.screen == name && self.is_visible(w) && (w.outer(tab).to_f64().contains(p) || w.under(p).is_some()))
+            .map(|w| w.id)
+    }
+
+    /// Focus and frame clicks. True when the click was for a frame.
+    fn press_at(&mut self, p: Point<f64, Logical>, button: u32, touch: bool) -> bool {
+        if self.lock.active || self.pointer.is_grabbed() {
+            return false;
+        }
+        if let Some((id, part)) = self.frame_under(p) {
+            self.focus(id);
+            self.press_frame(id, part, button, touch);
+            return true;
+        }
+        let on_popup = |s: &WlSurface| self.popups.find_popup(s).is_some();
+        let Some((surface, _)) = self.surface_under(p) else {
+            self.panel_focus = None;
+            self.update_focus();
+            return false;
+        };
+        if on_popup(&surface) {
+            return false;
+        }
+        if let Some(id) =
+            self.windows.iter().rev().find(|w| self.is_visible(w) && w.under(p).is_some_and(|(s, _)| s == surface)).map(|w| w.id)
+        {
+            self.panel_focus = None;
+            self.focus(id);
+            return false;
+        }
+        // A panel. It gets the keyboard only if it asked for it.
+        let wants = self.screens.iter().find_map(|s| {
+            let map = layer_map_for_output(&s.output);
+            let l = map.layer_for_surface(&surface, WindowSurfaceType::ALL)?;
+            Some((l.wl_surface().clone(), l.cached_state().keyboard_interactivity))
+        });
+        self.panel_focus = wants.filter(|(_, k)| *k != KeyboardInteractivity::None).map(|(s, _)| s);
+        self.update_focus();
+        false
+    }
+
+    fn press_frame(&mut self, id: u64, part: Part, button: u32, touch: bool) {
+        let left = button == 0x110;
+        match part {
+            Part::Edge(e) if left => self.start_resize(id, e),
+            Part::Button(b) if left => {
+                self.input.pressed = Some((id, b));
+                self.redraw_all();
+                if touch {
+                    self.release_frame(button);
+                }
+            }
+            Part::Tab(t) if left => {
+                self.focus(t);
+            }
+            Part::Tab(t) if button == 0x112 && self.set.tabs.middle_click_close => {
+                if let Some(w) = self.win(t) {
+                    w.toplevel().send_close();
+                }
+            }
+            Part::Title if left => {
+                let now = self.now();
+                let double = self.input.last_click.is_some_and(|(t, i)| i == id && now.saturating_sub(t) < Duration::from_millis(400));
+                self.input.last_click = (!double).then_some((now, id));
+                if double {
+                    match self.set.title.double_click {
+                        TitleClick::Maximize => self.toggle_maximize(id),
+                        TitleClick::Minimize => self.minimize(id),
+                        TitleClick::None => {}
+                    }
+                } else if !touch {
+                    self.start_move(id, false);
+                }
+            }
+            _ if button == 0x111 => self.act(&Doing { window: Some(id), ..Doing::just(Action::WindowMenu, "") }),
+            _ => {}
+        }
+    }
+
+    /// A button only acts when it is let go on the same button, so a slip can be taken back.
+    fn release_frame(&mut self, button: u32) -> bool {
+        if button != 0x110 {
+            return self.frame_under(self.pointer.current_location()).is_some() && !self.pointer.is_grabbed();
+        }
+        let Some((id, b)) = self.input.pressed.take() else { return false };
+        self.redraw_all();
+        if self.frame_under(self.pointer.current_location()) == Some((id, Part::Button(b))) {
+            match b {
+                WindowButton::Close => {
+                    if let Some(w) = self.win(id) {
+                        w.toplevel().send_close();
+                    }
+                }
+                WindowButton::Minimize => self.minimize(id),
+                WindowButton::Maximize => self.toggle_maximize(id),
+            }
+        }
+        true
+    }
+
+    fn scroll<B: InputBackend>(&mut self, event: &B::PointerAxisEvent) {
+        let wheel = matches!(event.source(), AxisSource::Wheel | AxisSource::WheelTilt);
+        let own = self.pointer.current_focus().and_then(|s| self.window_of_any(&s)).and_then(|w| w.rule.scroll_speed);
+        let speed = own.unwrap_or(1.0) * if wheel { self.set.mouse.scroll_speed } else { self.set.touchpad.scroll_speed };
+        let amount = |a: Axis| event.amount(a).unwrap_or_else(|| event.amount_v120(a).unwrap_or(0.0) * 15.0 / 120.0);
+        let (x, y) = (amount(Axis::Horizontal), amount(Axis::Vertical));
+        if wheel {
+            // A shortcut counts whole steps of the wheel.
+            let steps = |a: Axis| event.amount_v120(a).unwrap_or(0.0) / 120.0;
+            self.input.wheel.0 += steps(Axis::Horizontal);
+            self.input.wheel.1 += steps(Axis::Vertical);
+            let mut swallow = false;
+            for (n, back, forward) in [(self.input.wheel.0, "WheelLeft", "WheelRight"), (self.input.wheel.1, "WheelUp", "WheelDown")] {
+                let name = if n > 0.0 { forward } else { back };
+                let cx = Context { locked: self.lock.active, grabbed: false };
+                if n == 0.0 {
+                    continue;
+                }
+                let d = self.binds.press(0xFFFF, name, self.input.held, cx);
+                self.binds.release(0xFFFF, name, self.input.held, cx);
+                swallow |= d.swallow;
+                if n.abs() >= 1.0 {
+                    for b in &d.run {
+                        self.act(&doing(b));
+                    }
+                }
+            }
+            self.input.wheel = (self.input.wheel.0 % 1.0, self.input.wheel.1 % 1.0);
+            if swallow {
+                return;
+            }
+        }
+        let mut frame = AxisFrame::new(event.time()).source(event.source());
+        for (a, v) in [(Axis::Horizontal, x), (Axis::Vertical, y)] {
+            if v != 0.0 {
+                frame = frame.relative_direction(a, event.relative_direction(a)).value(a, v * speed);
+                if let Some(d) = event.amount_v120(a) {
+                    frame = frame.v120(a, (d * speed) as i32);
+                }
+            }
+            if event.source() == AxisSource::Finger && event.amount(a) == Some(0.0) {
+                frame = frame.stop(a);
+            }
+        }
+        let pointer = self.pointer.clone();
+        pointer.axis(self, frame);
+        pointer.frame(self);
+    }
+
+    fn window_of_any(&self, surface: &WlSurface) -> Option<&Win> {
+        let mut root = surface.clone();
+        while let Some(p) = smithay::wayland::compositor::get_parent(&root) {
+            root = p;
+        }
+        self.win_of(&root)
+    }
+
+    fn gesture_done(&mut self, cancelled: bool) {
+        let Some(s) = self.input.swipe.take().filter(|_| !cancelled && !self.lock.active) else { return };
+        let far = f64::from(self.set.touchpad.swipe_distance);
+        let motion = if s.pinch {
+            match s.scale {
+                x if x < 0.8 => Motion::PinchIn,
+                x if x > 1.25 => Motion::PinchOut,
+                _ => return,
+            }
+        } else if s.x.abs().max(s.y.abs()) < far {
+            return;
+        } else if s.x.abs() > s.y.abs() {
+            if s.x < 0.0 { Motion::SwipeLeft } else { Motion::SwipeRight }
+        } else if s.y < 0.0 {
+            Motion::SwipeUp
+        } else {
+            Motion::SwipeDown
+        };
+        let held = self.input.held;
+        let hit = self.set.gestures.gestures.iter().find(|g| {
+            let keys = iterum_schema::keys::parse(&g.keys).map_or([false; 4], |c| c.modifiers);
+            g.motion == motion && g.fingers == s.fingers && keys == held
+        });
+        if let Some(g) = hit {
+            let d = Doing { action: g.action, to: g.to.clone(), app: g.app.clone(), run: g.run.clone(), amount: g.amount, window: None };
+            self.act(&d);
+        }
+    }
+
+    fn lid(&mut self, closed: bool) {
+        self.happened(if closed { Happening::LidClose } else { Happening::LidOpen }, None);
+        if !closed {
+            return;
+        }
+        // With another screen connected the laptop keeps working with its lid closed.
+        if self.screens.iter().any(|s| !s.name.starts_with("eDP")) {
+            return;
+        }
+        let action = match self.set.power.lid {
+            PowerAction::Lock => Action::Lock,
+            PowerAction::ScreenOff => Action::ScreensOff,
+            PowerAction::Sleep => Action::Sleep,
+            PowerAction::Menu | PowerAction::ShutDown => Action::PowerMenu,
+            PowerAction::None => return,
+        };
+        self.act(&Doing::just(action, ""));
+    }
+
+    // -- devices
+
+    pub fn device_added(&mut self, mut device: libinput::Device) {
+        use libinput::DeviceCapability as C;
+        info!("Input device: {}", device.name());
+        if device.has_capability(C::Touch) && self.seat.get_touch().is_none() {
+            self.seat.add_touch();
+        }
+        if device.has_capability(C::TabletTool) {
+            self.seat.tablet_seat().add_wp_tablet(&self.dh, &(&device).into());
+        }
+        if device.has_capability(C::Keyboard) {
+            device.led_update(self.input.leds.into());
+        }
+        self.configure(&mut device);
+        self.input.devices.push(device);
+        self.apply_devices();
+    }
+
+    pub fn device_removed(&mut self, device: &libinput::Device) {
+        self.input.devices.retain(|d| d != device);
+        self.apply_devices();
+    }
+
+    pub fn apply_devices(&mut self) {
+        let mut all = std::mem::take(&mut self.input.devices);
+        for d in &mut all {
+            self.configure(d);
+        }
+        self.input.devices = all;
+    }
+
+    fn configure(&self, d: &mut libinput::Device) {
+        use libinput::{AccelProfile, ClickMethod as Click, DeviceCapability as C, ScrollMethod as Scroll, SendEventsMode};
+        let own = self.set.devices.devices.iter().find(|x| crate::rules::matches(&x.name, &d.name())).cloned().unwrap_or_default();
+        let pad = d.config_tap_finger_count() > 0;
+        let is_mouse = |d: &libinput::Device| d.has_capability(C::Pointer) && d.config_tap_finger_count() == 0;
+        // Each of these fails when the device can't do it, which is fine.
+        if d.has_capability(C::Pointer) {
+            let (m, t) = (&self.set.mouse, &self.set.touchpad);
+            let speed = own.speed.unwrap_or(if pad { t.speed } else { m.speed });
+            let natural = own.natural_scroll.unwrap_or(if pad { t.natural_scroll } else { m.natural_scroll });
+            let profile = own.acceleration.unwrap_or(if pad { t.acceleration } else { m.acceleration });
+            let _ = d.config_accel_set_profile(if profile == Acceleration::Flat { AccelProfile::Flat } else { AccelProfile::Adaptive });
+            let _ = d.config_accel_set_speed(speed);
+            let _ = d.config_scroll_set_natural_scroll_enabled(natural);
+            let _ = d.config_left_handed_set(own.left_handed.unwrap_or(m.left_handed));
+        }
+        let mut on = own.enabled.unwrap_or(true);
+        if pad {
+            let t = &self.set.touchpad;
+            let _ = d.config_tap_set_enabled(own.tap_to_click.unwrap_or(t.tap_to_click));
+            let _ = d.config_tap_set_drag_enabled(t.tap_and_drag);
+            let _ = d.config_dwt_set_enabled(t.off_while_typing);
+            let _ = d.config_click_set_method(match t.click {
+                ClickMethod::Fingers => Click::Clickfinger,
+                ClickMethod::Corners => Click::ButtonAreas,
+            });
+            let _ = d.config_scroll_set_method(match t.scroll {
+                ScrollMethod::TwoFingers => Scroll::TwoFinger,
+                ScrollMethod::Edge => Scroll::Edge,
+                ScrollMethod::None => Scroll::NoScroll,
+            });
+            on = on && t.enabled && !(t.off_with_mouse && self.input.devices.iter().any(is_mouse));
+        }
+        let _ = d.config_send_events_set_mode(if on { SendEventsMode::ENABLED } else { SendEventsMode::DISABLED });
+    }
+}
+
+/// The strip with title and buttons.
+pub fn title_bar(w: &Win) -> Rect {
+    rect(w.rect.loc.x, w.rect.loc.y - w.style.title, w.rect.size.w, w.style.title)
+}
+
+pub fn doing(b: &Bind) -> Doing {
+    Doing { action: b.action, to: b.to.clone(), app: b.app.clone(), run: b.run.clone(), amount: b.amount, window: None }
+}

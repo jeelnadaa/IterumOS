@@ -53,5 +53,7 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: cargo build --workspace --locked
+      - name: Use windows with keys and mouse
+        run: python3 tests/desktop/test_windows.py
       - name: Use Settings the way a screen reader does
         run: python3 tests/ui/test_settings.py target/debug

@@ -18,7 +18,7 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 |---|---|---|---|
 | 1.1 | Boot animation | Done | Runs on real Plymouth in a virtual display on every push. A real start and Caps Lock are covered by 1.2. See [boot/README.md](boot/README.md). |
 | 1.2 | Bootable image | Done | Starts with new and old firmware in QEMU, 30 checks. Caps Lock detection works on a real start. **Not tested:** a physical PC. See [image/README.md](image/README.md). |
-| 1.3 | Compositor | Not started | – |
+| 1.3 | Compositor | In progress | Windows open, move, resize, snap, tile and switch. 120 checks with keys and mouse pass, Firefox included. Not yet run on a real screen. |
 | 1.4 | Config and components | Done | One schema makes the files, the controls, the command and the help. 3,200 random edits keep comments and undo exactly. A change in a file shows in an open window in about 20 ms. See [core/README.md](core/README.md). |
 | 1.5 | UI toolkit proof | Done | GTK 4 chosen over iced after testing both. The test uses Settings as a screen reader does: every control has a name and help, and five scripts can be typed. **Not tested:** the Orca screen reader itself, moved to 5.2. See [ui/README.md](ui/README.md). |
 
@@ -71,6 +71,7 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 
 Newest first.
 
+- **2026-12-31:** The compositor runs (1.3). Windows overlap and keep their size in the Windows-style and Mac-style themes, and each theme has its own animations, as the owner asked.
 - **2026-12-31:** Finished config and components (1.4) and the toolkit proof (1.5). Settings and `iterumctl` can change everything that is declared. Plan change: GTK 4 instead of iced, because iced windows were invisible to screen readers.
 - **2026-12-31:** Finished the bootable image (1.2). One command builds it, and it starts to a login with network in virtual machines. Testing found two open network ports, now closed.
 - **2026-12-31:** Plan change: everything possible in a window must also be possible by command, including the installer. The installer offers dual boot, a whole disk or one partition. Hardware testing now means virtual machines first, then the owner's PC, instead of 10 PCs.

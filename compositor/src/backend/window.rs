@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The whole desktop in one window of another desktop, for development.
+
+use smithay::backend::renderer::damage::OutputDamageTracker;
+use smithay::backend::renderer::element::RenderElementStates;
+use smithay::backend::renderer::gles::GlesRenderer;
+use smithay::backend::renderer::{ImportDma, ImportMemWl};
+use smithay::backend::winit::{self, WinitEvent, WinitGraphicsBackend};
+use smithay::output::{Mode, Output, PhysicalProperties, Subpixel};
+use smithay::utils::Transform;
+use tracing::warn;
+
+use super::{Backend, Drawn};
+use crate::render::For;
+use crate::state::State;
+
+const NAME: &str = "window";
+
+pub struct Nested {
+    backend: WinitGraphicsBackend<GlesRenderer>,
+    tracker: OutputDamageTracker,
+}
+
+pub fn start(state: &mut State) -> Result<(), Box<dyn std::error::Error>> {
+    let size = std::env::var("ITERUM_WINDOW_SIZE")
+        .ok()
+        .and_then(|s| s.split_once('x').and_then(|(w, h)| Some((w.parse().ok()?, h.parse().ok()?))))
+        .unwrap_or((1280.0, 800.0));
+    let attributes = smithay::reexports::winit::window::WindowAttributes::default()
+        .with_surface_size(smithay::reexports::winit::dpi::LogicalSize::new(size.0, size.1))
+        .with_title("IterumOS");
+    let (mut backend, events) = winit::init_from_attributes::<GlesRenderer>(attributes)?;
+    state.proto.shm.update_formats(backend.renderer().shm_formats());
+    let formats = backend.renderer().dmabuf_formats();
+    let dh = state.dh.clone();
+    state.proto.dmabuf.create_global::<State>(&dh, formats);
+
+    let output = Output::new(
+        NAME.into(),
+        PhysicalProperties {
+            size: (0, 0).into(),
+            subpixel: Subpixel::Unknown,
+            make: "IterumOS".into(),
+            model: "Window".into(),
+            serial_number: String::new(),
+        },
+    );
+    output.create_global::<State>(&dh);
+    let mode = Mode { size: backend.window_size(), refresh: 60_000 };
+    output.change_current_state(Some(mode), None, None, None);
+    output.set_preferred(mode);
+    let tracker = OutputDamageTracker::new(mode.size, 1.0, Transform::Flipped180);
+    state.backend = Backend::Window(Nested { backend, tracker });
+    state.add_screen(output);
+
+    state.handle.insert_source(events, |event, (), state| match event {
+        WinitEvent::Resized { size, .. } => {
+            let mode = Mode { size, refresh: 60_000 };
+            if let Some(o) = state.screen(NAME).map(|s| s.output.clone()) {
+                if let Some(old) = o.current_mode() {
+                    o.delete_mode(old);
+                }
+                o.change_current_state(Some(mode), None, None, None);
+                o.set_preferred(mode);
+            }
+            if let Backend::Window(w) = &mut state.backend {
+                w.tracker = OutputDamageTracker::new(size, 1.0, Transform::Flipped180);
+            }
+            state.apply_screens();
+        }
+        WinitEvent::Input(e) => state.input_event(e),
+        WinitEvent::Redraw => state.redraw_all(),
+        WinitEvent::CloseRequested => state.running = false,
+        WinitEvent::Focus(_) => {}
+    })?;
+    Ok(())
+}
+
+impl Nested {
+    pub fn renderer(&mut self) -> &mut GlesRenderer {
+        self.backend.renderer()
+    }
+
+    pub fn draw(&mut self, state: &mut State, name: &str) -> (Drawn, Option<RenderElementStates>) {
+        self.backend.window().set_cursor_visible(false);
+        let (elements, back) = state.scene(self.backend.renderer(), name, For::Screen);
+        let result = {
+            let (renderer, mut frame) = match self.backend.bind() {
+                Ok(b) => b,
+                Err(e) => {
+                    warn!("Can't draw: {e}");
+                    return (Drawn::Failed, None);
+                }
+            };
+            self.tracker.render_output(renderer, &mut frame, 0, &elements, back).map(|r| (r.damage.cloned(), r.states))
+        };
+        match result {
+            Ok((damage, states)) => {
+                let Some(d) = damage else { return (Drawn::Same, Some(states)) };
+                if let Err(e) = self.backend.submit(Some(&d)) {
+                    warn!("Can't show the picture: {e}");
+                    return (Drawn::Failed, None);
+                }
+                (Drawn::Shown, Some(states))
+            }
+            Err(e) => {
+                warn!("Can't draw: {e}");
+                (Drawn::Failed, None)
+            }
+        }
+    }
+}

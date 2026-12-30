@@ -34,7 +34,7 @@ build=(
   gtk4 gtk4-layer-shell vte4 libadwaita
   libinput seatd libxkbcommon libdisplay-info mesa wayland-protocols pixman systemd-libs
   xorg-server-xvfb xorg-xwayland xdotool xorg-xeyes weston foot wtype grim wl-clipboard
-  at-spi2-core dbus ttf-dejavu inter-font papirus-icon-theme
+  at-spi2-core dbus ttf-dejavu inter-font papirus-icon-theme firefox xwayland-satellite
 )
 machines=(
   archiso squashfs-tools qemu-system-x86 qemu-img qemu-hw-display-virtio-gpu

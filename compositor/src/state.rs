@@ -1,0 +1,583 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Everything the compositor knows.
+
+use std::collections::HashMap;
+use std::process::{Command, Stdio};
+use std::sync::Arc;
+use std::time::Duration;
+
+use iterum_components::{
+    Animations, Automation, Desktops, Devices, Dwindle, Event, Gestures, HotCorners, Keyboard, Master, Mouse, Pointer, Power, Rules,
+    Screens, Scrolling, Shortcuts, Snapping, Switcher, Tabs, Theme, Tiling, TitleBar, Touchpad, Wallpaper, Windows,
+};
+use iterum_config::{Config, Watcher};
+use smithay::desktop::PopupManager;
+use smithay::input::keyboard::XkbConfig;
+use smithay::input::keyboard::repeat::KeyRepeat;
+use smithay::input::pointer::{CursorIcon, CursorImageStatus, PointerHandle};
+use smithay::input::{Seat, SeatState};
+use smithay::reexports::calloop::generic::Generic;
+use smithay::reexports::calloop::timer::{TimeoutAction, Timer};
+use smithay::reexports::calloop::{EventLoop, Interest, LoopHandle, Mode, PostAction, RegistrationToken};
+use smithay::reexports::wayland_server::backend::{ClientData, ClientId, DisconnectReason};
+use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+use smithay::reexports::wayland_server::{Display, DisplayHandle};
+use smithay::utils::{Clock, Logical, Monotonic, Point};
+use smithay::wayland::compositor::{CompositorClientState, CompositorState};
+use smithay::wayland::cursor_shape::CursorShapeManagerState;
+use smithay::wayland::dmabuf::DmabufState;
+use smithay::wayland::fifo::FifoManagerState;
+use smithay::wayland::foreign_toplevel_list::ForeignToplevelListState;
+use smithay::wayland::fractional_scale::FractionalScaleManagerState;
+use smithay::wayland::idle_inhibit::IdleInhibitManagerState;
+use smithay::wayland::idle_notify::IdleNotifierState;
+use smithay::wayland::image_capture_source::{ImageCaptureSourceState, OutputCaptureSourceState, ToplevelCaptureSourceState};
+use smithay::wayland::image_copy_capture::ImageCopyCaptureState;
+use smithay::wayland::input_method::InputMethodManagerState;
+use smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitState;
+use smithay::wayland::output::OutputManagerState;
+use smithay::wayland::pointer_constraints::PointerConstraintsState;
+use smithay::wayland::pointer_gestures::PointerGesturesState;
+use smithay::wayland::presentation::PresentationState;
+use smithay::wayland::relative_pointer::RelativePointerManagerState;
+use smithay::wayland::security_context::{SecurityContext, SecurityContextState};
+use smithay::wayland::selection::data_device::DataDeviceState;
+use smithay::wayland::selection::ext_data_control::DataControlState as ExtDataControlState;
+use smithay::wayland::selection::primary_selection::PrimarySelectionState;
+use smithay::wayland::selection::wlr_data_control::DataControlState;
+use smithay::wayland::session_lock::SessionLockManagerState;
+use smithay::wayland::shell::kde::decoration::KdeDecorationState;
+use smithay::wayland::shell::wlr_layer::WlrLayerShellState;
+use smithay::wayland::shell::xdg::XdgShellState;
+use smithay::wayland::shell::xdg::decoration::XdgDecorationState;
+use smithay::wayland::shm::ShmState;
+use smithay::wayland::single_pixel_buffer::SinglePixelBufferState;
+use smithay::wayland::socket::ListeningSocketSource;
+use smithay::wayland::tablet_manager::TabletManagerState;
+use smithay::wayland::text_input::TextInputManagerState;
+use smithay::wayland::viewporter::ViewporterState;
+use smithay::wayland::virtual_keyboard::VirtualKeyboardManagerState;
+use smithay::wayland::xdg_activation::XdgActivationState;
+use smithay::wayland::xdg_foreign::XdgForeignState;
+use tracing::{error, info, warn};
+
+use crate::backend::Backend;
+use crate::binds::Binds;
+use crate::capture::Captures;
+use crate::ipc::Ipc;
+use crate::layout;
+use crate::render::Drawing;
+use crate::screens::Screen;
+use crate::windows::Win;
+use crate::x11::X11;
+
+/// The user's settings, read once and kept as plain values.
+#[derive(Clone, Debug, Default)]
+pub struct Settings {
+    pub theme: Theme,
+    pub windows: Windows,
+    pub title: TitleBar,
+    pub snapping: Snapping,
+    pub desktops: Desktops,
+    pub tiling: Tiling,
+    pub layout: layout::Settings,
+    pub tabs: Tabs,
+    pub animations: Animations,
+    pub rules: Rules,
+    pub gestures: Gestures,
+    pub corners: HotCorners,
+    pub keyboard: Keyboard,
+    pub mouse: Mouse,
+    pub touchpad: Touchpad,
+    pub devices: Devices,
+    pub pointer: Pointer,
+    pub screens: Screens,
+    pub power: Power,
+    pub automation: Automation,
+    pub switcher: Switcher,
+    pub wallpaper: Wallpaper,
+}
+
+impl Settings {
+    pub fn read(c: &Config) -> Self {
+        let windows: Windows = c.get();
+        let tiling: Tiling = c.get();
+        Self {
+            layout: layout::Settings {
+                gap_inner: windows.gap_inner as i32,
+                gap_outer: windows.gap_outer as i32,
+                smart_gaps: windows.smart_gaps,
+                single_aspect: tiling.single_aspect,
+                dwindle: c.get::<Dwindle>(),
+                master: c.get::<Master>(),
+                scrolling: c.get::<Scrolling>(),
+            },
+            theme: c.get(),
+            windows,
+            title: c.get(),
+            snapping: c.get(),
+            desktops: c.get(),
+            tiling,
+            tabs: c.get(),
+            animations: c.get(),
+            rules: c.get(),
+            gestures: c.get(),
+            corners: c.get(),
+            keyboard: c.get(),
+            mouse: c.get(),
+            touchpad: c.get(),
+            devices: c.get(),
+            pointer: c.get(),
+            screens: c.get(),
+            power: c.get(),
+            automation: c.get(),
+            switcher: c.get(),
+            wallpaper: c.get(),
+        }
+    }
+}
+
+/// Wayland protocols. Most only need to be kept alive.
+#[allow(dead_code)]
+pub struct Protocols {
+    pub compositor: CompositorState,
+    pub data_device: DataDeviceState,
+    pub primary: PrimarySelectionState,
+    pub data_control: DataControlState,
+    pub ext_data_control: ExtDataControlState,
+    pub layer_shell: WlrLayerShellState,
+    pub xdg_shell: XdgShellState,
+    pub decoration: XdgDecorationState,
+    pub kde_decoration: KdeDecorationState,
+    pub activation: XdgActivationState,
+    pub foreign: XdgForeignState,
+    pub toplevels: ForeignToplevelListState,
+    pub shm: ShmState,
+    pub dmabuf: DmabufState,
+    pub output: OutputManagerState,
+    pub viewporter: ViewporterState,
+    pub presentation: PresentationState,
+    pub fractional: FractionalScaleManagerState,
+    pub single_pixel: SinglePixelBufferState,
+    pub fifo: FifoManagerState,
+    pub shortcuts_inhibit: KeyboardShortcutsInhibitState,
+    pub lock: SessionLockManagerState,
+    pub idle_notify: IdleNotifierState<State>,
+    pub idle_inhibit: IdleInhibitManagerState,
+    pub capture_source: ImageCaptureSourceState,
+    pub output_capture: OutputCaptureSourceState,
+    pub toplevel_capture: ToplevelCaptureSourceState,
+    pub copy_capture: ImageCopyCaptureState,
+}
+
+#[derive(Debug, Default)]
+pub struct Client {
+    pub compositor: CompositorClientState,
+    pub security: Option<SecurityContext>,
+}
+
+impl ClientData for Client {
+    fn initialized(&self, _: ClientId) {}
+    fn disconnected(&self, _: ClientId, _: DisconnectReason) {}
+}
+
+/// The lock screen.
+#[derive(Default)]
+pub struct Lock {
+    /// Nothing but the lock surfaces is drawn or gets input.
+    pub active: bool,
+    pub surfaces: HashMap<String, smithay::wayland::session_lock::LockSurface>,
+    pub waiting: Option<smithay::wayland::session_lock::SessionLocker>,
+    /// The lock screen has a picture on every screen.
+    pub waiting_drawn: bool,
+}
+
+pub struct State {
+    pub running: bool,
+    pub handle: LoopHandle<'static, State>,
+    pub dh: DisplayHandle,
+    pub socket: String,
+    pub clock: Clock<Monotonic>,
+    pub backend: Backend,
+    pub proto: Protocols,
+    pub seats: SeatState<State>,
+    pub seat: Seat<State>,
+    pub pointer: PointerHandle<State>,
+    pub popups: PopupManager,
+
+    pub config: Config,
+    pub set: Settings,
+    pub binds: Binds,
+
+    pub screens: Vec<Screen>,
+    /// From the lowest to the one in front.
+    pub windows: Vec<Win>,
+    pub next_id: u64,
+    /// The window being used. It stays this while a menu has the keyboard.
+    pub active: Option<u64>,
+    /// A panel the user clicked that wants the keyboard.
+    pub panel_focus: Option<WlSurface>,
+    pub tab_sets: crate::windows::TabSets,
+    /// Counts up each time a window gets the focus.
+    pub used: u64,
+    pub arrangements: HashMap<(u32, String), layout::Arrangement>,
+    /// The desktops that exist, from 1.
+    pub desktop_count: u32,
+    pub last_desktop: u32,
+    /// Windows minimized by "show desktop", to bring back.
+    pub shown_desktop: Vec<u64>,
+    /// Where each program's button is, by program and screen.
+    pub icons: HashMap<(String, String), crate::geometry::Rect>,
+    pub switcher: Option<crate::actions::Switching>,
+
+    pub cursor: CursorImageStatus,
+    /// The compositor's own pointer picture, such as the arrows at a window's edge.
+    pub own_cursor: Option<CursorIcon>,
+    pub cursor_hidden: bool,
+    pub cursor_moved: Duration,
+    pub dnd_icon: Option<(WlSurface, Point<i32, Logical>)>,
+    pub repeat: KeyRepeat<State>,
+    pub bind_repeat: Option<RegistrationToken>,
+    pub input: crate::input::Input,
+    /// Which of the keyboard layouts is in use, from 0.
+    pub input_layout: usize,
+    pub lock: Lock,
+    pub inhibitors: Vec<WlSurface>,
+    /// Programs that asked us to draw their title bar.
+    pub no_own_title: Vec<WlSurface>,
+    pub zoom: f64,
+
+    pub drawing: Drawing,
+    pub ipc: Ipc,
+    pub captures: Captures,
+    pub x11: Option<X11>,
+    /// The focus or the windows changed, so others need to hear about it.
+    pub dirty: bool,
+}
+
+impl State {
+    pub fn new(events: &EventLoop<'static, Self>, display: Display<Self>) -> Self {
+        let dh = display.handle();
+        let handle = events.handle();
+        let clock = Clock::new();
+
+        let source = ListeningSocketSource::new_auto().expect("XDG_RUNTIME_DIR is set and can be written to");
+        let socket = source.socket_name().to_string_lossy().into_owned();
+        handle
+            .insert_source(source, |stream, (), state| {
+                if let Err(e) = state.dh.insert_client(stream, Arc::new(Client::default())) {
+                    warn!("A program couldn't connect: {e}");
+                }
+            })
+            .expect("the event loop accepts sources");
+        handle
+            .insert_source(Generic::new(display, Interest::READ, Mode::Level), |_, display, state| {
+                // SAFETY: the display stays in this source and is never dropped or replaced.
+                #[allow(unsafe_code)]
+                let result = unsafe { display.get_mut() }.dispatch_clients(state);
+                if let Err(e) = result {
+                    error!("Wayland: {e}");
+                }
+                Ok(PostAction::Continue)
+            })
+            .expect("the event loop accepts sources");
+
+        let config = iterum_components::load();
+        let set = Settings::read(&config);
+        for p in config.problems() {
+            warn!("{p}");
+        }
+
+        let primary = PrimarySelectionState::new::<Self>(&dh);
+        // Clipboard managers see everything copied, so sandboxed programs can't be one.
+        let trusted = |c: &smithay::reexports::wayland_server::Client| c.get_data::<Client>().is_none_or(|c| c.security.is_none());
+        let server_side =
+            smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration_manager::Mode::Server;
+        let proto = Protocols {
+            compositor: CompositorState::new::<Self>(&dh),
+            data_device: DataDeviceState::new::<Self>(&dh),
+            data_control: DataControlState::new::<Self, _>(&dh, Some(&primary), trusted),
+            ext_data_control: ExtDataControlState::new::<Self, _>(&dh, Some(&primary), trusted),
+            primary,
+            layer_shell: WlrLayerShellState::new_with_filter::<Self, _>(&dh, trusted),
+            xdg_shell: XdgShellState::new::<Self>(&dh),
+            decoration: XdgDecorationState::new::<Self>(&dh),
+            kde_decoration: KdeDecorationState::new::<Self>(&dh, server_side),
+            activation: XdgActivationState::new::<Self>(&dh),
+            foreign: XdgForeignState::new::<Self>(&dh),
+            toplevels: ForeignToplevelListState::new_with_filter::<Self>(&dh, trusted),
+            shm: ShmState::new::<Self>(&dh, vec![]),
+            dmabuf: DmabufState::new(),
+            output: OutputManagerState::new_with_xdg_output::<Self>(&dh),
+            viewporter: ViewporterState::new::<Self>(&dh),
+            presentation: PresentationState::new::<Self>(&dh, clock.id() as u32),
+            fractional: FractionalScaleManagerState::new::<Self>(&dh),
+            single_pixel: SinglePixelBufferState::new::<Self>(&dh),
+            fifo: FifoManagerState::new::<Self>(&dh),
+            shortcuts_inhibit: KeyboardShortcutsInhibitState::new::<Self>(&dh),
+            lock: SessionLockManagerState::new::<Self, _>(&dh, trusted),
+            idle_notify: IdleNotifierState::new(&dh, handle.clone()),
+            idle_inhibit: IdleInhibitManagerState::new::<Self>(&dh),
+            capture_source: ImageCaptureSourceState::new(),
+            output_capture: OutputCaptureSourceState::new_with_filter::<Self, _>(&dh, trusted),
+            toplevel_capture: ToplevelCaptureSourceState::new_with_filter::<Self, _>(&dh, trusted),
+            copy_capture: ImageCopyCaptureState::new_with_filter::<Self, _>(&dh, trusted),
+        };
+        CursorShapeManagerState::new::<Self>(&dh);
+        TextInputManagerState::new::<Self>(&dh);
+        InputMethodManagerState::new::<Self, _>(&dh, trusted);
+        VirtualKeyboardManagerState::new::<Self, _>(&dh, trusted);
+        RelativePointerManagerState::new::<Self>(&dh);
+        PointerConstraintsState::new::<Self>(&dh);
+        PointerGesturesState::new::<Self>(&dh);
+        TabletManagerState::new::<Self>(&dh);
+        SecurityContextState::new::<Self, _>(&dh, trusted);
+
+        let mut seats = SeatState::new();
+        let mut seat = seats.new_wl_seat(&dh, "seat0");
+        let pointer = seat.add_pointer();
+        if seat.add_keyboard(XkbConfig::default(), 500, 30).is_err() {
+            error!("The keyboard rules are missing. Is xkeyboard-config installed?");
+            std::process::exit(1);
+        }
+
+        let mut binds = Binds::default();
+        binds.set(config.get::<Shortcuts>().binds);
+
+        let watcher = Watcher::new(config.paths());
+        match watcher {
+            Ok(w) => {
+                let added = handle.insert_source(Generic::new(w, Interest::READ, Mode::Level), |_, watcher, state| {
+                    if watcher.changed() {
+                        state.reload_config();
+                    }
+                    Ok(PostAction::Continue)
+                });
+                if added.is_err() {
+                    warn!("Config changes won't be noticed.");
+                }
+            }
+            Err(e) => warn!("Config changes won't be noticed: {e}"),
+        }
+
+        let ipc = Ipc::start(&handle, &socket);
+        info!("Listening on {socket}");
+        let count = set.desktops.count;
+        let mut state = Self {
+            running: true,
+            repeat: KeyRepeat::new(handle.clone()),
+            handle,
+            dh,
+            socket,
+            clock,
+            backend: Backend::None,
+            proto,
+            seats,
+            seat,
+            pointer,
+            popups: PopupManager::default(),
+            config,
+            set,
+            binds,
+            screens: vec![],
+            windows: vec![],
+            next_id: 1,
+            active: None,
+            panel_focus: None,
+            tab_sets: HashMap::new(),
+            used: 0,
+            arrangements: HashMap::new(),
+            desktop_count: count,
+            last_desktop: 1,
+            shown_desktop: vec![],
+            icons: HashMap::new(),
+            switcher: None,
+            cursor: CursorImageStatus::default_named(),
+            own_cursor: None,
+            cursor_hidden: false,
+            cursor_moved: Duration::ZERO,
+            dnd_icon: None,
+            bind_repeat: None,
+            input: Default::default(),
+            input_layout: 0,
+            lock: Lock::default(),
+            inhibitors: vec![],
+            no_own_title: vec![],
+            zoom: 1.0,
+            drawing: Drawing::default(),
+            ipc,
+            captures: Captures::default(),
+            x11: None,
+            dirty: true,
+        };
+        state.apply_keyboard();
+        state
+    }
+
+    pub fn now(&self) -> Duration {
+        self.clock.now().into()
+    }
+
+    /// Runs `f` later.
+    pub fn after(&self, time: Duration, f: impl FnOnce(&mut Self) + 'static) -> Option<RegistrationToken> {
+        let mut f = Some(f);
+        self.handle
+            .insert_source(Timer::from_duration(time), move |_, _, state| {
+                if let Some(f) = f.take() {
+                    f(state);
+                }
+                TimeoutAction::Drop
+            })
+            .ok()
+    }
+
+    /// The screen works. Start what belongs to the session.
+    pub fn ready(&mut self, command: &[String]) {
+        self.x11 = X11::start(&self.handle);
+        // Services started by systemd and D-Bus need to know where the desktop is.
+        let mut names = vec!["WAYLAND_DISPLAY", "ITERUM_SOCKET", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE"];
+        let mut update = Command::new("dbus-update-activation-environment");
+        update.arg("--systemd");
+        if self.x11.is_some() {
+            names.push("DISPLAY");
+        }
+        update.args(names).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+        self.set_environment(&mut update);
+        if let Err(e) = update.status() {
+            warn!("Services may not find the desktop: {e}");
+        }
+        if let [program, args @ ..] = command {
+            let mut c = Command::new(program);
+            c.args(args);
+            self.spawn(c);
+        }
+        for line in self.set.automation.startup.clone() {
+            self.run(&line);
+        }
+        self.happened(Event::Login, None);
+    }
+
+    pub fn set_environment(&self, c: &mut Command) {
+        c.env("WAYLAND_DISPLAY", &self.socket)
+            .env("ITERUM_SOCKET", iterum_ipc::socket_path(&self.socket))
+            .env("XDG_CURRENT_DESKTOP", "Iterum")
+            .env("XDG_SESSION_TYPE", "wayland")
+            .env("XCURSOR_THEME", &self.set.pointer.theme)
+            .env("XCURSOR_SIZE", self.set.pointer.size.to_string())
+            .env("MOZ_ENABLE_WAYLAND", "1")
+            .env("QT_QPA_PLATFORM", "wayland;xcb");
+        match &self.x11 {
+            Some(x) => c.env("DISPLAY", x.name()),
+            None => c.env_remove("DISPLAY"),
+        };
+        for v in &self.set.automation.environment {
+            c.env(&v.name, &v.value);
+        }
+    }
+
+    pub fn run(&self, line: &str) {
+        let mut c = Command::new("sh");
+        c.args(["-c", line]);
+        self.spawn(c);
+    }
+
+    pub fn spawn(&self, mut c: Command) {
+        use std::os::unix::process::CommandExt;
+        self.set_environment(&mut c);
+        // A group of its own, so Ctrl+C in a terminal that started us doesn't reach it.
+        c.stdin(Stdio::null()).process_group(0);
+        match c.spawn() {
+            // Waiting in a thread keeps finished programs from staying in the process list.
+            Ok(mut child) => drop(std::thread::spawn(move || child.wait())),
+            Err(e) => warn!("{:?} didn't start: {e}", c.get_program()),
+        }
+    }
+
+    pub fn reload_config(&mut self) {
+        let changed = self.config.reload();
+        for p in self.config.problems() {
+            warn!("{p}");
+        }
+        if changed.is_empty() {
+            return;
+        }
+        let old = std::mem::replace(&mut self.set, Settings::read(&self.config));
+        if changed.contains(&"shortcuts") {
+            self.binds.set(self.config.get::<Shortcuts>().binds);
+        }
+        if old.keyboard != self.set.keyboard || old.devices != self.set.devices {
+            self.apply_keyboard();
+        }
+        if old.mouse != self.set.mouse || old.touchpad != self.set.touchpad || old.devices != self.set.devices {
+            self.apply_devices();
+        }
+        if old.screens != self.set.screens {
+            self.apply_screens();
+        }
+        if old.desktops.count != self.set.desktops.count {
+            self.desktop_count = self.set.desktops.count.max(self.last_used_desktop());
+        }
+        if old.tiling.layout != self.set.tiling.layout || old.rules.desktops != self.set.rules.desktops {
+            self.apply_layouts(old.tiling.layout);
+        }
+        self.drawing.settings_changed(&old, &self.set);
+        self.refresh_rules();
+        self.arrange_all();
+        self.redraw_all();
+        self.happened(Event::ConfigChange, None);
+    }
+
+    /// Runs once after each round of events.
+    pub fn after_events(&mut self) {
+        self.popups.cleanup();
+        if self.dirty {
+            self.dirty = false;
+            self.send_state();
+        }
+        self.start_drawing();
+        if let Err(e) = self.dh.flush_clients() {
+            warn!("Wayland: {e}");
+        }
+    }
+
+    pub fn stop(&mut self) {
+        info!("Stopping");
+        self.x11 = None;
+        self.ipc.stop();
+    }
+
+    /// Tells scripts and rules that something happened.
+    pub fn happened(&mut self, event: Event, window: Option<u64>) {
+        use iterum_schema::Choice;
+        let w = window.and_then(|id| self.win(id));
+        let (app, title, desktop) =
+            w.map_or_else(|| (String::new(), String::new(), self.current_desktop()), |w| (w.app.clone(), w.title.clone(), w.desktop));
+        let screen = w.map_or_else(|| self.active_screen_name(), |w| w.screen.clone());
+        let name = self.desktop_name(desktop);
+        self.ipc.tell_all(&iterum_ipc::Reply::Event {
+            event: event.as_str().into(),
+            window,
+            app: app.clone(),
+            title: title.clone(),
+            desktop: if name.is_empty() { desktop.to_string() } else { name.clone() },
+            screen: screen.clone(),
+        });
+        let fits = |p: &Option<String>, t: &str| p.as_ref().is_none_or(|p| crate::rules::matches(p, t));
+        let rules: Vec<_> = self
+            .set
+            .automation
+            .events
+            .iter()
+            .filter(|w| w.event == event && fits(&w.app, &app) && fits(&w.title, &title) && fits(&w.screen, &screen))
+            .filter(|w| w.desktop.as_ref().is_none_or(|d| *d == desktop.to_string() || d.eq_ignore_ascii_case(&name)))
+            .cloned()
+            .collect();
+        for r in rules {
+            let action =
+                if r.action == iterum_components::Action::None && !r.run.is_empty() { iterum_components::Action::Run } else { r.action };
+            // Later, because the window may still be in the middle of opening.
+            let what = crate::actions::Doing { action, to: r.to, app: r.open, run: r.run, amount: r.amount, window };
+            self.handle.insert_idle(move |state| state.act(&what));
+        }
+    }
+}

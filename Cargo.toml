@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["core/*", "ui", "apps/*"]
+members = ["core/*", "ui", "apps/*", "compositor"]
 # Linux only. The core also builds on Windows, where much of the work happens.
 default-members = ["core/*"]
 
@@ -17,6 +17,7 @@ iterum-schema-derive = { path = "core/schema-derive" }
 iterum-config = { path = "core/config" }
 iterum-components = { path = "core/components" }
 iterum-ui = { path = "ui" }
+iterum-ipc = { path = "core/ipc" }
 gio-unix = "0.22"
 glib-unix = "0.22"
 gtk = { package = "gtk4", version = "0.11", features = ["v4_20"] }

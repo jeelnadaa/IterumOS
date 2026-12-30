@@ -6,7 +6,7 @@ use crate::Problem;
 pub const MODIFIERS: [&str; 4] = ["Super", "Ctrl", "Alt", "Shift"];
 
 /// Names people use, and the name we use.
-const ALIASES: [(&str, &str); 34] = [
+const ALIASES: [(&str, &str); 36] = [
     ("win", "Super"),
     ("windows", "Super"),
     ("logo", "Super"),
@@ -25,6 +25,8 @@ const ALIASES: [(&str, &str); 34] = [
     ("prior", "PageUp"),
     ("next", "PageDown"),
     ("spacebar", "Space"),
+    ("page_up", "PageUp"),
+    ("page_down", "PageDown"),
     ("printscreen", "Print"),
     ("prtsc", "Print"),
     ("plus", "+"),
@@ -166,6 +168,21 @@ fn one(part: &str) -> Result<String, Problem> {
         None => "Use a letter, a number, or a name such as Enter, Left or F5.".into(),
     };
     Err(Problem::new(format!("There is no key \"{part}\"."), hint))
+}
+
+/// The name for a key as xkb calls it, such as `Prior` or `odiaeresis`.
+pub fn from_keysym(name: &str, character: Option<char>) -> Option<String> {
+    if name == "ISO_Left_Tab" {
+        return Some("Tab".into());
+    }
+    if name.starts_with("KP_") {
+        return Some(name.into());
+    }
+    let printable = character.filter(|c| !c.is_control() && !c.is_whitespace());
+    match printable {
+        Some(c) => Some(c.to_uppercase().collect()),
+        None => one(name).ok(),
+    }
 }
 
 pub fn normalize(text: &str) -> Result<String, Problem> {

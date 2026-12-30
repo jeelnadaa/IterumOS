@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The IterumOS compositor: draws windows, and turns keys, mouse and touch into
+//! actions. It runs no add-on code, and the shell is a separate program, so
+//! neither can take open windows down with it.
+//!
+//! Parts of this follow Smithay's example compositor "anvil" (MIT licence,
+//! https://github.com/Smithay/smithay).
+
+mod actions;
+mod anim;
+mod backend;
+mod binds;
+mod capture;
+mod geometry;
+mod grabs;
+mod handlers;
+mod input;
+mod ipc;
+mod layout;
+mod render;
+mod rules;
+mod screens;
+mod state;
+mod windows;
+mod x11;
+
+use smithay::reexports::calloop::EventLoop;
+use smithay::reexports::wayland_server::Display;
+use state::State;
+
+const HELP: &str = "\
+iterum-compositor: the IterumOS desktop's window system
+
+  iterum-compositor [--window] [-- COMMAND...]
+
+  --window     run inside a window of another desktop, for development
+  COMMAND      start this once the desktop is ready
+
+Without --window it takes over the screen, so start it from a text login.
+";
+
+fn main() {
+    let filter =
+        tracing_subscriber::EnvFilter::try_from_env("ITERUM_LOG").unwrap_or_else(|_| "info,smithay::backend::renderer::gles=warn".into());
+    tracing_subscriber::fmt().with_env_filter(filter).with_ansi(false).without_time().with_writer(std::io::stderr).init();
+
+    let mut window = false;
+    let mut command = Vec::new();
+    let mut args = std::env::args().skip(1);
+    while let Some(a) = args.next() {
+        match a.as_str() {
+            "--window" => window = true,
+            "--" => command = args.by_ref().collect(),
+            "--help" | "-h" => {
+                print!("{HELP}");
+                return;
+            }
+            _ => {
+                eprintln!("Unknown option: {a}\n\n{HELP}");
+                std::process::exit(2);
+            }
+        }
+    }
+
+    let mut events: EventLoop<'static, State> = EventLoop::try_new().expect("the kernel gives an event loop");
+    let display: Display<State> = Display::new().expect("the Wayland library works");
+    let mut state = State::new(&events, display);
+    let started = if window { backend::window::start(&mut state) } else { backend::screen::start(&mut state) };
+    if let Err(e) = started {
+        tracing::error!("The desktop can't start: {e}");
+        std::process::exit(1);
+    }
+    state.ready(&command);
+
+    while state.running {
+        if let Err(e) = events.dispatch(None, &mut state) {
+            tracing::error!("The event loop stopped: {e}");
+            break;
+        }
+        state.after_events();
+    }
+    state.stop();
+}

@@ -74,7 +74,7 @@ pub enum Fit {
 #[component(group = "Look")]
 pub struct Wallpaper {
     /// Picture file. Empty shows only the colour.
-    #[setting(default = "/usr/share/iterum/wallpapers/default.png", kind = "Path")]
+    #[setting(default = "/usr/share/iterum/wallpapers/default.jpg", kind = "Path")]
     pub picture: String,
     /// How the picture fits the screen.
     #[setting(default = Fit::Fill)]
@@ -147,6 +147,10 @@ pub enum AnimationStyle {
     SlideVertical,
     /// Grows from a slightly smaller size.
     Grow,
+    /// Shrinks into its button on the taskbar or Dock. For minimizing.
+    ToIcon,
+    /// Is drawn into its button like smoke into a bottle. For minimizing.
+    Genie,
     /// No movement.
     None,
 }

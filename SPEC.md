@@ -107,7 +107,7 @@ A test lists every action each window can take and fails if the command is missi
 | Kernel | Linux, our config | The only realistic way to get wide driver support | Not a Rust kernel. New modules can be in Rust. |
 | Package base | Arch packages, released through our own tested channel | Large, current, simple build recipes | Rolling updates can break things, so we stage them (section 12) |
 | Compositor | Built on Smithay | Rust library already used by COSMIC and niri | Its API still changes; we pin versions |
-| Display | Wayland, with XWayland | Apps can't read each other's windows or keystrokes | A few old X11 tools won't work |
+| Display | Wayland. X11 programs run through xwayland-satellite, a separate program | Apps can't read each other's windows or keystrokes. If the X11 part crashes, the desktop and other apps stay. | A few old X11 tools won't work |
 | UI toolkit | GTK 4, used from Rust | In our test a screen reader could read and use every control, and all scripts could be typed. The first choice, iced, was invisible to screen readers. | GTK itself is written in C. Our code on top is Rust. |
 | Config format | KDL | Readable, supports comments, and can be edited without losing formatting | Less known than TOML |
 | Add-ons | WebAssembly components | Sandboxed, any language, near-native speed | More work than plain scripts |
@@ -217,6 +217,10 @@ Every shortcut in every theme can be changed. The editor warns about conflicts b
 | **Mac-style** | People coming from macOS |
 | **Tiling** | Hyprland users: automatic tiling, keyboard-first, gaps and animations |
 | **Light** | Older PCs: no blur, no animations. It is a *look*, so it works on top of any theme above. |
+
+In the Windows-style and Mac-style themes, **windows overlap and keep their own size**, however many are open. Automatic layouts are an option that can be switched on for one desktop or all.
+
+Each theme has its own movement. Windows-style windows open quickly and shrink into their taskbar button. Mac-style windows open with a light bounce, are drawn into the Dock, and desktops glide.
 
 A theme is only a set of config files, in [`themes/`](themes). Switching keeps your own changes and can be undone.
 

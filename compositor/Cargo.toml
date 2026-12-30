@@ -1,0 +1,39 @@
+[package]
+name = "iterum-compositor"
+description = "Draws windows and handles input for IterumOS"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+iterum-components.workspace = true
+iterum-config.workspace = true
+iterum-ipc.workspace = true
+iterum-schema.workspace = true
+pango = "0.22"
+pangocairo = "0.22"
+cairo-rs = "0.22"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+regex-lite = "0.1"
+serde_json.workspace = true
+tracing = { version = "0.1", features = ["release_max_level_debug"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+xcursor = "0.3"
+
+[dependencies.smithay]
+git = "https://github.com/Smithay/smithay.git"
+rev = "0bb29c0e6719d72b8f77dfdd95d79cf0b6e78497"
+default-features = false
+features = [
+  "backend_drm", "backend_egl", "backend_gbm", "backend_libinput", "backend_session_libseat", "backend_udev", "backend_winit",
+  "desktop", "renderer_gl", "use_system_lib", "wayland_frontend", "xwayland", "x11rb_event_source",
+]
+
+[dependencies.smithay-drm-extras]
+git = "https://github.com/Smithay/smithay.git"
+rev = "0bb29c0e6719d72b8f77dfdd95d79cf0b6e78497"
+
+[lints]
+workspace = true

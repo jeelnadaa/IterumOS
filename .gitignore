@@ -4,3 +4,4 @@ target/
 *.qcow2
 boot/theme/
 image/out/
+out/

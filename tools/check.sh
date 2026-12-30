@@ -12,6 +12,7 @@ step "Lints" cargo clippy -q --workspace --all-targets --locked -- -D warnings
 step "Tests" cargo test -q --workspace --locked
 if [ "${1:-}" != --quick ]; then
   step "Build" cargo build -q --workspace --locked
+  step "Windows, with keys and mouse" python3 tests/desktop/test_windows.py
   step "Settings as a screen reader uses it" python3 tests/ui/test_settings.py "${CARGO_TARGET_DIR:-target}/debug"
 fi
 printf '\nAll checks passed.\n'

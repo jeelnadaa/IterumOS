@@ -57,8 +57,16 @@ mouse {
 file-manager {
     view "columns"
 }
+// Softer and longer: windows open with a light bounce, are drawn into the Dock
+// when minimized, and desktops glide.
 animations {
-    animation "window-minimize" style="default" duration=300
+    animation "window-open" style="grow" duration=280 curve="mac-open" from=0.82
+    animation "window-close" style="grow" duration=180 curve="ease" from=0.96
+    animation "window-minimize" style="genie" duration=520 curve="mac-glide"
+    animation "window-move" duration=320 curve="mac-glide"
+    animation "desktop" style="slide-horizontal" duration=560 curve="mac-glide"
+    curve "mac-open" x1=0.2 y1=1.15 x2=0.4 y2=1.0
+    curve "mac-glide" x1=0.3 y1=0.0 x2=0.1 y2=1.0
 }
 
 bind "Super+Space" action="search" name="Search"

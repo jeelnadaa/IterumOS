@@ -1,0 +1,994 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Puts together what each screen shows, from the front to the back.
+
+mod cursor;
+mod elements;
+mod text;
+mod wallpaper;
+
+use std::collections::HashMap;
+use std::time::Duration;
+
+use iterum_components::{AnimationStyle, ButtonStyle, Moment};
+use iterum_schema::parse_color;
+use smithay::backend::allocator::Fourcc;
+use smithay::backend::renderer::element::memory::MemoryRenderBuffer;
+use smithay::backend::renderer::element::surface::{WaylandSurfaceRenderElement, render_elements_from_surface_tree};
+use smithay::backend::renderer::element::{Id, Kind};
+use smithay::backend::renderer::gles::{GlesRenderer, GlesTexture};
+use smithay::backend::renderer::{Bind, Color32F, Offscreen};
+use smithay::desktop::{PopupManager, layer_map_for_output};
+use smithay::output::Output;
+use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+use smithay::utils::{Buffer, Logical, Physical, Point, Rectangle, Scale, Size, Transform};
+use smithay::wayland::shell::wlr_layer::Layer;
+use tracing::warn;
+
+use elements::{Clipped, Picture, Programs, Shape, ShapeKind};
+pub use elements::{Elem, Part as WinElem};
+
+use crate::anim::{Tween, mix, play};
+use crate::geometry::{Rect, Snap, Zone, rect};
+use crate::input::{Part, title_bar, title_buttons};
+use crate::screens::Redraw;
+use crate::state::{Settings, State};
+use crate::windows::Win;
+
+type Px = Rectangle<i32, Physical>;
+
+/// A picture of a window that is gone, while it fades away.
+struct Ghost {
+    screen: String,
+    desktop: u32,
+    texture: GlesTexture,
+    /// In desktop coordinates, with its shadow.
+    area: Rect,
+    tween: Tween,
+    moment: Moment,
+    id: Id,
+    /// The button it goes into or comes out of.
+    icon: Option<Rect>,
+    back: bool,
+    window: u64,
+}
+
+/// Things kept between frames, so they aren't made again each time.
+#[derive(Default)]
+pub struct Drawing {
+    programs: Option<Programs>,
+    shapes: HashMap<(u64, ShapeKind), Shape>,
+    texts: text::Texts,
+    cursors: cursor::Cursors,
+    wallpaper: wallpaper::Wallpapers,
+    ghosts: Vec<Ghost>,
+    frame: u64,
+}
+
+impl Drawing {
+    pub fn settings_changed(&mut self, old: &Settings, new: &Settings) {
+        if old.theme != new.theme || old.title != new.title || old.tabs != new.tabs {
+            self.texts.clear();
+            self.shapes.clear();
+        }
+        if old.pointer != new.pointer {
+            self.cursors.clear();
+        }
+        if old.wallpaper != new.wallpaper
+            || old.windows.blur != new.windows.blur
+            || old.windows.blur_passes != new.windows.blur_passes
+            || old.windows.blur_size != new.windows.blur_size
+        {
+            self.wallpaper.clear();
+        }
+    }
+
+    pub fn forget_sizes(&mut self) {
+        self.texts.clear();
+    }
+}
+
+/// Turns desktop coordinates into pixels of one screen.
+#[derive(Clone, Copy)]
+struct View {
+    origin: Point<i32, Logical>,
+    scale: Scale<f64>,
+}
+
+impl View {
+    fn px(&self, r: Rect) -> Px {
+        Rectangle::new(r.loc - self.origin, r.size).to_physical_precise_round(self.scale)
+    }
+    fn length(&self, v: i32) -> f32 {
+        (f64::from(v) * self.scale.x).round() as f32
+    }
+    fn point(&self, p: Point<i32, Logical>) -> Point<i32, Physical> {
+        (p - self.origin).to_physical_precise_round(self.scale)
+    }
+    fn shifted(&self, by: Point<i32, Logical>) -> Self {
+        Self { origin: self.origin - by, scale: self.scale }
+    }
+}
+
+fn premultiplied(c: [f32; 4]) -> [f32; 4] {
+    [c[0] * c[3], c[1] * c[3], c[2] * c[3], c[3]]
+}
+
+pub fn color(text: &str) -> [f32; 4] {
+    premultiplied(parse_color(text).unwrap_or([0.0, 0.0, 0.0, 1.0]))
+}
+
+/// What the scene is made for.
+#[derive(Clone, Copy, PartialEq)]
+pub enum For {
+    Screen,
+    /// Someone looks from outside. Private windows are left out.
+    Capture {
+        pointer: bool,
+    },
+}
+
+impl State {
+    /// Everything on a screen, front to back, and the colour behind it.
+    pub fn scene(&mut self, renderer: &mut GlesRenderer, screen: &str, what: For) -> (Vec<Elem>, Color32F) {
+        let Some(s) = self.screen(screen) else { return (vec![], Color32F::BLACK) };
+        let (area, scale, output) = (s.rect, s.scale(), s.output.clone());
+        let view = View { origin: area.loc, scale: scale.into() };
+        if self.drawing.programs.is_none() {
+            match Programs::compile(renderer) {
+                Ok(p) => self.drawing.programs = Some(p),
+                Err(e) => warn!("Round corners and shadows don't work on this graphics card: {e}"),
+            }
+        }
+        let now = self.now();
+        let mut out: Vec<Elem> = Vec::new();
+        if what != (For::Capture { pointer: false }) {
+            self.draw_pointer(renderer, view, area, &mut out);
+        }
+        if self.lock.active {
+            if let Some(l) = self.lock.surfaces.get(screen) {
+                self.draw_tree(renderer, l.wl_surface(), (0, 0).into(), view.scale, 1.0, &mut out);
+            }
+            // Never anything else, even when the lock program shows nothing.
+            return (out, Color32F::from([0.02, 0.02, 0.03, 1.0]));
+        }
+        let hide = matches!(what, For::Capture { .. });
+        let full = self.fullscreen_on(screen).map(|w| w.id);
+        self.draw_layer(renderer, &output, Layer::Overlay, view, hide, &mut out);
+        if full.is_none() {
+            self.draw_layer(renderer, &output, Layer::Top, view, hide, &mut out);
+        }
+        self.draw_ghosts(view, screen, now, &mut out);
+        self.draw_snap_place(view, screen, &mut out);
+        self.draw_windows(renderer, view, screen, now, hide, full, &mut out);
+        if full.is_none_or(|id| self.win(id).is_some_and(|w| w.style.opacity < 1.0 || w.moving.is_some() || w.opening.is_some())) {
+            self.draw_layer(renderer, &output, Layer::Bottom, view, hide, &mut out);
+            self.draw_layer(renderer, &output, Layer::Background, view, hide, &mut out);
+            let mode = output.current_transform().transform_size(output.current_mode().map_or((1, 1).into(), |m| m.size));
+            let set = self.set.clone();
+            if let Some(e) = self.drawing.wallpaper.element(renderer, &set, screen, (mode.w, mode.h), &self.handle) {
+                out.push(Elem::Plain(e));
+            }
+        }
+        if self.zoom > 1.0 {
+            let p = self.pointer.current_location();
+            if area.to_f64().contains(p) {
+                // The point under the pointer stays where it is.
+                let origin = (p - area.loc.to_f64()).to_physical(view.scale).to_i32_round();
+                out = out.into_iter().map(|e| e.zoomed(origin, self.zoom)).collect();
+            }
+        }
+        (out, color(&self.set.wallpaper.color).into())
+    }
+
+    // -- parts
+
+    fn draw_tree(
+        &self,
+        renderer: &mut GlesRenderer,
+        surface: &WlSurface,
+        at: Point<i32, Physical>,
+        scale: Scale<f64>,
+        alpha: f32,
+        out: &mut Vec<Elem>,
+    ) {
+        let tree: Vec<WaylandSurfaceRenderElement<GlesRenderer>> =
+            render_elements_from_surface_tree(renderer, surface, at, scale, alpha, Kind::Unspecified);
+        out.extend(tree.into_iter().map(|e| Elem::Plain(WinElem::Surface(e))));
+    }
+
+    fn draw_popups(&self, renderer: &mut GlesRenderer, parent: &WlSurface, origin: Point<i32, Logical>, view: View, out: &mut Vec<Elem>) {
+        for (popup, at) in PopupManager::popups_for_surface(parent) {
+            let place = origin + at - popup.geometry().loc;
+            self.draw_tree(renderer, popup.wl_surface(), view.point(place), view.scale, 1.0, out);
+        }
+    }
+
+    fn draw_layer(&mut self, renderer: &mut GlesRenderer, output: &Output, layer: Layer, view: View, hide: bool, out: &mut Vec<Elem>) {
+        let list: Vec<_> = {
+            let map = layer_map_for_output(output);
+            map.layers_on(layer).rev().filter_map(|l| Some((l.clone(), map.layer_geometry(l)?))).collect()
+        };
+        for (l, g) in list {
+            let rule = crate::rules::panel(&self.set.rules.panels, l.namespace());
+            if hide && rule.hide_from_sharing == Some(true) {
+                continue;
+            }
+            let origin = view.origin + g.loc;
+            self.draw_popups(renderer, l.wl_surface(), origin, view, out);
+            self.draw_tree(renderer, l.wl_surface(), view.point(origin), view.scale, 1.0, out);
+            // Our own panels say how round they are in the theme. Others can ask for blur with a rule.
+            let ours = l.namespace().starts_with("iterum-");
+            if !crate::handlers::has_picture(l.wl_surface()) || g.size.w < 2 || g.size.h < 2 {
+                continue;
+            }
+            let area = rect(origin.x, origin.y, g.size.w, g.size.h);
+            let whole = self.screens.iter().find(|s| s.output == *output).map_or(area, |s| s.rect);
+            // A bar against the edge of the screen has square corners.
+            let attached = g.size.w >= whole.size.w || g.size.h >= whole.size.h;
+            let radius = if attached { 0 } else { self.set.theme.corners as i32 };
+            let key = l.wl_surface().id_number();
+            if ours && !attached && self.set.windows.shadow {
+                self.shadow(key, view, area, radius, color(&self.set.windows.shadow_color), 1.0, None, out);
+            }
+            if rule.blur.unwrap_or(ours && self.set.windows.blur && self.set.theme.opacity < 1.0) {
+                self.backdrop(renderer, key, view, area, whole, [radius; 4], 1.0, out);
+            }
+            if let Some(d) = rule.dim_behind {
+                self.solid(key, ShapeKind::Dim, view, whole, [0.0, 0.0, 0.0, d as f32], out);
+            }
+        }
+    }
+
+    /// The blurred wallpaper behind something see-through.
+    #[allow(clippy::too_many_arguments)]
+    fn backdrop(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        key: u64,
+        view: View,
+        area: Rect,
+        screen: Rect,
+        radius: [i32; 4],
+        alpha: f32,
+        out: &mut Vec<Elem>,
+    ) {
+        let Some(p) = self.drawing.programs.as_ref().map(|p| p.clip.clone()) else { return };
+        let Some(texture) = self.drawing.wallpaper.blurred(renderer, &self.set.wallpaper) else { return };
+        let r = radius.map(|r| view.length(r));
+        let s = self.drawing.shapes.entry((key, ShapeKind::Backdrop)).or_default();
+        s.used = self.drawing.frame;
+        let id = s.id();
+        out.push(Elem::Plain(WinElem::Picture(Picture::backdrop(id, texture, p, view.px(area), view.px(screen), r, alpha))));
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn shadow(
+        &mut self,
+        key: u64,
+        view: View,
+        window: Rect,
+        radius: i32,
+        c: [f32; 4],
+        alpha: f32,
+        glow: Option<[f32; 4]>,
+        out: &mut Vec<Elem>,
+    ) {
+        let Some(p) = &self.drawing.programs else { return };
+        let set = &self.set.windows;
+        let reach = set.shadow_size as i32;
+        for (kind, c, (dx, dy)) in [(ShapeKind::Glow, glow, (0, 0)), (ShapeKind::Shadow, Some(c), (set.shadow_x, set.shadow_y))] {
+            let Some(c) = c.filter(|c| c[3] > 0.0) else { continue };
+            let pad = reach + dx.abs().max(dy.abs());
+            let full = rect(window.loc.x - pad, window.loc.y - pad, window.size.w + 2 * pad, window.size.h + 2 * pad);
+            let (px, w) = (view.px(full), view.px(window));
+            let hole = Rectangle::<i32, Physical>::new(w.loc - px.loc, w.size);
+            let shape =
+                Rectangle::<i32, Physical>::new(hole.loc + Point::from((view.length(dx) as i32, view.length(dy) as i32)), hole.size);
+            let s = self.drawing.shapes.entry((key, kind)).or_default();
+            s.used = self.drawing.frame;
+            out.push(Elem::Plain(WinElem::Shape(s.shadow(
+                &p.shadow,
+                px,
+                c,
+                view.length(reach).max(1.0),
+                view.length(radius),
+                shape,
+                hole,
+                alpha,
+            ))));
+        }
+    }
+
+    fn solid(&mut self, key: u64, kind: ShapeKind, view: View, area: Rect, c: [f32; 4], out: &mut Vec<Elem>) {
+        let Some(p) = &self.drawing.programs else { return };
+        let s = self.drawing.shapes.entry((key, kind)).or_default();
+        s.used = self.drawing.frame;
+        out.push(Elem::Plain(WinElem::Shape(s.solid(&p.frame, view.px(area), c))));
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn draw_windows(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        view: View,
+        screen: &str,
+        now: Duration,
+        hide: bool,
+        full: Option<u64>,
+        out: &mut Vec<Elem>,
+    ) {
+        let Some(s) = self.screen(screen) else { return };
+        let (area, desktop, slide) = (s.rect, s.desktop, s.slide);
+        let hidden = s.hidden.clone();
+        let hidden_slide = s.hidden_slide.clone();
+        let ids: Vec<u64> = self
+            .windows
+            .iter()
+            .rev()
+            .filter(|w| w.screen == screen && w.mapped && !w.minimized && self.is_current_tab(w))
+            .map(|w| w.id)
+            .collect();
+
+        // A hidden desktop comes down from the top, over a darker desktop.
+        let shown = hidden_slide.as_ref().map(|(n, ..)| n.clone()).or(hidden.clone());
+        if let Some(name) = shown {
+            let p = hidden_slide.as_ref().map_or(1.0, |(_, on, t)| if *on { t.progress(now) } else { 1.0 - t.progress(now) });
+            let down = ((p - 1.0) * f64::from(area.size.h)).round() as i32;
+            let over: Vec<u64> = ids.iter().copied().filter(|id| self.win(*id).is_some_and(|w| w.hidden.as_ref() == Some(&name))).collect();
+            for id in over {
+                self.draw_window(renderer, id, view.shifted((0, down).into()), area, now, hide, out);
+            }
+            let dim = self.set.tiling.hidden_desktop_dim * p.clamp(0.0, 1.0);
+            self.solid(u64::MAX, ShapeKind::Dim, view, area, [0.0, 0.0, 0.0, dim as f32], out);
+        }
+
+        let normal: Vec<u64> = ids.into_iter().filter(|id| self.win(*id).is_some_and(|w| w.hidden.is_none())).collect();
+        let fade = matches!(slide, Some((_, _, t)) if t.play().style == AnimationStyle::Fade);
+        for id in normal {
+            let Some(w) = self.win(id) else { continue };
+            let on_new = w.everywhere || w.desktop == desktop;
+            let on_old = slide.is_some_and(|(old, ..)| w.desktop == old && !w.everywhere);
+            if !on_new && !on_old {
+                continue;
+            }
+            let mut shift = (0, 0);
+            if let Some((_, way, t)) = slide.filter(|_| !w.everywhere && !fade) {
+                // The new desktop pushes the old one out.
+                let upright = t.play().style == AnimationStyle::SlideVertical;
+                let length = f64::from(if upright { area.size.h } else { area.size.w });
+                let p = t.progress(now);
+                let share = if on_new { f64::from(way) * (1.0 - p) } else { -f64::from(way) * p };
+                let by = (share * length).round() as i32;
+                shift = if upright { (0, by) } else { (by, 0) };
+            } else if on_old && slide.is_some_and(|(_, _, t)| t.progress(now) > 0.5) {
+                continue;
+            }
+            self.draw_window(renderer, id, view.shifted(shift.into()), area, now, hide, out);
+            // Nothing below a window that covers everything can be seen.
+            if full == Some(id)
+                && slide.is_none()
+                && self.win(id).is_some_and(|w| w.style.opacity >= 1.0 && w.moving.is_none() && w.opening.is_none())
+            {
+                break;
+            }
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn draw_window(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        id: u64,
+        view: View,
+        screen: Rect,
+        now: Duration,
+        hide: bool,
+        out: &mut Vec<Elem>,
+    ) {
+        let Some(w) = self.win(id).filter(|w| !w.emerging) else { return };
+        if hide && w.rule.hide_from_sharing == Some(true) {
+            return;
+        }
+        let mut parts = Vec::new();
+        let tab = self.tab_height();
+        let shown = w.shown(now);
+        let (target, moving) = (w.rect, w.moving.is_some());
+        let (mut alpha, mut size) = (1.0, 1.0);
+        let mut slide = (0, 0);
+        if let Some(t) = &w.opening {
+            let p = t.play();
+            alpha = t.share(now);
+            match p.style {
+                AnimationStyle::Default | AnimationStyle::Grow => size = mix(p.from, 1.0, t.progress(now)),
+                AnimationStyle::Slide | AnimationStyle::SlideVertical => slide.1 = ((1.0 - t.progress(now)) * 60.0) as i32,
+                AnimationStyle::SlideHorizontal => slide.0 = ((1.0 - t.progress(now)) * 60.0) as i32,
+                AnimationStyle::Fade | AnimationStyle::None | AnimationStyle::ToIcon | AnimationStyle::Genie => {}
+            }
+        }
+        let popups_at = w.rect.loc - w.window.geometry().loc + Point::from(slide);
+        let surface = w.surface().clone();
+        self.draw_popups(renderer, &surface, popups_at, view, out);
+
+        let view = view.shifted(slide.into());
+        self.window_parts(renderer, id, view, screen, alpha, now, &mut parts);
+        if moving && (shown.size != target.size || shown.loc != target.loc) {
+            // Drawn at its new size, then stretched to where it is on the way there.
+            let Some(w) = self.win(id) else { return };
+            let (to, from) = (view.px(w.outer(tab)), view.px(w.outer_of(shown, tab)));
+            let s =
+                Scale { x: f64::from(from.size.w) / f64::from(to.size.w.max(1)), y: f64::from(from.size.h) / f64::from(to.size.h.max(1)) };
+            let by = from.loc - to.loc;
+            out.extend(parts.into_iter().map(|e| e.moved(to.loc, s, by)));
+        } else if (size - 1.0).abs() > 0.001 {
+            let Some(w) = self.win(id) else { return };
+            let o = view.px(w.outer(tab));
+            let middle = o.loc + o.size.downscale(2).to_point();
+            out.extend(parts.into_iter().map(|e| e.moved(middle, size.into(), (0, 0).into())));
+        } else {
+            out.extend(parts);
+        }
+    }
+
+    /// The window at its place: picture, title, border, blur, shadow.
+    #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+    fn window_parts(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        id: u64,
+        view: View,
+        screen: Rect,
+        alpha: f64,
+        now: Duration,
+        out: &mut Vec<Elem>,
+    ) {
+        let Some(w) = self.win(id) else { return };
+        let style = w.style.clone();
+        let tab = self.tab_height();
+        let (outer, content) = (w.outer(tab), w.rect);
+        let head = w.head(tab);
+        let opacity = w.fading.as_ref().map_or(style.opacity, |(from, t)| mix(*from, style.opacity, t.share(now)));
+        let a = (alpha * opacity) as f32;
+        let geometry = w.window.geometry();
+        let surface = w.surface().clone();
+        let (own_title, focused, rule_dim) = (w.own_title, self.active == Some(id), w.rule.dim_around);
+        let has_frame = !own_title || style.border > 0;
+        let (o, c) = (view.px(outer), view.px(content));
+
+        if style.dim > 0.0 {
+            self.solid(id, ShapeKind::Dim, view, outer, [0.0, 0.0, 0.0, (style.dim * alpha) as f32], out);
+        }
+        self.draw_title(renderer, id, view, a, out);
+
+        // The program's picture, cut to the inside of the frame.
+        let at = view.point(content.loc - geometry.loc);
+        let tree: Vec<WaylandSurfaceRenderElement<GlesRenderer>> =
+            render_elements_from_surface_tree(renderer, &surface, at, view.scale, a, Kind::ScanoutCandidate);
+        let inner = (style.radius - style.border).max(0);
+        let top = if head > 0 { 0 } else { inner };
+        let clip = self.drawing.programs.as_ref().map(|p| p.clip.clone()).filter(|_| inner > 0 && has_frame);
+        for e in tree {
+            out.push(Elem::Plain(match &clip {
+                Some(p) => {
+                    let r = [top, top, inner, inner].map(|r| view.length(r));
+                    WinElem::Clipped(Clipped::new(e, p.clone(), c, r))
+                }
+                None => WinElem::Surface(e),
+            }));
+        }
+        if has_frame {
+            let title_color = self.title_color(focused);
+            if let Some(p) = &self.drawing.programs {
+                let s = self.drawing.shapes.entry((id, ShapeKind::Frame)).or_default();
+                s.used = self.drawing.frame;
+                let e = s.frame(
+                    &p.frame,
+                    o,
+                    view.length(style.radius),
+                    view.length(style.border),
+                    view.length(head),
+                    title_color,
+                    &style.border_color,
+                    a,
+                );
+                out.push(Elem::Plain(WinElem::Shape(e)));
+            }
+        }
+        if style.blur && a < 1.0 {
+            self.backdrop(renderer, id, view, outer, screen, [style.radius; 4], alpha as f32, out);
+        }
+        if let Some(c) = style.shadow.map(premultiplied).filter(|_| has_frame) {
+            self.shadow(id, view, outer, style.radius, c, alpha as f32, style.glow.map(premultiplied), out);
+        }
+        if let Some(d) = rule_dim {
+            self.solid(id, ShapeKind::Around, view, screen, [0.0, 0.0, 0.0, (d * alpha) as f32], out);
+        }
+    }
+
+    fn title_color(&self, focused: bool) -> [f32; 4] {
+        let dark = self.dark();
+        color(match (dark, focused, self.set.theme.high_contrast) {
+            (true, _, true) => "#000000",
+            (false, _, true) => "#FFFFFF",
+            (true, true, _) => "#1A1F23",
+            (true, false, _) => "#161B1F",
+            (false, true, _) => "#F6FAFC",
+            (false, false, _) => "#EDF1F3",
+        })
+    }
+
+    pub fn dark(&self) -> bool {
+        use iterum_components::Scheme;
+        match self.set.theme.scheme {
+            Scheme::Dark => true,
+            Scheme::Light => false,
+            Scheme::Auto => {
+                let hour = text::local_hour();
+                !(7..19).contains(&hour)
+            }
+        }
+    }
+
+    /// Title, buttons and tabs.
+    fn draw_title(&mut self, renderer: &mut GlesRenderer, id: u64, view: View, alpha: f32, out: &mut Vec<Elem>) {
+        let Some(w) = self.win(id) else { return };
+        let (bar, focused, title, app, tabs) = (title_bar(w), self.active == Some(id), w.title.clone(), w.app.clone(), self.tab_places(w));
+        let set = self.set.title.clone();
+        let dark = self.dark();
+        let ink = match (dark, focused) {
+            (true, true) => "#F6FAFC",
+            (true, false) => "#9EA6AB",
+            (false, true) => "#111619",
+            (false, false) => "#555C61",
+        };
+        let font = self.set.theme.font.clone();
+        let size = self.set.theme.font_size;
+        let mut texts = std::mem::take(&mut self.drawing.texts);
+        let mut made: Vec<(MemoryRenderBuffer, Point<i32, Physical>)> = Vec::new();
+        if bar.size.h > 0 {
+            let hover = self.input.hover.filter(|(i, _)| *i == id).map(|(_, p)| p);
+            let pressed = self.input.pressed.filter(|(i, _)| *i == id).map(|(_, b)| b);
+            let over_any = matches!(hover, Some(Part::Button(_)));
+            let maximized = w_maximized(self.win(id));
+            let places = title_buttons(&set, bar);
+            for (b, r) in &places {
+                let px = view.px(*r);
+                let on = hover == Some(Part::Button(*b));
+                let look = text::ButtonLook {
+                    button: *b,
+                    hover: on,
+                    group_hover: over_any,
+                    pressed: pressed == Some(*b),
+                    focused,
+                    dark,
+                    maximized,
+                    circle: set.button_style == ButtonStyle::Circles,
+                };
+                made.push((texts.button(look, (px.size.w, px.size.h), view.scale.x), px.loc));
+            }
+            let used: i32 = places.iter().map(|(_, r)| r.size.w).sum();
+            let name = if title.is_empty() { app } else { title };
+            let pad = 12;
+            let room = (bar.size.w - used - 2 * pad).max(0);
+            if room > 24 {
+                let left = if set.buttons_side == iterum_components::Side::Left { bar.loc.x + used + pad } else { bar.loc.x + pad };
+                if let Some((buffer, width)) =
+                    texts.line(&name, &font, size, ink, (view.length(room) as i32, view.length(bar.size.h) as i32), view.scale.x)
+                {
+                    let width = (f64::from(width) / view.scale.x) as i32;
+                    let x = if set.center_title {
+                        // In the middle of the whole bar if it fits there, or else of the free part.
+                        let middle = bar.loc.x + (bar.size.w - width) / 2;
+                        if middle >= left && middle + width <= left + room { middle } else { left + (room - width) / 2 }
+                    } else {
+                        left
+                    };
+                    made.push((buffer, view.point((x, bar.loc.y).into())));
+                }
+            }
+        }
+        if !tabs.is_empty() {
+            let colors = self.set.tabs.clone();
+            for (i, r) in &tabs {
+                let current = *i == id;
+                let ink = if current { &colors.text_active } else { &colors.text_inactive };
+                if colors.titles
+                    && let Some(t) = self.win(*i).map(|w| if w.title.is_empty() { w.app.clone() } else { w.title.clone() })
+                    && let Some((b, _)) = texts.line(
+                        &t,
+                        &font,
+                        size,
+                        ink,
+                        (view.length(r.size.w - 16).max(1.0) as i32, view.length(r.size.h) as i32),
+                        view.scale.x,
+                    )
+                {
+                    made.push((b, view.point((r.loc.x + 8, r.loc.y).into())));
+                }
+            }
+        }
+        for (b, at) in made {
+            if let Some(e) = text::element(renderer, &b, at, alpha) {
+                out.push(Elem::Plain(WinElem::Memory(e)));
+            }
+        }
+        self.drawing.texts = texts;
+        if !tabs.is_empty() {
+            let set = self.set.tabs.clone();
+            let locked = self.win(id).and_then(|w| w.tabs).and_then(|t| self.tab_sets.get(&t)).is_some_and(|t| t.locked);
+            for (i, r) in tabs {
+                let g = if i != id {
+                    &set.inactive
+                } else if locked {
+                    &set.locked
+                } else {
+                    &set.active
+                };
+                let c = color(g.colors.first().map_or("#30353A", String::as_str));
+                self.solid(i, ShapeKind::Tab, view, r, c.map(|v| v * alpha), out);
+            }
+        }
+    }
+
+    /// Shows where a dragged window would go.
+    fn draw_snap_place(&mut self, view: View, screen: &str, out: &mut Vec<Elem>) {
+        let zone = match self.input.snap_to {
+            Some(Snap::To(z)) => z,
+            Some(Snap::Maximize) => Zone { x: 0.0, y: 0.0, w: 1.0, h: 1.0 },
+            _ => return,
+        };
+        if self.screen_at(self.pointer.current_location()).is_none_or(|s| s.name != screen) {
+            return;
+        }
+        let area = zone.place(self.usable(screen), 8);
+        let accent = parse_color(&self.set.theme.accent).unwrap_or([1.0; 4]);
+        let radius = self.set.windows.corner_radius as i32;
+        let Some(p) = &self.drawing.programs else { return };
+        let s = self.drawing.shapes.entry((u64::MAX, ShapeKind::Frame)).or_default();
+        s.used = self.drawing.frame;
+        let fill = premultiplied([accent[0], accent[1], accent[2], 0.18]);
+        let line = iterum_schema::Gradient::solid(&self.set.theme.accent);
+        let px = view.px(area);
+        let e = s.frame(&p.frame, px, view.length(radius), view.length(2), px.size.h as f32, fill, &line, 1.0);
+        out.push(Elem::Plain(WinElem::Shape(e)));
+    }
+
+    fn draw_ghosts(&mut self, view: View, screen: &str, now: Duration, out: &mut Vec<Elem>) {
+        let done: Vec<u64> = self.drawing.ghosts.iter().filter(|g| g.back && g.tween.done(now)).map(|g| g.window).collect();
+        self.drawing.ghosts.retain(|g| !g.tween.done(now));
+        for id in done {
+            if let Some(w) = self.win_mut(id) {
+                w.emerging = false;
+            }
+        }
+        let desktop = self.screen(screen).map_or(0, |s| s.desktop);
+        for g in self.drawing.ghosts.iter().rev().filter(|g| g.screen == screen && g.desktop == desktop) {
+            let play = g.tween.play();
+            let t = g.tween.share(now);
+            let p = if g.back { 1.0 - t } else { t };
+            if let Some(icon) = g.icon {
+                g.draw_to_icon(view, icon, p, play.style == AnimationStyle::Genie, out);
+                continue;
+            }
+            let shrink = match (g.moment, play.style) {
+                (Moment::WindowMinimize, AnimationStyle::Default) => mix(1.0, 0.6, p),
+                (_, AnimationStyle::Default | AnimationStyle::Grow) => mix(1.0, play.from, p),
+                _ => 1.0,
+            };
+            // A minimized window also sinks towards the taskbar.
+            let sink = if g.moment == Moment::WindowMinimize { (p * 160.0) as i32 } else { 0 };
+            let area = rect(g.area.loc.x, g.area.loc.y + sink, g.area.size.w, g.area.size.h);
+            let px = view.px(area);
+            let e = WinElem::Picture(Picture::plain(g.id.clone(), g.texture.clone(), px, (1.0 - p) as f32));
+            let middle = px.loc + px.size.downscale(2).to_point();
+            out.push(Elem::Plain(e).moved(middle, shrink.into(), (0, 0).into()));
+        }
+    }
+
+    fn draw_pointer(&mut self, renderer: &mut GlesRenderer, view: View, area: Rect, out: &mut Vec<Elem>) {
+        use smithay::input::pointer::{CursorImageStatus, CursorImageSurfaceData};
+        use smithay::utils::IsAlive;
+        use smithay::wayland::compositor::with_states;
+        let p = self.pointer.current_location();
+        if !area.to_f64().contains(p) {
+            return;
+        }
+        if let CursorImageStatus::Surface(s) = &self.cursor
+            && !s.alive()
+        {
+            self.cursor = CursorImageStatus::default_named();
+        }
+        if !self.cursor_hidden {
+            let at = (p - area.loc.to_f64()).to_physical(view.scale);
+            let now = self.now();
+            match (&self.own_cursor, &self.cursor) {
+                (None, CursorImageStatus::Hidden) => {}
+                (None, CursorImageStatus::Surface(s)) => {
+                    let s = s.clone();
+                    let hot =
+                        with_states(&s, |d| d.data_map.get::<CursorImageSurfaceData>().map(|c| c.lock().expect("not poisoned").hotspot))
+                            .unwrap_or_default();
+                    let place = (at - hot.to_f64().to_physical(view.scale)).to_i32_round();
+                    let tree: Vec<WaylandSurfaceRenderElement<GlesRenderer>> =
+                        render_elements_from_surface_tree(renderer, &s, place, view.scale, 1.0, Kind::Cursor);
+                    out.extend(tree.into_iter().map(|e| Elem::Plain(WinElem::Surface(e))));
+                }
+                (own, named) => {
+                    let icon = own.unwrap_or(if let CursorImageStatus::Named(i) = named { *i } else { Default::default() });
+                    let set = self.set.pointer.clone();
+                    if let Some((e, moving)) =
+                        self.drawing.cursors.element(renderer, icon, &set.theme, f64::from(set.size) * view.scale.x, at, now)
+                    {
+                        out.push(Elem::Plain(WinElem::Memory(e)));
+                        if moving {
+                            self.drawing.cursors.moving = true;
+                        }
+                    }
+                }
+            }
+        }
+        if let Some((s, offset)) = self.dnd_icon.clone().filter(|(s, _)| s.alive()) {
+            let at = (p - area.loc.to_f64() + offset.to_f64()).to_physical(view.scale).to_i32_round();
+            self.draw_tree(renderer, &s, at, view.scale, 0.85, out);
+        }
+    }
+
+    // -- keeping time
+
+    pub fn redraw(&mut self, screen: &str) {
+        if let Some(s) = self.screen_mut(screen) {
+            s.redraw = match std::mem::take(&mut s.redraw) {
+                Redraw::Idle | Redraw::Queued => Redraw::Queued,
+                Redraw::Waiting { .. } => Redraw::Waiting { again: true },
+                Redraw::Timer { token, .. } => Redraw::Timer { token, again: true },
+            };
+        }
+    }
+
+    pub fn redraw_all(&mut self) {
+        let names: Vec<String> = self.screens.iter().map(|s| s.name.clone()).collect();
+        for n in names {
+            self.redraw(&n);
+        }
+    }
+
+    pub fn redraw_window(&mut self, id: u64) {
+        if let Some(name) = self.win(id).filter(|w| self.is_visible(w)).map(|w| w.screen.clone()) {
+            self.redraw(&name);
+        }
+        // Other programs may be recording it even when it can't be seen.
+        self.capture_changed(id);
+    }
+
+    pub fn redraw_pointer(&mut self) {
+        self.redraw_all();
+    }
+
+    /// Ends movements that are done. True while something still moves on a screen.
+    pub fn step_animations(&mut self, screen: &str) -> bool {
+        let now = self.now();
+        let mut moving = std::mem::take(&mut self.drawing.cursors.moving);
+        for w in self.windows.iter_mut().filter(|w| w.screen == screen) {
+            if w.opening.is_some_and(|t| t.done(now)) {
+                w.opening = None;
+            }
+            if w.moving.as_ref().is_some_and(|(_, t)| t.done(now)) {
+                w.moving = None;
+            }
+            if w.fading.is_some_and(|(_, t)| t.done(now)) {
+                w.fading = None;
+            }
+            moving |= w.opening.is_some() || w.moving.is_some() || w.fading.is_some();
+        }
+        if let Some(s) = self.screen_mut(screen) {
+            if s.slide.is_some_and(|(_, _, t)| t.done(now)) {
+                s.slide = None;
+            }
+            if s.hidden_slide.as_ref().is_some_and(|(_, _, t)| t.done(now)) {
+                s.hidden_slide = None;
+            }
+            moving |= s.slide.is_some() || s.hidden_slide.is_some();
+        }
+        moving |= self.drawing.ghosts.iter().any(|g| g.screen == screen);
+        self.drawing.frame += 1;
+        // Shapes of windows that are long gone.
+        let oldest = self.drawing.frame.saturating_sub(600);
+        self.drawing.shapes.retain(|_, s| s.used >= oldest);
+        moving
+    }
+
+    /// Keeps a picture of a window for its closing animation.
+    pub fn snapshot(&mut self, id: u64, moment: Moment) {
+        let now = self.now();
+        let Some(play) = play(moment, &self.set.animations, self.set.theme.reduce_motion) else { return };
+        let Some(w) = self.win(id).filter(|w| self.is_visible(w) && w.rule.animate != Some(false) && !w.fullscreen) else { return };
+        let gid = ghost_id(w);
+        // Going away again while still arriving: start over from the window's place.
+        let known = self.drawing.ghosts.iter().any(|g| g.id == gid && !g.back);
+        if known {
+            return;
+        }
+        let (screen, desktop, outer) = (w.screen.clone(), w.desktop, w.outer(self.tab_height()));
+        let Some(scale) = self.screen(&screen).map(crate::screens::Screen::scale) else { return };
+        let pad = if w.style.shadow.is_some() {
+            self.set.windows.shadow_size as i32 + self.set.windows.shadow_y.abs().max(self.set.windows.shadow_x.abs())
+        } else {
+            0
+        };
+        let area = rect(outer.loc.x - pad, outer.loc.y - pad, outer.size.w + 2 * pad, outer.size.h + 2 * pad);
+        self.drawing.ghosts.retain(|g| g.id != gid);
+        let icon = self.icon_of(id, moment);
+        let made = self.with_renderer(|state, renderer| {
+            let view = View { origin: area.loc, scale: scale.into() };
+            let mut parts = Vec::new();
+            state.window_parts(renderer, id, view, area, 1.0, now, &mut parts);
+            render_to_texture(renderer, &parts, view.px(area).size, scale).ok()
+        });
+        if let Some(Some(texture)) = made {
+            self.drawing.ghosts.push(Ghost {
+                screen: screen.clone(),
+                desktop,
+                texture,
+                area,
+                tween: Tween::new(now, play),
+                moment,
+                id: gid,
+                icon,
+                back: false,
+                window: id,
+            });
+            self.redraw(&screen);
+        }
+    }
+
+    /// The button a window goes into, if its movement needs one.
+    fn icon_of(&self, id: u64, moment: Moment) -> Option<Rect> {
+        let style = play(moment, &self.set.animations, false)?.style;
+        if moment != Moment::WindowMinimize || !matches!(style, AnimationStyle::ToIcon | AnimationStyle::Genie) {
+            return None;
+        }
+        let w = self.win(id)?;
+        let known = self.icons.get(&(w.app.clone(), w.screen.clone()));
+        // Without a taskbar: the middle of the lower edge.
+        let s = self.screen(&w.screen)?.rect;
+        Some(known.copied().unwrap_or_else(|| rect(s.loc.x + s.size.w / 2 - 24, s.loc.y + s.size.h - 48, 48, 48)))
+    }
+
+    /// Lets a minimized window come back out of its button. False when it has no such movement.
+    pub fn emerge(&mut self, id: u64) -> bool {
+        if self.icon_of(id, Moment::WindowMinimize).is_none() {
+            return false;
+        }
+        self.snapshot(id, Moment::WindowMinimize);
+        match self.drawing.ghosts.last_mut().filter(|g| g.window == id) {
+            Some(g) => {
+                g.back = true;
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// One window by itself, for previews and recording.
+    pub fn window_picture(&mut self, renderer: &mut GlesRenderer, id: u64, scale: f64) -> Option<(Vec<Elem>, Size<i32, Physical>)> {
+        let w = self.win(id).filter(|w| w.mapped)?;
+        let g = w.window.geometry();
+        let size = g.size.to_physical_precise_round(scale);
+        let surface = w.surface().clone();
+        let at = (Point::from((0, 0)) - g.loc).to_physical_precise_round(scale);
+        let mut out = Vec::new();
+        self.draw_popups(renderer, &surface, Point::from((0, 0)) - g.loc, View { origin: (0, 0).into(), scale: scale.into() }, &mut out);
+        self.draw_tree(renderer, &surface, at, scale.into(), 1.0, &mut out);
+        Some((out, size))
+    }
+}
+
+impl Ghost {
+    /// Part of the way into its button. `p` is 0 at the window's place and 1 inside the button.
+    fn draw_to_icon(&self, view: View, icon: Rect, p: f64, genie: bool, out: &mut Vec<Elem>) {
+        let (from, to) = (view.px(self.area).to_f64(), view.px(icon).to_f64());
+        let alpha = (1.0 - ((p - 0.7) / 0.3).clamp(0.0, 1.0)) as f32;
+        if !genie {
+            let m = |a: f64, b: f64| mix(a, b, p);
+            let area = Rectangle::<f64, Physical>::new(
+                (m(from.loc.x, to.loc.x), m(from.loc.y, to.loc.y)).into(),
+                (m(from.size.w, to.size.w).max(1.0), m(from.size.h, to.size.h).max(1.0)).into(),
+            );
+            out.push(Elem::Plain(WinElem::Picture(Picture::plain(
+                self.id.clone(),
+                self.texture.clone(),
+                area.to_i32_round(),
+                alpha * (1.0 - 0.4 * p as f32),
+            ))));
+            return;
+        }
+        // First the lower edge narrows towards the button, then everything slides down through the neck.
+        let down = to.loc.y > from.loc.y;
+        let narrow = (p * 2.0).min(1.0);
+        let slide = ((p - 0.3) / 0.7).clamp(0.0, 1.0);
+        let slide = slide * slide;
+        let (start, end) = (from.loc.y, from.loc.y + from.size.h);
+        let goal = if down { to.loc.y } else { to.loc.y + to.size.h };
+        // Thin rows make a smooth outline.
+        let rows = (from.size.h as i32 / 3).clamp(24, 300);
+        for i in 0..rows {
+            let share = |k: i32| f64::from(k) / f64::from(rows);
+            let place = |k: i32| {
+                let y = start + (end - start) * share(k);
+                y + (goal - if down { start } else { end }) * slide
+            };
+            let (mut top, mut bottom) = (place(i), place(i + 1));
+            if down {
+                (top, bottom) = (top.min(goal), bottom.min(goal))
+            } else {
+                (top, bottom) = (top.max(goal), bottom.max(goal))
+            }
+            if bottom - top < 0.5 {
+                continue;
+            }
+            // How far this row is on its way from the window's place to the button.
+            let along = if down { (top - start) / (goal - start).max(1.0) } else { (end - bottom) / (end - goal).max(1.0) };
+            let along = along.clamp(0.0, 1.0);
+            let ease = along * along * (3.0 - 2.0 * along) * narrow;
+            let (x, w) = (mix(from.loc.x, to.loc.x, ease), mix(from.size.w, to.size.w, ease));
+            let area = Rectangle::<f64, Physical>::new((x, top).into(), (w.max(1.0), bottom - top).into());
+            let id = self.id.namespaced(100 + i as usize);
+            let part = (share(i), share(i + 1));
+            out.push(Elem::Plain(WinElem::Picture(Picture::strip(id, self.texture.clone(), part, area.to_i32_up(), alpha))));
+        }
+    }
+}
+
+fn w_maximized(w: Option<&Win>) -> bool {
+    w.is_some_and(|w| w.place == crate::windows::Place::Maximized)
+}
+
+/// The same for each picture of one window, so it is only taken once.
+fn ghost_id(w: &Win) -> Id {
+    Id::from_wayland_resource(w.surface()).namespaced(7)
+}
+
+trait SurfaceNumber {
+    fn id_number(&self) -> u64;
+}
+
+impl SurfaceNumber for WlSurface {
+    fn id_number(&self) -> u64 {
+        use smithay::reexports::wayland_server::Resource;
+        use std::hash::{DefaultHasher, Hash, Hasher};
+        let mut h = DefaultHasher::new();
+        self.id().hash(&mut h);
+        h.finish() | (1 << 63)
+    }
+}
+
+pub type RenderError = Box<dyn std::error::Error>;
+
+pub fn render_to_texture(
+    renderer: &mut GlesRenderer,
+    elements: &[Elem],
+    size: Size<i32, Physical>,
+    scale: f64,
+) -> Result<GlesTexture, RenderError> {
+    let buffer: Size<i32, Buffer> = (size.w.max(1), size.h.max(1)).into();
+    let mut texture: GlesTexture = renderer.create_buffer(Fourcc::Abgr8888, buffer)?;
+    render_into(renderer, &mut texture, elements, size, scale, Color32F::TRANSPARENT)?;
+    Ok(texture)
+}
+
+pub fn render_into<T>(
+    renderer: &mut GlesRenderer,
+    target: &mut T,
+    elements: &[Elem],
+    size: Size<i32, Physical>,
+    scale: f64,
+    back: Color32F,
+) -> Result<(), RenderError>
+where
+    GlesRenderer: Bind<T>,
+{
+    use smithay::backend::renderer::damage::OutputDamageTracker;
+    let mut frame = renderer.bind(target)?;
+    let mut tracker = OutputDamageTracker::new(size, scale, Transform::Normal);
+    tracker.render_output(renderer, &mut frame, 0, elements, back)?.sync.wait()?;
+    Ok(())
+}

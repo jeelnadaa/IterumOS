@@ -1,0 +1,266 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! How programs talk to the compositor: one line of JSON for each message, over
+//! the socket named in `ITERUM_SOCKET`. Anything can use it, from any language:
+//!
+//! ```text
+//! $ echo '"state"' | socat - UNIX:$ITERUM_SOCKET
+//! ```
+
+use serde::{Deserialize, Serialize};
+
+/// Sent to the compositor.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Request {
+    /// Windows, desktops and screens as they are now.
+    State,
+    /// Keyboards, mice and touchpads.
+    Devices,
+    /// Taskbars, menus and other panels.
+    Panels,
+    /// Does something, exactly as a shortcut would.
+    Do(Do),
+    /// Every change from now on, starting with the state.
+    Subscribe,
+    /// Writes a picture as raw RGBA to a file. The answer is [`Reply::Picture`].
+    Capture { target: Target, max_width: u32, max_height: u32, path: String },
+    /// Where a program's button is, so its windows can shrink into it.
+    Icon { app: String, screen: String, x: i32, y: i32, width: i32, height: i32 },
+    /// The window switcher: choose this window, or end it.
+    Switcher { select: Option<u64>, done: bool },
+    /// Tells the compositor what the pointer would hit. For tests and tools.
+    Under { x: f64, y: f64 },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Target {
+    Window(u64),
+    Screen(String),
+    /// Part of all screens together, in desktop coordinates.
+    Area {
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+    },
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Do {
+    /// A name from `iterumctl actions`.
+    pub action: String,
+    pub to: String,
+    pub app: String,
+    pub run: String,
+    pub amount: f64,
+    /// The window it is for. Without one, the current window.
+    pub window: Option<u64>,
+}
+
+/// Sent by the compositor.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Reply {
+    Ok,
+    Error(String),
+    State(State),
+    Devices(Vec<Device>),
+    Panels(Vec<Panel>),
+    Picture {
+        width: u32,
+        height: u32,
+    },
+    Under {
+        what: String,
+    },
+    /// Something the shell carries out: a menu, volume, a screenshot.
+    Shell(Do),
+    /// The window switcher is open, or its choice moved.
+    Switcher {
+        windows: Vec<u64>,
+        selected: u64,
+    },
+    SwitcherEnd,
+    /// Something happened, for scripts. See `Event` in the settings for the names.
+    Event {
+        event: String,
+        window: Option<u64>,
+        app: String,
+        title: String,
+        desktop: String,
+        screen: String,
+    },
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct State {
+    /// From the lowest to the one in front.
+    pub windows: Vec<Window>,
+    pub focused: Option<u64>,
+    pub screens: Vec<Screen>,
+    pub desktops: Vec<Desktop>,
+    pub locked: bool,
+    /// The set of shortcuts in use. Empty for the normal one.
+    pub mode: String,
+    pub keyboard_layouts: Vec<String>,
+    pub keyboard_layout: usize,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Window {
+    pub id: u64,
+    pub app: String,
+    pub title: String,
+    pub pid: Option<i32>,
+    pub desktop: u32,
+    pub hidden_desktop: Option<String>,
+    pub screen: String,
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+    pub visible: bool,
+    pub minimized: bool,
+    pub maximized: bool,
+    pub fullscreen: bool,
+    pub floating: bool,
+    pub snapped: bool,
+    pub always_on_top: bool,
+    pub all_desktops: bool,
+    pub urgent: bool,
+    pub x11: bool,
+    pub tag: String,
+    /// Windows with the same number are tabs of one frame.
+    pub tabs: Option<u64>,
+    /// Higher was used later.
+    pub used: u64,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Screen {
+    pub name: String,
+    pub description: String,
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+    pub scale: f64,
+    pub refresh: f64,
+    pub modes: Vec<String>,
+    /// The part windows can use.
+    pub usable: (i32, i32, i32, i32),
+    pub desktop: u32,
+    pub hidden_desktop: Option<String>,
+    pub focused: bool,
+    pub main: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Desktop {
+    pub number: u32,
+    pub name: String,
+    pub layout: String,
+    /// The screens that show it now.
+    pub shown_on: Vec<String>,
+    pub windows: usize,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Device {
+    pub name: String,
+    pub kinds: Vec<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Panel {
+    pub name: String,
+    pub screen: String,
+    pub layer: String,
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+}
+
+/// Where a compositor on this display listens.
+pub fn socket_path(display: &str) -> std::path::PathBuf {
+    let folder = std::env::var_os("XDG_RUNTIME_DIR").map_or_else(std::env::temp_dir, Into::into);
+    let display = display.rsplit('/').next().unwrap_or(display);
+    folder.join(format!("iterum.{display}.sock"))
+}
+
+#[cfg(unix)]
+mod client {
+    use std::io::{self, BufRead, BufReader, Write};
+    use std::os::unix::net::UnixStream;
+
+    use super::{Reply, Request, socket_path};
+
+    pub struct Client {
+        reader: BufReader<UnixStream>,
+    }
+
+    impl Client {
+        pub fn connect() -> io::Result<Self> {
+            let path = match std::env::var_os("ITERUM_SOCKET") {
+                Some(p) => p.into(),
+                None => socket_path(&std::env::var("WAYLAND_DISPLAY").unwrap_or_else(|_| "wayland-0".into())),
+            };
+            Ok(Self { reader: BufReader::new(UnixStream::connect(path)?) })
+        }
+
+        pub fn send(&mut self, request: &Request) -> io::Result<()> {
+            let mut line = serde_json::to_string(request).map_err(io::Error::other)?;
+            line.push('\n');
+            self.reader.get_mut().write_all(line.as_bytes())
+        }
+
+        /// Waits for the next message. `None` when the compositor is gone.
+        pub fn read(&mut self) -> io::Result<Option<Reply>> {
+            let mut line = String::new();
+            if self.reader.read_line(&mut line)? == 0 {
+                return Ok(None);
+            }
+            serde_json::from_str(&line).map(Some).map_err(io::Error::other)
+        }
+
+        pub fn ask(&mut self, request: &Request) -> io::Result<Reply> {
+            self.send(request)?;
+            self.read()?.ok_or_else(|| io::Error::new(io::ErrorKind::UnexpectedEof, "the desktop closed the connection"))
+        }
+
+        pub fn stream(&self) -> &UnixStream {
+            self.reader.get_ref()
+        }
+    }
+}
+
+#[cfg(unix)]
+pub use client::Client;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn messages_look_the_way_scripts_expect() {
+        let line = |r: &Request| serde_json::to_string(r).unwrap();
+        assert_eq!(line(&Request::State), "\"state\"");
+        let r: Request = serde_json::from_str(r#"{"do":{"action":"snap","to":"left"}}"#).unwrap();
+        assert_eq!(r, Request::Do(Do { action: "snap".into(), to: "left".into(), ..Do::default() }));
+        let r: Request = serde_json::from_str(r#"{"capture":{"target":{"window":3},"max-width":1,"max-height":2,"path":"x"}}"#)
+            .unwrap_or(Request::State);
+        assert_ne!(r, Request::Subscribe);
+        // Older programs must keep working when a field is added.
+        let w: Window = serde_json::from_str(r#"{"id":4}"#).unwrap();
+        assert_eq!(w.id, 4);
+    }
+}

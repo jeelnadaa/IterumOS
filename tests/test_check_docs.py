@@ -46,11 +46,11 @@ class CheckDocs(unittest.TestCase):
         self.assertProblem("phases differ")
 
     def test_unknown_status(self):
-        self.change("PROGRESS.md", "| 1.3 | Compositor | Not started |", "| 1.3 | Compositor | Nearly |")
+        self.change("PROGRESS.md", "| 5.6 | Version 1.0 | Not started |", "| 5.6 | Version 1.0 | Nearly |")
         self.assertProblem("unknown status")
 
     def test_wrong_done_count(self):
-        self.change("PROGRESS.md", "| 1.3 | Compositor | Not started |", "| 1.3 | Compositor | Done |")
+        self.change("PROGRESS.md", "| 5.6 | Version 1.0 | Not started |", "| 5.6 | Version 1.0 | Done |")
         self.assertProblem("README.md: should say")
 
     def test_broken_link(self):
