@@ -1,0 +1,761 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo-on-dark.svg">
+    <img src="brand/logo-on-light.svg" alt="IterumOS" height="72">
+  </picture>
+</p>
+
+# IterumOS specification
+
+**Version:** 0.2 draft · **Date:** 2026-12-30 · **Status:** see [PROGRESS.md](PROGRESS.md). Every number here is a target, not a measurement, unless it says otherwise.
+
+*Iterum* is Latin for "again". Take what exists, change it, and make it yours.
+
+## Contents
+
+1. [What we are making](#1-what-we-are-making)
+2. [Principles](#2-principles)
+3. [Architecture](#3-architecture)
+4. [Desktop and default experience](#4-desktop-and-default-experience)
+5. [Customization system](#5-customization-system)
+6. [Customizing other apps](#6-customizing-other-apps)
+7. [Built-in guide](#7-built-in-guide)
+8. [Packages and custom builds](#8-packages-and-custom-builds)
+9. [Performance](#9-performance)
+10. [Security and privacy](#10-security-and-privacy)
+11. [Hardware and drivers](#11-hardware-and-drivers)
+12. [Install, update and recovery](#12-install-update-and-recovery)
+13. [Accessibility and languages](#13-accessibility-and-languages)
+14. [Suggestions to win users](#14-suggestions-to-win-users)
+15. [Code layout and testing](#15-code-layout-and-testing)
+16. [Phases](#16-phases)
+17. [Risks](#17-risks)
+18. [Open decisions](#18-open-decisions)
+19. [Sources](#19-sources)
+
+---
+
+## 1. What we are making
+
+IterumOS is a complete desktop operating system. It uses the Linux kernel and Linux packages, with a new desktop written in Rust. At first start it asks where you are coming from, Windows or Mac, and sets itself up to look and work the way you already know. From there, every part can be changed visually or in code.
+
+**Who it is for**
+
+| User | What they need | What they get |
+|---|---|---|
+| Moving from Windows | The layout and shortcuts they know, no terminal | Windows-style theme, visual editor, guide |
+| Moving from Mac | The Dock, menu bar and `Cmd` shortcuts they know | Mac-style theme, visual editor, guide |
+| Curious | To change things without fear | "Show code" on every setting, undo for every change |
+| Power user | Hyprland-level control | Text configs, tiling, scripting, IPC, custom package builds |
+
+**What "done" means for 1.0**
+
+- A person who has never used Linux can install it, get online, browse, play media and print without a terminal.
+- That person can change the taskbar, Alt+Tab and the file manager without seeing code.
+- A Hyprland user can run the same system entirely from text files.
+- Any package in our repositories can be changed, rebuilt and kept up to date with one tool.
+
+**Not in scope for 1.0:** our own kernel, our own web browser, phones, ARM machines, and 32-bit-only PCs.
+
+## 2. Principles
+
+1. **One config, two editors.** The visual editor and the text files change the same thing. Neither is second-class.
+2. **Simple first, everything reachable.** Show the few settings people use. Keep the rest one click away.
+3. **Every change can be undone.** This covers a setting, a theme, a package and a whole system update.
+4. **Speed is a release requirement.** A change that breaks a budget in section 9 does not ship.
+5. **Secure by default.** Security does not depend on the user knowing what to turn on.
+6. **Reuse what works.** We write new code where it makes a difference to the user.
+7. **Say what doesn't work.** Unsupported hardware and apps are listed openly before install.
+
+## 3. Architecture
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ Apps      Files · Settings · Terminal · Task Manager · Store │  Rust, ours
+├──────────────────────────────────────────────────────────────┤
+│ Shell     Taskbar · Start · Alt+Tab · Notifications · Lock   │  Rust, ours
+├──────────────────────────────────────────────────────────────┤
+│ Core      Config service · Component runtime · IPC           │  Rust, ours
+├──────────────────────────────────────────────────────────────┤
+│ Compositor (Wayland, on Smithay) · XWayland for older apps   │  Rust, ours
+├──────────────────────────────────────────────────────────────┤
+│ systemd · PipeWire · NetworkManager · BlueZ · Mesa · portals │  reused
+├──────────────────────────────────────────────────────────────┤
+│ Arch package base (glibc) + Iterum repository                │  reused + ours
+├──────────────────────────────────────────────────────────────┤
+│ Linux kernel · linux-firmware · GPU drivers                  │  reused, tuned
+└──────────────────────────────────────────────────────────────┘
+```
+
+### Decisions
+
+| Area | Choice | Why | Trade-off |
+|---|---|---|---|
+| Kernel | Linux, our config | The only realistic way to get wide driver support | Not a Rust kernel. New modules can be in Rust. |
+| Package base | Arch packages, released through our own tested channel | Large, current, simple build recipes | Rolling updates can break things, so we stage them (section 12) |
+| Compositor | Built on Smithay | Rust library already used by COSMIC and niri | Its API still changes; we pin versions |
+| Display | Wayland, with XWayland | Apps can't read each other's windows or keystrokes | A few old X11 tools won't work |
+| UI toolkit | iced, to be confirmed by a prototype in Phase 1 | Rust, GPU-drawn, used by COSMIC | Accessibility and text input must be proven first |
+| Config format | KDL | Readable, supports comments, and can be edited without losing formatting | Less known than TOML |
+| Add-ons | WebAssembly components | Sandboxed, any language, near-native speed | More work than plain scripts |
+| Services | systemd | Fast parallel boot, strong service sandboxing | Not written in Rust |
+| Filesystem | Btrfs with LUKS2 encryption | Instant snapshots make rollback possible | Slower than ext4 for some database and VM workloads |
+
+### Processes
+
+- `iterum-compositor` draws windows and handles input. It runs no add-on code.
+- `iterum-shell` runs the taskbar, Start menu and other surfaces. If it crashes, it restarts and apps stay open.
+- `iterum-configd` reads, checks and saves configuration, and tells the others what changed.
+- `iterum-runtime` runs add-ons in isolated sandboxes.
+
+## 4. Desktop and default experience
+
+### First start: "Where are you coming from?"
+
+The first screen after choosing a language asks one question, with a live picture of each answer:
+
+| Answer | What is set up |
+|---|---|
+| **Windows** | Windows-style theme and shortcuts |
+| **Mac** | Mac-style theme and shortcuts |
+| *I already use Linux* (small link) | Tiling theme, with Hyprland import |
+| *Skip* | Windows-style |
+
+The choice sets the layout, shortcuts, window buttons, gestures and the wording of the guide. It can be changed at any time in Settings, and switching keeps the user's own changes. The live USB asks the same question, so people can try both before installing.
+
+### How close the themes are
+
+The goal is that someone's habits work without relearning: **the same things in the same places, doing the same thing.**
+
+| Matched as closely as we can | Made by us |
+|---|---|
+| Position and size of the taskbar, Dock, menus and panels | Logo and product names |
+| Shortcuts, gestures and mouse behaviour | App and system icons |
+| Window buttons, snapping, switching and desktops | Wallpapers |
+| Structure of the file manager and settings | Sounds |
+| Animation timing and feel | Fonts (open-source ones with similar proportions) |
+
+The right-hand column is copyrighted or trademarked by Microsoft and Apple. Shipping it could get IterumOS taken down, so contributors must never add it. We describe the themes as "Windows-style" and "Mac-style", never as Windows or macOS.
+
+Each theme has a **habit checklist** of everyday actions, such as "snap a window to the left" or "preview a file with Space". A theme is finished when every item on its list passes.
+
+### Desktop parts
+
+Taskbar, Start menu with search, Dock, menu bar, system tray, quick settings, notification centre, calendar, Alt+Tab, desktop overview, snap layouts, clipboard history, screenshot tool, emoji picker, lock screen and login screen.
+
+### Windows-style shortcuts
+
+| Shortcut | Action | Shortcut | Action |
+|---|---|---|---|
+| `Win` | Start menu | `Win+V` | Clipboard history |
+| `Alt+Tab` | Switch windows, with previews | `Win+Shift+S` | Screenshot area |
+| `Win+Tab` | Desktop overview | `Win+.` | Emoji picker |
+| `Win+←/→/↑/↓` | Snap or maximize | `Win+L` | Lock |
+| `Win+Z` | Snap layouts | `Win+I` | Settings |
+| `Win+D` | Show desktop | `Win+A` | Quick settings |
+| `Win+E` | Files | `Win+N` | Notifications |
+| `Win+R` | Run | `Win+X` | System menu |
+| `Win+1…9` | Open pinned app | `Ctrl+Shift+Esc` | Task manager |
+| `Win+Ctrl+D` | New desktop | `Alt+F4` | Close window |
+| `Win+Ctrl+←/→` | Change desktop | `Win+P` | Display mode |
+
+### Mac-style theme
+
+- **Menu bar** at the top with the active app's menus. Apps that don't share their menus keep them in their own window.
+- **Dock** at the bottom with magnification, running-app marks and a trash.
+- **Window buttons** on the left. Closing a window doesn't quit the app.
+- **Spotlight-style search**, window overview, app grid, control centre and hot corners.
+- **Files** with column view, tags, and `Space` to preview.
+
+| Shortcut | Action | Shortcut | Action |
+|---|---|---|---|
+| `Cmd+Space` | Search | `Cmd+Shift+3` | Screenshot, whole screen |
+| `Cmd+Tab` | Switch apps | `Cmd+Shift+4` | Screenshot, area |
+| `` Cmd+` `` | Switch windows of one app | `Cmd+Shift+5` | Screenshot and recording tools |
+| `Ctrl+↑` | Window overview | `Cmd+Q` | Quit app |
+| `Ctrl+↓` | Windows of this app | `Cmd+W` | Close window |
+| `Ctrl+←/→` | Change desktop | `Cmd+M` | Minimize |
+| `Cmd+Option+Esc` | Force quit | `Cmd+H` | Hide app |
+| `Cmd+,` | App settings | `Ctrl+Cmd+Q` | Lock |
+| `Space` in Files | Preview | `Ctrl+Cmd+Space` | Emoji picker |
+
+**The `Cmd` key.** On a PC keyboard, `Cmd` is the key next to the space bar (`Alt`), so fingers land where they do on a Mac. The user can choose the `Win` key instead. Linux apps expect `Ctrl+C`, so the compositor translates `Cmd+C`, `Cmd+V` and similar for each app. In the terminal, `Cmd+C` copies and `Ctrl+C` still stops a program.
+
+Every shortcut in every theme can be changed. The editor warns about conflicts before saving.
+
+### All themes
+
+| Theme | For |
+|---|---|
+| **Windows-style** | People coming from Windows |
+| **Mac-style** | People coming from macOS |
+| **Tiling** | Hyprland users: automatic tiling, keyboard-first, gaps and animations |
+| **Light** | Older PCs: no blur, few animations. Works with any theme above. |
+
+A theme is only a set of config files, called a preset in the config. Switching keeps your own changes and can be undone.
+
+## 5. Customization system
+
+This is the main reason for IterumOS to exist.
+
+### 5.1 How it works
+
+Every customizable part is a **component**. Each component declares its settings once, in a schema:
+
+```rust
+#[derive(Component)]
+struct PreviewPanel {
+    /// Which side of the window the panel sits on.
+    #[setting(default = Side::Right)]
+    position: Side,
+
+    /// Panel width in pixels.
+    #[setting(default = 320, range = 160..=800)]
+    width: u32,
+}
+```
+
+That one declaration produces:
+
+- the control in the visual editor (here, a side picker and a slider)
+- validation and clear error messages
+- autocomplete in text editors
+- the help page in the guide
+
+So a setting **cannot exist in code but be missing from the visual editor**. That is how we make sure normal users are never left out, and it is checked automatically in every build.
+
+### 5.2 What can be customized visually
+
+| Part | Examples |
+|---|---|
+| Taskbar | Position, size, alignment, items, grouping, auto-hide, one per monitor |
+| Alt+Tab | Thumbnails, list or icons; size; order; current desktop or all; animation |
+| Start menu | Layout, pinned apps, search sources, size |
+| Windows | Borders, corners, shadows, title-bar buttons, snap zones, tiling rules |
+| Animations | Style, speed and curve for each action, or all off |
+| Shortcuts and gestures | Any key, mouse button or touchpad gesture to any action |
+| Files, Terminal, Settings, Task Manager | Panels, toolbars, menus, columns, behaviour |
+| Notifications and quick settings | Position, grouping, tiles, quiet hours |
+| Look | Colours, fonts, icons, cursors, sounds, wallpaper |
+| Lock and login screens | Layout, clock, background |
+| Boot animation | Style, logo, colours, speed, message (section 5.8) |
+
+### 5.3 The visual editor
+
+1. Right-click anything and choose **Customize**. Its parts become selectable.
+2. Select a part to change it, or drag in a new one from the **component gallery**.
+3. Each gallery item has a live preview, a short guide, its permissions, its measured cost and its code.
+4. Set behaviour with simple rules: **When** *a file is selected* → **do** *show its preview*.
+5. Changes appear immediately. **Show code** displays the exact lines written.
+6. **Keep** or **Undo**. If a display or input change isn't confirmed in 15 seconds, it reverts.
+
+### 5.4 The config files
+
+Files live in `~/.config/iterum/`. Changes apply on save, without logging out.
+
+```kdl
+// taskbar.kdl
+taskbar {
+    position "bottom"
+    height 48
+    align "center"
+    autohide #false
+
+    item "start"
+    item "pinned" {
+        app "files"
+        app "firefox"
+    }
+    item "clock" format="%H:%M"
+}
+
+// alt-tab.kdl
+alt-tab {
+    style "thumbnails"
+    scope "all-desktops"
+}
+
+// files.kdl
+file-manager {
+    panel "preview" {
+        position "right"
+        width 320
+        on "file-selected" action="show-preview"
+    }
+}
+
+// shortcuts.kdl
+bind "Super+E" action="open" app="files"
+```
+
+**Order of priority:** system defaults → preset → look (colours and icons) → your files. Only your changes are saved in your files, so they stay short and updates can improve the defaults.
+
+### 5.5 Rules for keeping both editors in sync
+
+- The visual editor changes only the lines it needs to. Comments, order and spacing stay.
+- If both change at once, the file on disk wins and the visual editor reloads.
+- An invalid file never breaks the desktop. The last working version stays active, and the error shows the file, line and a suggested fix.
+- Logic too complex for visual controls appears as a **Custom code** block. It can be moved, turned off or opened, and is never rewritten.
+- Every change is recorded in a history with one-click undo.
+- **Safe mode** starts with the defaults and leaves your files untouched. It is offered after two failed logins or by holding `Shift` at login.
+
+### 5.6 Making components
+
+| Level | Made with | Can do |
+|---|---|---|
+| **Layout** | KDL only | Combine and restyle existing components. "Show code" opens this. |
+| **Add-on** | WebAssembly, from Rust or other languages | New logic and data |
+| **Native** | Rust, inside IterumOS | Anything; goes through code review |
+
+Any program can also control the desktop through a documented socket and the `iterumctl` command, as `hyprctl` does for Hyprland.
+
+**Add-on permissions.** An add-on starts with no access. It must ask for files, network, running programs, clipboard or notifications, and the user sees the request in plain words. An add-on that uses too much processor time or memory is paused, and the user is told which one it was.
+
+### 5.7 Hyprland import
+
+A converter reads `hyprland.conf` and brings over shortcuts, gaps, borders, animations, monitor settings and window rules where there is an equivalent. It lists everything it could not convert.
+
+### 5.8 Boot animation
+
+The boot animation is customized inside IterumOS like everything else: in **Settings → Look → Boot animation**, or in a file. Both change the same settings.
+
+```kdl
+// boot.kdl
+boot-animation {
+    style "iterum"          // iterum, still, or an installed one
+    background "#15171C"
+    foreground "#F4F6F9"
+    accent "#F2B01E"
+    logo "default"          // or a path to your own image
+    speed 1.0
+    motion #true
+}
+```
+
+- The editor plays the result before saving, including the disk password screen.
+- Boot animations can be shared in the gallery. They are pictures and settings only, never programs, because they run before the user has logged in.
+- **It never slows the boot.** The animation ends the moment the login screen is ready, wherever it is in the loop.
+- The disk password, disk check and update messages always stay readable. A design that hides them is refused.
+- The change is tested before it replaces the working one. If it fails, the default is used, and the PC still starts.
+- Saving rebuilds the boot image, which needs an admin password and takes several seconds.
+
+It runs on Plymouth, the standard Linux boot screen, which works before the desktop and drivers have loaded.
+
+## 6. Customizing other apps
+
+We add other apps over time through **adapters**. An adapter describes an app's settings using the same schema, so the app gets visual controls like everything else.
+
+| Level | What is possible | Works with |
+|---|---|---|
+| 1. Window | Size, position, desktop, opacity, border, shortcuts | Every app |
+| 2. Theme | Colours, fonts, dark mode | Apps that follow GTK, Qt or portal settings |
+| 3. Adapter | The app's own settings, layout and extensions | Apps with an adapter |
+| 4. Source | Anything | Open-source apps, through `iter edit` (section 8) |
+
+**First adapters:** Firefox, VS Code, a media player, LibreOffice and common terminal tools.
+
+**Rules:** an adapter lists the app versions it was tested with, backs up the original settings, and turns itself off if the app's format changes. Closed-source apps are limited to what they allow.
+
+## 7. Built-in guide
+
+The guide is part of the system and works offline.
+
+- **First start:** a short tour that ends with the user having changed something real. It can be skipped.
+- **In place:** every setting has a "What is this?" with an example and a live demo.
+- **Goal search:** type "make taskbar smaller" and it opens the right control.
+- **Learn the code:** each visual change can show its config lines with an explanation.
+- **Coming from Windows or Mac:** where things are now, what is different, and how to install programs. It follows the answer given at first start.
+- **For power users:** full reference, IPC, component tutorials and Hyprland equivalents.
+
+Reference pages are generated from the schemas, so they match the installed version.
+
+## 8. Packages and custom builds
+
+The package tool is `iter`. It has a graphical Store and a command line, and uses Arch's package format underneath.
+
+```
+iter install firefox        install
+iter edit firefox           get the source and recipe, open them for changes
+iter build firefox          build in a clean sandbox, sign locally, install
+iter diff firefox           show how yours differs from the original
+iter reset firefox          return to the original
+iter update                 update everything and reapply your changes
+iter rollback               return to the previous system state
+```
+
+### What happens on an update
+
+1. `iter` fetches the new version and reapplies your changes.
+2. If they apply cleanly, it rebuilds, runs the package's tests and installs.
+3. If they conflict, your working version stays and you are shown the conflict.
+4. If the update fixes a security problem, you get a clear warning and a one-click switch to the official version. A custom build must not quietly keep a hole open.
+
+Common changes, such as build options, extra patches and compiler flags, have visual controls. Large packages show expected disk and memory needs before a build starts.
+
+### Where software comes from
+
+| Source | Default | Trust |
+|---|---|---|
+| Iterum and Arch official packages | On | Signed and tested by us before release |
+| Flatpak (Flathub) | On | Sandboxed, permissions shown |
+| Your own builds | On | Signed with a key made on your PC |
+| AUR | **Off** | Not reviewed by anyone |
+
+**Why the AUR is off:** in June 2026 attackers took over more than 400 AUR packages and added a credential stealer. The official Arch repositories were not affected. Users who turn the AUR on see the recipe and what changed since last time, with warnings for new or recently changed maintainers. Builds run in a sandbox. That protects the build only: a malicious program is still malicious once you run it.
+
+### Windows programs
+
+Wine and Proton are available from the Store. Opening an `.exe` explains the options, checks our compatibility list, prefers a native version when one exists, and runs the program in its own separate environment.
+
+## 9. Performance
+
+### Budgets
+
+Measured on a reference PC we choose in Phase 1: a mid-range machine about five years old, with NVMe storage and 8 GB of memory. A second, faster PC covers high refresh rates.
+
+| Measure | Target |
+|---|---|
+| Kernel start to usable desktop | ≤ 8 s |
+| Memory after login, no apps open | ≤ 800 MB |
+| Idle processor use | ≤ 0.5 % |
+| Delay added by the compositor | ≤ 1 frame |
+| Frames on time at 144 Hz, normal use | ≥ 99.9 % |
+| Start menu or Alt+Tab visible | ≤ 50 ms |
+| Files app opens | ≤ 200 ms |
+| Config change applied | ≤ 50 ms |
+| Wake from sleep to lock screen | ≤ 1 s |
+
+### How we reach them
+
+**Compositor:** redraw only what changed; send fullscreen games and video straight to the display; support variable refresh rate; use a separate high-priority thread for input and frames; never wait on disk or network while drawing.
+
+**Shell and apps:** native Rust, no web engine; the Start menu and Alt+Tab stay ready in memory; icons and thumbnails are cached; configs are read once and stored in a fast compiled form.
+
+**Kernel:** full preemption, a scheduler tuned for responsiveness, compressed memory (zram), and early handling of low memory so the desktop doesn't freeze. We will compare the default scheduler with `sched_ext` options such as `scx_lavd` and `scx_bpfland`, and pick by measurement.
+
+**Packages:** builds for newer processors (x86-64-v3) for packages where it measurably helps, with standard builds for older ones. Link-time and profile-guided optimization go to heavy packages first.
+
+**Background:** services start only when needed. File indexing pauses on battery and under load.
+
+### Keeping it fast
+
+- Every change is timed on real hardware. A regression over 5 % blocks the merge.
+- Task Manager shows the cost of every add-on, animation and startup item.
+- We publish our benchmark method and results, including those we lose.
+
+### Where speed and security conflict
+
+| Conflict | Decision |
+|---|---|
+| Turning off processor vulnerability fixes gains speed | **Fixes stay on.** We never turn them off to win a benchmark. |
+| Disk encryption costs some speed | On by default; uses the processor's AES hardware |
+| App sandboxing slows app start slightly | Keep it; reduce the cost by preparing sandboxes ahead |
+| A hardened memory allocator slows programs | Only for high-risk services |
+
+## 10. Security and privacy
+
+### What we defend against
+
+| Threat | Main defence |
+|---|---|
+| Stolen laptop | Full-disk encryption |
+| Malicious app or add-on | Sandboxes, permissions, Wayland isolation |
+| Tampered update | Signed packages and signed metadata, staged releases |
+| Malicious website or file | Sandboxed browser and previews, fast updates |
+| Tampered boot files | Secure Boot with signed kernel images |
+| Attack over the network | Firewall closed to incoming connections, no open services |
+| Malicious USB device | New devices blocked while the screen is locked |
+
+**What we can't promise:** no system is unhackable. We do not claim to stop an attacker who has your password, a compromised firmware, or a program you gave full access to.
+
+### Boot and disk
+
+- LUKS2 encryption is on by default in the installer, with a recovery key the user must save.
+- Kernel, boot settings and initial files are combined in one signed image (UKI).
+- The TPM can unlock the disk automatically, tied to the signed boot state. A TPM **and PIN** option is offered for laptops.
+- **Secure Boot needs outside approval.** Working on every PC without setup needs a boot loader signed by Microsoft, which means passing the public shim review. Until then, users enrol our key during install or turn Secure Boot off. This is a 1.0 goal that we don't fully control.
+
+### System
+
+- The default account is not root. Admin actions ask for a password or fingerprint.
+- `sudo-rs`, the Rust version of sudo.
+- AppArmor profiles for services and high-risk apps. Our services also use systemd sandboxing and Landlock.
+- Signed kernel modules only when Secure Boot is on. Our driver packages are signed for this.
+- Previews and thumbnails are made in a separate sandboxed process, because file parsers are a common way in.
+
+### Apps
+
+- Screen capture, camera, microphone, location and files go through permission prompts.
+- Camera, microphone and screen sharing always show an indicator that apps can't hide.
+- A Privacy page shows what each app accessed and when.
+- **Clear labels:** the Store marks each app as *Sandboxed* or *Full access*. Traditional Linux packages normally have the same access as the user, and we say so.
+
+### Our code
+
+- Memory-safe Rust. `unsafe` code needs a written reason and a second reviewer.
+- Dependencies are locked, audited and scanned on every build.
+- Continuous fuzzing of config, IPC and file parsers.
+- Release keys are kept on hardware tokens, and signing a release needs two people.
+- Reproducible builds for our own packages.
+- An outside security audit before 1.0, and a public way to report problems.
+
+### Privacy
+
+- No ads, no required account, no telemetry by default.
+- Crash reports are sent only when the user agrees, and can be read first.
+
+## 11. Hardware and drivers
+
+"All drivers" means everything Linux supports, set up without the user's help.
+
+| Hardware | Plan |
+|---|---|
+| AMD and Intel graphics | Built in, through Mesa |
+| NVIDIA GTX 16, RTX 20 and newer | Current driver with open kernel modules, on the install image |
+| NVIDIA GTX 900 and 10 series | Older 580 driver. NVIDIA's 590 driver dropped them and Arch moved the old one to the AUR, so **we build, sign and host it ourselves**. |
+| Older NVIDIA | Basic open driver; limited gaming performance |
+| Wi-Fi and Bluetooth | Firmware included; extra drivers on the image for chips that need them |
+| Printers and scanners | Driverless printing; vendor drivers in the Store |
+| Laptops | Sleep, brightness, function keys, battery limits, hybrid graphics |
+| Fingerprint and face unlock | Fingerprint where a driver exists; face unlock later |
+| Firmware updates | Through fwupd, where the maker takes part |
+
+**Known gaps:** some fingerprint readers, some newer laptop webcams, much RGB software, and games whose anti-cheat blocks Linux.
+
+**Hardware check:** the live USB tests the PC and shows *works*, *partly works* or *doesn't work* for each device, before anything is installed.
+
+## 12. Install, update and recovery
+
+### Installer
+
+- Try everything from the USB without installing.
+- Three choices: next to Windows, replace everything, or manual.
+- Checks for BitLocker, disk health and enough space first, and warns to back up.
+- Shows exactly what will change on the disk, and changes nothing until confirmed.
+- Can copy documents, pictures, browser bookmarks and wallpaper from Windows.
+
+### Updates
+
+Arch packages change daily, so they don't go straight to users.
+
+| Channel | Gets updates | For |
+|---|---|---|
+| **Stable** (default) | After automated and real-hardware tests, about every two weeks | Most people |
+| **Fast** | After automated tests, daily | Enthusiasts |
+| **Dev** | Straight away | Contributors |
+
+Urgent security fixes reach every channel as soon as they pass a shorter test. The whole package set moves together, because partly updated Arch systems break.
+
+### Recovery
+
+1. A snapshot is taken before every update.
+2. The update is prepared in the background and applied at restart. We never force a restart.
+3. If the new system fails to start twice, the previous one starts by itself.
+4. Older snapshots can be picked from the boot menu.
+5. A recovery system on its own partition can repair, reset or reinstall while keeping files.
+
+Snapshots are **not** backups, since they are on the same disk. A backup app for external drives and cloud storage is included.
+
+## 13. Accessibility and languages
+
+These are built in from the first shell component, because adding them later is much harder.
+
+- Screen reader support in every Iterum app, through AT-SPI.
+- Full keyboard use, visible focus, magnifier, high contrast, colour filters, text scaling, sticky keys and an on-screen keyboard.
+- Reduced motion turns off all non-essential animation.
+- Contrast: at least 4.5:1 for text. The theme editor warns when a user's colours are hard to read.
+- Right-to-left layouts, complex scripts, and input methods for Chinese, Japanese, Korean and Indic languages.
+- All text is translatable from the start.
+
+## 14. Suggestions to win users
+
+People change their OS when staying becomes painful and moving feels safe. Most of these reduce the fear of moving.
+
+**The timing helps.** Microsoft's extra security updates for Windows 10 home users end on **12 October 2027**. Statcounter put Windows 10 at about 28 % of Windows PCs in 2026, and many of those can't officially run Windows 11. A stable release before that date would arrive when people need it.
+
+### Do for 1.0
+
+| # | Suggestion | Why it brings people |
+|---|---|---|
+| 1 | **"Will it work?" app for Windows.** Checks the PC and installed programs, and shows what works, what has a replacement and what doesn't. | Answers the main worry before any risk |
+| 2 | **Move-in assistant.** Brings files, bookmarks, wallpaper and Wi-Fi networks. | The new PC feels like theirs at once |
+| 3 | **Undo anything.** Settings, updates and apps, from one history. | Makes experimenting safe |
+| 4 | **Share a setup with a link.** Looks and layouts install in one click after showing permissions. | Desktop screenshots spread well, and here others can install what they see |
+| 5 | **Game-ready.** Steam, Proton, controller support and a per-game page with honest compatibility. | Gamers are vocal early adopters |
+| 6 | **Light theme for old PCs.** | Gives Windows 10 machines a second life |
+| 7 | **No ads, no account, no tracking.** | A clear difference that is easy to explain |
+
+### Do after 1.0
+
+| # | Suggestion | Why it brings people |
+|---|---|---|
+| 8 | **Describe it.** Type "put the clock on the left and make it bigger" and get a preview and the config change to accept. Optional, can run locally. | Makes customization available to everyone; fits our config system very well |
+| 9 | **Focus profiles.** Work, gaming and study setups that switch layout, apps and notifications. | Daily usefulness from the same system |
+| 10 | **Phone link.** Files, clipboard and notifications, compatible with KDE Connect. | Replaces a feature people miss |
+| 11 | **Settings sync,** end-to-end encrypted, using storage the user picks. | Keeps people once they have several PCs |
+| 12 | **School and office tools.** Locked setups, one config for many PCs. | One decision brings many users |
+| 13 | **PCs with IterumOS installed,** with a small hardware maker. | Most people never install an OS |
+| 14 | **Creator programme.** Featured component makers and yearly theme contests. | Grows the gallery |
+
+### Things I would avoid
+
+- **"Runs all Windows apps."** It doesn't, and the first failure would cost trust.
+- **"Unhackable" or "fastest OS".** Publish measurements instead.
+- **Many editions.** One download with several themes is easier to choose and test.
+- **Paid themes at launch.** Payments and disputes would take time from the product.
+
+**If only three get done:** 1, 3 and 4. Together they make moving safe, staying safe, and sharing easy.
+
+## 15. Code layout and testing
+
+```
+iterum/
+  AGENTS.md       rules for everyone who changes the code
+  PROGRESS.md     what is done, tested and next
+  boot/           boot animation
+  brand/          logo files
+  tools/          checks run before every commit
+  compositor/     windows, input, rendering
+  shell/          taskbar, start, alt-tab, notifications, lock
+  core/
+    config/       KDL parsing, layers, history, format-preserving edits
+    schema/       component declarations → UI, docs, validation
+    runtime/      add-on sandbox and permissions
+    ipc/          socket and iterumctl
+  ui/             shared widgets, theme, accessibility
+  apps/           files, settings, terminal, task-manager, store, welcome
+  adapters/       third-party app support
+  iter/           package tool
+  installer/
+  packages/       recipes, kernel config, patches
+  image/          ISO build
+  tests/          VM, visual, performance, hardware
+  docs/
+```
+
+**Development:** from Windows using WSL2. The compositor runs in a window for daily work, in QEMU for system tests, and on a spare PC for real graphics drivers. Nothing needs to touch the Windows installation.
+
+| Test | Checks | Runs |
+|---|---|---|
+| Documents | SPEC, PROGRESS and README agree; links work | Every change |
+| Boot animation | Runs on real Plymouth; password and messages visible | Every change to it |
+| Habit checklists | Windows-style and Mac-style actions work | Every change to a theme |
+| Unit and fuzz | Config, schema, patches, permissions | Every change |
+| Round trip | Visual edit → file → visual gives the same result, comments kept | Every change |
+| Schema coverage | Every setting has a control, help text and translation key | Every change |
+| VM | Install, boot, update, failed update, rollback | Every day |
+| Visual | Screens in light, dark, high contrast and large text | Every change |
+| Performance | Budgets in section 9 | Every day, real PC |
+| Hardware | Graphics, sleep, Wi-Fi, several monitors | Every release |
+
+## 16. Phases
+
+Four phases build the system. The fifth polishes it. [PROGRESS.md](PROGRESS.md) tracks the same tasks, and an automatic check fails if the two lists differ.
+
+### Phase 1: Foundation
+
+A bootable system with working windows.
+
+| ID | Task | Finished when |
+|---|---|---|
+| 1.1 | Boot animation | Runs on real Plymouth; password and message screens are readable |
+| 1.2 | Bootable image | One command builds an ISO that starts in QEMU to a login with network |
+| 1.3 | Compositor | Windows open, move, resize and snap; Firefox and a terminal run |
+| 1.4 | Config and components | One schema makes both controls and files; round-trip, live reload and undo tests pass |
+| 1.5 | UI toolkit proof | Screen reader and text input work in a sample window |
+
+### Phase 2: Desktop
+
+A desktop people recognise and can make their own.
+
+| ID | Task | Finished when |
+|---|---|---|
+| 2.1 | Shell parts | Taskbar, Dock, menu bar, Start, search, switcher, tray, notifications and lock screen work |
+| 2.2 | Windows-style theme | Every item on its habit checklist passes |
+| 2.3 | Mac-style theme | Every item on its habit checklist passes |
+| 2.4 | First-start question | Each answer sets up the right theme; switching later keeps the user's changes |
+| 2.5 | Visual editor | A new user changes the taskbar and the switcher with no help |
+| 2.6 | Boot animation editor | Style, colours, logo and speed change from Settings; a broken design falls back to the default |
+| 2.7 | Built-in guide | Every setting has a help page made from its schema |
+
+### Phase 3: Apps and packages
+
+Daily work without a terminal.
+
+| ID | Task | Finished when |
+|---|---|---|
+| 3.1 | Core apps | Files, Settings, Terminal and Task Manager are built from components |
+| 3.2 | Package tool | A changed package survives an update; conflicts keep the working version |
+| 3.3 | Store | Install, remove and update packages and Flatpaks; permissions are shown |
+| 3.4 | App adapters | Firefox and VS Code can be customized visually |
+| 3.5 | Add-ons and gallery | An add-on can't use anything it wasn't allowed to |
+| 3.6 | Hyprland import | A sample set of real configs converts, with a list of what didn't |
+
+### Phase 4: Install and protect
+
+Safe to put on a real PC.
+
+| ID | Task | Finished when |
+|---|---|---|
+| 4.1 | Installer | Installs next to Windows and on an empty disk without data loss in tests |
+| 4.2 | Updates and rollback | A deliberately broken update recovers by itself |
+| 4.3 | Security | Encryption, sandboxing, firewall and Secure Boot setup pass their tests |
+| 4.4 | Drivers | AMD, Intel and NVIDIA graphics, Wi-Fi, sound and sleep work on test PCs |
+| 4.5 | Move-in tools | Files, bookmarks and wallpaper come across; the hardware check gives correct answers |
+
+### Phase 5: Polish
+
+Fast, accessible and ready for the public.
+
+| ID | Task | Finished when |
+|---|---|---|
+| 5.1 | Speed | Every budget in section 9 is met on the reference PC |
+| 5.2 | Accessibility and languages | People who rely on assistive tools complete the main tasks |
+| 5.3 | Hardware testing | Works on at least 10 different PCs; the hardware list is published |
+| 5.4 | Outside security audit | Serious problems are fixed |
+| 5.5 | Public beta | Feedback handled; no known data-loss bugs |
+| 5.6 | Version 1.0 | Every task above is finished |
+
+Speed, security and accessibility are checked from Phase 1 on. Phase 5 is for tuning and proof, not for adding them.
+
+## 17. Risks
+
+| Risk | Effect | What we do |
+|---|---|---|
+| Scope is very large | Nothing gets finished | Finish each phase before the next; reuse existing parts |
+| Graphics driver differences | Glitches and crashes | Test on AMD, Intel and NVIDIA from Phase 1 |
+| Visual editor and files drift apart | The main idea fails | One schema, automated round-trip tests, built before the shell |
+| Arch update breaks something | Users lose trust | Staged channels, snapshots, automatic rollback |
+| Malicious component or package | Users harmed | No default permissions, signing, AUR off, fast removal |
+| Secure Boot approval is slow | Harder install | Start early; support enrolling our key |
+| UI toolkit lacks accessibility | Excludes people | Prove it in Phase 1, before building on it |
+| Too few maintainers | Slow security fixes | Keep our own code small; grow contributors before 1.0 |
+| Hosting and build costs | Updates become slow or stop | Only rebuild packages that benefit; use mirrors |
+| Name conflict | Forced rename | Professional trademark search before the first release |
+| Themes too close to Windows or macOS | Legal complaint or takedown | Match layout and behaviour; use only our own or openly licensed artwork; get legal advice before the first release |
+
+## 18. Open decisions
+
+| # | Question | My recommendation | Needed by |
+|---|---|---|---|
+| 1 | Which PCs do you have for testing, and with which graphics? | At least one spare PC, not your main one | Phase 1 |
+| 2 | Start the compositor new, or from an existing Smithay one? | New on Smithay, studying niri and cosmic-comp. Both are GPL, so reusing their code decides our licence. | Phase 1 |
+| 3 | Licence | GPL-3.0 for the OS, MIT/Apache-2.0 for the component kit so anyone can build add-ons | **Now.** The repository is public, and without a licence nobody may legally reuse the code. |
+| 4 | Is the name free to use? | Get a trademark search. A drug company, Iterum Therapeutics, uses the word in another field. | Before the first release |
+| 5 | Who pays for hosting? | Donations and sponsors first | Phase 4 |
+
+Arch's trademark policy also applies: we can say "based on Arch Linux", but can't present IterumOS as Arch or use its logo as ours.
+
+## 19. Sources
+
+Checked on 2026-12-30.
+
+- AUR attack, June 2026: [The Hacker News](https://thehackernews.com/2026/06/400-arch-linux-aur-packages-hijacked-to.html), [LWN](https://lwn.net/Articles/1077619/)
+- NVIDIA driver changes: [Arch Linux news](https://archlinux.org/news/nvidia-590-driver-drops-pascal-support-main-packages-switch-to-open-kernel-modules/), [It's FOSS](https://itsfoss.com/news/arch-linux-old-nvidia-gpu-issue/)
+- Windows 10 use and support dates: [Microsoft](https://www.microsoft.com/en-GB/windows/extended-security-updates), [Windows Latest](https://windowslatest.com/2026/08/11/5-years-later-windows-10-refuses-to-die-and-microsoft-just-cant-push-holdouts-to-windows-11), [Help Net Security](https://www.helpnetsecurity.com/2026/07/20/windows-10-support-risks-report/)
+- Smithay and projects using it: [Smithay](https://github.com/Smithay/smithay)
+- Schedulers: [CachyOS sched-ext guide](https://wiki.cachyos.org/configuration/sched-ext/)
+- TPM and signed kernel images: [ArchWiki](https://wiki.archlinux.org/title/Trusted_Platform_Module)
+- Arch trademark policy: [Arch Linux](https://terms.archlinux.org/docs/trademark-policy/)
+
+Search summaries were used for most of these. Read the original pages before relying on them for legal or release decisions.

@@ -1,0 +1,51 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo-on-dark.svg">
+    <img src="brand/logo-on-light.svg" alt="IterumOS" height="80">
+  </picture>
+</p>
+
+<p align="center">A Linux desktop that starts out the way you know, and becomes whatever you want.</p>
+
+> **Early development.** There is nothing to install yet. **0 of 29 tasks done**, see [PROGRESS.md](PROGRESS.md).
+
+## The idea
+
+- **Feels like home.** At first start it asks if you are coming from Windows or Mac, then sets up the layout and shortcuts you already know.
+- **Change anything, two ways.** Use the visual editor or edit the config file. Both change the same settings, so nobody is left out.
+- **Real Linux underneath.** Linux kernel, drivers and packages, with a new desktop written in Rust.
+- **Change packages too.** Edit a package, rebuild it, and keep your changes through updates.
+- **Fast and secure by default.** Speed limits are checked on every change. Encryption, app permissions and automatic rollback are on from the start.
+
+These describe the goal. PROGRESS.md shows what works today.
+
+## Plan
+
+| Phase | Result |
+|---|---|
+| 1. Foundation | A bootable system with working windows |
+| 2. Desktop | Windows-style and Mac-style themes, visual editor |
+| 3. Apps and packages | Files, Settings, Terminal, Store and package tool |
+| 4. Install and protect | Installer, updates, rollback, security, drivers |
+| 5. Polish | Speed, accessibility, hardware testing, 1.0 |
+
+## Documents
+
+| File | What it is |
+|---|---|
+| [SPEC.md](SPEC.md) | What we are building and why |
+| [PROGRESS.md](PROGRESS.md) | What is done, tested and next |
+| [AGENTS.md](AGENTS.md) | Rules for everyone who changes the code |
+| [DESIGN.md](DESIGN.md) | Logo, colours and wording |
+
+## Checking a change
+
+```
+python tools/check_docs.py
+```
+
+## Licence
+
+Not chosen yet, so normal copyright applies for now. See question 3 in [SPEC.md](SPEC.md#18-open-decisions).
+
+IterumOS is not connected to Microsoft, Apple or Arch Linux.

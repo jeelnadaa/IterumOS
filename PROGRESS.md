@@ -1,0 +1,74 @@
+# Progress
+
+**0 of 29 tasks done** · Current phase: 1 · Updated: 2026-12-30
+
+The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finished, tested and documented, as [AGENTS.md](AGENTS.md) requires.
+
+## Now
+
+- **Working on:** 1.1 Boot animation
+- **Next:** 1.2 Bootable image
+- **Needed from the owner:** a licence choice (SPEC section 18, question 3), and WSL2 installed on the development PC for 1.2
+
+## Tasks
+
+### Phase 1: Foundation
+
+| ID | Task | Status | Tests and notes |
+|---|---|---|---|
+| 1.1 | Boot animation | In progress | – |
+| 1.2 | Bootable image | Not started | – |
+| 1.3 | Compositor | Not started | – |
+| 1.4 | Config and components | Not started | – |
+| 1.5 | UI toolkit proof | Not started | – |
+
+### Phase 2: Desktop
+
+| ID | Task | Status | Tests and notes |
+|---|---|---|---|
+| 2.1 | Shell parts | Not started | – |
+| 2.2 | Windows-style theme | Not started | – |
+| 2.3 | Mac-style theme | Not started | – |
+| 2.4 | First-start question | Not started | – |
+| 2.5 | Visual editor | Not started | – |
+| 2.6 | Boot animation editor | Not started | – |
+| 2.7 | Built-in guide | Not started | – |
+
+### Phase 3: Apps and packages
+
+| ID | Task | Status | Tests and notes |
+|---|---|---|---|
+| 3.1 | Core apps | Not started | – |
+| 3.2 | Package tool | Not started | – |
+| 3.3 | Store | Not started | – |
+| 3.4 | App adapters | Not started | – |
+| 3.5 | Add-ons and gallery | Not started | – |
+| 3.6 | Hyprland import | Not started | – |
+
+### Phase 4: Install and protect
+
+| ID | Task | Status | Tests and notes |
+|---|---|---|---|
+| 4.1 | Installer | Not started | – |
+| 4.2 | Updates and rollback | Not started | – |
+| 4.3 | Security | Not started | – |
+| 4.4 | Drivers | Not started | – |
+| 4.5 | Move-in tools | Not started | – |
+
+### Phase 5: Polish
+
+| ID | Task | Status | Tests and notes |
+|---|---|---|---|
+| 5.1 | Speed | Not started | – |
+| 5.2 | Accessibility and languages | Not started | – |
+| 5.3 | Hardware testing | Not started | – |
+| 5.4 | Outside security audit | Not started | – |
+| 5.5 | Public beta | Not started | – |
+| 5.6 | Version 1.0 | Not started | – |
+
+## Log
+
+Newest first.
+
+- **2026-12-30:** Changed the plan to five phases. Added the Windows-style and Mac-style themes, the first-start question, the boot animation, the project rules and the document check.
+- **2026-12-30:** Wrote the first spec and designed the logo.
