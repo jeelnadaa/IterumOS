@@ -31,8 +31,8 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 | 2.3 | Mac-style theme | Not started | – |
 | 2.4 | First-start question | In progress | Asks Windows or Mac and applies it; tested |
 | 2.5 | Visual editor | Not started | – |
-| 2.6 | Boot animation editor | Not started | – |
-| 2.7 | Built-in guide | Not started | – |
+| 2.6 | Boot animation editor | In progress | Settings plays it with every change, also with the question for the disk password, and Use it or `iter boot-animation apply` puts it in place; when that fails the usual one comes back. The own logo works. **Not tested** yet: on a real start in the virtual machine. |
+| 2.7 | Built-in guide | In progress | `iterum-guide`: pages for people from Windows, a Mac and Linux, everyday things, all shortcuts of this PC, and a page for every part with each setting, made from its schema. Tests follow every link and read every example. **Open:** the tour at the first start, and "What is this?" beside each setting. |
 | 2.8 | Hyprland-level control | Not started | – |
 | 2.9 | Devices and everyday settings | In progress | Settings has pages for people (`iter people`), Bluetooth (`iterumctl bluetooth`), time zone and language (`iter language`), and standard programs (`iterumctl standard`). Bluetooth is tested with a stand-in for BlueZ, **not** with real devices. Sound works in quick settings and as `iterumctl sound`: choosing speakers and microphones, one program on its own device, several at once, and pausing when a headset is unplugged. Tested with software devices. Not tested: real sound cards, Bluetooth. Open: the page in Settings, remembering several at once, hiding devices, noise removal, and every other row of the list. |
 
@@ -77,6 +77,7 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 Newest first.
 
 - **2026-12-31:** Rebuilt the panels and the four programs after the prototype. Found on the way: every change of the look waited 0.65 s too long, for a picture in a size that no screen had any more.
+- **2026-12-31:** The guide, and the boot animation in the user's own colours with a preview in Settings.
 - **2026-12-31:** Fixed: after a menu was closed with a key, the first movement of the pointer was lost, and the next click could land in the old place.
 - **2026-12-31:** Bluetooth: finding, pairing with a number to compare or to type, connecting, battery, renaming and forgetting. Time zone and language in Settings.
 - **2026-12-31:** The Store, the window for the administrator's password, and the choice of standard programs. A PC that forbids `bwrap` still starts programs with a look of their own, only without it.

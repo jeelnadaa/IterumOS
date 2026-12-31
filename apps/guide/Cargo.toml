@@ -1,0 +1,18 @@
+[package]
+name = "iterum-guide"
+description = "The guide: how to use and change IterumOS, without a network"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+gtk.workspace = true
+iterum-components.workspace = true
+iterum-config.workspace = true
+iterum-schema.workspace = true
+iterum-ui.workspace = true
+
+[lints]
+workspace = true

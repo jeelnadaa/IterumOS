@@ -12,11 +12,14 @@ gtk.workspace = true
 iterum-bluetooth.workspace = true
 iterum-components.workspace = true
 iterum-config.workspace = true
+iterum-pictures.workspace = true
 iterum-ipc.workspace = true
 iterum-schema.workspace = true
 iterum-system.workspace = true
 iterum-ui.workspace = true
 iter.workspace = true
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+pangocairo = "0.22"
 
 [lints]
 workspace = true

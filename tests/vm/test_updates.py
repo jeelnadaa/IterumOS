@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from test_install import WHO, Bench, Checks, install  # noqa: E402
-from vm import VMError  # noqa: E402
+from vm import VMError, near  # noqa: E402
 
 
 def off(vm):
@@ -54,6 +54,8 @@ def main(iso, out):
             vm.run("echo mine > /home/ada/letter.txt")
             vm.run("iter update --yes", timeout=900)
             check("up to date" in vm.run("iter check", timeout=300), "after an update there is nothing left to do")
+            sources = vm.run("iter programs --json | grep -o '\"source\": \"[a-z]*\"' | sort | uniq -c")
+            check("arch" in sources and "flathub" in sources, "the Store has the programs of Arch and Flathub", sources)
             before = len(vm.run("iter snapshots").splitlines())
             vm.run("iter install --yes tree", timeout=300)
             check(vm.run("tree --version", check=False)[0] == 0, "iter installs a program")
@@ -94,6 +96,24 @@ def main(iso, out):
             check(vm.run("tree --version", check=False)[0] != 0, "going back further undoes the installation")
             check(vm.run("cat /home/ada/letter.txt") == "mine", "own files are still there")
             check(vm.run("systemctl --failed --plain --no-legend") == "", "no service failed", vm.run("systemctl --failed --plain --no-legend"))
+            # SPEC 5.8: the user's own boot animation, really on the start screen.
+            code, said = vm.run("iter boot-animation set accent=#22CC66 foreground=#333333", check=False)
+            check(code != 0 and "disk password" in said, "a boot animation that hides the question for the password is refused", said)
+            vm.run("iter boot-animation set accent=#22CC66 background=#204060", timeout=300)
+            off(vm)
+        with b.start(False) as vm:
+            seen = 0
+            end = time.monotonic() + 60
+            while time.monotonic() < end and not seen:
+                try:
+                    im = vm.screenshot(out / "boot-animation.png").convert("RGB").resize((160, 100))
+                    seen = near(im, (0x20, 0x40, 0x60), 6) > 12000
+                except VMError:
+                    pass  # the graphics aren't there yet
+                time.sleep(0.2)
+            check(seen, "it is there when the PC starts")
+            vm.wait_started()
+            check(vm.wait("pgrep -u ada -x iterum-shell", 60), "and the PC starts as before")
     except (Exception, subprocess.TimeoutExpired):
         traceback.print_exc()
         check(False, "ran to the end")

@@ -7,7 +7,7 @@ use iter::boot::{self, Started};
 use iter::catalog::{self, Section};
 use iter::packages::{self, Package, Source};
 use iter::system::{Done, Root, as_root, is_root};
-use iter::{custom, language, people, snapshots, update};
+use iter::{custom, language, people, snapshots, splash, update};
 
 const HELP: &str = "\
 iter: programs and updates for IterumOS
@@ -38,6 +38,7 @@ Your own version of a program
   reset NAME                back to the original
 
 The system
+  boot-animation apply      the one from your settings; instead of apply: default, for the usual one
   language [list | NAME]    the language for everyone, such as de_AT
   people                    who can use this PC
   people add LOGIN NAME...  somebody new; the password is asked for. --admin: may change the system
@@ -171,6 +172,28 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
             let restart = update::update(&root, ask)?;
             println!("{}", if restart { "Done. Restart when it suits you, to use all of it." } else { "Done." });
             Ok(())
+        }
+        ["boot-animation", "set", what @ ..] if is_root() => {
+            let set = splash::from_words(what)?;
+            let snapshots = root.at("/.snapshots").is_dir();
+            if snapshots {
+                boot::before_change(&root, "boot animation")?;
+            }
+            splash::put(&root, &set, || {
+                iter::system::show("mkinitcpio", &["--preset", "linux"])?;
+                if boot::can_start(&root) { Ok(()) } else { Err("The file the PC starts from is damaged.".into()) }
+            })?;
+            if snapshots {
+                boot::write_menu(&root, &snapshots::list(&root), true)?;
+            }
+            println!("Done. You see it when the PC starts the next time.");
+            Ok(())
+        }
+        ["boot-animation", how @ ("apply" | "default")] => {
+            let set: iterum_components::BootAnimation = if *how == "apply" { iterum_components::load().get() } else { Default::default() };
+            let words = splash::words(&set);
+            let all: Vec<&str> = ["boot-animation", "set"].into_iter().chain(words.iter().map(String::as_str)).collect();
+            again(&all, ask)
         }
         ["people"] => {
             let all = people::all(&root);

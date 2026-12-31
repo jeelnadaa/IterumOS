@@ -3,6 +3,18 @@
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
   <vendor>IterumOS</vendor>
+  <action id="org.iterum.boot-animation">
+    <description>Change the boot animation</description>
+    <message>To change what is shown while the PC starts, enter the password of an administrator.</message>
+    <icon_name>org.iterum.Settings</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/iter</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">boot-animation</annotate>
+  </action>
   <action id="org.iterum.language">
     <description>Change the language of the system</description>
     <message>To change the language for everyone on this PC, enter the password of an administrator.</message>

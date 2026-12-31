@@ -22,7 +22,18 @@ It ends as soon as the desktop is ready and never makes the PC wait. For most of
 
 ## Changing it
 
-Inside IterumOS this will be in **Settings → Look → Boot animation** (SPEC task 2.6). The settings already exist in [settings.json](settings.json):
+**In IterumOS:** Settings, Boot animation. It plays there with every change, also with the question for the disk password. **Use it** puts it on the start screen. The same without a window:
+
+```bash
+iterumctl set boot-animation.accent "#18B7A6"
+iter boot-animation apply      # or: default
+```
+
+Colours in which the question for the password couldn't be read are refused. The system before is kept: if the file the PC starts from can't be made, the usual animation comes back, and if the PC doesn't start twice, it goes back by itself.
+
+The installed system has no Python, so [core/pictures/src/boot.rs](../core/pictures/src/boot.rs) draws the same pictures there. Its test compares them with those of `build.py`.
+
+**In this repository:** the settings are in [settings.json](settings.json):
 
 | Setting | Meaning |
 |---|---|

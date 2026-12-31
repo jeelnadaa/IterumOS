@@ -6,6 +6,7 @@
 //! * [`snapshots`] keeps older states of the system and goes back to them.
 //! * [`boot`] writes the start menu of the PC, and notices failed starts.
 //! * [`update`] gets a newer, tested state.
+//! * [`splash`] puts the user's boot animation in place.
 //! * [`people`] adds and removes who can use this PC.
 //! * [`language`] changes the language of the system.
 //! * [`custom`] changes a package and keeps the change through updates.
@@ -17,5 +18,6 @@ pub mod language;
 pub mod packages;
 pub mod people;
 pub mod snapshots;
+pub mod splash;
 pub mod system;
 pub mod update;

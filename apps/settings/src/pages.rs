@@ -28,7 +28,7 @@ const fn page(
     Page { id, title, icon, group, top, parts, per_app: matches!(id.as_bytes(), b"look" | b"windows") }
 }
 
-pub const PAGES: [Page; 19] = [
+pub const PAGES: [Page; 20] = [
     page("", "look", "Look", "applications-graphics-symbolic", &[], &["theme", "parts", "pointer", "animations"]),
     page(
         "",
@@ -36,7 +36,7 @@ pub const PAGES: [Page; 19] = [
         "Wallpaper",
         "preferences-desktop-wallpaper-symbolic",
         &[&["wallpaper.picture"]],
-        &["wallpaper", "desktop-frame", "desktop-clock", "lock-screen", "boot-animation"],
+        &["wallpaper", "desktop-frame", "desktop-clock", "lock-screen"],
     ),
     page(
         "",
@@ -84,6 +84,7 @@ pub const PAGES: [Page; 19] = [
         &[],
         &["taskbar", "dock", "menu-bar", "start-menu", "search", "quick-settings", "desktop-strip", "weather"],
     ),
+    page("More", "boot", "Boot animation", "system-shutdown-symbolic", &[], &["boot-animation"]),
     page("More", "input", "Devices", "input-mouse-symbolic", &[], &["keyboard", "mouse", "touchpad", "devices"]),
     page("More", "programs", "Programs", "view-grid-symbolic", &[], &["file-manager", "terminal", "task-manager", "screenshots"]),
 ];

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Guide
+Comment=How to use and change IterumOS
+Exec=iterum-guide
+Icon=org.iterum.Guide
+Type=Application
+Categories=System;Documentation;
+Keywords=help;manual;how;tutorial;shortcuts;documentation;
+StartupNotify=true

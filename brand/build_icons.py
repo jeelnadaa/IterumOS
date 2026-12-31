@@ -37,7 +37,7 @@ PROGRAMS = {
     "terminal": ["org.iterum.Terminal", "utilities-terminal"], "settings": ["org.iterum.Settings", "preferences-system"],
     "tasks": ["org.iterum.TaskManager", "utilities-system-monitor"], "store": ["org.iterum.Store", "system-software-install"],
     "music": ["org.iterum.Music", "org.gnome.Decibels", "multimedia-audio-player", "io.bassi.Amberol"], "photos": ["org.iterum.Viewer", "org.gnome.Loupe", "multimedia-photo-viewer"],
-    "notes": ["org.iterum.Editor", "org.gnome.TextEditor", "accessories-text-editor"], "trash": ["user-trash", "user-trash-full"],
+    "guide": ["org.iterum.Guide", "help-browser"], "notes": ["org.iterum.Editor", "org.gnome.TextEditor", "accessories-text-editor"], "trash": ["user-trash", "user-trash-full"],
 }
 # Small icons: the drawing in the prototype, and the names programs ask for.
 SMALL = {

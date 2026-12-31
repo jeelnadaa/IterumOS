@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from desktop import BIN, main, wait  # noqa: E402
+from desktop import BIN, ROOT, main, wait  # noqa: E402
 from eyes import Eyes  # noqa: E402
 from radio import Radio  # noqa: E402
 from test_shell import Shell  # noqa: E402
@@ -283,6 +283,58 @@ esac''',
     shutil.rmtree(folder)
 
 
+def guide(check):
+    """SPEC section 7: the guide, with this PC's own shortcuts and settings."""
+    with Shell('bind "Super+F7" action="open" app="firefox"\n') as d:
+        d.open(str(BIN / "iterum-guide"))
+        e = Eyes(d, "iterum-guide")
+        check(wait(lambda: e.all("heading", "Welcome"), 8), "it begins with a welcome", e.names("heading"))
+        d.picture(OUT / "guide.png")
+        e.click("list item", "Shortcuts")
+        check(wait(lambda: e.all("label", "Super+F7")), "the shortcuts are those of this PC", e.names("label")[:40])
+        d.keys("ctrl+f")
+        d.xdo("type", "taskbar height")
+        check(wait(lambda: [n for n in e.names("list item") if n.startswith("Taskbar: ")], 5), "searching finds a single setting", e.names("list item"))
+        d.picture(OUT / "guide-search.png")
+        e.click("list item", "Taskbar: ")
+        check(wait(lambda: e.all("heading", "Taskbar") and e.all("button", "Copy")), "its page has lines to copy", e.names("heading")[:12])
+        d.picture(OUT / "guide-part.png")
+        d.start("iterum-guide", "trouble")
+        check(wait(lambda: e.all("heading", "When something doesn't work"), 5), "a command opens a page", e.names("heading"))
+        d.keys("alt+Left")
+        check(wait(lambda: e.all("heading", "Taskbar"), 5), "and Alt+Left goes back", e.names("heading"))
+
+
+def boot(check):
+    """SPEC 5.8: the boot animation plays in Settings before it is put in place. Putting it in place is
+    written down here, and really done in the virtual machine."""
+    folder = Path(tempfile.mkdtemp(prefix="iterum-boot-"))
+    asked = folder / "asked"
+    asked.touch()
+    (folder / "pkexec").write_text(f"#!/bin/sh\necho \"$*\" >> {asked}\n")
+    (folder / "pkexec").chmod(0o755)
+    with Shell(env={"PATH": f"{folder}:{BIN}:{os.environ['PATH']}", "ITERUM_ROOT": str(folder), "ITERUM_BOOT": str(ROOT / "boot/assets")}) as d:
+        w = d.open(str(BIN / "iterum-settings"), "boot")
+        e = Eyes(d, "iterum-settings")
+        check(wait(lambda: e.all("button", "In use"), 8), "the usual one is in use", e.names("button"))
+        shot = lambda: d.picture().convert("RGB").crop((w["x"] + 210, w["y"] + 90, w["x"] + w["width"] - 20, w["y"] + 400))  # noqa: E731
+        near = lambda im, c: sum(all(abs(a - b) < 24 for a, b in zip(p, c)) for p in im.resize((im.width // 2, im.height // 2)).getdata())  # noqa: E731
+        check(wait(lambda: near(shot(), (242, 176, 30)) > 10, 6), "the square of the logo is there in its colour")
+        seen = [shot().tobytes() for _ in range(12) if not time.sleep(0.12)]
+        check(len(set(seen)) > 2, "and it moves", len(set(seen)))
+        d.picture(OUT / "boot.png")
+        d.configure('boot-animation { accent "#22CC66"; background "#102030"; }\n')
+        check(wait(lambda: near(shot(), (34, 204, 102)) > 10 and near(shot(), (242, 176, 30)) == 0, 6), "another colour is in the preview at once")
+        e.press("toggle button", "With password")
+        check(wait(lambda: len({shot().tobytes() for _ in range(3) if not time.sleep(0.1)}) == 1, 5), "with the question for the password it stands still")
+        d.picture(OUT / "boot-password.png")
+        e.press("button", "Use it")
+        check(wait(lambda: "boot-animation set style=iterum background=#102030" in asked.read_text() and "accent=#22CC66" in asked.read_text(), 5), "using it is a command", asked.read_text())
+        d.configure('boot-animation { foreground "#222222"; }\n')
+        check(wait(lambda: [n for n in e.names() if "hard to read" in n], 5) and not e.one("button", "Use it").get("sensitive", False), "one that hides the question for the password is refused", e.names())
+    shutil.rmtree(folder)
+
+
 def people(check):
     """SPEC 2.9: who can use the PC. What changes it is written down instead."""
     folder = Path(tempfile.mkdtemp(prefix="iterum-people-"))
@@ -524,4 +576,4 @@ def file_manager(check):
 
 
 if __name__ == "__main__":
-    main([terminal, task_manager, store, standard, clock, people, bluetooth, file_manager])
+    main([terminal, task_manager, store, guide, standard, clock, boot, people, bluetooth, file_manager])

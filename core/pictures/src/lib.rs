@@ -3,7 +3,10 @@
 //!
 //! Reading and scaling a large photo takes a slow PC more than a second. So the result is kept in
 //! `~/.cache/iterum/wallpapers`, and the next login or change of look only has to read it.
+//! [`boot`] draws the animation while the PC starts.
 //! A crate of its own, so that it runs fast in test builds too.
+
+pub mod boot;
 
 use std::hash::{Hash, Hasher};
 use std::io::{Read, Write};

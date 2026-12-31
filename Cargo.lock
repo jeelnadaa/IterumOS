@@ -1134,6 +1134,8 @@ name = "iter"
 version = "0.1.0"
 dependencies = [
  "flate2",
+ "iterum-components",
+ "iterum-pictures",
  "quick-xml",
  "rustix 1.1.7",
  "serde",
@@ -1198,6 +1200,17 @@ dependencies = [
  "gio-unix",
  "gtk4",
  "iterum-components",
+ "iterum-schema",
+ "iterum-ui",
+]
+
+[[package]]
+name = "iterum-guide"
+version = "0.1.0"
+dependencies = [
+ "gtk4",
+ "iterum-components",
+ "iterum-config",
  "iterum-schema",
  "iterum-ui",
 ]
@@ -1278,14 +1291,17 @@ name = "iterum-settings"
 version = "0.1.0"
 dependencies = [
  "gtk4",
+ "image",
  "iter",
  "iterum-bluetooth",
  "iterum-components",
  "iterum-config",
  "iterum-ipc",
+ "iterum-pictures",
  "iterum-schema",
  "iterum-system",
  "iterum-ui",
+ "pangocairo",
 ]
 
 [[package]]

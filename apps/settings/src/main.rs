@@ -4,6 +4,7 @@
 //!     iterum-settings [PAGE | PAGE.SETTING]
 
 mod bluetooth;
+mod boot;
 mod look;
 mod pages;
 mod pc;
@@ -397,6 +398,7 @@ impl Window {
             "programs" => column.append(&pc::standard()),
             "network" => column.append(&pc::network()),
             "bluetooth" => column.append(&bluetooth::page()),
+            "boot" => column.append(&boot::page(&self.live)),
             "people" => column.append(&people::page()),
             "time" => column.append(&pc::time()),
             "language" => column.append(&pc::language()),

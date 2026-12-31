@@ -8,7 +8,7 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 built=${2:-${CARGO_TARGET_DIR:-$repo/target}/release}
 files=$repo/packages/files
 
-for p in iterum-compositor iterum-shell iterum-settings iterum-lock iterum-terminal iterum-tasks iterum-files iterum-store iterum-install iterum-installer iter iterumctl; do
+for p in iterum-compositor iterum-shell iterum-settings iterum-lock iterum-terminal iterum-tasks iterum-files iterum-guide iterum-store iterum-install iterum-installer iter iterumctl; do
   [ -e "$built/$p" ] || { echo "$p isn't built yet: $built/$p" >&2; exit 1; }
   install -Dm755 "$built/$p" "$to/usr/bin/$p"
 done
@@ -39,5 +39,7 @@ for theme in "$repo"/themes/*/; do
   install -Dm644 -t "$to/usr/share/iterum/themes/$(basename "$theme")" "$theme"*.kdl
 done
 install -Dm644 "$repo/LICENSE" "$to/usr/share/licenses/iterum/LICENSE"
+# What "iter boot-animation" makes the user's own one from.
+install -Dm644 -t "$to/usr/share/iterum/boot" "$repo/boot/iterum.script" "$repo/boot/iterum.plymouth" "$repo/boot/assets/wordmark.png"
 python3 "$repo/boot/build.py" --out "$to/usr/share/plymouth/themes/iterum" > /dev/null
 find "$to/usr/share/plymouth" -type f -exec chmod 644 {} +

@@ -10,10 +10,11 @@ const APP_ART = {
   music: ['#ff7a9c', '#c21f5b', '<path d="M26 43V21l19-4v22" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><circle cx="21.500" cy="43" r="5" fill="#fff"/><circle cx="40.500" cy="39" r="5" fill="#f2b01e"/>'],
   photos: ['#66d9e8', '#1c7ea8', '<rect x="14" y="17" width="36" height="30" rx="5" fill="#fff" opacity=".95"/><path d="M18 43l10-13 7 8 4-5 8 10z" fill="#1c7ea8"/><circle cx="40" cy="25" r="3.8" fill="#f2b01e"/>'],
   notes: ['#ffe08a', '#e0a010', '<rect x="17" y="14" width="30" height="37" rx="5" fill="#fff" opacity=".96"/><path d="M23 24h18M23 31h18M23 38h10" stroke="#c98a00" stroke-width="2.800" stroke-linecap="round"/>'],
+  guide: ['#5ecfc0', '#13705f', '<path d="M32 20c-4-3.500-10-4.500-16-4.500V44c6 0 12 1 16 4.500 4-3.500 10-4.500 16-4.500V15.500c-6 0-12 1-16 4.500z" fill="#fff"/><path d="M32 20v28.500" stroke="#13705f" stroke-width="2.500"/><path d="M38 24.500c2-.8 4-1.200 6-1.400M38 31c2-.8 4-1.200 6-1.400" stroke="#f2b01e" stroke-width="2.500" stroke-linecap="round"/>'],
   trash: ['#c9d2db', '#8390a0', '<path d="M20 24h24l-2 22a4 4 0 0 1-4 3.600H26a4 4 0 0 1-4-3.600z" fill="#fff" opacity=".9"/><path d="M17 21h30M27 21v-3h10v3" stroke="#fff" stroke-width="3.400" stroke-linecap="round" fill="none"/>'],
 };
 // Which colour of the wallpaper an icon takes in the IterumOS design.
-const TINT = { files: 3, web: 1, terminal: 5, settings: 5, tasks: 3, store: 4, music: 1, photos: 3, notes: 2, trash: 5 };
+const TINT = { files: 3, web: 1, terminal: 5, settings: 5, tasks: 3, store: 4, music: 1, photos: 3, notes: 2, guide: 3, trash: 5 };
 let iconId = 0;
 function appIcon(name) {
   const [a, b, art] = APP_ART[name] || APP_ART.files, id = 'i' + (++iconId);
