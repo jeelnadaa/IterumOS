@@ -1,0 +1,8 @@
+addon "focus-timer" {
+    title "Focus timer"
+    about "Work for a while, then have a break. It tells you when."
+    version "1.0"
+    author "IterumOS"
+    license "MIT OR Apache-2.0"
+    wants "notifications"
+}

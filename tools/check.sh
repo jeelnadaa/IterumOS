@@ -10,8 +10,11 @@ step "Tools" python3 -m unittest discover tests
 step "Formatting" cargo fmt --all --check
 step "Lints" cargo clippy -q --workspace --all-targets --locked -- -D warnings
 step "Tests" cargo test -q --workspace --locked
+step "The kit for add-ons" cargo test -q --manifest-path kit/Cargo.toml --workspace --locked
 if [ "${1:-}" != --quick ]; then
   step "Build" cargo build -q --workspace --locked
+  export ITERUM_ADDONS=${CARGO_TARGET_DIR:-$PWD/target}/addons
+  step "Add-ons" bash kit/build.sh "$ITERUM_ADDONS"
   step "Windows, with keys and mouse" python3 tests/desktop/test_windows.py
   step "The parts around the windows" python3 tests/desktop/test_shell.py
   step "Everyday habits in each design" python3 tests/desktop/test_habits.py

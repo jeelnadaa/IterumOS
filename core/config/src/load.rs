@@ -24,6 +24,13 @@ pub struct Paths {
 }
 
 impl Paths {
+    /// The folder with the user's own files, also in safe mode, where they aren't read.
+    pub fn own() -> PathBuf {
+        let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_else(|| "/".into()));
+        let config = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).filter(|p| p.is_absolute());
+        config.unwrap_or_else(|| home.join(".config")).join("iterum")
+    }
+
     /// The normal places, following the XDG rules.
     pub fn standard() -> Self {
         let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_else(|| "/".into()));
@@ -33,8 +40,20 @@ impl Paths {
         let system = std::env::var("XDG_DATA_DIRS").ok().filter(|d| !d.is_empty()).unwrap_or_else(|| "/usr/local/share:/usr/share".into());
         let mut themes: Vec<PathBuf> = system.split(':').rev().map(|d| Path::new(d).join("iterum/themes")).collect();
         themes.push(dir("XDG_DATA_HOME", ".local/share").join("iterum/themes"));
-        Self { themes, user: dir("XDG_CONFIG_HOME", ".config").join("iterum"), state: dir("XDG_STATE_HOME", ".local/state").join("iterum") }
+        if is_safe() {
+            // Something in the user's files may break the desktop. What is changed now lasts until the end of the
+            // session, and those files stay as they are.
+            let to = dir("XDG_RUNTIME_DIR", ".cache").join("iterum-safe");
+            return Self { themes, user: to.join("config"), state: to.join("state") };
+        }
+        Self { themes, user: Self::own(), state: dir("XDG_STATE_HOME", ".local/state").join("iterum") }
     }
+}
+
+/// Whether the desktop runs without the user's settings, because it didn't start with them or because the user
+/// wanted it (SPEC section 5.5).
+pub fn is_safe() -> bool {
+    std::env::var_os("ITERUM_SAFE").is_some_and(|v| !v.is_empty())
 }
 
 /// Where a value comes from.

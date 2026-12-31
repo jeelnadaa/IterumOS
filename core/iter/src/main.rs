@@ -7,7 +7,7 @@ use iter::boot::{self, Started};
 use iter::catalog::{self, Section};
 use iter::packages::{self, Package, Source};
 use iter::system::{Done, Root, as_root, is_root};
-use iter::{clean, custom, drivers, firewall, language, people, secure, snapshots, splash, update};
+use iter::{camera, clean, custom, drivers, firewall, firmware, language, people, secure, snapshots, splash, update};
 
 const HELP: &str = "\
 iter: programs and updates for IterumOS
@@ -43,6 +43,8 @@ The system
   firewall forbid WHAT...   close it again
   drivers                   what is built into this PC, and which driver it uses
   drivers install | remove  NVIDIA's own driver, for games; or back to the one of the kernel
+  camera [on|off]           lets no program at all use a camera, or allows it again
+  firmware [update]         new firmware for the PC and its devices, where the maker takes part
   clean                     removes packages that are installed already, and unused parts of Flathub programs
   secure-boot [on | off]    the PC starts only what is signed; without a word, whether it does
   boot-animation apply      the one from your settings; instead of apply: default, for the usual one
@@ -215,6 +217,27 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
                 };
                 println!("{:<14} {}{what}", if d.driver.is_empty() { "no driver" } else { &d.driver }, d.name);
             }
+            Ok(())
+        }
+        ["camera"] => {
+            println!("{}", if camera::is_off(&root) { "off" } else { "on" });
+            Ok(())
+        }
+        ["camera", on @ ("on" | "off")] if is_root() => camera::set(&root, *on == "on"),
+        ["firmware"] => {
+            let all = firmware::check()?;
+            if json {
+                return show(&all);
+            }
+            for n in &all {
+                println!("{}  {} → {}  {}", n.device, n.now, n.new, n.about);
+            }
+            println!("{}", if all.is_empty() { "There is no newer firmware for this PC." } else { "Get it with: iter firmware update" });
+            Ok(())
+        }
+        ["firmware", "update"] if is_root() => {
+            firmware::update(ask)?;
+            println!("Done. Some of it is written when the PC starts the next time. Keep it plugged in then.");
             Ok(())
         }
         ["drivers", what @ ("install" | "remove")] if is_root() => {
@@ -433,8 +456,8 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
             Ok(())
         }
         [
-            "update" | "language" | "people" | "firewall" | "clean" | "drivers" | "secure-boot" | "channel" | "snapshot" | "rollback"
-            | "forget" | "add-own" | "drop-own" | "hook",
+            "update" | "language" | "people" | "firewall" | "clean" | "drivers" | "camera" | "firmware" | "secure-boot" | "channel"
+            | "snapshot" | "rollback" | "forget" | "add-own" | "drop-own" | "hook",
             ..,
         ] if !is_root() => again(words, ask),
         [other, ..] => Err(format!("iter doesn't know \"{other}\" with these words. See: iter help")),

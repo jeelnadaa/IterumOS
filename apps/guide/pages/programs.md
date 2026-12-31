@@ -38,3 +38,9 @@ firefox {
 ```
 
 Write it to `~/.config/iterum/adapters.kdl`. Firefox reads it when it starts, VS Code at once.
+
+## Add-ons
+
+Add-ons are small extras for the bar, such as a second clock, a timer or an exchange rate. They come with IterumOS or from anyone who makes one. Switch them on in [Settings](setting:addons).
+
+Each runs shut in and can do only what you allow. Before one starts for the first time, a window says what it wants in plain words, and you can take each right back later. One that calculates too much or breaks is stopped, and the rest of the desktop doesn't notice.

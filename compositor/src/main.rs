@@ -24,6 +24,7 @@ mod screencopy;
 mod screens;
 mod speed;
 mod state;
+mod sticky;
 mod windows;
 mod x11;
 
@@ -81,9 +82,13 @@ fn main() {
     while state.running {
         if let Err(e) = events.dispatch(None, &mut state) {
             tracing::error!("The event loop stopped: {e}");
+            state.failed = true;
             break;
         }
         state.after_events();
     }
     state.stop();
+    if state.failed {
+        std::process::exit(3);
+    }
 }

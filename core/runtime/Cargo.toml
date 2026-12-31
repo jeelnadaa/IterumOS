@@ -1,0 +1,22 @@
+[package]
+name = "iterum-runtime"
+description = "Runs add-ons in sandboxes, with only what the user allowed"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+iterum-components.workspace = true
+iterum-config.workspace = true
+kdl.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+wasmi = { version = "2.0", default-features = false, features = ["std", "stable", "validate", "auto-dispatch"] }
+
+[dev-dependencies]
+wat = "1"
+
+[lints]
+workspace = true

@@ -412,15 +412,19 @@ impl Cards {
         }
         let Some(card) = self.cards.get_mut(&node) else { return (Drawn::Failed, None) };
         let (elements, back) = state.scene(&mut card.renderer, name, For::Screen);
+        let toned = state.toned(&mut card.renderer, name, &elements, back);
         let Some(out) = card.outputs.get_mut(&crtc) else { return (Drawn::Failed, None) };
-        let result = out
-            .surface
-            .render_frame(&mut card.renderer, &elements, back, FrameFlags::DEFAULT)
-            .map(|r| {
+        let result = match toned {
+            Some((e, states)) => out.surface.render_frame(&mut card.renderer, &e, back, FrameFlags::DEFAULT).map(|r| {
+                wait_until_drawn(&r);
+                (r.is_empty, states)
+            }),
+            None => out.surface.render_frame(&mut card.renderer, &elements, back, FrameFlags::DEFAULT).map(|r| {
                 wait_until_drawn(&r);
                 (r.is_empty, r.states)
-            })
-            .map_err(|e| e.to_string());
+            }),
+        }
+        .map_err(|e| e.to_string());
         match result {
             Ok((true, states)) => (Drawn::Same, Some(states)),
             Ok((false, states)) => {
@@ -472,13 +476,18 @@ impl Cards {
         }
         let copy = out.copy.as_mut().ok_or("no buffer")?;
         let (elements, back) = state.scene(&mut from.renderer, name, For::Screen);
+        let toned = state.toned(&mut from.renderer, name, &elements, back);
         let states = {
             let mut frame = from.renderer.bind(&mut copy.buffer)?;
-            let r = copy.tracker.render_output(&mut from.renderer, &mut frame, 1, &elements, back)?;
+            let (r, states) = match toned {
+                Some((e, states)) => (copy.tracker.render_output(&mut from.renderer, &mut frame, 1, &e, back)?, Some(states)),
+                None => (copy.tracker.render_output(&mut from.renderer, &mut frame, 1, &elements, back)?, None),
+            };
+            let states = states.unwrap_or(r.states);
             r.sync.wait()?;
-            let Some(damage) = r.damage else { return Ok((Drawn::Same, Some(r.states))) };
+            let Some(damage) = r.damage else { return Ok((Drawn::Same, Some(states))) };
             copy.damage.add(damage.iter().map(|d| smithay::utils::Rectangle::new((d.loc.x, d.loc.y).into(), (d.size.w, d.size.h).into())));
-            r.states
+            states
         };
         let element: Copied = TextureRenderElement::from_texture_with_damage(
             copy.id.clone(),

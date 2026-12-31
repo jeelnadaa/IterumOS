@@ -36,11 +36,11 @@ fi
 # -uu also moves packages back if this system is newer than the snapshot.
 build=(
   base-devel git rsync procps-ng libnotify python python-pillow python-gobject python-dbus jq
-  rust clang mold pkgconf
+  rust rust-wasm clang mold pkgconf
   gtk4 gtk4-layer-shell vte4 libadwaita
   libinput seatd libxkbcommon libdisplay-info mesa wayland-protocols pixman systemd-libs
   xorg-server-xvfb xorg-xwayland xdotool xorg-xeyes weston foot wtype grim wl-clipboard pipewire pipewire-audio pipewire-pulse wireplumber
-  at-spi2-core bubblewrap nftables iproute2 cups ghostscript wf-recorder ffmpeg dbus ttf-dejavu inter-font papirus-icon-theme firefox xwayland-satellite
+  at-spi2-core bubblewrap nftables iproute2 cups ghostscript wf-recorder ffmpeg restic dbus ttf-dejavu inter-font papirus-icon-theme firefox xwayland-satellite
   adw-gtk-theme qt6ct qt6-wayland kvantum dconf gtk3-demos gtk4-demos libadwaita-demos
 )
 machines=(

@@ -192,6 +192,36 @@ impl Converted {
     }
 
     fn option(&mut self, config: &Config, at: &Line, all: &BTreeMap<String, String>, name: &str, value: &str) {
+        // Names of older versions, which most configs in the wild still have.
+        let name = match name.replace('.', ":").as_str() {
+            "decoration:drop_shadow" => "decoration:shadow:enabled",
+            "decoration:shadow_range" => "decoration:shadow:range",
+            "decoration:shadow_render_power" => "decoration:shadow:render_power",
+            "decoration:shadow_offset" => "decoration:shadow:offset",
+            "decoration:shadow_ignore_window" => "decoration:shadow:ignore_window",
+            "decoration:col:shadow" => "decoration:shadow:color",
+            "decoration:blur" => "decoration:blur:enabled",
+            "decoration:blur_size" => "decoration:blur:size",
+            "decoration:blur_passes" => "decoration:blur:passes",
+            "decoration:blur_new_optimizations" => "decoration:blur:new_optimizations",
+            "master:new_is_master" => {
+                return self.option(config, at, all, "master:new_status", if yes(value) { "master" } else { "slave" });
+            }
+            "gestures:workspace_swipe" => {
+                let old =
+                    |name: &str, usual: u32| all.iter().find(|(k, _)| same(k, name)).and_then(|(_, v)| v.parse().ok()).unwrap_or(usual);
+                let fingers = old("gestures:workspace_swipe_fingers", 3).clamp(3, 5);
+                if yes(value) {
+                    for (motion, to) in [("swipe-left", "next"), ("swipe-right", "previous")] {
+                        self.alone(config, at, format!("gesture \"{motion}\" fingers={fingers} action=\"desktop\" to=\"{to}\""));
+                    }
+                }
+                return;
+            }
+            // Said together with the one before.
+            "gestures:workspace_swipe_fingers" => return,
+            _ => name,
+        };
         let number = |t: &str| t.split([',', ' ']).next().and_then(|n| n.parse::<f64>().ok());
         // A few are said in two options there and in one here, or in another unit.
         match name.replace('.', ":").as_str() {
@@ -555,18 +585,21 @@ fn check(config: &Config, text: &str) -> Result<(), String> {
 }
 
 fn combo(modifiers: &str, key: &str) -> String {
-    let mut out: Vec<String> = Vec::new();
-    for m in modifiers.split(|c: char| !c.is_alphanumeric()).filter(|m| !m.is_empty()) {
-        let m = match m.to_uppercase().as_str() {
-            "SUPER" | "WIN" | "LOGO" | "MOD4" | "META" => "Super",
-            "CTRL" | "CONTROL" => "Ctrl",
-            "ALT" | "MOD1" => "Alt",
-            "SHIFT" => "Shift",
-            _ => m,
-        };
-        if !out.iter().any(|o| o == m) {
-            out.push(m.into());
-        }
+    // Hyprland looks for the names anywhere in the text, so "CTRLALTSHIFT" is three of them.
+    let text = modifiers.to_uppercase();
+    let mut out: Vec<String> = [
+        ("Super", ["SUPER", "WIN", "LOGO", "MOD4", "META"].as_slice()),
+        ("Ctrl", &["CTRL", "CONTROL"]),
+        ("Alt", &["ALT", "MOD1"]),
+        ("Shift", &["SHIFT"]),
+    ]
+    .iter()
+    .filter(|(_, names)| names.iter().any(|n| text.contains(n)))
+    .map(|m| m.0.to_string())
+    .collect();
+    // What isn't known stays as it is, so that the note about it says what stood there.
+    if out.is_empty() {
+        out.extend(modifiers.split(|c: char| !c.is_alphanumeric()).filter(|m| !m.is_empty()).map(String::from));
     }
     let k = match key.to_lowercase().as_str() {
         "mouse_down" => "WheelDown".into(),
@@ -959,6 +992,19 @@ mod tests {
         let mut r = conf::Reader::new();
         r.text(text, "t.conf", Path::new("."), 0);
         convert(&iterum_components::load(), &r.items, r.notes)
+    }
+
+    #[test]
+    fn older_spellings() {
+        assert_eq!(combo("CTRLALTSHIFT", "T"), "Ctrl+Alt+Shift+T");
+        assert_eq!(combo("super_shift", "Q"), "Super+Shift+Q");
+        let c = converted(
+            "decoration {\n drop_shadow = yes\n shadow_range = 12\n col.shadow = rgba(1a1a1aee)\n}\nmaster {\n new_is_master = true\n}\ngestures {\n workspace_swipe = on\n workspace_swipe_fingers = 4\n}\nbind = SUPERSHIFT, E, exit\n",
+        );
+        for part in ["shadow", "gesture \"swipe-left\" fingers=4 action=\"desktop\" to=\"next\"", "bind \"Super+Shift+E\""] {
+            assert!(c.text().contains(part), "{part} in {}", c.text());
+        }
+        assert!(!format!("{:?}", c.notes).contains("not known"), "{:?}", c.notes);
     }
 
     #[test]

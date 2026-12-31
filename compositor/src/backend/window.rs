@@ -111,6 +111,7 @@ impl Nested {
         }
         self.backend.window().set_cursor_visible(false);
         let (elements, back) = state.scene(self.backend.renderer(), name, For::Screen);
+        let toned = state.toned(self.backend.renderer(), name, &elements, back);
         let result = {
             let (renderer, mut frame) = match self.backend.bind() {
                 Ok(b) => b,
@@ -119,7 +120,10 @@ impl Nested {
                     return (Drawn::Failed, None);
                 }
             };
-            self.tracker.render_output(renderer, &mut frame, 0, &elements, back).map(|r| (r.damage.cloned(), r.states))
+            match toned {
+                Some((e, states)) => self.tracker.render_output(renderer, &mut frame, 0, &e, back).map(|r| (r.damage.cloned(), states)),
+                None => self.tracker.render_output(renderer, &mut frame, 0, &elements, back).map(|r| (r.damage.cloned(), r.states)),
+            }
         };
         match result {
             Ok((damage, states)) => {

@@ -28,7 +28,7 @@ const fn page(
     Page { id, title, icon, group, top, parts, per_app: matches!(id.as_bytes(), b"look" | b"windows") }
 }
 
-pub const PAGES: [Page; 24] = [
+pub const PAGES: [Page; 27] = [
     page("", "look", "Look", "applications-graphics-symbolic", &[], &["theme", "parts", "pointer", "animations"]),
     page(
         "",
@@ -66,12 +66,14 @@ pub const PAGES: [Page; 24] = [
         &[&["notifications.do-not-disturb", "notifications.position", "notifications.on-lock-screen"]],
         &["notifications"],
     ),
-    page("PC", "screens", "Screens", "video-display-symbolic", &[], &["screens"]),
+    page("PC", "screens", "Screens", "video-display-symbolic", &[], &["screens", "screen-colors"]),
     page("PC", "sound", "Sound", "audio-volume-high-symbolic", &[], &["sound"]),
+    page("PC", "camera", "Camera", "camera-web-symbolic", &[], &[]),
     page("PC", "network", "Network", "network-wireless-symbolic", &[], &[]),
     page("PC", "bluetooth", "Bluetooth", "bluetooth-active-symbolic", &[], &[]),
     page("PC", "printers", "Printers", "printer-symbolic", &[], &[]),
     page("PC", "storage", "Storage", "drive-harddisk-symbolic", &[], &["drives"]),
+    page("PC", "backup", "Backup", "folder-download-symbolic", &[], &["backup"]),
     page("PC", "power", "Power", "battery-symbolic", &[&["power.screen-off-after", "power.lid", "power.sleep-after"]], &["power"]),
     page("PC", "security", "Security", "security-high-symbolic", &[], &[]),
     page("PC", "people", "People", "avatar-default-symbolic", &[], &[]),
@@ -87,6 +89,7 @@ pub const PAGES: [Page; 24] = [
         &[],
         &["taskbar", "dock", "menu-bar", "start-menu", "search", "quick-settings", "desktop-strip", "weather"],
     ),
+    page("More", "addons", "Add-ons", "list-add-symbolic", &[], &["addons"]),
     page("More", "boot", "Boot animation", "system-shutdown-symbolic", &[], &["boot-animation"]),
     page("More", "input", "Devices", "input-mouse-symbolic", &[], &["keyboard", "mouse", "touchpad", "devices"]),
     page("More", "move-in", "Move in", "folder-download-symbolic", &[], &[]),

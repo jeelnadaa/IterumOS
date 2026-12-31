@@ -7,8 +7,9 @@ use std::rc::Rc;
 
 use gtk::accessible::Property;
 use gtk::{gio, glib, pango, prelude::*};
-use iterum_components::{QuickSettings, Scheme, Theme, Tile};
+use iterum_components::{QuickSettings, Scheme, ScreenColors, Theme, Tile, Warm};
 use iterum_schema::{Choice, Value};
+use iterum_system::network::{Wifi, join, scan};
 use iterum_ui::tr;
 
 use crate::panel::{Menu, Place, clear, heading};
@@ -273,8 +274,7 @@ impl Quick {
             Tile::AirplaneMode => ("airplane-mode-symbolic", tr("Airplane mode"), !n.wifi_on && !n.bluetooth_on),
             Tile::DoNotDisturb => (if quiet { "notification-disabled-symbolic" } else { "notification-symbolic" }, tr("Quiet"), quiet),
             Tile::DarkMode => ("weather-clear-night-symbolic", tr("Dark"), dark),
-            // The compositor can't change screen colours yet, so there is nothing to switch.
-            Tile::NightLight => return None,
+            Tile::NightLight => ("weather-clear-symbolic", tr("Evening light"), s.live.get::<ScreenColors>().warm != Warm::Never),
             Tile::PowerSaver => ("power-profile-power-saver-symbolic", tr("Save battery"), n.saver?),
             Tile::Tiling => ("view-dual-symbolic", tr("Tiles"), self.layout_on()),
             Tile::StayAwake => ("preferences-desktop-screensaver-symbolic", tr("Stay awake"), self.awake.borrow().is_some()),
@@ -384,6 +384,7 @@ impl Quick {
             }
             Tile::DoNotDisturb => set("notifications", "do-not-disturb", Value::Bool(on)),
             Tile::DarkMode => set("theme", "scheme", Value::Text(if on { Scheme::Dark } else { Scheme::Light }.as_str().into())),
+            Tile::NightLight => set("screen-colors", "warm", Value::Text(if on { Warm::Evening } else { Warm::Never }.as_str().into())),
             Tile::PowerSaver => s.status.set_saver(on),
             Tile::Tiling => s.desk.do_to("layout", if on { "dwindle" } else { "floating" }),
             Tile::StayAwake => {
@@ -402,7 +403,6 @@ impl Quick {
                 self.menu.close();
                 glib::timeout_add_local_once(std::time::Duration::from_millis(250), || crate::shot::take("tools", None));
             }
-            Tile::NightLight => {}
         }
     }
 
@@ -548,53 +548,6 @@ impl Quick {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
-struct Wifi {
-    name: String,
-    strength: u32,
-    locked: bool,
-    active: bool,
-}
-
-/// Reads one line of `nmcli -t`, where `\:` stands for a colon in a name.
-fn parse_wifi(line: &str) -> Option<Wifi> {
-    let mut fields = vec![String::new()];
-    let mut c = line.chars();
-    while let Some(x) = c.next() {
-        match x {
-            '\\' => fields.last_mut()?.extend(c.next()),
-            ':' => fields.push(String::new()),
-            x => fields.last_mut()?.push(x),
-        }
-    }
-    let [active, strength, security, name] = fields.as_slice() else { return None };
-    (!name.is_empty()).then(|| Wifi {
-        name: name.clone(),
-        strength: strength.parse().unwrap_or(0),
-        locked: !security.is_empty() && security != "--",
-        active: active == "*",
-    })
-}
-
-fn scan() -> Vec<Wifi> {
-    let out =
-        Command::new("nmcli").args(["-t", "-f", "IN-USE,SIGNAL,SECURITY,SSID", "device", "wifi", "list", "--rescan", "auto"]).output();
-    let Ok(out) = out else { return vec![] };
-    let mut all: Vec<Wifi> = Vec::new();
-    for w in String::from_utf8_lossy(&out.stdout).lines().filter_map(parse_wifi) {
-        // One network often has several transmitters.
-        match all.iter_mut().find(|a| a.name == w.name) {
-            Some(a) => {
-                a.strength = a.strength.max(w.strength);
-                a.active |= w.active;
-            }
-            None => all.push(w),
-        }
-    }
-    all.sort_by_key(|w| (!w.active, std::cmp::Reverse(w.strength)));
-    all
-}
-
 fn wifi_row(w: Wifi) -> gtk::Widget {
     let n = Now { network: Network::Wifi(String::new(), w.strength), ..Now::default() };
     let column = gtk::Box::new(gtk::Orientation::Vertical, 6);
@@ -624,7 +577,7 @@ fn wifi_row(w: Wifi) -> gtk::Widget {
             words.set_label(&tr("Connecting…"));
             glib::spawn_future_local(async move {
                 let (name, password) = (w.name.clone(), entry.text().to_string());
-                let r = gio::spawn_blocking(move || join(&name, &password)).await.unwrap_or(Err(String::new()));
+                let r = gio::spawn_blocking(move || join(&name, &password, false)).await.unwrap_or(Err(String::new()));
                 b.set_sensitive(true);
                 match r {
                     Ok(()) => {
@@ -637,7 +590,7 @@ fn wifi_row(w: Wifi) -> gtk::Widget {
                         entry.set_visible(w.locked);
                         words.set_visible(!ask);
                         words.add_css_class("bad");
-                        words.set_label(&if e.contains("Secrets") || e.contains("secrets") { tr("The password isn't right.") } else { e });
+                        words.set_label(&tr(&e));
                         entry.grab_focus();
                     }
                 }
@@ -658,25 +611,6 @@ fn wifi_row(w: Wifi) -> gtk::Widget {
     });
     entry.connect_activate(move |_| connect());
     column.upcast()
-}
-
-/// Joins a network. The password goes in through standard input, so other users
-/// of this PC can't read it from the list of programs.
-fn join(name: &str, password: &str) -> Result<(), String> {
-    use std::io::Write;
-    use std::process::Stdio;
-    let mut c = Command::new("nmcli");
-    c.env("LC_ALL", "C")
-        .args(["--wait", "25", "--ask", "device", "wifi", "connect", name])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    let mut child = c.spawn().map_err(|e| e.to_string())?;
-    if let Some(mut i) = child.stdin.take() {
-        let _ = writeln!(i, "{password}");
-    }
-    let out = child.wait_with_output().map_err(|e| e.to_string())?;
-    if out.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&out.stderr).trim_start_matches("Error: ").trim().to_string()) }
 }
 
 pub fn music(title: &str, artist: &str, playing: bool) -> gtk::Widget {
@@ -723,18 +657,4 @@ pub fn music(title: &str, artist: &str, playing: bool) -> gtk::Widget {
         line.append(&b);
     }
     line.upcast()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn networks_with_strange_names() {
-        assert_eq!(parse_wifi("*:82:WPA2:Home"), Some(Wifi { name: "Home".into(), strength: 82, locked: true, active: true }));
-        assert_eq!(parse_wifi(r" :40::Caf\: free\\open").unwrap().name, r"Caf: free\open");
-        assert!(!parse_wifi(" :40::Open").unwrap().locked);
-        assert_eq!(parse_wifi(" :40:WPA2:"), None, "hidden networks have no name");
-        assert_eq!(parse_wifi("rubbish"), None);
-    }
 }

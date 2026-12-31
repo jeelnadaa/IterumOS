@@ -67,11 +67,12 @@ pub struct Programs {
     pub turn: GlesTexProgram,
     pub soft: GlesTexProgram,
     pub light: GlesPixelProgram,
+    pub tone: GlesTexProgram,
 }
 
 impl Programs {
     pub fn compile(r: &mut GlesRenderer) -> Result<Self, GlesError> {
-        use UniformType::{_1f, _2f, _4f};
+        use UniformType::{_1f, _2f, _3f, _4f};
         let n = UniformName::new;
         Ok(Self {
             clip: r.compile_custom_texture_shader(
@@ -95,6 +96,10 @@ impl Programs {
             )?,
             light: r.compile_custom_pixel_shader(include_str!("shaders/light.frag"), &[n("at", _2f), n("reach", _1f), n("radius", _1f)])?,
             soft: r.compile_custom_texture_shader(include_str!("shaders/soft.frag"), &[n("step_by", _2f), n("finish", _1f)])?,
+            tone: r.compile_custom_texture_shader(
+                include_str!("shaders/tone.frag"),
+                &[n("red", _3f), n("green", _3f), n("blue", _3f), n("add", _1f)],
+            )?,
             turn: r.compile_custom_texture_shader(
                 include_str!("shaders/turn.frag"),
                 &[n("kind", _1f), n("share", _1f), n("screen", _2f), n("at", _2f)],

@@ -12,6 +12,7 @@ iterum-schema.workspace = true
 iterum-config.workspace = true
 
 [dev-dependencies]
+iterum-runtime.workspace = true
 iterum-install.workspace = true
 
 [lints]

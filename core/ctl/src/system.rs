@@ -74,6 +74,10 @@ pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
             }
             Ok(())
         }
+        ("backup", args) => backup(args, as_json)?,
+        ("network", args) => network(args, as_json)?,
+        ("camera", args) => camera(args, as_json)?,
+        ("addons", args) => addons(args, as_json)?,
         ("power", args) => power(args, as_json)?,
         ("drives", args) => drives(args, as_json)?,
         ("move-in", args) => move_in(args, as_json)?,
@@ -84,7 +88,247 @@ pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
     })
 }
 
+/// Copies of the user's files. `None` when the words mean nothing.
+fn backup(args: &[&str], as_json: bool) -> Option<Result> {
+    use iterum_system::backup::{self as store, Plan};
+    let set = iterum_components::load().get::<iterum_components::Backup>();
+    let plan = Plan { to: set.to.clone(), folders: set.folders.clone(), leave_out: set.leave_out.clone() };
+    let ready =
+        || if plan.to.is_empty() { Err("There is no backup yet. Set it up with: iterumctl backup to FOLDER".to_string()) } else { Ok(()) };
+    let work = || -> Result {
+        match args {
+            [] => {
+                let last = store::last().filter(|l| l.to == plan.to);
+                if as_json {
+                    return show(&serde_json::json!({ "to": plan.to, "folders": plan.folders, "last": last }));
+                }
+                ready()?;
+                println!("{}\n  {}", plan.to, plan.folders.join(", "));
+                match last {
+                    None => println!("  nothing is stored yet"),
+                    Some(l) if l.error.is_empty() => {
+                        println!("  last time: {} hours ago, {} were new", (store::now() - l.at) / 3600, load::size(l.new_bytes))
+                    }
+                    Some(l) => println!("  last time: {}", l.error),
+                }
+            }
+            ["to", place] => {
+                eprintln!("A password for the backup. Without it nobody can open it, not even you:");
+                let mut line = String::new();
+                std::io::stdin().read_line(&mut line).map_err(|e| e.to_string())?;
+                let place = if place.starts_with('/') || place.contains(':') {
+                    (*place).to_string()
+                } else {
+                    std::env::current_dir().map_err(|e| e.to_string())?.join(place).to_string_lossy().into_owned()
+                };
+                store::begin(&place, line.trim_end_matches(['\n', '\r']))?;
+                iterum_components::load().set("backup", "to", Some(iterum_schema::Value::Text(place))).map_err(|e| e.to_string())?;
+                println!("Ready. Store your files with: iterumctl backup now");
+            }
+            ["now"] => {
+                ready()?;
+                let l = store::back_up(&plan, |_| {})?;
+                println!("{} files, {} were new.", l.files, load::size(l.new_bytes));
+                if !l.error.is_empty() {
+                    return Err(l.error);
+                }
+            }
+            ["list"] => {
+                ready()?;
+                let all = store::list(&plan.to)?;
+                if as_json {
+                    return show(&all);
+                }
+                all.iter().for_each(|k| println!("{}  {}", k.id, k.time.get(..16).unwrap_or(&k.time).replace('T', " ")));
+            }
+            ["restore", which, into, only @ ..] => {
+                ready()?;
+                store::restore(
+                    &plan.to,
+                    which,
+                    only.first().map(|p| std::path::absolute(p).unwrap_or_else(|_| (*p).into())).as_deref(),
+                    into.as_ref(),
+                )?;
+                println!("{into}");
+            }
+            _ => {}
+        }
+        Ok(())
+    };
+    matches!(args, [] | ["now" | "list"] | ["to", _] | ["restore", _, _] | ["restore", _, _, _]).then(work)
+}
+
 /// Speed or a longer battery. `None` when the words mean nothing.
+/// Small extras for the bar, and what each may do.
+fn addons(args: &[&str], as_json: bool) -> Option<Result> {
+    use iterum_components::Addons;
+    use iterum_runtime::{Manifest, Right, manage, manifest};
+    use iterum_schema::Value;
+    let all = manifest::all(&manifest::folders());
+    let mut config = iterum_components::load();
+    let set: Addons = config.get();
+    let find = |n: &str| all.iter().find(|m| m.name == n).ok_or_else(|| format!("There is no add-on \"{n}\". See: iterumctl addons"));
+    let mut put = |new: Addons| -> Result {
+        config.set("addons", "allow", Some(Value::List(new.allowed))).map_err(|e| e.to_string())?;
+        config.set("addons", "use", Some(Value::List(new.used))).map_err(|e| e.to_string())
+    };
+    let wants = |m: &Manifest| m.wants.iter().for_each(|r| println!("  - {}", r.plain()));
+    Some(match args {
+        [] if as_json => show(&all.iter().map(|m| serde_json::json!({ "addon": m, "on": set.is_on(&m.name) })).collect::<Vec<_>>()),
+        [] => {
+            for m in &all {
+                println!("{:<4} {:<18} {}. {}", if set.is_on(&m.name) { "on" } else { "off" }, m.name, m.title, m.about);
+                for r in &m.wants {
+                    println!("       {} {}", if set.allows(&m.name, r.words()) { "may: " } else { "asks:" }, r.plain());
+                }
+            }
+            Ok(())
+        }
+        ["on", name, rest @ ..] if matches!(rest, [] | ["--yes"]) => find(name).and_then(|m| {
+            if !m.wants.is_empty() && rest.is_empty() {
+                println!("{} wants to:", m.title);
+                wants(m);
+                print!("Allow this? [y/N] ");
+                let _ = std::io::Write::flush(&mut std::io::stdout());
+                let mut answer = String::new();
+                std::io::stdin().read_line(&mut answer).map_err(|e| e.to_string())?;
+                if !answer.trim().eq_ignore_ascii_case("y") {
+                    return Err("It stays off.".into());
+                }
+            }
+            put(manage::switched(&set, m, true))
+        }),
+        ["off", name] => find(name).and_then(|m| put(manage::switched(&set, m, false))),
+        [how @ ("allow" | "deny"), name, kind, rest @ ..] if rest.len() < 2 => find(name).and_then(|m| {
+            let r = Right::parse(kind, rest.first().copied().unwrap_or_default())?;
+            if !m.wants.contains(&r) {
+                return Err(format!("{} doesn't ask for that.", m.title));
+            }
+            put(manage::allowed(&set, m, &r, *how == "allow"))
+        }),
+        ["add", folder] => manage::add(std::path::Path::new(folder)).map(|m| {
+            println!("{} is there now, and still off. Switch it on with: iterumctl addons on {}", m.title, m.name);
+            if !m.wants.is_empty() {
+                println!("It wants to:");
+                wants(&m);
+            }
+        }),
+        ["remove", name] => find(name).and_then(|m| {
+            manage::remove(m)?;
+            put(manage::switched(&set, m, false))
+        }),
+        _ => return None,
+    })
+}
+
+fn camera(args: &[&str], as_json: bool) -> Option<Result> {
+    use iterum_system::camera as cam;
+    let all = cam::list();
+    let get = |n: &str| n.parse::<usize>().ok().and_then(|n| all.get(n.wrapping_sub(1))).ok_or_else(|| format!("There is no camera {n}."));
+    Some(match args {
+        [] if as_json => show(&all),
+        [] => {
+            for (n, c) in all.iter().enumerate() {
+                println!("{}  {}  {}", n + 1, c.name, c.device);
+                c.dials.iter().for_each(|d| println!("   {:<14} {} ({} to {}, usually {})", d.id, d.now, d.min, d.max, d.usual));
+            }
+            if all.is_empty() {
+                println!("There is no camera, or they are switched off. See: iter camera");
+            }
+            Ok(())
+        }
+        ["see", n] => get(n).and_then(|c| {
+            let r = cam::picture(&c.device).status().map_err(|_| "gst-launch-1.0 isn't installed.".to_string())?;
+            if r.success() { Ok(()) } else { Err("The camera shows no picture. Another program may be using it.".into()) }
+        }),
+        [n, dial, to] => get(n).and_then(|c| cam::turn(&c.device, dial, to.parse().map_err(|_| format!("\"{to}\" isn't a number."))?)),
+        _ => return None,
+    })
+}
+
+fn network(args: &[&str], as_json: bool) -> Option<Result> {
+    use iterum_system::network as net;
+    let is_on = |w: &str| match w {
+        "on" => Some(true),
+        "off" => Some(false),
+        _ => None,
+    };
+    let word = |on: bool| if on { "on" } else { "off" };
+    Some(match args {
+        [] => {
+            let n = net::read();
+            if as_json {
+                return Some(show(&n));
+            }
+            if !n.running {
+                return Some(Err("The network service isn't running.".into()));
+            }
+            println!(
+                "{}",
+                if n.name.is_empty() {
+                    "not connected".into()
+                } else {
+                    format!("{} ({})", n.name, if n.wired { "cable" } else { "Wi-Fi" })
+                }
+            );
+            if let Some(on) = n.wifi {
+                println!("wifi     {}", word(on));
+            }
+            if !n.name.is_empty() {
+                println!("dns      {}", if n.dns.is_empty() { "auto".into() } else { n.dns.join(" ") });
+                println!("metered  {}\nhide     {}", word(n.metered), word(n.hidden));
+            }
+            for v in &n.vpns {
+                println!("vpn      {}  {}", v.name, word(v.on));
+            }
+            println!("hotspot  {}", n.hotspot.map_or("off".into(), |h| format!("{}, password {}", h.name, h.password)));
+            Ok(())
+        }
+        ["wifi"] => {
+            let all = net::scan();
+            if as_json {
+                return Some(show(&all));
+            }
+            for w in all {
+                println!(
+                    "{} {:>3} % {} {}",
+                    if w.active { "*" } else { " " },
+                    w.strength,
+                    if w.locked { "locked" } else { "open  " },
+                    w.name
+                );
+            }
+            Ok(())
+        }
+        ["wifi", on] => net::set_wifi(is_on(on)?),
+        ["join", name, rest @ ..] if matches!(rest, [] | ["--hidden"]) => {
+            use std::io::IsTerminal;
+            if std::io::stdin().is_terminal() {
+                eprint!("Password of {name}, or nothing: ");
+            }
+            let mut password = String::new();
+            std::io::stdin()
+                .read_line(&mut password)
+                .map_err(|e| e.to_string())
+                .and_then(|_| net::join(name, password.trim_end_matches(['\r', '\n']), !rest.is_empty()))
+        }
+        ["share", rest @ ..] if rest.len() < 2 => net::share(rest.first().copied()).map(|c| print!("{}", c.to_text())),
+        ["leave", name] => net::leave(name),
+        ["forget", name] => net::forget(name),
+        ["hotspot", on] => net::set_hotspot(is_on(on)?).map(|h| {
+            if let Some(h) = h {
+                println!("{}, password {}", h.name, h.password);
+            }
+        }),
+        ["dns", words @ ..] if !words.is_empty() => net::set_dns(words),
+        ["metered", on] => net::set_metered(is_on(on)?),
+        ["hide", on] => net::hide(is_on(on)?),
+        ["vpn", "add", file] => net::add_vpn(std::path::Path::new(file)),
+        ["vpn", name, on] => net::set_vpn(name, is_on(on)?),
+        _ => return None,
+    })
+}
+
 fn power(args: &[&str], as_json: bool) -> Option<Result> {
     use iterum_system::power::{Mode, limit, mode, set_limit, set_mode};
     Some(match args {

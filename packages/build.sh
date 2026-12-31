@@ -21,6 +21,7 @@ trap 'rm -rf --one-file-system "$work"' EXIT
 cp "$repo/packages/iterum/PKGBUILD" "$work/"
 mkdir "$work/out" "$work/bin"
 find "$ITERUM_BUILT" -maxdepth 1 -type f -executable \( -name "iterum*" -o -name iter \) -exec cp -t "$work/bin" {} +
+bash "$repo/kit/build.sh" "$work/bin/addons"
 export ITERUM_BUILT=$work/bin
 chown -R nobody: "$work"
 (cd "$work" && runuser -u nobody -- env HOME="$work" ITERUM_REPO="$ITERUM_REPO" ITERUM_BUILT="$ITERUM_BUILT" ITERUM_VERSION="$ITERUM_VERSION" \

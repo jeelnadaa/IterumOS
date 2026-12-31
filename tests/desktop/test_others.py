@@ -140,6 +140,21 @@ def follow(check):
             check(wait(lambda w=w: count(d.inside(w), BLUE) < 100, 6), f"{kind}: and goes back", count(d.inside(w), BLUE))
             d.do("close", window=w)
             wait(lambda w=w: not d.window(w), 4)
+        # Kvantum reads its pictures only when a program starts. So an open one keeps the whole old look: new
+        # colours on old pictures could be unreadable.
+        w = d.launch(*PROGRAMS["qt6"])
+        old = count(d.inside(w), GREEN)
+        d.configure(d.text('accent "#FF2D95";'))
+        time.sleep(5)
+        check(old > 60 and abs(count(d.inside(w), GREEN) - old) < 60, "qt6: an open window keeps its whole look", (old, count(d.inside(w), GREEN)))
+        d.do("close", window=w)
+        wait(lambda: not d.window(w), 4)
+        time.sleep(1)
+        w = d.launch(*PROGRAMS["qt6"])
+        check(count(d.inside(w), PINK) > 60, "qt6: started again it has the new one", count(d.inside(w), PINK))
+        d.configure(d.text('accent "#00C853";'))
+        d.do("close", window=w)
+        wait(lambda: not d.window(w), 4)
         w = d.launch(*PROGRAMS["libadwaita"])
         bright = lambda: ImageStat.Stat(d.inside(w).convert("L")).mean[0]  # noqa: E731
         dark = bright()
@@ -231,7 +246,8 @@ def scopes(check):
         # In the Mac design nothing is written in the file for everything, or that would be the question here.
         d.design = "mac"
         d.configure(d.text())
-        check(wait(lambda: look()[0] > 60 and look()[1] < 60, 8), "in that design it counts", look())
+        # On GitHub's small machines the program needs up to ten seconds, because others start beside it.
+        check(wait(lambda: look()[0] > 60 and look()[1] < 60, 25), "in that design it counts", look())
         d.configure(d.text('accent "#00C853";'))
         time.sleep(2)
         check(look()[0] > 60, "and more than what is chosen for everything", look())

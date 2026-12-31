@@ -12,15 +12,19 @@
 //! * [`clean`] throws away what nobody needs any more.
 //! * [`drivers`] knows what is built into the PC, and installs a better driver.
 //! * [`secure`] signs what the PC starts from, for Secure Boot.
+//! * [`firmware`] renews the firmware of the PC and its devices.
 //! * [`language`] changes the language of the system.
+//! * [`camera`] switches all cameras off or on.
 //! * [`custom`] changes a package and keeps the change through updates.
 
 pub mod boot;
+pub mod camera;
 pub mod catalog;
 pub mod clean;
 pub mod custom;
 pub mod drivers;
 pub mod firewall;
+pub mod firmware;
 pub mod language;
 pub mod packages;
 pub mod people;

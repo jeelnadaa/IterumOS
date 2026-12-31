@@ -140,6 +140,45 @@ pub fn drivers() -> gtk::Widget {
     })
 }
 
+/// New firmware, where the maker of the PC takes part. Asking takes a while, so it only happens on a click.
+pub fn firmware() -> gtk::Widget {
+    let b = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    let look = named_button(&tr("Look"), &tr("Look for new firmware"));
+    let help = tr("The program that is built into the PC itself. Some makers offer newer versions.");
+    b.append(&card([fact(&tr("Firmware"), &help, &look)]));
+    let to = b.downgrade();
+    look.connect_clicked(move |look| {
+        look.set_sensitive(false);
+        let (look, to) = (look.clone(), to.clone());
+        glib::spawn_future_local(async move {
+            let r = gio::spawn_blocking(iter::firmware::check).await.unwrap_or_else(|_| Err(String::new()));
+            look.set_sensitive(true);
+            let Some(to) = to.upgrade() else { return };
+            while let Some(c) = to.last_child().filter(|c| Some(c) != to.first_child().as_ref()) {
+                to.remove(&c);
+            }
+            let rows: Vec<gtk::ListBoxRow> = match r {
+                Err(e) => vec![fact(&tr("Nothing could be found out"), &tr(&e), &gtk::Label::new(None))],
+                Ok(all) if all.is_empty() => vec![fact(&tr("There is no newer firmware for this PC"), "", &gtk::Label::new(None))],
+                Ok(all) => {
+                    let mut rows: Vec<_> =
+                        all.iter().map(|n| fact(&n.device, &n.about, &says(&format!("{} → {}", n.now, n.new)))).collect();
+                    let go = named_button(&tr("Install"), &tr("Install the new firmware"));
+                    go.connect_clicked(|b| act(b, words(&["pkexec", "/usr/bin/iter", "firmware", "update", "--yes"]), |_| {}));
+                    rows.push(fact(
+                        &tr("Install them"),
+                        &tr("Part of it happens when the PC starts the next time. Keep it plugged in."),
+                        &go,
+                    ));
+                    rows
+                }
+            };
+            to.append(&card(rows));
+        });
+    });
+    b.upcast()
+}
+
 // -- standard programs
 
 /// Which program opens what. The same as `iterumctl standard`.
@@ -247,99 +286,233 @@ pub fn language() -> gtk::Widget {
     })
 }
 
+// -- cameras
+
+pub fn camera() -> gtk::Widget {
+    later(
+        || (iterum_system::camera::list(), iter::camera::is_off(&iter::system::Root::to_read())),
+        |to, (all, off)| {
+            let s = switch(&tr("Cameras"), !off, |on| words(&["pkexec", "/usr/bin/iter", "camera", if on { "on" } else { "off" }]));
+            let help = tr("Switched off, no program at all can use a camera. While one does, a sign stands on the bar.");
+            to.append(&card([fact(&tr("Cameras"), &help, &s)]));
+            if all.is_empty() && !off {
+                to.append(&card([fact(&tr("There is no camera"), &tr("Connect one, and open this page again"), &gtk::Label::new(None))]));
+            }
+            for c in all {
+                let see = named_button(&tr("See its picture"), &format!("{}: {}", tr("See its picture"), c.name));
+                let device = c.device.clone();
+                see.connect_clicked(move |_| {
+                    if let Err(e) = iterum_system::camera::picture(&device).spawn() {
+                        eprintln!("The picture of {device}: {e}");
+                    }
+                });
+                let mut rows = vec![fact(&c.name, &c.device, &see)];
+                for d in c.dials {
+                    let name = match d.id.as_str() {
+                        "brightness" => tr("Brightness"),
+                        "contrast" => tr("Contrast"),
+                        "saturation" => tr("Strength of colours"),
+                        "sharpness" => tr("Sharpness"),
+                        _ => tr("Zoom"),
+                    };
+                    let slider = gtk::Scale::with_range(gtk::Orientation::Horizontal, d.min.into(), d.max.into(), d.step.into());
+                    slider.set_value(d.now.into());
+                    slider.set_width_request(180);
+                    slider.set_valign(gtk::Align::Center);
+                    slider.add_mark(d.usual.into(), gtk::PositionType::Bottom, None);
+                    slider.update_property(&[Property::Label(&format!("{name}, {}", c.name))]);
+                    let (device, id) = (c.device.clone(), d.id.clone());
+                    slider.connect_value_changed(move |s| {
+                        if let Err(e) = iterum_system::camera::turn(&device, &id, s.value() as i32) {
+                            eprintln!("{id}: {e}");
+                        }
+                    });
+                    rows.push(fact(&name, "", &slider));
+                }
+                to.append(&card(rows));
+            }
+        },
+    )
+}
+
 // -- network
 
-#[derive(Default)]
-struct Network {
-    running: bool,
-    /// `None` without a Wi-Fi device.
-    wifi: Option<bool>,
-    /// The Wi-Fi network in use.
-    name: String,
-    hidden: bool,
-    wired: bool,
-    vpns: Vec<(String, bool)>,
+/// Our own command does it, as for somebody who types it.
+fn net(args: &[&str]) -> Vec<String> {
+    words(&[&["iterumctl", "network"], args].concat())
 }
 
-/// One line of `nmcli -t`, where `\:` is a colon inside a name.
-fn fields(line: &str) -> Vec<String> {
-    let mut all = vec![String::new()];
-    let mut c = line.chars();
-    while let Some(x) = c.next() {
-        match x {
-            '\\' => all.last_mut().map_or((), |l| l.extend(c.next())),
-            ':' => all.push(String::new()),
-            x => all.last_mut().map_or((), |l| l.push(x)),
+/// Reads and draws the page again.
+fn network_again(page: &glib::WeakRef<gtk::Box>) {
+    if let Some(page) = page.upgrade() {
+        while let Some(c) = page.first_child() {
+            page.remove(&c);
         }
+        page.append(&network());
     }
-    all
 }
 
-fn read_network() -> Network {
-    let Some(devices) = ask(&["nmcli", "-t", "-f", "TYPE,STATE,CONNECTION", "device"]) else { return Network::default() };
-    let devices: Vec<Vec<String>> = devices.lines().map(fields).filter(|f| f.len() == 3).collect();
-    let mut n = Network { running: true, ..Network::default() };
-    n.wired = devices.iter().any(|d| d[0] == "ethernet" && d[1] == "connected");
-    if let Some(w) = devices.iter().find(|d| d[0] == "wifi") {
-        n.wifi = Some(ask(&["nmcli", "-t", "radio", "wifi"]).as_deref() == Some("enabled"));
-        if w[1] == "connected" {
-            n.name.clone_from(&w[2]);
-            let mac = ask(&["nmcli", "-g", "802-11-wireless.cloned-mac-address", "connection", "show", &n.name]).unwrap_or_default();
-            n.hidden = mac == "random" || mac == "stable";
+fn hotspot_row(page: &gtk::Box, spot: Option<&iterum_system::network::Hotspot>) -> gtk::ListBoxRow {
+    let help = match spot {
+        Some(h) => format!("{} {}, {} {}", tr("Name:"), h.name, tr("password:"), h.password),
+        None => {
+            tr("Gives the network of this PC to others over Wi-Fi. A Wi-Fi card that is connected usually has to leave its own network.")
         }
-    }
-    let all = ask(&["nmcli", "-t", "-f", "NAME,TYPE,ACTIVE", "connection", "show"]).unwrap_or_default();
-    n.vpns = all
-        .lines()
-        .map(fields)
-        .filter(|f| f.len() == 3 && (f[1] == "vpn" || f[1] == "wireguard"))
-        .map(|f| (f[0].clone(), f[2] == "yes"))
-        .collect();
-    n
+    };
+    let s = gtk::Switch::builder().active(spot.is_some()).valign(gtk::Align::Center).build();
+    s.update_property(&[Property::Label(&tr("Hotspot"))]);
+    let page = page.downgrade();
+    s.connect_state_set(move |s, on| {
+        let (page, s) = (page.clone(), s.clone());
+        s.set_sensitive(false);
+        glib::spawn_future_local(async move {
+            let r = gio::spawn_blocking(move || iterum_system::network::set_hotspot(on)).await.unwrap_or_else(|_| Err(String::new()));
+            if let Err(e) = r {
+                gtk::AlertDialog::builder()
+                    .message(tr("The hotspot doesn't work"))
+                    .detail(tr(&e))
+                    .build()
+                    .show(s.root().and_downcast::<gtk::Window>().as_ref());
+            }
+            network_again(&page);
+        });
+        glib::Propagation::Proceed
+    });
+    fact(&tr("Hotspot"), &help, &s)
+}
+
+/// Shows a code that a guest's phone reads.
+fn show_code(from: &gtk::Button) {
+    let from = from.clone();
+    glib::spawn_future_local(async move {
+        let window = from.root().and_downcast::<gtk::Window>();
+        let r = gio::spawn_blocking(|| iterum_system::network::share(None)).await.unwrap_or_else(|_| Err(String::new()));
+        let c = match r {
+            Ok(c) => c,
+            Err(e) => {
+                gtk::AlertDialog::builder().message(tr("There is no code")).detail(tr(&e)).build().show(window.as_ref());
+                return;
+            }
+        };
+        let picture = gtk::DrawingArea::builder().content_width(280).content_height(280).build();
+        picture.set_accessible_role(gtk::AccessibleRole::Img);
+        picture.update_property(&[Property::Label(&tr("Code with name and password of the network"))]);
+        picture.set_draw_func(move |_, cr, w, h| {
+            // Always black on white, or phones don't see it.
+            cr.set_source_rgb(1.0, 1.0, 1.0);
+            let _ = cr.paint();
+            cr.set_source_rgb(0.0, 0.0, 0.0);
+            cr.set_antialias(gtk::cairo::Antialias::None);
+            let one = f64::from(w.min(h)) / (c.size + 8) as f64;
+            for (i, _) in c.black.iter().enumerate().filter(|b| *b.1) {
+                cr.rectangle((i % c.size + 4) as f64 * one, (i / c.size + 4) as f64 * one, one, one);
+            }
+            let _ = cr.fill();
+        });
+        let column = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(12).build();
+        for m in [gtk::Widget::set_margin_top, gtk::Widget::set_margin_bottom, gtk::Widget::set_margin_start, gtk::Widget::set_margin_end] {
+            m(column.upcast_ref(), 18);
+        }
+        column.append(&picture);
+        column.append(&gtk::Label::builder().label(tr("Point the camera of a phone at it to join.")).wrap(true).build());
+        let w = gtk::Window::builder().title(tr("Share the network")).modal(true).resizable(false).child(&column).build();
+        w.set_transient_for(window.as_ref());
+        let keys = gtk::EventControllerKey::new();
+        let weak = w.downgrade();
+        keys.connect_key_pressed(move |_, k, _, _| {
+            if k == gtk::gdk::Key::Escape
+                && let Some(w) = weak.upgrade()
+            {
+                w.close();
+                return glib::Propagation::Stop;
+            }
+            glib::Propagation::Proceed
+        });
+        w.add_controller(keys);
+        w.present();
+    });
+}
+
+fn dns_row(page: &gtk::Box, now: &[String]) -> gtk::ListBoxRow {
+    use iterum_system::network::SERVERS;
+    let mut names = vec![tr("Of the network"), "Cloudflare".into(), "Quad9".into(), "Google".into()];
+    let at = match now.join(" ") {
+        t if t.is_empty() => 0,
+        t => SERVERS.iter().position(|s| s.1 == t).map_or_else(
+            || {
+                names.push(t.clone());
+                names.len() - 1
+            },
+            |i| i + 1,
+        ),
+    };
+    let list = gtk::DropDown::from_strings(&names.iter().map(String::as_str).collect::<Vec<_>>());
+    list.set_valign(gtk::Align::Center);
+    list.set_selected(at as u32);
+    list.update_property(&[Property::Label(&tr("Name servers"))]);
+    let page = page.downgrade();
+    list.connect_selected_notify(move |l| {
+        let what = match l.selected() {
+            0 => "auto",
+            i => SERVERS.get(i as usize - 1).map_or("", |s| s.0),
+        };
+        if !what.is_empty() {
+            let page = page.clone();
+            act(l, net(&["dns", what]), move |_| network_again(&page));
+        }
+    });
+    fact(&tr("Name servers"), &tr("Who turns a name such as wikipedia.org into an address. They can see which sites you open."), &list)
 }
 
 pub fn network() -> gtk::Widget {
-    later(read_network, |to, n| {
+    later(iterum_system::network::read, |to, n| {
         if !n.running {
             to.append(&card([fact(&tr("Network"), &tr("The network service isn't running"), &says(&tr("Off")))]));
             return;
         }
         let mut rows = Vec::new();
         if let Some(on) = n.wifi {
-            let help = if n.name.is_empty() {
-                tr("Not connected. Networks are in quick settings.")
-            } else {
+            let help = if n.wireless {
                 format!("{} {}", tr("Connected to"), n.name)
+            } else {
+                tr("Not connected. Networks are in quick settings.")
             };
-            rows.push(fact(
-                &tr("Wi-Fi"),
-                &help,
-                &switch(&tr("Wi-Fi"), on, |on| words(&["nmcli", "radio", "wifi", if on { "on" } else { "off" }])),
-            ));
+            rows.push(fact(&tr("Wi-Fi"), &help, &switch(&tr("Wi-Fi"), on, |on| net(&["wifi", if on { "on" } else { "off" }]))));
         }
-        if !n.name.is_empty() {
-            let name = n.name.clone();
-            let s = switch(&tr("Hide this PC"), n.hidden, move |on| {
-                words(&[
-                    "nmcli",
-                    "connection",
-                    "modify",
-                    &name,
-                    "802-11-wireless.cloned-mac-address",
-                    if on { "stable" } else { "permanent" },
-                ])
-            });
+        if n.wireless {
+            let s = switch(&tr("Hide this PC"), n.hidden, |on| net(&["hide", if on { "on" } else { "off" }]));
             rows.push(fact(&tr("Hide this PC"), &tr("An address of its own in this network, from the next connection on"), &s));
         }
         rows.push(fact(&tr("Cable"), &tr("Network over a cable"), &says(&if n.wired { tr("Connected") } else { tr("Not connected") })));
         to.append(&card(rows));
+        let mut rows = Vec::new();
+        if !n.name.is_empty() {
+            rows.push(dns_row(to, &n.dns));
+            let s = switch(&tr("Costs by the amount"), n.metered, |on| net(&["metered", if on { "on" } else { "off" }]));
+            rows.push(fact(
+                &tr("Costs by the amount"),
+                &tr("For a phone or a network with a limit. Programs then wait with big downloads."),
+                &s,
+            ));
+        }
+        if n.wifi.is_some() {
+            rows.push(hotspot_row(to, n.hotspot.as_ref()));
+        }
+        if n.wireless || n.hotspot.is_some() {
+            let b = named_button(&tr("Show"), &tr("Show the code for a phone"));
+            b.connect_clicked(show_code);
+            rows.push(fact(&tr("Share with a phone"), &tr("A code with the name and the password, so nobody has to type them"), &b));
+        }
+        if !rows.is_empty() {
+            to.append(&card(rows));
+        }
         let mut rows: Vec<_> = n
             .vpns
             .iter()
-            .map(|(name, on)| {
-                let id = name.clone();
-                let s = switch(name, *on, move |on| words(&["nmcli", "connection", if on { "up" } else { "down" }, "id", &id]));
-                fact(name, &tr("Hides what you do from the network you are in"), &s)
+            .map(|v| {
+                let id = v.name.clone();
+                let s = switch(&v.name, v.on, move |on| net(&["vpn", &id, if on { "on" } else { "off" }]));
+                fact(&v.name, &tr("Hides what you do from the network you are in"), &s)
             })
             .collect();
         let add = named_button(&tr("Add"), &tr("Add a VPN from a file"));
@@ -353,13 +526,9 @@ pub fn network() -> gtk::Widget {
                     return;
                 };
                 let Some(p) = f.path() else { return };
-                let kind = if p.extension().is_some_and(|e| e == "ovpn") { "openvpn" } else { "wireguard" };
-                act(&b, words(&["nmcli", "connection", "import", "type", kind, "file", &p.to_string_lossy()]), move |fine| {
-                    if let (true, Some(page)) = (fine, page.upgrade()) {
-                        while let Some(c) = page.first_child() {
-                            page.remove(&c);
-                        }
-                        page.append(&network());
+                act(&b, net(&["vpn", "add", &p.to_string_lossy()]), move |fine| {
+                    if fine {
+                        network_again(&page);
                     }
                 });
             });
@@ -583,12 +752,6 @@ pub fn about() -> gtk::Widget {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn names_with_colons_are_read() {
-        assert_eq!(fields(r"wifi:connected:Caf\:e \\ 2"), ["wifi", "connected", r"Caf:e \ 2"]);
-        assert_eq!(fields("wifi::"), ["wifi", "", ""]);
-    }
 
     #[test]
     fn processors_have_short_names() {

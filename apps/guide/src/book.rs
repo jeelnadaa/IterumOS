@@ -243,6 +243,7 @@ mod tests {
             "bluetooth",
             "printers",
             "storage",
+            "backup",
             "move-in",
             "drivers",
             "screens",

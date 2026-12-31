@@ -12,6 +12,9 @@ use crate::answers::Install;
 use crate::disks::{self, Disk, Firmware, Kind, Part};
 use crate::plan::{Plan, Role, Step};
 
+/// The kernel's own list, with AppArmor added.
+const LIMITS: &str = "lsm=landlock,lockdown,yama,integrity,apparmor,bpf";
+
 /// Where the new system is put together.
 const TARGET: &str = "/run/iterum-install";
 pub const LOG: &str = "/var/log/iterum-install.log";
@@ -441,7 +444,9 @@ impl Facts {
             Some(l) => format!("rd.luks.name={l}=root rd.luks.options=discard root=/dev/mapper/root"),
             None => format!("root=UUID={}", self.root),
         };
-        format!("{find} rootflags=subvol=@ rw quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0 panic=15")
+        format!(
+            "{find} rootflags=subvol=@ rw quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0 panic=15 preempt=full {LIMITS}"
+        )
     }
 
     fn fstab(&self, efi: Option<&str>) -> String {
@@ -554,6 +559,11 @@ fn set_up(w: &mut Work, plan: &Plan, a: &Install, facts: &Facts, disk: &Disk) ->
         "[zram0]\nzram-size = min(ram, 8192)\ncompression-algorithm = zstd\nswap-priority = 100\n",
     )?;
     w.write("/etc/sysctl.d/90-iterum-memory.conf", "# Good values for compressed memory, which is much faster than a disk.\nvm.swappiness = 150\nvm.page-cluster = 0\nvm.watermark_boost_factor = 0\nvm.watermark_scale_factor = 125\n")?;
+    // Reading the rules of AppArmor takes seconds on a slow PC. Kept in the form the kernel wants, it is quick.
+    let rules = at("/etc/apparmor/parser.conf");
+    if let Ok(t) = fs::read_to_string(&rules) {
+        w.write("/etc/apparmor/parser.conf", &format!("{}\n\n# IterumOS\nwrite-cache\nOptimize=compress-fast\n", t.trim_end()))?;
+    }
     w.inside(
         &["systemctl", "enable", "fstrim.timer", "btrfs-scrub@-.timer", "iterum-started-well.service", "iterum-check-updates.timer"],
         "",

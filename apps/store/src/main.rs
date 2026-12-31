@@ -111,13 +111,46 @@ fn main() -> glib::ExitCode {
             App::new(app, live)
         });
         // `iterum-store updates`, or the name of a section or a program.
-        if let Some(word) = line.arguments().get(1).and_then(|a| a.to_str()) {
-            me.open_named(word);
-        }
+        let words: Vec<String> = line.arguments().iter().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
         me.window.present();
+        match words.as_slice() {
+            [flag, file, ..] if flag == "--windows-program" => me.windows_program(file),
+            [word, ..] => me.open_named(word),
+            [] => {}
+        }
         glib::ExitCode::SUCCESS
     });
     app.run()
+}
+
+/// "npp.8.6.Installer.x64" and "vlc-3.0.20-win64" as a person would search for them.
+fn plain_name(file: &str) -> String {
+    let noise = [
+        "setup",
+        "installer",
+        "install",
+        "win",
+        "win32",
+        "win64",
+        "windows",
+        "x64",
+        "x86",
+        "amd64",
+        "arm64",
+        "portable",
+        "latest",
+        "full",
+        "en",
+        "us",
+    ];
+    let words = file.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty());
+    let good: Vec<&str> =
+        words.filter(|w| !noise.contains(&w.to_lowercase().as_str()) && !w.starts_with(|c: char| c.is_ascii_digit())).collect();
+    // "FirefoxSetup" is one word to them.
+    let text = good.first().copied().unwrap_or(file);
+    let low = text.to_lowercase();
+    let end = ["setup", "installer"].iter().filter_map(|n| low.strip_suffix(n)).map(str::len).find(|n| *n > 1).unwrap_or(text.len());
+    text.get(..end).unwrap_or(text).to_string()
 }
 
 impl App {
@@ -279,6 +312,34 @@ impl App {
         });
     }
 
+    /// Somebody opened a program made for Windows. It says honestly what can be done with it.
+    fn windows_program(self: &Rc<Self>, file: &str) {
+        const BOTTLES: &str = "com.usebottles.bottles";
+        let path = std::path::PathBuf::from(file);
+        let name = path.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let helper = gio_unix::DesktopAppInfo::new(&format!("{BOTTLES}.desktop"));
+        let how = if helper.is_some() { tr("Open with Bottles") } else { tr("Get Bottles") };
+        let q = gtk::AlertDialog::builder()
+            .message(format!("{} {}", path.file_name().unwrap_or_default().to_string_lossy(), tr("is made for Windows")))
+            .detail(tr("Many such programs run with Bottles, which keeps each in a space of its own. Not all do, and games with cheat protection usually don't. If the same program exists for Linux, that is the better choice."))
+            .buttons([tr("Cancel"), tr("Look for it here"), how])
+            .cancel_button(0)
+            .default_button(1)
+            .modal(true)
+            .build();
+        let me = self.clone();
+        q.choose(Some(&self.window), gio::Cancellable::NONE, move |r| match (r, &helper) {
+            (Ok(1), _) => me.open_named(&plain_name(&name)),
+            (Ok(2), Some(app)) => {
+                if let Err(e) = app.launch(&[gio::File::for_path(&path)], gio::AppLaunchContext::NONE) {
+                    eprintln!("Bottles doesn't start: {e}");
+                }
+            }
+            (Ok(2), None) => me.open_named(BOTTLES),
+            _ => {}
+        });
+    }
+
     fn open_named(self: &Rc<Self>, word: &str) {
         let place = sections().into_iter().find(|(_, n, _)| n.eq_ignore_ascii_case(word)).map(|s| s.0);
         if let Some(p) = place {
@@ -367,6 +428,23 @@ impl App {
         // Buttons of single programs change by themselves.
         if matches!(*self.place.borrow(), Place::Updates | Place::Installed | Place::Program(_)) {
             self.refresh();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn names_of_installers() {
+        for (file, want) in [
+            ("vlc-3.0.20-win64", "vlc"),
+            ("Firefox Setup 146.0", "Firefox"),
+            ("FirefoxSetup", "Firefox"),
+            ("7z2409-x64", "7z2409-x64"),
+            ("GIMP_installer", "GIMP"),
+            ("setup", "setup"),
+        ] {
+            assert_eq!(super::plain_name(file), want);
         }
     }
 }

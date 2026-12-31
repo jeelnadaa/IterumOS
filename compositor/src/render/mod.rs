@@ -6,6 +6,7 @@ mod elements;
 mod glass;
 mod looks;
 mod text;
+mod tone;
 mod touch;
 mod wallpaper;
 
@@ -17,7 +18,7 @@ use iterum_schema::parse_color;
 use smithay::backend::allocator::Fourcc;
 use smithay::backend::renderer::element::memory::MemoryRenderBuffer;
 use smithay::backend::renderer::element::surface::{WaylandSurfaceRenderElement, render_elements_from_surface_tree};
-use smithay::backend::renderer::element::{Id, Kind};
+use smithay::backend::renderer::element::{Id, Kind, RenderElementStates};
 use smithay::backend::renderer::gles::{GlesRenderer, GlesTexture};
 use smithay::backend::renderer::{Bind, Color32F, Offscreen};
 use smithay::desktop::{LayerSurface, PopupManager, layer_map_for_output};
@@ -29,7 +30,7 @@ use tracing::warn;
 
 use elements::{Clipped, Picture, Programs, Shape, ShapeKind};
 pub use elements::{Elem, Part as WinElem};
-pub use text::local_hour;
+pub use text::{local_hour, local_minute};
 
 use crate::anim::{Tween, mix, play};
 use crate::geometry::{Rect, Snap, Zone, rect};
@@ -68,6 +69,8 @@ pub struct Drawing {
     pub looks: looks::Looks,
     glass: glass::Glass,
     touch: touch::Touch,
+    /// The screens in other colours than they were made in.
+    tones: HashMap<String, tone::Pass>,
     frame: u64,
 }
 
@@ -238,6 +241,37 @@ impl State {
             }
         }
         (out, color(&self.set.wallpaper.color).into())
+    }
+
+    /// The finished picture of a screen in the colours the user wants. `None` when they stay as they are.
+    pub fn toned(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        name: &str,
+        elements: &[Elem],
+        back: Color32F,
+    ) -> Option<([tone::Toned; 1], RenderElementStates)> {
+        let Some(tone) = self.set.tone else {
+            self.drawing.tones.clear();
+            return None;
+        };
+        let program = self.drawing.programs.as_ref()?.tone.clone();
+        let output = self.screen(name)?.output.clone();
+        let size = output.current_transform().transform_size(output.current_mode()?.size);
+        let scale = output.current_scale().fractional_scale();
+        let mut pass = match self.drawing.tones.remove(name).filter(|p| p.fits(size, scale)) {
+            Some(p) => p,
+            None => tone::Pass::new(renderer, size, scale, tone).inspect_err(|e| warn!("No memory for other colours: {e}")).ok()?,
+        };
+        let done = pass.draw(renderer, &program, tone, elements, back);
+        self.drawing.tones.insert(name.into(), pass);
+        match done {
+            Ok((e, states)) => Some(([e], states)),
+            Err(e) => {
+                warn!("{name} in other colours: {e}");
+                None
+            }
+        }
     }
 
     // -- parts

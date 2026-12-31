@@ -47,6 +47,11 @@ pub struct Texts {
     buttons: HashMap<(ButtonLook, (i32, i32)), MemoryRenderBuffer>,
 }
 
+/// Minutes since midnight.
+pub fn local_minute() -> u32 {
+    pango::glib::DateTime::now_local().map_or(720, |t| (t.hour() * 60 + t.minute()) as u32)
+}
+
 pub fn local_hour() -> i32 {
     // Pango brings GLib along, which knows the time zone.
     pango::glib::DateTime::now_local().map_or(12, |t| t.hour())

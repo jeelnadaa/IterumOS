@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).parents[1] / "system"))
 from authority import Authority  # noqa: E402
-from desktop import BIN, Desktop, main, near, wait  # noqa: E402
+from desktop import BIN, ROOT, Desktop, main, near, wait  # noqa: E402
 from eyes import Eyes  # noqa: E402
 from sound_server import SoundServer  # noqa: E402
 
@@ -443,6 +443,16 @@ def notifications(check):
         d.notify("Quiet one")
         time.sleep(0.6)
         check("notifications" not in d.panels(), "do not disturb keeps them away")
+        d.configure('notifications {\n    do-not-disturb #true\n    always "Family"\n}\n')
+        time.sleep(0.4)
+        d.notify("-a", "Family", "Dinner is ready")
+        check(d.opens("notifications"), "a program that may always interrupt does")
+        d.closes("notifications", 8)
+        d.configure('notifications {\n    never "org.shop.App"\n}\n')
+        time.sleep(0.4)
+        d.notify("-a", "Shop", "-h", "string:desktop-entry:org.shop.App", "Buy more")
+        time.sleep(1)
+        check("notifications" not in d.panels(), "one that may never doesn't, by the name of its file too")
         d.notify("-u", "critical", "Battery almost empty")
         check(d.opens("notifications"), "but not urgent ones")
         for i in range(120):
@@ -547,6 +557,200 @@ def sound(check):
             time.sleep(1)
             check("Pause" not in (d.home / "asked").read_text(), "but not when that is turned off", (d.home / "asked").read_text())
             player.terminate()
+
+
+def addons(check):
+    """SPEC 5.6: the three that come with it, from the command to the bar. What they can't do is tested in
+    core/runtime, and here once more with a real one."""
+    built = os.environ.get("ITERUM_ADDONS")
+    if not built:
+        # Built by `bash kit/build.sh FOLDER`. Without them nothing is tested, so that is a failure.
+        check(False, "ITERUM_ADDONS says where the built add-ons are")
+        return
+    folder = Path(tempfile.mkdtemp(prefix="iterum-addons-"))
+    (folder / "curl").write_text(f"""#!/bin/sh\necho "$*" >> {folder}/asked\necho '{{"rates":{{"USD":1.2345,"INR":101.5}}}}'\n""")
+    (folder / "curl").chmod(0o755)
+    path = f"{folder}:{BIN}:{os.environ['PATH']}"
+    with Shell(env={"PATH": path}) as d:
+        there = d.home / "share/iterum/addons"
+        shutil.copytree(built, there)
+        e = d.eyes
+        ctl = lambda *a, say=None: subprocess.run([BIN / "iterumctl", "addons", *a], env=d.env, input=say, capture_output=True, text=True, timeout=20)  # noqa: E731
+
+        def runs():
+            """The process that runs add-ons, of this desktop only."""
+            mark = f"HOME={d.home}".encode()
+            return [p.name for p in Path("/proc").glob("[0-9]*") if (p / "comm").exists() and (p / "comm").read_text().startswith("iterum-runtime") and mark in (p / "environ").read_bytes()]
+
+        signs = lambda part: [n for n in e.names("button", "Taskbar") if part in n]  # noqa: E731
+        check(all(n in ctl().stdout for n in ("world-clock", "focus-timer", "currency")), "all three are listed", ctl().stdout)
+        check(not runs(), "while none is on, nothing of it runs")
+        r = ctl("on", "currency", say="n\n")
+        check("api.frankfurter.dev" in r.stdout and r.returncode != 0 and not signs("euro"), "it says what it wants, and a no is a no", r.stdout)
+        ctl("on", "currency", say="y\n")
+        check(wait(lambda: signs("One euro is 1.234") or signs("One euro is 1.235"), 8), "allowed, it shows the rate on the bar", e.names("button", "Taskbar"))
+        asked = (folder / "asked").read_text()
+        check("--proto =https" in asked and "https://api.frankfurter.dev/" in asked, "asked from the one server", asked)
+        ctl("deny", "currency", "network", "api.frankfurter.dev")
+        check(wait(lambda: signs("One euro was"), 8), "without the right it shows what it knew", e.names("button", "Taskbar"))
+        check((folder / "asked").read_text() == asked, "and nobody was asked")
+        ctl("off", "currency")
+        check(wait(lambda: not signs("euro") and not runs(), 5), "switched off, nothing of it runs", (signs("euro"), runs()))
+
+        d.open(str(BIN / "iterum-settings"), "addons")
+        s = Eyes(d, "iterum-settings")
+        s.press("switch", "World clock")
+        check(wait(lambda: signs("Tokyo"), 8), "one that wants nothing starts at once", e.names("button", "Taskbar"))
+        s.press("switch", "Focus timer")
+        check(wait(lambda: s.all("button", "Allow and switch on"), 5) and not signs("Focus timer"), "one that wants something asks first")
+        d.picture(Path("out") / "addons.png")
+        s.press("button", "Allow and switch on")
+        check(wait(lambda: signs("Focus timer"), 8), "and then it is there", e.names("button", "Taskbar"))
+        e.press("button", signs("Tokyo")[0])
+        check(wait(lambda: e.all("button", "New York"), 5), "its menu opens", e.names("button"))
+        d.picture(Path("out") / "addons-menu.png")
+        e.press("button", "New York")
+        check(wait(lambda: signs("New York"), 5), "a choice counts at once", signs("New York"))
+        # A mistake in one is none of the others.
+        clock = d.home / ".local/share/iterum/addons/world-clock"
+        clock.mkdir(parents=True)
+        shutil.copy(there / "world-clock/addon.kdl", clock)
+        (clock / "addon.wasm").write_bytes(b"this is no program")
+        ctl("off", "world-clock")
+        ctl("on", "world-clock")
+        check(wait(lambda: any("World clock was stopped" in n for n in e.names()), 8), "one that is broken is named", e.names("label")[:30])
+        check(signs("Focus timer") and signs("Start"), "and the rest goes on", e.names("button", "Taskbar"))
+    shutil.rmtree(folder, ignore_errors=True)
+
+
+def safe_mode(check):
+    """SPEC 5.5: settings that break the desktop don't lock anybody out."""
+    # The script that starts the session, with programs around it that only pretend.
+    folder = Path(tempfile.mkdtemp(prefix="iterum-safe-"))
+    asked, how = folder / "asked", folder / "how"
+    tools = {"systemd-inhibit": f'echo "safe=$ITERUM_SAFE" >> {asked}\n. {how}', "systemctl": ":", "dbus-update-activation-environment": ":"}
+    for name, text in tools.items():
+        (folder / name).write_text(f"#!/bin/sh\n{text}\n")
+        (folder / name).chmod(0o755)
+    env = {"PATH": f"{folder}:/usr/bin", "HOME": str(folder), "XDG_RUNTIME_DIR": str(folder), "ITERUM_LOGIN_SHELL": "1", "SHELL": "/bin/sh"}
+
+    def log_in(does, *args):
+        how.write_text(does)
+        subprocess.run(["sh", ROOT / "packages/files/bin/iterum-session", *args], env=env, timeout=20)
+        return asked.read_text().splitlines()[-1]
+
+    check(log_in("exit 1") == "safe=" and log_in("exit 1") == "safe=", "two starts that fail are with the user's settings")
+    check(log_in("exit 0") == "safe=1", "the third one is without them")
+    check(log_in("exit 1") == "safe=", "then they are tried again")
+    check(log_in("exit 0") == "safe=1", "and once is enough now")
+    check(log_in("exit 0") == "safe=" and log_in("exit 1") == "safe=" and log_in("exit 0") == "safe=" and log_in("exit 0") == "safe=", "a start that works counts for more than one that didn't")
+    check(log_in("exit 0", "--safe") == "safe=1" and log_in("exit 0") == "safe=", "it can be asked for once")
+    kill = "kill -TERM $PPID; exit 143"
+    check([log_in(kill) for _ in range(3)] == ["safe="] * 3, "logging out soon isn't a failure")
+    shutil.rmtree(folder, ignore_errors=True)
+
+    with Shell(env={"ITERUM_SAFE": "1"}) as d:
+        broken = "taskbar {\n    position \"top\"\n}\n"
+        (d.user / "taskbar.kdl").write_text(broken)
+        e = d.eyes
+        check(wait(lambda: any("Safe mode" in n for n in e.names()), 8), "it says so", e.names())
+        d.picture(Path("out") / "safe.png")
+        bar = d.panels()["taskbar"]
+        check(bar["y"] > H / 2, "and the user's settings count for nothing", bar)
+        subprocess.run([BIN / "iterumctl", "set", "taskbar.height", "72"], env=d.env, check=True)
+        # The bar is made again, so for a moment there is none.
+        check(wait(lambda: d.panels().get("taskbar", bar)["height"] > bar["height"], 5), "what is changed now is used")
+        check((d.user / "taskbar.kdl").read_text() == broken, "but not written into them")
+
+
+def screen_colors(check):
+    """SPEC 2.9 and 13: warmer in the evening, and filters for people who see colours differently."""
+    from PIL import Image
+
+    with Shell() as d:
+        w = d.terminal()["id"]
+        d.settle()
+        w = d.window(w)
+        at = (w["x"] + w["width"] // 2, w["y"] + w["height"] // 2)
+
+        def seen(file="colors.png"):
+            d.picture(Path("out") / file)
+            return Image.open(Path("out") / file).convert("RGB").getpixel(at)
+
+        def becomes(want, off=3):
+            return wait(lambda: all(abs(a - b) <= off for a, b in zip(seen(), want)), 4, 0.1)
+
+        check(becomes((0x20, 0x40, 0x60)), "colours are what programs draw", seen())
+        d.configure('screen-colors {\n    warm "always"\n    warmth 100\n}\n', "screen-colors.kdl")
+        check(wait(lambda: seen()[2] < 0x10 and abs(seen()[0] - 0x20) < 4, 4, 0.1), "in the evening light the blue is nearly gone, and the red stays", seen())
+        d.picture(Path("out") / "evening.png")
+        shot = d.home / "true.png"
+        subprocess.run([BIN / "iterumctl", "screenshot", str(shot), f"window={w['id']}"], env=d.env, check=True, timeout=20)
+        middle = Image.open(shot).convert("RGB")
+        c = middle.getpixel((middle.width // 2, middle.height // 2))
+        check(near(c, (0x20, 0x40, 0x60)), "a screenshot keeps the true colours", c)
+        d.configure('screen-colors {\n    filter "grey"\n}\n', "screen-colors.kdl")
+        check(wait(lambda: max(seen()) - min(seen()) <= 2, 4, 0.1), "without colours all three are the same", seen())
+        d.configure('screen-colors {\n    filter "inverted"\n}\n', "screen-colors.kdl")
+        check(becomes((0xDF, 0xBF, 0x9F)), "inverted", seen())
+        # What changes is still drawn, and only that.
+        d.xdo("mousemove", at[0] + 60, at[1])
+        d.click(*at)
+        d.do("close", window=w["id"])
+        check(wait(lambda: not d.window(w["id"]), 4) and wait(lambda: any(abs(a - b) > 8 for a, b in zip(seen(), (0xDF, 0xBF, 0x9F))), 4), "a window that closes disappears", seen())
+        d.configure("", "screen-colors.kdl")
+        t = d.terminal()["id"]
+        d.settle()
+        t = d.window(t)
+        at = (t["x"] + t["width"] // 2, t["y"] + t["height"] // 2)
+        d.xdo("mousemove", 20, 20)
+        check(becomes((0x20, 0x40, 0x60)), "and switched off everything is as before", seen())
+
+
+def screen_keyboard(check):
+    """SPEC 13: a keyboard on the screen types into any program, with the letters of the user's layout."""
+    with Shell() as d:
+        d.configure('keyboard {\n    layout "de"\n}\n', "keyboard.kdl")
+        time.sleep(0.5)
+        t = d.open("foot", "--app-id=foot", "--window-size-pixels=400x300", "sh", "-c", f"cat > {d.home}/typed")
+        d.do("screen-keyboard")
+        e = d.eyes
+        check(wait(lambda: e.all("button", "Close the keyboard"), 6), "it opens", e.names("button"))
+        names = e.names("button", "Keyboard")
+        check({"ö", "z", "ß", "Backspace", "Shift"} <= set(names), "with the letters of the layout", names)
+        d.picture(Path("out") / "keyboard.png")
+        check(d.focused() == t["id"], "the program keeps the keyboard")
+        e.press("button", "Shift")
+        check(wait(lambda: "Ö" in e.names("button", "Keyboard"), 3), "Shift shows what comes next")
+        for k in ("Ö", "l", "e", "Space", "z", "ß", "Backspace", "u", "Enter"):
+            e.press("button", k)
+        check(wait(lambda: (d.home / "typed").read_text() == "Öle zu\n", 4), "what is pressed arrives", (d.home / "typed").read_text())
+        e.press("button", "Alt")
+        e.press("button", "Shift")
+        e.press("button", "Ctrl")
+        e.press("button", "Ctrl")
+        e.press("button", "Shift")
+        e.press("button", "Alt")
+        e.press("button", "Ctrl")
+        e.press("button", "d")
+        check(wait(lambda: not d.window(t["id"]), 4), "Ctrl and a letter belong together: the file ends and the window closes")
+        e.press("button", "Close the keyboard")
+        check(wait(lambda: not e.all("button", "Backspace"), 4), "and it goes away again")
+
+
+def in_use(check):
+    """SPEC 10: a sign while the microphone is used, which no program can leave out."""
+    with SoundServer() as s:
+        s.plug_in("mic", "Built-in microphone", microphone=True)
+        with Shell(env={"PULSE_SERVER": f"unix:{s.env['XDG_RUNTIME_DIR']}/pulse/native", "PIPEWIRE_REMOTE": f"{s.env['XDG_RUNTIME_DIR']}/pipewire-0"}) as d:
+            sign = lambda: [n for n in d.eyes.names("button", "Taskbar") if n.startswith("The microphone is used by")]  # noqa: E731
+            time.sleep(1.5)
+            check(not sign(), "nobody listens, so there is no sign", sign())
+            p = s.program("Eavesdropper", record=True)
+            check(wait(lambda: sign() == ["The microphone is used by Eavesdropper"], 6), "a program that records is named", d.eyes.names("button", "Taskbar"))
+            d.picture(Path("out") / "in-use.png")
+            p.terminate()
+            check(wait(lambda: not sign(), 6), "and the sign goes when it ends", sign())
 
 
 def sound_kept(check):
@@ -1021,4 +1225,4 @@ def resting(check):
 
 
 if __name__ == "__main__":
-    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, sound_kept, small_menus, screenshots, tray, mac, first_start, recording, visual_editor, tour, from_hyprland, locking, resting])
+    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, in_use, screen_keyboard, screen_colors, addons, safe_mode, sound_kept, small_menus, screenshots, tray, mac, first_start, recording, visual_editor, tour, from_hyprland, locking, resting])

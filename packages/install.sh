@@ -8,9 +8,15 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 built=${2:-${CARGO_TARGET_DIR:-$repo/target}/release}
 files=$repo/packages/files
 
-for p in iterum-compositor iterum-shell iterum-settings iterum-lock iterum-terminal iterum-tasks iterum-files iterum-guide iterum-store iterum-install iterum-installer iter iterumctl; do
+for p in iterum-compositor iterum-shell iterum-settings iterum-lock iterum-terminal iterum-tasks iterum-files iterum-guide iterum-store iterum-install iterum-installer iterum-runtime iter iterumctl; do
   [ -e "$built/$p" ] || { echo "$p isn't built yet: $built/$p" >&2; exit 1; }
   install -Dm755 "$built/$p" "$to/usr/bin/$p"
+done
+# Made by kit/build.sh.
+addons=${ITERUM_ADDONS:-$built/addons}
+[ -d "$addons" ] || { echo "The add-ons aren't built yet: bash kit/build.sh $addons" >&2; exit 1; }
+for a in "$addons"/*/; do
+  install -Dm644 -t "$to/usr/share/iterum/addons/$(basename "$a")" "$a"addon.kdl "$a"addon.wasm
 done
 install -Dm755 -t "$to/usr/bin" "$files"/bin/*
 install -Dm644 -t "$to/usr/share/applications" "$files"/applications/*.desktop
@@ -21,6 +27,10 @@ install -Dm644 -t "$to/usr/share/libalpm/hooks" "$files"/hooks/*.hook
 install -Dm644 -t "$to/usr/lib/systemd/system" "$files"/systemd/*
 # Avahi only looks for others, and tells nobody about this PC.
 install -Dm644 -t "$to/usr/lib/systemd/system/avahi-daemon.service.d" "$files/avahi/iterum.conf"
+install -Dm644 -t "$to/usr/lib/systemd/system/earlyoom.service.d" "$files/earlyoom/iterum.conf"
+# The Rust version of sudo answers to the usual names. The other one stays for packages that ask for it.
+mkdir -p "$to/usr/local/bin"
+for p in sudo sudoedit visudo; do ln -sfn "/usr/bin/$p-rs" "$to/usr/local/bin/$p"; done
 install -Dm644 "$files/avahi/avahi-daemon.conf" "$to/usr/share/iterum/avahi-daemon.conf"
 install -Dm644 -t "$to/usr/lib/systemd/system-preset" "$files"/presets/*.preset
 install -Dm644 -t "$to/usr/share/polkit-1/actions" "$files"/polkit/*.policy

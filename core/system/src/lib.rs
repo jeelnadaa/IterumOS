@@ -4,7 +4,10 @@
 //! * [`adapters`] writes settings into the files of Firefox and VS Code.
 //! * `admin` passes the administrator's password on to polkit.
 //! * [`move_in`] brings files and bookmarks from the system used before.
+//! * [`network`] is the network: Wi-Fi, a hotspot, VPNs and name servers.
 //! * [`own_look`] starts programs that have a look of their own.
+//! * [`backup`] keeps copies of the user's files on another drive.
+//! * [`camera`] tells when a program uses a camera.
 //! * [`drives`] lists drives and sticks, connects them and lets go of them.
 //! * [`load`] reads processes, processor, memory, disks and network from the kernel.
 //! * [`power`] chooses speed or a longer battery.
@@ -18,9 +21,14 @@
 pub mod adapters;
 #[cfg(unix)]
 pub mod admin;
+pub mod backup;
+#[cfg(target_os = "linux")]
+pub mod camera;
 pub mod drives;
 pub mod load;
 pub mod move_in;
+#[cfg(target_os = "linux")]
+pub mod network;
 pub mod own_look;
 pub mod power;
 pub mod printers;

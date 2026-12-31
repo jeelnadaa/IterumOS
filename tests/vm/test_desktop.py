@@ -252,6 +252,26 @@ def locking(vm, d, out):
     time.sleep(3)
     vm.screenshot(out / "after-login.png")
     check(wait(lambda: vm.run("pgrep -u greeter -x iterum-composit", check=False)[0] != 0, 5), "and the login screen is gone")
+
+    # Settings that break the desktop: here its bar can't start at all.
+    def log_in():
+        wait(lambda: vm.run("pgrep -u greeter -x iterum-lock", check=False)[0] == 0, 30)
+        time.sleep(4)
+        vm.type("correct-horse")
+        vm.keys("ret")
+
+    vm.run("mount --bind /usr/bin/false /usr/bin/iterum-shell")
+    vm.run("loginctl terminate-user live")
+    for n in range(2):
+        log_in()
+        wait(lambda: vm.run("pgrep -u greeter -x iterum-lock", check=False)[0] != 0, 15)
+        check(wait(lambda: vm.run("pgrep -u greeter -x iterum-lock", check=False)[0] == 0, 40), f"a desktop without its bar ends, and the login screen is back ({n + 1})")
+    vm.run("umount /usr/bin/iterum-shell")
+    log_in()
+    safe = lambda: "ITERUM_SAFE=1" in vm.run("tr '\\0' '\\n' < /proc/$(pgrep -u live -x iterum-shell)/environ", check=False)[1]  # noqa: E731
+    check(wait(safe, 25), "after two of them it starts in safe mode")
+    time.sleep(4)
+    vm.screenshot(out / "safe-mode.png")
     print(f"[{check.name}] {check.count - len(check.failed)} of {check.count} passed", flush=True)
     return check.failed
 

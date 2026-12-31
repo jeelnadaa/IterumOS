@@ -105,6 +105,8 @@ pub struct Settings {
     /// Not a setting: worked out from the time and the wallpaper.
     pub dark: bool,
     pub palette: Palette,
+    /// The colours of the whole screen, for this minute.
+    pub tone: Option<iterum_components::Tone>,
     /// The window frames of programs with a look of their own (SPEC section 6.2).
     pub apps: Vec<(String, AppFrame)>,
 }
@@ -163,6 +165,7 @@ impl Settings {
             theme,
             windows,
             title: c.get(),
+            tone: c.get::<iterum_components::ScreenColors>().tone(crate::render::local_minute()),
             snapping: c.get(),
             desktops: c.get(),
             tiling,
@@ -288,6 +291,8 @@ pub struct Lock {
 
 pub struct State {
     pub running: bool,
+    /// It ends because it can't go on, not because somebody wants it.
+    pub failed: bool,
     pub handle: LoopHandle<'static, State>,
     pub dh: DisplayHandle,
     pub socket: String,
@@ -469,6 +474,7 @@ impl State {
         let count = set.desktops.count;
         let mut state = Self {
             running: true,
+            failed: false,
             repeat: KeyRepeat::new(handle.clone()),
             handle,
             dh,
@@ -552,6 +558,9 @@ impl State {
         if self.x11.is_some() {
             names.push("DISPLAY");
         }
+        if iterum_config::is_safe() {
+            names.push("ITERUM_SAFE");
+        }
         update.args(names).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
         self.set_environment(&mut update);
         if let Err(e) = update.status() {
@@ -624,6 +633,12 @@ impl State {
             let tries = if started.elapsed().as_secs() > 30 { 0 } else { tries + 1 };
             let wait = std::time::Duration::from_millis(if tries < 2 { 50 } else { (250 << tries.min(6)).min(10_000) });
             warn!("{} ended ({}). It starts again.", command[0], end.map_or_else(|e| e.to_string(), |s| s.to_string()));
+            // A desktop without its bar can't be used. The session then starts without the user's settings.
+            if tries >= 5 && !iterum_config::is_safe() {
+                warn!("{} doesn't stay. The desktop ends.", command[0]);
+                (state.failed, state.running) = (true, false);
+                return;
+            }
             let command = command.clone();
             let _ = state.handle.insert_source(Timer::from_duration(wait), move |_, _, state| {
                 state.keep_running(command.clone(), tries);
@@ -674,6 +689,11 @@ impl State {
     pub fn follow_daylight(&mut self) {
         if self.set.theme.scheme == iterum_components::Scheme::Auto {
             self.colors_changed();
+        }
+        let tone = self.config.get::<iterum_components::ScreenColors>().tone(crate::render::local_minute());
+        if tone != self.set.tone {
+            self.set.tone = tone;
+            self.redraw_all();
         }
         self.after(Duration::from_secs(60), Self::follow_daylight);
     }

@@ -69,11 +69,12 @@ fn ask(s: &mut (impl Read + Write), q: &Value) -> std::io::Result<Value> {
     Ok(serde_json::from_slice(&data)?)
 }
 
-/// Logs the user in through greetd. The session starts when this program ends.
-pub fn login(user: &str, password: String) -> Result<(), String> {
+/// Logs the user in through greetd. The session starts when this program ends. `safe` is without the user's
+/// settings.
+pub fn login(user: &str, password: String, safe: bool) -> Result<(), String> {
     let path = std::env::var_os("GREETD_SOCK").ok_or("greetd isn't there")?;
     let mut s = UnixStream::connect(path).map_err(|e| e.to_string())?;
-    talk(&mut s, user, password, &["iterum-session"])
+    talk(&mut s, user, password, if safe { &["iterum-session", "--safe"] } else { &["iterum-session"] })
 }
 
 fn talk(s: &mut (impl Read + Write), user: &str, password: String, command: &[&str]) -> Result<(), String> {

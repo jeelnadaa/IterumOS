@@ -388,6 +388,12 @@ pub struct Notifications {
     /// Quiet until this time, such as 07:00.
     #[setting(default = "", title = "Quiet until")]
     pub quiet_until: String,
+    /// Programs that may interrupt quiet times too, such as the one your family uses.
+    #[setting(node = "always", kind = "App", default = Vec::new(), title = "Always shown")]
+    pub always: Vec<String>,
+    /// Programs that never show anything. It still collects in the notification centre.
+    #[setting(node = "never", kind = "App", default = Vec::new(), title = "Never shown")]
+    pub never: Vec<String>,
     /// Shows the text on the lock screen.
     #[setting(default = false)]
     pub on_lock_screen: bool,

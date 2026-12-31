@@ -147,6 +147,9 @@ pub struct Keyboard {
     /// Makes one key next to the space bar work like Cmd on a Mac: Cmd+C copies, Cmd+V pastes.
     #[setting(default = CmdKey::None, title = "Mac Cmd key")]
     pub cmd_key: CmdKey,
+    /// Ctrl, Alt and Shift stay pressed after a tap until the next key, so that nobody has to hold two at once.
+    #[setting(default = false)]
+    pub sticky_keys: bool,
 }
 
 #[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]

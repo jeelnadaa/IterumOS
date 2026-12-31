@@ -1,0 +1,7 @@
+addon "world-clock" {
+    title "World clock"
+    about "The time somewhere else, on the bar."
+    version "1.0"
+    author "IterumOS"
+    license "MIT OR Apache-2.0"
+}

@@ -30,9 +30,48 @@ pub fn start() {
     let w = me.clone();
     glib::timeout_add_local_once(Duration::from_secs(20), move || w.look_for_space());
     glib::timeout_add_local_once(Duration::from_secs(12), better_driver);
+    // A while after the login, so that it doesn't compete with starting, and then every quarter of an hour.
+    glib::timeout_add_local_once(Duration::from_secs(180), back_up_if_due);
+    glib::timeout_add_local(Duration::from_secs(900), || {
+        back_up_if_due();
+        glib::ControlFlow::Continue
+    });
     glib::timeout_add_local(Duration::from_secs(300), move || {
         me.look_for_space();
         glib::ControlFlow::Continue
+    });
+}
+
+/// Backs up when it is time and the drive is there. It is quiet about it, unless it went wrong.
+pub fn back_up_if_due() {
+    use iterum_components::{Backup, HowOften};
+    use iterum_system::backup as store;
+    let set: Backup = shell().live.get();
+    let every = match set.every {
+        HowOften::Never => return,
+        HowOften::Daily => 1,
+        HowOften::Weekly => 7,
+    };
+    if set.to.is_empty()
+        || !store::has_key()
+        || !store::reachable(&set.to)
+        || !store::is_due(store::last().as_ref(), every, &set.to, store::now())
+    {
+        return;
+    }
+    glib::spawn_future_local(async move {
+        let mut c = std::process::Command::new("nice");
+        c.args(["-n", "19", "iterumctl", "backup", "now"]).stdin(std::process::Stdio::null());
+        let Ok(Ok(o)) = gio::spawn_blocking(move || c.output()).await else { return };
+        if !o.status.success() {
+            let why = String::from_utf8_lossy(&o.stderr).trim().to_string();
+            let show = [("open", tr("Show"))];
+            shell().notes.say("dialog-warning", &tr("The backup didn't work"), &tr(&why), &show, |_| {
+                let mut c = std::process::Command::new("iterum-settings");
+                c.arg("backup");
+                crate::apps::spawn(c);
+            });
+        }
     });
 }
 
@@ -82,7 +121,11 @@ impl Watch {
         v.mount(gio::MountMountFlags::NONE, ask.as_ref(), gio::Cancellable::NONE, move |r| {
             let name = v2.name().to_string();
             match (r, v2.get_mount()) {
-                (Ok(()), Some(m)) if !before => connected(&name, &m, how),
+                (Ok(()), Some(m)) if !before => {
+                    connected(&name, &m, how);
+                    // It may be the drive with the backup.
+                    glib::timeout_add_local_once(Duration::from_secs(20), back_up_if_due);
+                }
                 (Err(e), _) if !e.matches(gio::IOErrorEnum::FailedHandled) && !e.matches(gio::IOErrorEnum::AlreadyMounted) && !before => {
                     shell().notes.say("drive-removable-media", &format!("{} {name}", tr("Can't be opened:")), e.message(), &[], |_| {});
                 }

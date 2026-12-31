@@ -1,6 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Starts the IterumOS desktop. The login screen runs this.
+#   iterum-session --safe    with the settings it came with. The user's own files stay as they are.
+[ "$1" = --safe ] && export ITERUM_SAFE=1
 
 # Our folder first: it hides tools that other packages put into the Start menu.
 export XDG_DATA_DIRS=/usr/share/iterum/overrides:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}
@@ -13,6 +15,17 @@ if [ -z "$ITERUM_LOGIN_SHELL" ] && [ -n "$SHELL" ] && [ -x "$SHELL" ]; then
 fi
 unset ITERUM_LOGIN_SHELL
 
+# When the desktop ended with an error right after the start twice in a row, the user's settings may be the
+# reason. Then it starts without them, so that somebody who can't use a console gets in and can put it right.
+state=${XDG_STATE_HOME:-$HOME/.local/state}/iterum
+failed=$(cat "$state/ended-early" 2>/dev/null)
+case $failed in '' | *[!0-9]*) failed=0 ;; esac
+[ "$failed" -ge 2 ] && export ITERUM_SAFE=1
+[ -n "$ITERUM_SAFE" ] && [ -n "$XDG_RUNTIME_DIR" ] && rm -rf "$XDG_RUNTIME_DIR/iterum-safe"
+began=$(date +%s)
+# Logging out and switching the PC off end this script too. That is no failure.
+trap 'asked=1' TERM HUP INT
+
 # Messages go to the journal:  journalctl --user -t iterum
 # Without this, systemd would turn the PC off at once when the power button is
 # pressed. The desktop does what the user chose in Settings instead.
@@ -20,6 +33,15 @@ systemd-inhibit --what=handle-power-key:handle-suspend-key:handle-lid-switch --w
   --why="The desktop handles these" --mode=block systemd-cat -t iterum iterum-compositor -- iterum-shell
 status=$?
 
+if [ -z "$asked" ] && [ "$status" -ne 0 ] && [ $(($(date +%s) - began)) -lt 60 ]; then
+  mkdir -p "$state" && echo $((failed + 1)) > "$state/ended-early"
+elif [ -n "$ITERUM_SAFE" ] && [ "$failed" -ge 2 ]; then
+  # The next time tries the user's settings again. If they still fail, once is enough.
+  echo 1 > "$state/ended-early"
+else
+  rm -f "$state/ended-early"
+fi
+
 systemctl --user stop graphical-session.target 2>/dev/null
-systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY ITERUM_SOCKET XDG_CURRENT_DESKTOP XDG_SESSION_TYPE 2>/dev/null
+systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY ITERUM_SOCKET ITERUM_SAFE XDG_CURRENT_DESKTOP XDG_SESSION_TYPE 2>/dev/null
 exit $status

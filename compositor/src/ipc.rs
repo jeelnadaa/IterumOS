@@ -243,6 +243,10 @@ impl State {
                 self.spread_windows(windows, dim, blur);
                 Reply::Ok
             }
+            Request::Press { keys } => {
+                self.press_keys(&keys);
+                Reply::Ok
+            }
             Request::Under { x, y } => {
                 let p = (x, y).into();
                 let what = if self.lock.active {

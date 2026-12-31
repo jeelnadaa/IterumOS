@@ -75,7 +75,24 @@ Bluetooth. NAME is a part of the name, or the address.
   bluetooth rename NAME NEW   how it is called here
 
 Printers. NAME is a part of the name.
+  addons                      small extras for the bar, and what each may do
+  addons on NAME [--yes]      asks before it gives any rights; also: off NAME
+  addons allow|deny NAME KIND [WHAT]
+  addons add FOLDER           also: remove NAME
+  camera [see N | N DIAL VALUE]   the cameras and what can be set
   power [saver|balanced|fast] speed or a longer battery; also: limit on|off, stops charging at 80 %
+  network                     the network, VPNs and the hotspot
+  network wifi [on|off]       the Wi-Fi networks around
+  network join NAME [--hidden]   asks for the password; network leave|forget NAME
+  network share [NAME]        a code with the password, for a guest's phone
+  network hotspot on|off      gives the network of this PC to others over Wi-Fi
+  network dns auto|quad9|cloudflare|google|ADDRESS...
+  network metered|hide on|off
+  network vpn NAME on|off     network vpn add FILE
+  backup [now | list]         copies of your files on another drive
+  backup to FOLDER            begins one; asks for a password
+  backup restore ID|latest FOLDER [FILE]
+                              gets files back, into a new folder
   drives                      drives and sticks, and how full they are
   drives connect|remove NAME  opens one, or lets go of it so that it can be pulled out
   drives space                what takes space; also: clean previews

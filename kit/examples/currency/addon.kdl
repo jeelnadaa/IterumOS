@@ -1,0 +1,8 @@
+addon "currency" {
+    title "Exchange rate"
+    about "What a euro is worth, from the European Central Bank."
+    version "1.0"
+    author "IterumOS"
+    license "MIT OR Apache-2.0"
+    wants "network" "api.frankfurter.dev"
+}

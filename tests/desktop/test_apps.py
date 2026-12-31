@@ -130,6 +130,26 @@ LIST = """<?xml version="1.0"?><components version="1.0">
 </components>"""
 
 
+def windows_program(check):
+    """SPEC 8: what happens when somebody opens a program for Windows."""
+    folder = Path(tempfile.mkdtemp(prefix="iterum-exe-"))
+    (folder / "xml").mkdir()
+    with gzip.open(folder / "xml/extra.xml.gz", "wt") as f:
+        f.write(LIST)
+    with Shell(env={"ITERUM_CATALOG": str(folder)}) as d:
+        kind = subprocess.run(["grep", "-l", "portable-executable", *map(str, (ROOT / "packages/files/applications").glob("*.desktop"))], capture_output=True, text=True).stdout
+        check("WindowsProgram" in kind, "such files open here")
+        (d.home / "paint-setup-2.1.exe").write_bytes(b"MZ")
+        d.open(str(BIN / "iterum-store"), "--windows-program", str(d.home / "paint-setup-2.1.exe"))
+        e = Eyes(d, "iterum-store")
+        check(wait(lambda: any("paint-setup-2.1.exe is made for Windows" in n for n in e.names()), 8), "it says what it is", e.names())
+        check("Get Bottles" in e.names("button"), "and how it may run", e.names("button"))
+        d.picture(OUT / "windows-program.png")
+        e.press("button", "Look for it here")
+        check(wait(lambda: e.all("label", "Paint Shed"), 8), "the same for Linux is one click away", e.names("label")[:20])
+    shutil.rmtree(folder, ignore_errors=True)
+
+
 def store(check):
     """The programs that change the PC are replaced by ones that only write down what they were told.
     Really installing something is tested in the virtual machine."""
@@ -588,6 +608,180 @@ def moving_in(check):
     shutil.rmtree(folder, ignore_errors=True)
 
 
+NMCLI = r"""#!/usr/bin/python3
+# Stands in for nmcli: a PC with Wi-Fi and one VPN, which keeps what it is told.
+import json, sys
+from pathlib import Path
+home = Path(__file__).parent
+f = home / "network.json"
+s = json.loads(f.read_text()) if f.exists() else {"on": "Home: upstairs", "wifi": "enabled", "vpn": "no", "spot": None, "up": False, "set": {}}
+a = sys.argv[1:]
+line = " ".join(a)
+said = "" if sys.stdin.isatty() or not ("--ask" in a or "edit" in a) else sys.stdin.read()
+with open(home / "asked", "a") as log:
+    log.write(line + "\n")
+e = lambda t: t.replace("\\", "\\\\").replace(":", "\\:")
+if "device" in a and "TYPE,STATE,CONNECTION" in a:
+    wifi = "Iterum Hotspot" if s["up"] else s["on"]
+    print(f"wifi:{'connected' if wifi else 'disconnected'}:{e(wifi)}\nethernet:unavailable:\nloopback:connected (externally):lo")
+elif a[:3] == ["-t", "radio", "wifi"]:
+    print(s["wifi"])
+elif a[:2] == ["radio", "wifi"]:
+    s["wifi"] = "enabled" if a[2] == "on" else "disabled"
+elif "list" in a:
+    print(f"{'*' if s['on'] else ' '}:82:WPA2:{e('Home: upstairs')}\n :40::Cafe\n :70:WPA2:Cafe")
+elif "connect" in a:
+    if said.strip() != "open sesame":
+        print("Error: Connection activation failed: Secrets were required, but not provided.", file=sys.stderr)
+        sys.exit(4)
+    s["on"] = a[a.index("connect") + 1]
+elif "NAME,TYPE,ACTIVE" in a:
+    print(f"{e(s['on'] or 'Home')}:802-11-wireless:yes\nWork:wireguard:{s['vpn']}")
+    if s["spot"]:
+        print(f"Iterum Hotspot:802-11-wireless:{'yes' if s['up'] else 'no'}")
+elif a[:3] == ["-t", "-f", "NAME"]:
+    print("Work" + ("\nIterum Hotspot" if s["spot"] else ""))
+elif a[:3] == ["connection", "add", "type"]:
+    s["spot"] = {"name": a[a.index("ssid") + 1], "psk": ""}
+elif a[:2] == ["connection", "edit"]:
+    s["spot"]["psk"] = said.split("psk ")[1].split()[0]
+elif "-s" in a:
+    print(s["spot"]["name"] + "\n" + s["spot"]["psk"] if a[-1] == "Iterum Hotspot" else "Home\\: upstairs\nold secret")
+elif a[0] == "-g":
+    print(s["set"].get(a[1], ""))
+elif a[:2] == ["connection", "modify"]:
+    s["set"].update(zip(a[4::2], a[5::2]))
+elif "up" in a or "down" in a:
+    if a[-1] == "Work":
+        s["vpn"] = "yes" if "up" in a else "no"
+    if a[-1] == "Iterum Hotspot":
+        s["up"] = "up" in a
+f.write_text(json.dumps(s))
+"""
+
+
+def network(check):
+    """Settings and `iterumctl network` with a stand-in for nmcli. Real Wi-Fi is in tests/vm/test_wifi.py."""
+    folder = Path(tempfile.mkdtemp(prefix="iterum-net-"))
+    (folder / "nmcli").write_text(NMCLI)
+    (folder / "nmcli").chmod(0o755)
+    asked = lambda: (folder / "asked").read_text()  # noqa: E731
+    with Shell(env={"PATH": f"{folder}:{BIN}:{os.environ['PATH']}"}) as d:
+        ctl = lambda *a, say=None: subprocess.run([BIN / "iterumctl", "network", *a], env=d.env, input=say, capture_output=True, text=True, timeout=30)  # noqa: E731
+        now = lambda: json.loads(ctl("--json").stdout)  # noqa: E731
+        n = now()
+        check((n["name"], n["wireless"], n["wifi"], n["vpns"]) == ("Home: upstairs", True, True, [{"name": "Work", "on": False}]), "the network, with a colon in its name", n)
+        r = ctl("share")
+        check(r.returncode == 0 and len(r.stdout.splitlines()) > 12, "a code for a guest's phone", (r.stdout, r.stderr))
+        check([x.split(None, 4)[-1] for x in ctl("wifi").stdout.splitlines()][0] == "Home: upstairs" and ctl("wifi").stdout.count("Cafe") == 1, "networks around, each once", ctl("wifi").stdout)
+        r = ctl("join", "Cafe", say="wrong\n")
+        check(r.returncode != 0 and "password isn't right" in r.stderr, "a wrong password is said", r.stderr)
+        check(ctl("join", "Cafe", say="open sesame\n").returncode == 0 and now()["name"] == "Cafe", "the right one joins")
+        check("open sesame" not in asked(), "and it never stands in the list of programs")
+        check(ctl("dns", "quad9").returncode == 0 and now()["dns"] == ["9.9.9.9", "149.112.112.112"], "other name servers", now())
+        check(ctl("dns", "9.9.9").returncode != 0 and now()["dns"][0] == "9.9.9.9", "a wrong address changes nothing")
+        r = ctl("hotspot", "on")
+        word = r.stdout.split("password ")[-1].strip()
+        check(r.returncode == 0 and len(word) == 12 and now()["hotspot"]["password"] == word, "a hotspot with a password of its own", (r.stdout, r.stderr))
+        check(word not in asked(), "which others on this PC can't read either")
+        ctl("hotspot", "off")
+        check(now()["hotspot"] is None and word in ctl("hotspot", "on").stdout, "the next time it has the same one")
+        ctl("hotspot", "off")
+
+        d.open(str(BIN / "iterum-settings"), "network")
+        e = Eyes(d, "iterum-settings")
+        check(wait(lambda: e.all("switch", "Hotspot"), 10), "Settings has it", e.names())
+        e.press("switch", "Hotspot")
+        check(wait(lambda: any(word in x for x in e.names()), 8), "one click opens it and shows the password", e.names("label"))
+        d.picture(OUT / "network.png")
+        e.press("button", "Show the code for a phone")
+        check(wait(lambda: any("Code with name" in x for x in e.names()), 5), "and shows the code", e.names())
+        d.picture(OUT / "code.png")
+        d.keys("Escape")
+        e.press("switch", "Work")
+        check(wait(lambda: now()["vpns"][0]["on"], 5), "the VPN is switched on")
+        # While the only card gives the network away, this PC has none itself.
+        check(not e.all("switch", "Costs by the amount"), "nothing is shown that means nothing now")
+        e.press("switch", "Hotspot")
+        wait(lambda: e.all("switch", "Costs by the amount"), 8)
+        e.press("switch", "Costs by the amount")
+        check(wait(lambda: now()["metered"] or "connection.metered yes" in asked(), 5), "and the network costs by the amount")
+    shutil.rmtree(folder, ignore_errors=True)
+
+
+def camera(check):
+    """Two cameras that are only files, and a stand-in for the tool that turns their dials."""
+    folder = Path(tempfile.mkdtemp(prefix="iterum-camera-"))
+    for file, name, index in (("video0", "Integrated Camera: Integrated C", 0), ("video1", "Integrated Camera: Integrated C", 1), ("video2", "Desk Eye", 0)):
+        d = folder / "root/sys/class/video4linux" / file
+        d.mkdir(parents=True)
+        (d / "name").write_text(name + "\n")
+        (d / "index").write_text(f"{index}\n")
+    log = folder / "asked"
+    for tool, text in {"v4l2-ctl": """case "$*" in *list-ctrls*) echo "   brightness 0x00980900 (int)    : min=-64 max=64 step=1 default=0 value=12";; esac""", "pkexec": ":", "gst-launch-1.0": ":"}.items():
+        (folder / tool).write_text(f'#!/bin/sh\necho "{tool} $*" >> {log}\n{text}\n')
+        (folder / tool).chmod(0o755)
+    asked = lambda: log.read_text() if log.exists() else ""  # noqa: E731
+    with Shell(env={"PATH": f"{folder}:{BIN}:{os.environ['PATH']}", "ITERUM_ROOT": str(folder / "root")}) as d:
+        ctl = lambda *a: subprocess.run([BIN / "iterumctl", "camera", *a], env=d.env, capture_output=True, text=True, timeout=20)  # noqa: E731
+        check([line for line in ctl().stdout.splitlines() if line[0] != " "] == ["1  Integrated Camera  /dev/video0", "2  Desk Eye  /dev/video2"], "each camera once, with a short name", ctl().stdout)
+        check(ctl("2", "brightness", "-5").returncode == 0 and "--device /dev/video2 --set-ctrl brightness=-5" in asked(), "a dial by command", asked())
+        check(ctl("2", "secret_mode", "1").returncode != 0 and ctl("3", "brightness", "1").returncode != 0, "nothing that isn't there")
+        d.open(str(BIN / "iterum-settings"), "camera")
+        e = Eyes(d, "iterum-settings")
+        check(wait(lambda: e.all("slider", "Brightness, Desk Eye"), 10), "Settings shows both", e.names())
+        d.picture(OUT / "camera.png")
+        e.press("button", "See its picture: Desk Eye")
+        check(wait(lambda: "gst-launch-1.0 -q v4l2src device=/dev/video2" in asked(), 4), "the picture opens", asked())
+        e.press("switch", "Cameras")
+        check(wait(lambda: "pkexec /usr/bin/iter camera off" in asked(), 4), "one switch for all of them", asked())
+    shutil.rmtree(folder, ignore_errors=True)
+
+
+def backup(check):
+    """SPEC 12: real backups with the real restic, from the first password to the file that comes back."""
+    with Shell() as d:
+        ctl = lambda *a, say=None: subprocess.run([BIN / "iterumctl", "backup", *a], env=d.env, input=say, capture_output=True, text=True, timeout=60)  # noqa: E731
+        drive = d.home / "drive"
+        drive.mkdir()
+        docs = d.home / "Documents"
+        docs.mkdir(exist_ok=True)
+        (docs / "novel.txt").write_text("chapter one")
+        (d.home / ".cache/large").mkdir(parents=True, exist_ok=True)
+        check("Set it up with" in ctl().stderr, "without one it says how to begin", ctl().stderr)
+        check("at least 8" in ctl("to", str(drive / "b"), say="short\n").stderr, "a short password is refused")
+        r = ctl("to", str(drive / "b"), say="long enough words\n")
+        check(r.returncode == 0 and (drive / "b/config").exists(), "a password and a folder are all it needs", r.stderr)
+        key = d.home / ".local/state/iterum/backup-key"
+        check(oct(key.stat().st_mode & 0o777) == "0o600", "nobody else can read the password", oct(key.stat().st_mode))
+        r = ctl("now")
+        check(r.returncode == 0 and "were new" in r.stdout, "the first backup", (r.stdout, r.stderr))
+        check(b"chapter one" not in b"".join(p.read_bytes() for p in (drive / "b").rglob("*") if p.is_file()), "what lies on the drive can't be read")
+        (docs / "novel.txt").write_text("all is lost")
+        time.sleep(1.1)
+        check(ctl("now").returncode == 0 and len(ctl("list").stdout.splitlines()) == 2, "the second one is kept beside it", ctl("list").stdout)
+        first = ctl("list").stdout.splitlines()[-1].split()[0]
+        back = d.home / "back"
+        r = ctl("restore", first, str(back), str(docs / "novel.txt"))
+        found = [p.read_text() for p in back.rglob("novel.txt")]
+        check(r.returncode == 0 and found == ["chapter one"], "the old state of one file comes back", (r.stderr, found))
+        check((docs / "novel.txt").read_text() == "all is lost" and "never replaced" in ctl("restore", first, str(back)).stderr, "and nothing that is there is replaced")
+        check("isn't the password" in ctl("to", str(drive / "b"), say="another password\n").stderr and ctl("list").returncode == 0, "another password doesn't open it, and the right one still does")
+
+        d.open(str(BIN / "iterum-settings"), "backup")
+        e = Eyes(d, "iterum-settings")
+        check(wait(lambda: len([n for n in e.names("button") if n.startswith("Get it back")]) == 2, 10), "Settings lists both", e.names("button"))
+        d.picture(OUT / "backup.png")
+        (docs / "new.txt").write_text("new")
+        e.press("button", "Back up now")
+        check(wait(lambda: len([n for n in e.names("button") if n.startswith("Get it back")]) == 3, 20), "one click makes another", e.names("label"))
+        e.press("button", [x for x in e.names("button") if x.startswith("Get it back")][0])
+        check(wait(lambda: list(d.home.glob("Restored *")), 20) and wait(lambda: [p for p in d.home.glob("Restored */**/new.txt")], 15), "and another gets everything back", list(d.home.iterdir()))
+        # The drive is pulled out.
+        drive.rename(d.home / "gone")
+        check("isn't connected" in ctl("now").stderr, "without the drive it says so", ctl("now").stderr)
+
+
 def power(check):
     """SPEC 2.9 Power: a laptop that isn't there, with the answers of its services written down."""
     folder = Path(tempfile.mkdtemp(prefix="iterum-power-"))
@@ -724,7 +918,8 @@ def bluetooth(check):
         time.sleep(1.5)
         e.press("button", "Forget Kitchen")
         check(wait(lambda: not e.all("button", "Connect: Kitchen"), 5) and "Kitchen" not in ctl().stdout, "forgetting", (ctl().stdout, radio.asked()[-6:], e.names("button")))
-        e.click("list item", "Power")
+        # One that is in view: a click on a name further down would hit nothing.
+        e.click("list item", "Sound")
         check(wait(lambda: ["hci0", "StopDiscovery", []] in radio.asked()[-8:], 5), "on another page the looking ends, because it costs battery", radio.asked()[-8:])
 
 
@@ -887,4 +1082,4 @@ def file_manager(check):
 
 
 if __name__ == "__main__":
-    main([terminal, task_manager, store, guide, standard, clock, boot, people, screens_page, what_is_this, sound_page, moving_in, power, drivers, printers, bluetooth, file_manager])
+    main([terminal, task_manager, network, camera, windows_program, store, guide, standard, clock, boot, people, screens_page, what_is_this, sound_page, moving_in, backup, power, drivers, printers, bluetooth, file_manager])

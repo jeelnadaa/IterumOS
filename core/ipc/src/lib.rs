@@ -34,6 +34,9 @@ pub enum Request {
     Speed,
     /// Tells the compositor what the pointer would hit. For tests and tools.
     Under { x: f64, y: f64 },
+    /// Presses keys one after the other and lets go of them in the opposite order, as a keyboard would. For the
+    /// keyboard on the screen. The numbers are those of X: 38 is the A of a US keyboard.
+    Press { keys: Vec<u32> },
 }
 
 /// Where a window is shown in the overview.

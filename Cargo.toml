@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["core/*", "ui", "apps/*", "compositor", "shell"]
+# For WebAssembly, and under another licence.
+exclude = ["kit"]
 # Linux only. The core also builds on Windows, where much of the work happens.
 default-members = ["core/*"]
 
@@ -18,6 +20,7 @@ iterum-config = { path = "core/config" }
 iterum-components = { path = "core/components" }
 iterum-ui = { path = "ui" }
 iterum-ipc = { path = "core/ipc" }
+iterum-runtime = { path = "core/runtime" }
 iterum-system = { path = "core/system" }
 iter = { path = "core/iter" }
 iterum-bluetooth = { path = "core/bluetooth" }

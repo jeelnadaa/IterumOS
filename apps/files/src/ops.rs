@@ -407,21 +407,27 @@ impl Work<'_> {
         self.progress.total = total;
     }
 
-    /// The trash is a service of its own, and lists a file only some time after it was thrown away. Asked too
-    /// early, there would be nothing to bring back.
+    /// Out of the trash. The service that shows it lists a file only some time after it was thrown away, so the
+    /// folder it lies in is read directly, as freedesktop.org describes it.
     fn restore(&mut self, places: &[gio::File]) {
-        let began = std::time::Instant::now();
-        loop {
-            let found = find_in_trash(places);
-            if found.len() == places.len() || began.elapsed() > std::time::Duration::from_secs(8) || self.stopped() {
-                for p in places.iter().filter(|p| !found.iter().any(|(_, to)| to.equal(*p))) {
-                    self.report.failed.push((name_of(p), tr("It isn't in the trash any more.")));
+        let mut found = Vec::new();
+        let mut notes = Vec::new();
+        for p in places {
+            match p.path().and_then(|path| thrown_away(&path)) {
+                Some((file, note)) => {
+                    found.push((gio::File::for_path(&file), p.clone()));
+                    notes.push((file, note));
                 }
-                self.place(&found);
-                return;
+                None => self.report.failed.push((name_of(p), tr("It isn't in the trash any more."))),
             }
-            std::thread::sleep(std::time::Duration::from_millis(100));
         }
+        self.place(&found);
+        // The note about a file belongs to it. One without a file would show something that isn't there.
+        for (_, note) in notes.iter().filter(|(file, _)| !file.exists() && !file.is_symlink()) {
+            let _ = std::fs::remove_file(note);
+        }
+        // Doing it again means throwing it away again, not moving it into that folder.
+        self.report.undo = Some(self.report.made.clone()).filter(|m| !m.is_empty()).map(Undo::Trash);
     }
 
     fn place(&mut self, pairs: &[(gio::File, gio::File)]) {
@@ -461,24 +467,32 @@ pub fn back(undo: &Undo) -> Job {
     }
 }
 
-/// Finds what was thrown away last from each place.
-fn find_in_trash(places: &[gio::File]) -> Vec<(gio::File, gio::File)> {
-    let trash = gio::File::for_uri("trash:///");
-    let Ok(all) = trash.enumerate_children("standard::name,trash::orig-path,trash::deletion-date", NOFOLLOW, gio::Cancellable::NONE) else {
-        return vec![];
-    };
-    let all: Vec<gio::FileInfo> = all.filter_map(Result::ok).collect();
-    places
-        .iter()
-        .filter_map(|p| {
-            let path = p.path()?;
-            let hit = all
-                .iter()
-                .filter(|i| i.attribute_byte_string("trash::orig-path").is_some_and(|o| std::path::Path::new(o.as_str()) == path))
-                .max_by_key(|i| i.attribute_string("trash::deletion-date"))?;
-            Some((trash.child(hit.name()), p.clone()))
-        })
-        .collect()
+/// What was thrown away last from a place: where it lies now, and the note about it.
+fn thrown_away(path: &std::path::Path) -> Option<(std::path::PathBuf, std::path::PathBuf)> {
+    let user = std::fs::metadata("/proc/self").map(|m| std::os::unix::fs::MetadataExt::uid(&m)).unwrap_or(0);
+    // That of the user, where paths are whole, and those of other disks, where they begin at the disk.
+    let mut all = vec![(glib::user_data_dir().join("Trash"), std::path::PathBuf::from("/"))];
+    for top in path.ancestors().skip(1) {
+        all.push((top.join(format!(".Trash-{user}")), top.into()));
+        all.push((top.join(format!(".Trash/{user}")), top.into()));
+    }
+    let mut last: Option<(String, std::path::PathBuf, std::path::PathBuf)> = None;
+    for (trash, top) in all {
+        for note in std::fs::read_dir(trash.join("info")).into_iter().flatten().flatten().map(|f| f.path()) {
+            let Some(name) = note.file_name().and_then(|n| n.to_str()?.strip_suffix(".trashinfo").map(String::from)) else { continue };
+            let Ok(text) = std::fs::read_to_string(&note) else { continue };
+            let get = |key: &str| text.lines().find_map(|l| l.strip_prefix(key)?.strip_prefix('='));
+            let (Some(from), Some(when)) = (get("Path"), get("DeletionDate")) else { continue };
+            let Ok(from) = glib::Uri::unescape_bytes(from, None) else { continue };
+            let from = top.join(<std::ffi::OsStr as std::os::unix::ffi::OsStrExt>::from_bytes(&from));
+            let file = trash.join("files").join(name);
+            let there = file.exists() || file.is_symlink();
+            if from == path && there && last.as_ref().is_none_or(|l| l.0.as_str() <= when) {
+                last = Some((when.to_string(), file, note));
+            }
+        }
+    }
+    last.map(|(_, file, note)| (file, note))
 }
 
 /// Why a name can't be used, or nothing if it is fine.
@@ -553,6 +567,37 @@ mod tests {
         });
         assert_eq!(last.done, last.total, "all work is counted");
         r
+    }
+
+    #[test]
+    fn the_last_one_thrown_away_comes_back() {
+        // The trash of another disk, made by hand as another program would.
+        let d = std::env::temp_dir().join(format!("iterum-trash-{}", std::process::id()));
+        let user = std::os::unix::fs::MetadataExt::uid(&fs::metadata("/proc/self").unwrap());
+        let trash = d.join(format!(".Trash-{user}"));
+        for f in ["info", "files"] {
+            fs::create_dir_all(trash.join(f)).unwrap();
+        }
+        for (name, from, when) in [
+            ("a", "my%20file", "2027-01-01T10:00:00"),
+            ("a.2", "my%20file", "2027-01-01T11:00:00"),
+            ("a.3", "other", "2027-01-01T12:00:00"),
+            ("gone", "my%20file", "2027-01-01T13:00:00"),
+        ] {
+            fs::write(trash.join("info").join(format!("{name}.trashinfo")), format!("[Trash Info]\nPath={from}\nDeletionDate={when}\n"))
+                .unwrap();
+            if name != "gone" {
+                fs::write(trash.join("files").join(name), name).unwrap();
+            }
+        }
+        let place = d.join("my file");
+        let r = run(&Job::Restore(vec![gio::File::for_path(&place)]), &gio::Cancellable::new(), &mut |_| {});
+        assert!(r.failed.is_empty(), "{:?}", r.failed);
+        assert_eq!(fs::read_to_string(&place).unwrap(), "a.2", "the newest that is really there");
+        assert!(!trash.join("info/a.2.trashinfo").exists() && trash.join("info/a.trashinfo").exists());
+        let r = run(&Job::Restore(vec![gio::File::for_path(d.join("never"))]), &gio::Cancellable::new(), &mut |_| {});
+        assert_eq!(r.failed.len(), 1);
+        fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

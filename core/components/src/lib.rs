@@ -7,7 +7,8 @@
 
 pub mod action;
 pub mod adapters;
-pub mod apps;
+pub mod addons;
+mod apps;
 pub mod input;
 pub mod look;
 pub mod palette;
@@ -15,10 +16,12 @@ pub mod parts;
 pub mod rules;
 pub mod screens;
 pub mod shell;
-pub mod windows;
+pub mod tone;
+mod windows;
 
 pub use action::Action;
 pub use adapters::*;
+pub use addons::*;
 pub use apps::*;
 pub use input::*;
 use iterum_schema::{Component, ComponentInfo};
@@ -26,6 +29,7 @@ pub use look::*;
 pub use parts::*;
 pub use rules::*;
 pub use shell::*;
+pub use tone::*;
 pub use windows::*;
 
 /// In the order Settings shows them.
@@ -34,6 +38,7 @@ pub fn all() -> Vec<&'static ComponentInfo> {
         Theme::info(),
         Wallpaper::info(),
         DesktopFrame::info(),
+        ScreenColors::info(),
         Taskbar::info(),
         DesktopStrip::info(),
         DesktopClock::info(),
@@ -65,6 +70,8 @@ pub fn all() -> Vec<&'static ComponentInfo> {
         HotCorners::info(),
         Sound::info(),
         Drives::info(),
+        Backup::info(),
+        Addons::info(),
         Keyboard::info(),
         Mouse::info(),
         Touchpad::info(),

@@ -7,7 +7,7 @@
 
 <p align="center">A Linux desktop that starts out the way you know, and becomes whatever you want.</p>
 
-> **Early development.** There is a working desktop with its own programs and an installer. All of it is tested in virtual machines only, so don't put it on a PC you need yet. **7 of 35 tasks done**, see [PROGRESS.md](PROGRESS.md).
+> **Early development.** There is a working desktop with its own programs and an installer. All of it is tested in virtual machines only, so don't put it on a PC you need yet. **8 of 35 tasks done**, see [PROGRESS.md](PROGRESS.md).
 
 ## The idea
 
@@ -21,15 +21,24 @@ These describe the goal. PROGRESS.md shows what works today.
 
 ## What works today
 
+Everything here is used by automatic tests with real keys and a real mouse on every change. What isn't tested, and what is still open, stands in [PROGRESS.md](PROGRESS.md).
+
+- **Three desktops**: one like Windows, one like a Mac, and one of our own. All three show glass or flat colours that follow the wallpaper, and programs made with GTK or Qt take the same look.
+- **Windows that overlap, snap or tile.** Layouts are there when you want them, with a key or for one desktop.
+- **Settings with a page for everything**, and the same as files and as commands: `iterumctl set taskbar.height 60`. Hyprland configs can be [brought over](docs/hyprland.md).
+- **Its own programs**: Files, Terminal, Task Manager, Store, Settings and a guide.
+- **Everyday things**: several screens, any speaker and microphone, Bluetooth, printers, Wi-Fi with a hotspot, VPN, cameras, backups, recording the screen, warmer colours in the evening.
+- **An installer** for a whole disk, for one partition, or beside Windows, in a window or as a command.
+- **Updates that go back by themselves** when the PC doesn't start any more.
+- **Add-ons** for the bar that can do only what you allowed. [Make your own](kit/README.md)
+
 The boot animation, recorded here from real Linux boot software:
 
 <p align="center"><img src="boot/preview.gif" alt="The IterumOS boot animation" width="480"></p>
 
 [How it works and what can be changed](boot/README.md)
 
-The ISO, which starts to a login with network: [how to build and test it](image/README.md)
-
-Settings, made automatically from one description of every setting, and the `iterumctl` command that does the same: [how it works](core/README.md)
+To try it, [build the ISO](image/README.md) and start it in a virtual machine.
 
 ## Plan
 
@@ -53,20 +62,19 @@ Settings, made automatically from one description of every setting, and the `ite
 
 ## Checking a change
 
-Needs Python with Pillow.
+On Arch Linux, or in WSL with Arch: `bash tools/setup-dev.sh` once, then
 
 ```
-python tools/check_docs.py
-python -m unittest discover tests
+bash tools/check.sh
 ```
 
-GitHub also runs the boot animation on real Plymouth.
+It checks the documents, builds everything and uses the desktop for about ten minutes. GitHub does the same after every push. The tests of the finished image run in virtual machines, see [image/README.md](image/README.md).
 
 ## Licence
 
 IterumOS is free software under the [GNU GPL, version 3 or later](LICENSE). You may use, change and share it. If you share a changed version, it must stay open under the same terms.
 
-The component kit for add-ons, in the future `kit/` folder, will be under [MIT](LICENSES/MIT.txt) or [Apache-2.0](LICENSES/Apache-2.0.txt), whichever you prefer, so add-ons can use any licence.
+The [kit for add-ons](kit/README.md) is under [MIT](LICENSES/MIT.txt) or [Apache-2.0](LICENSES/Apache-2.0.txt), whichever you prefer, so add-ons can use any licence.
 
 These licences don't cover the IterumOS name and logo as trademarks. Please use your own for a changed version.
 

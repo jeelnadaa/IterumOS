@@ -191,9 +191,21 @@ impl Faces {
         let me = Rc::downgrade(self);
         entry.connect_activate(move |e| {
             if let Some(m) = me.upgrade() {
-                m.try_it(e.text().into());
+                m.try_it(e.text().into(), false);
             }
         });
+        // With Shift the desktop starts without the user's settings.
+        let keys = gtk::EventControllerKey::builder().propagation_phase(gtk::PropagationPhase::Capture).build();
+        let (me, field) = (Rc::downgrade(self), entry.downgrade());
+        keys.connect_key_pressed(move |_, k, _, with| {
+            let enter = matches!(k, gdk::Key::Return | gdk::Key::KP_Enter | gdk::Key::ISO_Enter);
+            if let (true, true, Some(m), Some(e)) = (enter, with.contains(gdk::ModifierType::SHIFT_MASK), me.upgrade(), field.upgrade()) {
+                m.try_it(e.text().into(), true);
+                return glib::Propagation::Stop;
+            }
+            glib::Propagation::Proceed
+        });
+        entry.add_controller(keys);
         // Caps Lock is the usual reason for a wrong password.
         if let Some(k) = gdk::Display::default().and_then(|d| d.default_seat()).and_then(|s| s.keyboard()) {
             let say = say.downgrade();
@@ -352,7 +364,7 @@ impl Faces {
         }
     }
 
-    fn try_it(self: &Rc<Self>, password: String) {
+    fn try_it(self: &Rc<Self>, password: String, safe: bool) {
         let Some((user, _)) = self.people.get(self.chosen.get()).cloned() else {
             return self.tell(&tr("Nobody can log in on this PC."), true);
         };
@@ -365,7 +377,7 @@ impl Faces {
             let u = user.clone();
             let result = gio::spawn_blocking(move || match mode {
                 Mode::Unlock => check::unlock(&u, password),
-                Mode::Login => check::login(&u, password),
+                Mode::Login => check::login(&u, password, safe),
             });
             // If the check itself fails, the PC stays locked.
             let result = result.await.unwrap_or_else(|_| Err(tr("The password can't be checked.")));

@@ -75,6 +75,30 @@
     <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/iter</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">drivers</annotate>
   </action>
+  <action id="org.iterum.camera">
+    <description>Switch the cameras on or off</description>
+    <message>To switch the cameras of this PC on or off, enter the password of an administrator.</message>
+    <icon_name>org.iterum.Settings</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/iter</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">camera</annotate>
+  </action>
+  <action id="org.iterum.firmware">
+    <description>Renew the firmware</description>
+    <message>To renew the firmware of this PC, enter the password of an administrator.</message>
+    <icon_name>org.iterum.Settings</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/iter</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">firmware</annotate>
+  </action>
   <action id="org.iterum.people">
     <description>Change who can use this PC</description>
     <message>To change who can use this PC, or a password, enter the password of an administrator.</message>

@@ -14,6 +14,7 @@ iterum-components.workspace = true
 iterum-config.workspace = true
 iterum-pictures.workspace = true
 iterum-ipc.workspace = true
+iterum-runtime.workspace = true
 iterum-schema.workspace = true
 iterum-system.workspace = true
 iterum-ui.workspace = true

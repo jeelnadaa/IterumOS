@@ -57,12 +57,17 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: cargo build --workspace --locked
+      # The kit for add-ons is a workspace of its own, for WebAssembly.
+      - run: cargo fmt --manifest-path kit/Cargo.toml --all --check
+      - run: cargo test --manifest-path kit/Cargo.toml --workspace --locked
+      - run: bash kit/build.sh addons
       # The programs for the jobs below, without what only a debugger needs.
       - run: |
           mkdir programs
-          for p in iter iterumctl iterum-compositor iterum-shell iterum-settings iterum-lock iterum-terminal iterum-tasks iterum-files iterum-guide iterum-store iterum-install iterum-installer; do
+          for p in iter iterumctl iterum-compositor iterum-shell iterum-settings iterum-lock iterum-terminal iterum-tasks iterum-files iterum-guide iterum-store iterum-install iterum-installer iterum-runtime; do
             strip -o programs/$p target/debug/$p
           done
+          mv addons programs/addons
           tar -czf programs.tar.gz -C programs .
       - uses: actions/upload-artifact@v4
         with:
@@ -117,6 +122,7 @@ jobs:
           avahi-daemon --check || avahi-daemon --daemonize --no-chroot
       - name: ${{ matrix.what }}
         run: |
+          export ITERUM_ADDONS=$PWD/target/debug/addons
           failed=
           for t in ${{ matrix.tests }}; do
             echo "::group::$t"

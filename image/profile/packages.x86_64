@@ -50,6 +50,9 @@ showtime
 decibels
 gnome-calculator
 gnome-disk-utility
+# Scanners of the last ten years need no driver, like printers.
+simple-scan
+sane-airscan
 foot
 gvfs
 xdg-user-dirs

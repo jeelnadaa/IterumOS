@@ -107,13 +107,15 @@ pub fn table(open: &[Door]) -> String {
             let _ = writeln!(doors, "        {word} dport {{ {l} }} accept");
         }
     }
+    // Those who use the hotspot of this PC ask it for an address and for names. Nothing listens there otherwise.
     format!(
         "table inet iterum\ndelete table inet iterum\ntable inet iterum {{\n    chain input {{\n        type filter hook input priority filter; policy drop;\n\
          \x20       ct state established,related accept\n        ct state invalid drop\n        iif lo accept\n\
          \x20       ip protocol icmp icmp type {{ echo-request, destination-unreachable, time-exceeded, parameter-problem }} limit rate 20/second accept\n\
          \x20       ip6 nexthdr ipv6-icmp icmpv6 type {{ echo-request, destination-unreachable, packet-too-big, time-exceeded, parameter-problem, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert, mld-listener-query }} limit rate 50/second accept\n\
          \x20       udp sport 67 udp dport 68 accept\n        ip6 saddr fe80::/10 udp sport 547 udp dport 546 accept\n\
-         \x20       ip daddr 224.0.0.251 udp dport 5353 accept\n        ip6 daddr ff02::fb udp dport 5353 accept\n{doors}    }}\n}}\n"
+         \x20       ip daddr 224.0.0.251 udp dport 5353 accept\n        ip6 daddr ff02::fb udp dport 5353 accept\n\
+         \x20       iifname \"wl*\" udp dport 53 accept\n        iifname \"wl*\" tcp dport 53 accept\n        iifname \"wl*\" udp dport 67 accept\n{doors}    }}\n}}\n"
     )
 }
 

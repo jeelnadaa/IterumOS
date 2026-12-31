@@ -8,6 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+gio-unix.workspace = true
 gtk.workspace = true
 iter.workspace = true
 iterum-ui.workspace = true

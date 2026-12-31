@@ -7,6 +7,7 @@
 //! `iterum-session` starts it again.
 
 mod adapt;
+mod addons;
 mod apps;
 mod bar;
 mod clip;
@@ -15,12 +16,15 @@ mod dock;
 mod dress;
 mod drives;
 mod edit;
+mod keys;
+mod memory;
 mod menubar;
 mod notify;
 mod panel;
 mod permit;
 mod quick;
 mod record;
+mod safe;
 mod search;
 mod shot;
 mod small;
@@ -32,6 +36,7 @@ mod style;
 mod switcher;
 mod tour;
 mod tray;
+mod using;
 mod weather;
 
 use std::cell::{OnceCell, RefCell};
@@ -129,6 +134,9 @@ impl Shell {
         }));
         sound::follow_settings();
         drives::start();
+        using::start();
+        addons::start();
+        memory::start();
         if let Some(monitors) = gdk::Display::default().map(|d| d.monitors()) {
             let me = self.clone();
             monitors.connect_items_changed(move |_, _, _, _| {
@@ -150,6 +158,7 @@ impl Shell {
         self.desk.on_clipboard(move |types| clip.changed(types));
         self.status.start();
         self.notes.start(&self.app);
+        safe::start();
         self.permits.start();
         self.tray.start();
         self.sky.start();

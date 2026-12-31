@@ -82,6 +82,12 @@ fn the_examples_in_the_documents_work() {
                         assert!(read.is_ok(), "{}: {read:?}", path.display());
                         continue;
                     }
+                    // What an add-on says about itself isn't a setting either.
+                    if let Some(name) = block.trim_start().strip_prefix("addon \"").and_then(|b| b.split('"').next()) {
+                        let read = iterum_runtime::Manifest::parse(block, std::path::Path::new("/addons").join(name).as_path());
+                        assert!(read.is_ok(), "{}: {read:?}", path.display());
+                        continue;
+                    }
                     let dir = std::env::temp_dir().join(format!("iterum-example-{}-{count}", std::process::id()));
                     std::fs::create_dir_all(dir.join("user")).unwrap();
                     std::fs::write(dir.join("user/x.kdl"), block).unwrap();

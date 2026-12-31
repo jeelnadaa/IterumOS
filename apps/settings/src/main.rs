@@ -3,6 +3,8 @@
 //!
 //!     iterum-settings [PAGE | PAGE.SETTING]
 
+mod addons;
+mod backup;
 mod bluetooth;
 mod boot;
 mod look;
@@ -402,6 +404,9 @@ impl Window {
             "sound" => column.append(&sound::page(&self.live)),
             "programs" => column.append(&pc::standard()),
             "network" => column.append(&pc::network()),
+            "camera" => column.append(&pc::camera()),
+            "addons" => column.append(&addons::page(&self.live)),
+            "backup" => column.append(&backup::page(&self.live)),
             "storage" => column.append(&storage::page()),
             "printers" => column.append(&printers::page()),
             "bluetooth" => column.append(&bluetooth::page()),
@@ -412,7 +417,10 @@ impl Window {
             "power" => column.append(&pc::power()),
             "security" => column.append(&pc::security()),
             "move-in" => column.append(&move_in::page(&self.live)),
-            "drivers" => column.append(&pc::drivers()),
+            "drivers" => {
+                column.append(&pc::drivers());
+                column.append(&pc::firmware());
+            }
             "about" => column.append(&pc::about()),
             _ => {}
         }

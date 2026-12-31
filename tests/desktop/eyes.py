@@ -50,7 +50,11 @@ class Eyes:
 
     def press(self, role=None, name=None, window=None):
         """What a screen reader does to press a button."""
-        self.ask(press=self.one(role, name, window)["path"])
+        end = time.monotonic() + 4
+        # What is on the screen may be made anew between looking and pressing. A person's finger would follow.
+        while not (lambda e: self.ask(press=e["path"], role=e["role"], name=e["name"]))(self.one(role, name, window)):
+            if time.monotonic() > end:
+                raise AssertionError(f"the {role} {name!r} goes away again and again")
 
     def click(self, role=None, name=None, window=None, panel=None, button=1, off=(0, 0)):
         """A real mouse click in the middle of it. `panel` is the part of the desktop it is in.
@@ -105,9 +109,12 @@ def main():
         if "press" in q:
             node = Atspi.get_desktop(0)
             for i in q["press"]:
-                node = node.get_child_at_index(i)
-            Atspi.Action.do_action(node, 0)
-            print("true", flush=True)
+                node = node and node.get_child_at_index(i)
+            # Something else may be in its place by now.
+            same = bool(node) and node.get_role_name() == q["role"] and (node.get_name() or "") == q["name"]
+            if same:
+                Atspi.Action.do_action(node, 0)
+            print(json.dumps(same), flush=True)
             continue
         found = []
 

@@ -28,6 +28,18 @@ With Secure Boot the PC starts only what is signed, so nobody can change the sys
 
 Windows keeps working. It asks for its **BitLocker recovery key** once, because the PC starts differently now. Have the key ready before you begin; it is in your Microsoft account.
 
+## Keep a copy of your files
+
+Everything on one drive can be lost with it. Under [Backup](setting:backup) choose a password and a folder on another drive. From then on your files are stored there by themselves, whenever the drive is connected. Only what is new takes room, and nobody can read it without the password.
+
+**Remember the password.** Without it nobody can open the backup, not even you.
+
+```
+iterumctl backup to /run/media/ada/Drive/Backup
+iterumctl backup now
+iterumctl backup restore latest ~/back ~/Documents/letter.odt
+```
+
 ## Lock it
 
 `Super+L` locks the PC (`Ctrl+Cmd+Q` in the Mac design). It also locks by itself; [when](setting:power.lock-after) is up to you. While it is locked, nobody sees what is open, and closing the lock screen by force doesn't help.
@@ -35,3 +47,9 @@ Windows keeps working. It asks for its **BitLocker recovery key** once, because 
 ## What it can't do
 
 No system protects you from a password somebody knows, or from a program you gave full access to. Get programs from the Store, and update when it says so.
+
+## When your settings break the desktop
+
+If the desktop fails twice right after you log in, it starts in **safe mode**: with the settings it came with. Yours stay in `~/.config/iterum` and are only not read. A message leads you to them. After you log out, they are tried again.
+
+You can also ask for it: hold `Shift` while you press `Enter` at the login screen.

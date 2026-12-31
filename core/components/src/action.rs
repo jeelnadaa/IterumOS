@@ -178,6 +178,8 @@ actions! {
     DesktopMenu Shell "nothing, or a place such as 240,120",
     /// Starts the short tour of the desktop again.
     Tour Shell "",
+    /// Shows or hides a keyboard on the screen, for touch or a mouse.
+    ScreenKeyboard Shell "",
     /// Chooses what several screens show.
     DisplayMode Shell "",
     /// Opens the menu for a window.

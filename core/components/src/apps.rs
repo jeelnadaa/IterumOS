@@ -159,3 +159,35 @@ pub struct Screenshots {
     #[setting(default = false)]
     pub pointer: bool,
 }
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HowOften {
+    /// Only when you start it.
+    Never,
+    /// Each day.
+    Daily,
+    /// Each week.
+    Weekly,
+}
+
+/// Copies of your files on another drive.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "System", title = "Backup")]
+pub struct Backup {
+    /// How often it runs by itself, whenever the drive is connected.
+    #[setting(default = HowOften::Daily, title = "By itself")]
+    pub every: HowOften,
+    /// What is kept. Folders are in your home folder, unless they begin with a stroke.
+    #[setting(node = "folder", default = folders())]
+    pub folders: Vec<String>,
+    /// What isn't kept, such as *.iso. Caches and the trash never are.
+    #[setting(node = "leave-out", advanced, title = "Leave out")]
+    pub leave_out: Vec<String>,
+    /// Where it goes: a folder on another drive, or an address for restic such as sftp:me@server:/backup.
+    #[setting(default = "", advanced, title = "Place")]
+    pub to: String,
+}
+
+fn folders() -> Vec<String> {
+    ["Desktop", "Documents", "Pictures", "Music", "Videos", ".config"].map(Into::into).into()
+}

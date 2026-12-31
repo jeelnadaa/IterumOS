@@ -256,7 +256,15 @@ impl Notes {
         let locked = shell().desk.state().locked;
         let hide = locked && !self.live.get::<Notifications>().on_lock_screen;
         // What is critical gets through, such as an almost empty battery.
-        if (self.is_quiet() && note.urgency < 2) || hide {
+        let set: Notifications = self.live.get();
+        // Some programs say their name, others the name of their file.
+        let one_of = |list: &[String]| {
+            let is =
+                |a: &str, b: &str| !b.is_empty() && a.trim_end_matches(".desktop").eq_ignore_ascii_case(b.trim_end_matches(".desktop"));
+            list.iter().any(|p| is(p, &note.app) || is(p, &note.entry))
+        };
+        let quiet = self.is_quiet() && note.urgency < 2 && !one_of(&set.always);
+        if quiet || hide || one_of(&set.never) {
             return;
         }
         self.pop(note);

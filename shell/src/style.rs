@@ -143,6 +143,12 @@ window.bare .emoji-sheet { padding: 0; }
 .overview .desk.here { border-color: @it_accent_shape; }
 
 .note { background: alpha(@it_tint, it_note); color: @it_text; border: 1px solid alpha(@it_line, 0.9); border-radius: it_cornerspx; padding: 12px; }
+.addon-line { padding: 6px 10px; }
+window.bare .sheet.keys { padding: 8px; }
+.keys .key { padding: 0; min-width: 0; min-height: 0; font-size: 17px; }
+.keys .key.other { font-size: 14px; }
+.keys .key.held { background: @accent_bg_color; color: @accent_fg_color; }
+.using { color: #F2994A; }
 .recording { background: #E5484D; border-radius: 99px; }
 .edit { background: alpha(black, 0.28); }
 /* Nothing softens what is behind these, so they aren't see-through. */

@@ -110,7 +110,7 @@ A test lists every action each window can take and fails if the command is missi
 | Display | Wayland. X11 programs run through xwayland-satellite, a separate program | Apps can't read each other's windows or keystrokes. If the X11 part crashes, the desktop and other apps stay. | A few old X11 tools won't work |
 | UI toolkit | GTK 4, used from Rust | In our test a screen reader could read and use every control, and all scripts could be typed. The first choice, iced, was invisible to screen readers. | GTK itself is written in C. Our code on top is Rust. |
 | Config format | KDL | Readable, supports comments, and can be edited without losing formatting | Less known than TOML |
-| Add-ons | WebAssembly components | Sandboxed, any language, near-native speed | More work than plain scripts |
+| Add-ons | WebAssembly modules, run by `wasmi` | Sandboxed, any language. They start in a few milliseconds and need little memory, because nothing is compiled first | Slower than compiled code, so heavy work belongs in a program the add-on may start |
 | Services | systemd | Fast parallel boot, strong service sandboxing | Not written in Rust |
 | Filesystem | Btrfs with LUKS2 encryption | Instant snapshots make rollback possible | Slower than ext4 for some database and VM workloads |
 
@@ -304,8 +304,8 @@ What people expect to find without looking for it. Everything here can be done i
 |---|---|
 | Weather | On the bar and under the clock on the desktop. Off until the user names a place. Then Open-Meteo is asked every half hour, with a position rounded to about a kilometre and nothing else about the PC. Also `iterumctl weather` |
 | Bluetooth | Find, pair, rename and forget devices, connect several at once, see their battery, send and receive files |
-| Cameras | Choose the standard camera, see its picture, change brightness and zoom, and block it for every program |
-| Screens | Arrange by dragging, duplicate, extend or use only one, own size and refresh rate for each, the main one, HDR where it works, night light by time or sun. An arrangement is remembered for each set of screens. |
+| Cameras | See the picture of each, change brightness, contrast and zoom, and switch all of them off for every program. Which one is used is chosen in the program, because Linux has no standard camera that all programs follow |
+| Screens | Arrange by dragging, duplicate, extend or use only one, own size and refresh rate for each, the main one, HDR where it works, evening light that comes slowly at a time you choose, and colour filters. An arrangement is remembered for each set of screens. |
 | Printers and scanners | Found by themselves; standard printer, queue, two-sided, scan to a file |
 | Network | Wi-Fi, cable, hidden networks, hotspot, VPN, own DNS, proxy, metered connections, flight mode, sharing a password as a QR code |
 | Mouse, touchpad, keyboard, pen, controller | Own settings for *each* device, not only each kind; button and key changes; a page to test them |
@@ -319,7 +319,7 @@ What people expect to find without looking for it. Everything here can be done i
 | Recording | The screen, a window or a part, with system sound, the microphone or both, from the screenshot tools or with `iterumctl record`. A red sign with the time stands on the bar meanwhile, and a click on it ends the recording |
 | Focus | Quiet times by schedule, and exceptions for people and programs |
 | Sharing | Files and printers with other PCs, and seeing this PC from another one. Off until turned on. |
-| Backup | To a drive or a server, by schedule, and getting back one file or everything |
+| Backup | To a drive, a folder or a server, encrypted, by itself each day or week when the drive is there; getting back one file or everything into a new folder |
 
 A device that can't do something doesn't show it. If a device needs a driver that isn't there, Settings says so and offers it.
 
@@ -428,7 +428,7 @@ The files can be split or joined freely, because every `.kdl` file in the folder
 - An invalid file never breaks the desktop. The last working version stays active, and the error shows the file, line and a suggested fix.
 - Logic too complex for visual controls appears as a **Custom code** block. It can be moved, turned off or opened, and is never rewritten.
 - Every change is recorded in a history with one-click undo.
-- **Safe mode** starts with the defaults and leaves your files untouched. It is offered after two failed logins or by holding `Shift` at login.
+- **Safe mode** starts with the defaults and leaves your files untouched. It starts by itself when the desktop failed twice right after logging in, or when `Shift` is held while pressing `Enter` at the login screen. What is changed in it lasts until the end of the session.
 
 ### 5.6 Making components
 
@@ -440,7 +440,9 @@ The files can be split or joined freely, because every `.kdl` file in the folder
 
 Any program can also control the desktop through a documented socket and the `iterumctl` command, as `hyprctl` does for Hyprland.
 
-**Add-on permissions.** An add-on starts with no access. It must ask for files, network, running programs, clipboard or notifications, and the user sees the request in plain words. An add-on that uses too much processor time or memory is paused, and the user is told which one it was.
+**Add-on permissions.** An add-on starts with no access. It must ask for files, network, running programs, clipboard or notifications, and the user sees the request in plain words. An add-on that uses too much processor time or memory is stopped, and the user is told which one it was.
+
+Each add-on is a folder with `addon.kdl`, which says what it is and what it wants, and `addon.wasm`. It is given events (start, time passed, a click) and answers with what it shows: a sign, a text and a menu on the bar. Everything else it has to ask the desktop for, and gets only what the user allowed: a web address by its host name, a folder to read or to change, a program by its name, the clipboard, notifications. One process runs all of them, each in a memory of its own, and it only runs when an add-on is switched on.
 
 ### 5.7 Hyprland import
 
@@ -651,7 +653,7 @@ Common changes, such as build options, extra patches and compiler flags, have vi
 
 ### Windows programs
 
-Wine and Proton are available from the Store. Opening an `.exe` explains the options, checks our compatibility list, prefers a native version when one exists, and runs the program in its own separate environment.
+Opening an `.exe` or `.msi` says that it is made for Windows and what can be done: look for the same program for Linux in the Store, which is the better choice, or run it with Bottles from Flathub, which uses Wine and keeps each program in a space of its own. Steam from Flathub brings Proton for games.
 
 ## 9. Performance
 
@@ -693,7 +695,7 @@ It is measured in a virtual machine made this weak on purpose: two cores held at
 
 **Shell and apps:** native Rust, no web engine; the Start menu and Alt+Tab stay ready in memory; icons and thumbnails are cached; configs are read once and stored in a fast compiled form.
 
-**Kernel:** full preemption, a scheduler tuned for responsiveness, compressed memory (zram), and early handling of low memory so the desktop doesn't freeze. We will compare the default scheduler with `sched_ext` options such as `scx_lavd` and `scx_bpfland`, and pick by measurement.
+**Kernel:** full preemption, a scheduler tuned for responsiveness, compressed memory (zram), and early handling of low memory so the desktop doesn't freeze: `earlyoom` ends the biggest program, never a part of the desktop, and a message says which and why. We will compare the default scheduler with `sched_ext` options such as `scx_lavd` and `scx_bpfland`, and pick by measurement.
 
 **Packages:** builds for newer processors (x86-64-v3) for packages where it measurably helps, with standard builds for older ones. Link-time and profile-guided optimization go to heavy packages first.
 
@@ -742,15 +744,15 @@ It is measured in a virtual machine made this weak on purpose: two cores held at
 - **Firewall:** closed to everything from outside from before the network is there. The PC's own questions are answered, and it can be found by a ping. Doors are opened by name (such as *files with a phone*) or by port, in Settings or with `iter firewall`. The change happens in one step, so it is never open in between.
 - The default account is not root. Admin actions ask for a password or fingerprint.
 - Our shell shows that question for every program, through polkit. It says which program wants what and shows the exact command, has the whole keyboard while it is open, and never keeps the password. Only polkit itself decides. Three wrong tries end it.
-- `sudo-rs`, the Rust version of sudo.
-- AppArmor profiles for services and high-risk apps. Our services also use systemd sandboxing and Landlock.
+- `sudo` is `sudo-rs`, the Rust version. The older one stays installed for packages that need it.
+- AppArmor is on in the installed system, with the profiles that come with it. Profiles of our own for more programs follow. Our services also use systemd sandboxing and Landlock.
 - Signed kernel modules only when Secure Boot is on. Our driver packages are signed for this.
 - Previews and thumbnails are made in a separate sandboxed process, because file parsers are a common way in.
 
 ### Apps
 
 - Screen capture, camera, microphone, location and files go through permission prompts.
-- Camera, microphone and screen sharing always show an indicator that apps can't hide.
+- Camera, microphone and recording the screen always show a sign on the bar that programs can't hide. It comes from the kernel and the sound system, and names who uses the microphone.
 - A Privacy page shows what each app accessed and when.
 - **Clear labels:** the Store marks each app as *Sandboxed* or *Full access*. Traditional Linux packages normally have the same access as the user, and we say so.
 
@@ -831,7 +833,7 @@ Urgent security fixes reach every channel as soon as they pass a shorter test. T
 
 **On old PCs (BIOS)** the start menu can't count failed starts, so step 3 needs the user to pick the older system by hand.
 
-Snapshots are **not** backups, since they are on the same disk. A backup app for external drives and cloud storage is included.
+Snapshots are **not** backups, since they are on the same disk. The backup is for that: Settings, or `iterumctl backup`. It is made with `restic`, encrypted with a password of the user, stores only what is new, and runs by itself whenever its drive is connected. Getting files back never replaces any: they come into a new folder.
 
 ## 13. Accessibility and languages
 
@@ -898,7 +900,8 @@ iterum/
     config/       KDL parsing, layers, history, format-preserving edits
     schema/       component declarations → UI, docs, validation
     runtime/      add-on sandbox and permissions
-    ipc/          socket and iterumctl
+    ipc/          socket
+    ctl/          iterumctl
   ui/             shared widgets, theme, accessibility
   apps/           files, settings, terminal, task-manager, store, welcome
   adapters/       third-party app support

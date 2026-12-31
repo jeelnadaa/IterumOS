@@ -142,6 +142,7 @@ impl Small {
             Action::DisplayMode => self.screens(),
             Action::Customize => crate::edit::toggle(&d.to),
             Action::Tour => crate::tour::start(),
+            Action::ScreenKeyboard => crate::keys::toggle(),
             _ => eprintln!("{} isn't something the shell does", d.action),
         }
     }
@@ -870,7 +871,7 @@ fn systemctl(what: &str) {
     apps::spawn(c);
 }
 
-fn log_out() {
+pub fn log_out() {
     let mut c = Command::new("loginctl");
     c.args(["terminate-session", &std::env::var("XDG_SESSION_ID").unwrap_or_default()]);
     apps::spawn(c);

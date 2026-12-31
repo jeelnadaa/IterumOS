@@ -32,3 +32,7 @@ Files that are only in OneDrive's cloud aren't on the drive. Let Windows downloa
 - **There is no `C:`.** All drives are parts of one tree. Your things are in your folder.
 - **Programs for Windows** don't run by themselves. Look in the Store first: most have a version for Linux or a good replacement.
 - **Your Windows is still there** if you installed beside it. Choose it when the PC starts.
+
+## Programs for Windows
+
+Open an `.exe` in Files. A window offers to look for the same program for Linux, which is usually better, or to run it with Bottles. Many programs work that way, but not all, and games with cheat protection usually don't.

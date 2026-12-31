@@ -39,6 +39,7 @@ type Under = Option<(WlSurface, Point<f64, Logical>)>;
 
 #[derive(Default)]
 pub struct Input {
+    sticky: crate::sticky::Sticky,
     /// Keys typed after a menu was asked for and before it is there. They belong to the menu.
     kept_keys: Option<Vec<(Keycode, KeyState, smithay::backend::input::InputTime)>>,
     /// Ends the waiting if no menu comes.
@@ -337,6 +338,39 @@ impl State {
     }
 
     fn key(&mut self, code: Keycode, state: KeyState, time: smithay::backend::input::InputTime) {
+        if !self.set.keyboard.sticky_keys {
+            self.let_go_of_sticky(time);
+            self.key_now(code, state, time);
+            return;
+        }
+        for (c, s) in self.input.sticky.step(code, state) {
+            self.key_now(c, s, time);
+        }
+    }
+
+    /// For the keyboard on the screen.
+    pub fn press_keys(&mut self, keys: &[u32]) {
+        use smithay::backend::input::InputTime;
+        // Nobody types behind the lock screen, and no real keyboard has other keys.
+        let keys: Vec<Keycode> = keys.iter().filter(|k| (9..=255).contains(*k)).take(6).map(|k| Keycode::new(*k)).collect();
+        if self.lock.active {
+            return;
+        }
+        for k in &keys {
+            self.key_now(*k, KeyState::Pressed, InputTime::now());
+        }
+        for k in keys.iter().rev() {
+            self.key_now(*k, KeyState::Released, InputTime::now());
+        }
+    }
+
+    fn let_go_of_sticky(&mut self, time: smithay::backend::input::InputTime) {
+        for (c, s) in self.input.sticky.let_go() {
+            self.key_now(c, s, time);
+        }
+    }
+
+    fn key_now(&mut self, code: Keycode, state: KeyState, time: smithay::backend::input::InputTime) {
         if let Some(kept) = &mut self.input.kept_keys {
             kept.push((code, state, time));
             return;
@@ -920,6 +954,8 @@ impl State {
         pointer.button(self, &e);
         pointer.frame(self);
         if !down {
+            // Ctrl and a click also belong together.
+            self.let_go_of_sticky(time);
             self.point_again();
         }
     }

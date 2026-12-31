@@ -2,6 +2,10 @@
 # desktop or does what another program already does, and costs memory and time.
 enable greetd.service
 enable iterum-firewall.service
+# Limits what single programs may touch. It does nothing where the kernel wasn't started with it.
+enable apparmor.service
+# Ends the biggest program before the memory is full and everything stands still.
+enable earlyoom.service
 # Printing. CUPS starts when somebody prints and ends a minute later. Avahi finds printers in the network.
 enable cups.socket
 enable avahi-daemon.service

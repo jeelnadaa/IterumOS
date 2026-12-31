@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Program for Windows
+Comment=Says what can be done with it
+Exec=iterum-store --windows-program %f
+Icon=org.iterum.Store
+Type=Application
+NoDisplay=true
+MimeType=application/vnd.microsoft.portable-executable;application/x-ms-dos-executable;application/x-msdownload;application/x-msi;application/x-ms-installer;
