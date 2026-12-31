@@ -28,7 +28,7 @@ fi
 sed -i 's/^#\?ParallelDownloads.*/ParallelDownloads = 10/' /etc/pacman.conf
 
 # Slim containers leave out the files of all languages. Our tests check that they are real.
-if [ ! -d /usr/share/i18n/locales ]; then
+if [ ! -e /usr/share/i18n/locales/ar_EG ]; then
   sed -i '/^NoExtract/d' /etc/pacman.conf
   again=(glibc tzdata xkeyboard-config)
 fi
