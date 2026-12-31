@@ -14,7 +14,7 @@ from eyes import Eyes  # noqa: E402
 
 W, H = 1440, 900
 OUT = Path("out")
-PROGRAMS = {"iterum-files": "org.iterum.Files", "iterum-settings": "org.iterum.Settings", "iterum-tasks": "org.iterum.TaskManager", "iterum-terminal": "org.iterum.Terminal"}
+PROGRAMS = {"iterum-files": "org.iterum.Files", "iterum-settings": "org.iterum.Settings", "iterum-store": "org.iterum.Store", "iterum-tasks": "org.iterum.TaskManager", "iterum-terminal": "org.iterum.Terminal"}
 
 
 class Design(Desktop):

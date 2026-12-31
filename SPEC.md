@@ -617,6 +617,8 @@ Reference pages are generated from the schemas, so they match the installed vers
 
 The package tool is `iter`. It has a graphical Store and a command line, and uses Arch's package format underneath.
 
+**The Store** has a page to begin with, five sections (Create, Work, Play, Build, Tools), what is installed, and updates. It shows names, pictures and descriptions in the user's language from the lists that Arch and Flathub publish, and marks each program *Sandboxed* or *Full access*. It counts nothing and sends nothing: a search never leaves the PC. A theme on the first page changes each week and is part of the system, not an advertisement.
+
 ```
 iter install firefox        install
 iter edit firefox           get the source and recipe, open them for changes
@@ -738,6 +740,7 @@ It is measured in a virtual machine made this weak on purpose: two cores held at
 ### System
 
 - The default account is not root. Admin actions ask for a password or fingerprint.
+- Our shell shows that question for every program, through polkit. It says which program wants what and shows the exact command, has the whole keyboard while it is open, and never keeps the password. Only polkit itself decides. Three wrong tries end it.
 - `sudo-rs`, the Rust version of sudo.
 - AppArmor profiles for services and high-risk apps. Our services also use systemd sandboxing and Landlock.
 - Signed kernel modules only when Secure Boot is on. Our driver packages are signed for this.

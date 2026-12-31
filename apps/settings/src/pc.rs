@@ -80,6 +80,38 @@ fn words(l: &[&str]) -> Vec<String> {
     l.iter().map(ToString::to_string).collect()
 }
 
+// -- standard programs
+
+/// Which program opens what. The same as `iterumctl standard`.
+pub fn standard() -> gtk::Widget {
+    use iterum_system::standard::{KINDS, Places, choose, read};
+    let every = || {
+        let places = Places::default();
+        KINDS.map(|k| (k, read(&places, k)))
+    };
+    later(every, |b, all| {
+        let rows = all.into_iter().filter(|(_, c)| !c.all.is_empty()).map(|(kind, c)| {
+            let names: Vec<&str> = c.all.iter().map(|p| p.name.as_str()).collect();
+            let d = gtk::DropDown::from_strings(&names);
+            d.set_valign(gtk::Align::Center);
+            iterum_ui::controls::name_list(&d, &tr(kind.name));
+            d.set_selected(c.all.iter().position(|p| Some(p) == c.now.as_ref()).unwrap_or(0) as u32);
+            d.connect_selected_notify(move |d| {
+                let Some(p) = c.all.get(d.selected() as usize) else { return };
+                if let Err(e) = choose(&Places::default(), kind, &p.id) {
+                    let w = d.root().and_downcast::<gtk::Window>();
+                    gtk::AlertDialog::builder().modal(true).message(tr("This couldn't be changed")).detail(e).build().show(w.as_ref());
+                }
+            });
+            fact(&tr(kind.name), "", &d)
+        });
+        let title = gtk::Label::builder().label(tr("Standard programs")).xalign(0.0).build();
+        title.add_css_class("heading");
+        b.append(&title);
+        b.append(&card(rows));
+    })
+}
+
 // -- network
 
 #[derive(Default)]

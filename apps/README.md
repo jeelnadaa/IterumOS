@@ -8,6 +8,7 @@ The programs that come with IterumOS. Each is a separate crate and uses [ui/](..
 | Settings | `iterum-settings [PAGE or PART[.SETTING]] [--app PROGRAM]` | Changes everything, for all programs, one design or one program. **Show code** has the same as lines for a file | `iterumctl set`, or the files |
 | Terminal | `iterum-terminal [--directory FOLDER] [-- COMMAND]` | Tabs, search, links with `Ctrl`+click. Bash gets a prompt in the colours of the design, and `fetch` shows what the PC is. A prompt of your own stays | – |
 | Task Manager | `iterum-tasks` | Programs, performance, what starts at login | `iterumctl load`, `processes`, `end`, `startup` |
+| Store | `iterum-store [PAGE or PROGRAM]` | Finds, installs, updates and removes programs of Arch Linux and Flathub, and says which run in a sandbox. The names and pictures come from the package `archlinux-appstream-data` and from Flathub | `iter programs`, `search`, `about`, `install`, `remove`, `check`, `known`, `update` |
 | Lock screen | `iterum-lock` | Asks for the password. With `--login` it is the login screen. | `iterumctl do lock` |
 
 How each looks and behaves is under **Programs** in Settings, and in `terminal.kdl`, `task-manager.kdl` and so on.
@@ -17,7 +18,7 @@ How each looks and behaves is under **Programs** in Settings, and in `terminal.k
 ## How to test them
 
 ```bash
-cargo test -p iterum-files -p iterum-terminal -p iterum-tasks -p iterum-lock
+cargo test -p iterum-files -p iterum-terminal -p iterum-tasks -p iterum-store -p iterum-lock
 python3 tests/desktop/test_apps.py      # real keys and mouse on a virtual screen
 python3 tests/ui/test_settings.py       # Settings, the way a screen reader uses it
 ```

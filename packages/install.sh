@@ -8,7 +8,7 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 built=${2:-${CARGO_TARGET_DIR:-$repo/target}/release}
 files=$repo/packages/files
 
-for p in iterum-compositor iterum-shell iterum-settings iterum-lock iterum-terminal iterum-tasks iterum-files iterum-install iterum-installer iter iterumctl; do
+for p in iterum-compositor iterum-shell iterum-settings iterum-lock iterum-terminal iterum-tasks iterum-files iterum-store iterum-install iterum-installer iter iterumctl; do
   [ -e "$built/$p" ] || { echo "$p isn't built yet: $built/$p" >&2; exit 1; }
   install -Dm755 "$built/$p" "$to/usr/bin/$p"
 done
@@ -20,6 +20,7 @@ install -Dm644 -t "$to/usr/share/iterum/overrides/applications" "$files"/overrid
 install -Dm644 -t "$to/usr/share/libalpm/hooks" "$files"/hooks/*.hook
 install -Dm644 -t "$to/usr/lib/systemd/system" "$files"/systemd/*
 install -Dm644 -t "$to/usr/lib/systemd/system-preset" "$files"/presets/*.preset
+install -Dm644 -t "$to/usr/share/polkit-1/actions" "$files"/polkit/*.policy
 install -Dm644 -t "$to/usr/share/dbus-1/services" "$files"/dbus/*.service
 # Our icon theme, and its programs for desktops with another one.
 mkdir -p "$to/usr/share/icons" && cp -r --no-preserve=mode,ownership "$repo"/brand/icons/* "$to/usr/share/icons/"

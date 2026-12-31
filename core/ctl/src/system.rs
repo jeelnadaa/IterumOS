@@ -74,9 +74,44 @@ pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
             }
             Ok(())
         }
+        ("standard", args) => standard(args, as_json),
         ("startup", [id, "on" | "off"]) => Startup::of_this_user().set(id, args[1] == "on"),
         _ => return None,
     })
+}
+
+/// Which program opens what.
+fn standard(args: &[&str], as_json: bool) -> Result {
+    use iterum_system::standard::{KINDS, Kind, Places, choose, read};
+    let places = Places::default();
+    let find = |id: &str| Kind::find(id).ok_or_else(|| format!("There is no kind \"{id}\". There are: {}", KINDS.map(|k| k.id).join(", ")));
+    match args {
+        [] => {
+            let all: Vec<_> = KINDS.iter().map(|k| (k.id, read(&places, *k).now)).collect();
+            if as_json {
+                return show(&all.iter().cloned().collect::<std::collections::BTreeMap<_, _>>());
+            }
+            for (id, now) in all {
+                println!("{id:<10} {}", now.map_or_else(|| "nothing".into(), |p| format!("{} ({})", p.name, p.id)));
+            }
+            Ok(())
+        }
+        [id] => {
+            let c = read(&places, find(id)?);
+            if as_json {
+                return show(&c.all);
+            }
+            for p in &c.all {
+                println!("{} {:<40} {}", if c.now.as_ref() == Some(p) { "*" } else { " " }, p.id, p.name);
+            }
+            Ok(())
+        }
+        [id, program @ ..] => {
+            let p = choose(&places, find(id)?, &program.join(" "))?;
+            println!("{} opens this from now on.", p.name);
+            Ok(())
+        }
+    }
 }
 
 #[cfg(unix)]

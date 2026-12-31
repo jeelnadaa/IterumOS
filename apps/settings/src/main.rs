@@ -392,6 +392,7 @@ impl Window {
                 &iterum_ui::mini::shortcuts(&self.live),
             )])),
             "sound" => column.append(&sound::page(&self.live)),
+            "programs" => column.append(&pc::standard()),
             "network" => column.append(&pc::network()),
             "power" => column.append(&pc::power()),
             "security" => column.append(&pc::security()),

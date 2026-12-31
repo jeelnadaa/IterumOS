@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).parents[1] / "system"))
+from authority import Authority  # noqa: E402
 from desktop import BIN, Desktop, main, near, wait  # noqa: E402
 from eyes import Eyes  # noqa: E402
 from sound_server import SoundServer  # noqa: E402
@@ -242,6 +243,49 @@ esac
         d.configure(bar)
         check(wait(lambda: not shown()), "without the place it is gone again", shown())
     shutil.rmtree(folder)
+
+
+def permission(check):
+    """SPEC section 8: a program that needs more rights gets our question, and only polkit may put it."""
+    with Authority() as polkit, Shell(env=polkit.shell) as d:
+        e = d.eyes
+        a = wait(polkit.agent, 10)
+        check(a and a["kind"] == "unix-session" and a["session-id"] == "7", "polkit hears who asks in this session", a)
+        w = d.terminal()["id"]
+        said = lambda c: wait(lambda: polkit.answer(c), 6)  # noqa: E731
+
+        polkit.ask("one", "Authentication is needed to install programs", command_line="/usr/bin/iter install gimp")
+        check(d.opens("menu-permission"), "a question opens the window")
+        texts = [x["name"] for x in e.all(None, None, "Allow this?")]
+        check("Authentication is needed to install programs" in texts and "/usr/bin/iter install gimp" in texts, "it says what is wanted, and the exact command", texts)
+        time.sleep(0.5)
+        d.picture().save("out/permission.png")
+        d.xdo("type", "--delay", "20", polkit.PASSWORD)
+        d.keys("Return")
+        check(said("one") == "yes" and polkit.checked == [("root", "one", True)], "the right password allows it", (polkit.answer("one"), polkit.checked))
+        check(d.closes("menu-permission") and wait(lambda: d.focused() == w), "the window goes, and the program has the keyboard again")
+
+        polkit.checked.clear()
+        polkit.ask("two", "Second")
+        polkit.ask("three", "Third")
+        d.opens("menu-permission")
+        for n in range(3):
+            check(wait(lambda: e.one("password text", "Password", "Allow this?")["focused"]), f"try {n + 1}: the keyboard is in the field")
+            d.xdo("type", "--delay", "20", f"wrong{n}")
+            d.keys("Return")
+            wait(lambda n=n: len(polkit.checked) > n, 6)
+            if n == 0:
+                check(wait(lambda: e.all(None, "That password isn't right.", "Allow this?")), "a wrong one is said")
+        check(said("two") == "org.freedesktop.PolicyKit1.Error.Cancelled" and not any(r for *_, r in polkit.checked), "three wrong ones end it", polkit.checked)
+        check(wait(lambda: "Third" in e.names(None, "Allow this?")), "then the next question comes")
+        d.keys("Escape")
+        check(said("three") == "org.freedesktop.PolicyKit1.Error.Cancelled" and d.closes("menu-permission"), "Esc says no")
+
+        polkit.ask("four", "Fourth")
+        d.opens("menu-permission")
+        polkit.cancel("four")
+        check(d.closes("menu-permission") and said("four"), "it goes when the program doesn't need it any more")
+        check(polkit.stranger() == "org.freedesktop.DBus.Error.AccessDenied" and "menu-permission" not in d.panels(), "another program can't put such a question")
 
 
 def searching(check):
@@ -733,4 +777,4 @@ def resting(check):
 
 
 if __name__ == "__main__":
-    main([taskbar, start_menu, quick_typing, weather, searching, switching, snap_help, notifications, quick_settings, sound, small_menus, screenshots, tray, mac, first_start, locking, resting])
+    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, small_menus, screenshots, tray, mac, first_start, locking, resting])

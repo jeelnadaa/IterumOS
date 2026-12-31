@@ -166,6 +166,10 @@ pub fn check(root: &Root) -> Done<News> {
         }
     }
     if crate::packages::has_flatpak() {
+        // Also the names and pictures for the Store. Without Flathub everything else still works.
+        if crate::packages::prepare_flathub().is_ok() {
+            let _ = run("flatpak", &["update", "--appstream", "--noninteractive"]);
+        }
         news.flatpaks = run("flatpak", &["remote-ls", "--updates", "--app", "--columns=name"])
             .unwrap_or_default()
             .lines()

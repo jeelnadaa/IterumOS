@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Programs from the Arch packages and from Flathub.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -108,6 +108,14 @@ pub fn search(words: &[&str]) -> Vec<Package> {
             3
         }
     });
+    all
+}
+
+/// The names of everything on this PC, also of what came along with something else.
+pub fn present() -> HashSet<String> {
+    let mut all: HashSet<String> =
+        run("pacman", &["--query", "--quiet"]).unwrap_or_default().lines().map(|l| l.trim().to_string()).collect();
+    all.extend(flat_installed());
     all
 }
 

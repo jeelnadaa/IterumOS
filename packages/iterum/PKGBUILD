@@ -12,7 +12,7 @@ depends=(
   dbus systemd pam xcursor-themes adw-gtk-theme qt6ct kvantum gsettings-desktop-schemas dconf adwaita-cursors papirus-icon-theme inter-font ttf-dejavu
   xwayland-satellite xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr
   pipewire pipewire-pulse libpulse wireplumber networkmanager polkit upower libnotify wl-clipboard gvfs libarchive
-  arch-install-scripts curl flatpak xdg-utils bubblewrap git btrfs-progs
+  archlinux-appstream-data arch-install-scripts curl flatpak xdg-utils bubblewrap git btrfs-progs
 )
 backup=(etc/pam.d/iterum-lock)
 optdepends=("plymouth: the boot animation"

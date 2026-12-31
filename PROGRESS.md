@@ -34,7 +34,7 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 | 2.6 | Boot animation editor | Not started | – |
 | 2.7 | Built-in guide | Not started | – |
 | 2.8 | Hyprland-level control | Not started | – |
-| 2.9 | Devices and everyday settings | In progress | Sound works in quick settings and as `iterumctl sound`: choosing speakers and microphones, one program on its own device, several at once, and pausing when a headset is unplugged. Tested with software devices. Not tested: real sound cards, Bluetooth. Open: the page in Settings, remembering several at once, hiding devices, noise removal, and every other row of the list. |
+| 2.9 | Devices and everyday settings | In progress | Standard programs can be chosen in Settings and with `iterumctl standard`. Sound works in quick settings and as `iterumctl sound`: choosing speakers and microphones, one program on its own device, several at once, and pausing when a headset is unplugged. Tested with software devices. Not tested: real sound cards, Bluetooth. Open: the page in Settings, remembering several at once, hiding devices, noise removal, and every other row of the list. |
 
 ### Phase 3: Apps and packages
 
@@ -42,7 +42,7 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 |---|---|---|---|
 | 3.1 | Core apps | In progress | Files, Terminal and Task Manager work; 55 checks with keys and mouse pass, and 12 tests for copying and moving without losing data. |
 | 3.2 | Package tool | In progress | `iter` installs, removes, searches, updates and builds changed packages. Its rules are tested; building in the sandbox isn't yet. |
-| 3.3 | Store | Not started | – |
+| 3.3 | Store | In progress | Finds, installs, updates and removes programs of Arch and Flathub, with names and pictures in the user's language, and shows their rights. Tested with stand-ins for the package tools. **Not tested** yet: really installing, and Flathub. |
 | 3.4 | App adapters | Not started | – |
 | 3.5 | Add-ons and gallery | Not started | – |
 | 3.6 | Hyprland import | Not started | – |
@@ -55,7 +55,7 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 |---|---|---|---|
 | 4.1 | Installer | In progress | Command and window are written. Disk planning is tested with 20,000 random disks. In virtual machines, whole disk (27 checks), chosen partition (22), next to Windows (23) and an old PC (17) pass. The window test found a fault in the first field, which is fixed but not tested in a virtual machine again. |
 | 4.2 | Updates and rollback | In progress | A broken update goes back by itself after two failed starts, tested in a virtual machine (17 of 19 checks; the other two looked before the disk was there, which is corrected and has to run again) |
-| 4.3 | Security | Not started | – |
+| 4.3 | Security | In progress | The window that asks for the administrator's password, for every program that uses polkit. Tested with a stand-in for polkit; **not tested** yet with the real one. |
 | 4.4 | Drivers | Not started | – |
 | 4.5 | Move-in tools | Not started | – |
 
@@ -77,6 +77,7 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 Newest first.
 
 - **2026-12-31:** Rebuilt the panels and the four programs after the prototype. Found on the way: every change of the look waited 0.65 s too long, for a picture in a size that no screen had any more.
+- **2026-12-31:** The Store, the window for the administrator's password, and the choice of standard programs. A PC that forbids `bwrap` still starts programs with a look of their own, only without it.
 - **2026-12-31:** Finished wallpapers are kept in `~/.cache/iterum/wallpapers`, and the light or dark counterpart is made in advance. Before, a slow PC showed the new bar up to two seconds before the new wallpaper. The emoji picker is a glass panel in the middle.
 - **2026-12-31:** A test compares the OS with photographs of the approved designs. It found Start and Search of the Mac design standing too low; corrected. Windows can be put at an exact place: `iterumctl do move 240,120`.
 - **2026-12-31:** Fixed: letters typed right after opening the Start menu could get lost on a slow PC, and Enter pressed very quickly opened nothing. New test `quick_typing` on one processor core.

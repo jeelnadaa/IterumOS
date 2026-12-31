@@ -40,6 +40,7 @@ Windows and desktops
 System
   about                       what this PC is and runs, with the logo
   weather [PLACE]             the weather there, or at the place in the settings
+  standard [KIND [PROGRAM]]   which program opens the web, mail, music, video, pictures and so on
   load                        how busy the PC is
   processes                   what runs, busiest first
   end NUMBER [--force]        end a program

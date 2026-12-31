@@ -1,0 +1,17 @@
+[package]
+name = "iterum-store"
+description = "The Store: find, install, update and remove programs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+gtk.workspace = true
+iter.workspace = true
+iterum-ui.workspace = true
+jxl-oxide = "0.12"
+
+[lints]
+workspace = true

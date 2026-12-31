@@ -3,8 +3,12 @@
 
 Run on Linux:  python3 tests/desktop/test_apps.py [NAME OF ONE GROUP]
 """
+import gzip
+import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -112,6 +116,106 @@ def task_manager(check):
         check(d.run("iterumctl", "end", str(p.pid)).returncode == 0 and p.wait(5) == -15, "and ends them")
         r = d.run("iterumctl", "end", "1")
         check(r.returncode != 0 and "can't be ended" in r.stderr, "but never the system", r.stderr)
+
+
+LIST = """<?xml version="1.0"?><components version="1.0">
+<component type="desktop-application"><id>org.gimp.GIMP</id><pkgname>gimp</pkgname><name>Paint Shed</name><summary>Paint and retouch pictures</summary>
+ <description><p>For photos and drawings.</p></description><categories><category>Graphics</category></categories><project_license>GPL-3.0+</project_license></component>
+<component type="desktop-application"><id>net.chess.Chess</id><pkgname>chess</pkgname><name>Chess</name><summary>Play against the PC</summary><categories><category>Game</category></categories></component>
+<component type="desktop-application"><id>org.iterum.Files</id><pkgname>iterum</pkgname><name>Files</name><summary>Look at files</summary><categories><category>System</category></categories></component>
+</components>"""
+
+
+def store(check):
+    """The programs that change the PC are replaced by ones that only write down what they were told.
+    Really installing something is tested in the virtual machine."""
+    folder = Path(tempfile.mkdtemp(prefix="iterum-store-"))
+    (folder / "xml").mkdir()
+    with gzip.open(folder / "xml/extra.xml.gz", "wt") as f:
+        f.write(LIST)
+    there, asked, state = folder / "there", folder / "asked", folder / "root/var/lib/iterum/updates.json"
+    there.write_text("iterum\n")
+    asked.touch()
+    state.parent.mkdir(parents=True)
+    tools = {
+        "pacman": f'case "$*" in "--query --quiet") cat {there};; "--sync --info gimp") echo "Version : 3.0-1"; echo "Installed Size : 120 MiB";; *) exit 1;; esac',
+        "flatpak": "exit 1",
+        "pkexec": f'''echo "$*" >> {asked}; sleep 0.7
+case "$4" in chess) exit 126;; esac
+case "$3 $4" in
+"install gimp") echo gimp >> {there};;
+"remove gimp") echo "error: gimp is needed by something" >&2; exit 1;;
+esac
+[ "$2" = check ] && echo '{{"checked":1798700000,"packages":[["linux","7.0-1","7.1-1"],["gimp","3.0-1","3.1-1"]],"flatpaks":[],"notes":""}}' > {state}
+exit 0''',
+    }
+    for name, text in tools.items():
+        (folder / name).write_text(f"#!/bin/sh\n{text}\n")
+        (folder / name).chmod(0o755)
+    env = {"PATH": f"{folder}:{BIN}:{os.environ['PATH']}", "ITERUM_CATALOG": str(folder), "ITERUM_ROOT": str(folder / "root")}
+    with Shell(env=env) as d:
+        d.open(str(BIN / "iterum-store"))
+        e = Eyes(d, "iterum-store")
+        check(wait(lambda: e.all("label", "Paint Shed"), 8), "it opens with programs to begin with", e.names("label"))
+        check(e.all("label", "Full access"), "and says what they may do")
+        d.picture(OUT / "store.png")
+        d.keys("ctrl+f")
+        d.xdo("type", "retouch")
+        check(wait(lambda: e.all("label", "Paint Shed") and not e.all("label", "Chess")), "searching finds what a program does", e.names("label"))
+        e.press("button", "Get: Paint Shed")
+        check(wait(lambda: e.all("button", "Working…: Paint Shed")), "getting it takes a moment")
+        check(wait(lambda: e.all("button", "Installed: Paint Shed"), 6) and asked.read_text() == "/usr/bin/iter --yes install gimp\n", "then it is installed, by the command anyone can type", asked.read_text())
+
+        d.keys("ctrl+a", "BackSpace")
+        e.click("list item", "Play")
+        check(wait(lambda: e.names("label").count("Chess") == 1 and not e.all("label", "Paint Shed")), "a section has only its own", e.names("label"))
+        e.press("button", "Get: Chess")
+        check(wait(lambda: "chess" in asked.read_text()) and wait(lambda: e.all("button", "Get: Chess"), 5) and len(d.windows()) == 1, "closing the question for the password changes nothing and isn't an error")
+
+        e.click("list item", "Installed")
+        check(wait(lambda: e.all("button", "Remove Paint Shed")) and not e.all("button", "Remove Files"), "what is installed can be removed, but not the system", e.names("button"))
+        e.press("button", "Remove Paint Shed")
+        check(wait(lambda: e.all("button", "Keep it")), "removing asks first")
+        e.press("button", "Remove")
+        check(wait(lambda: [x for x in e.names("label") if "is needed by something" in x], 6), "and when it doesn't work, it says why", e.names("label"))
+        d.keys("Escape")
+        time.sleep(0.4)
+
+        e.click("list item", "Updates")
+        check(wait(lambda: e.all("label", "Never looked")), "updates: nobody looked yet", e.names("label"))
+        e.press("button", "Look for updates")
+        check(wait(lambda: e.all("label", "2 updates are ready"), 6), "looking finds them", e.names("label"))
+        check(e.all("label", "7.0-1  →  7.1-1") and e.all("label", "should be restarted"), "with versions, and whether to restart", e.names("label"))
+        d.picture(OUT / "store-updates.png")
+        e.press("button", "Install all")
+        check(wait(lambda: asked.read_text().endswith("/usr/bin/iter --yes update\n"), 5), "and installs them", asked.read_text())
+        r = d.run("iter", "programs", "create")
+        check(r.stdout.split()[:3] == ["gimp", "Paint", "Shed"] and "chess" not in r.stdout, "iter lists the same", r.stdout + r.stderr)
+    shutil.rmtree(folder)
+
+
+def standard(check):
+    """SPEC 2.9: which program opens what, in Settings and as a command."""
+    with Shell() as d:
+        menu = d.home / ".local/share/applications"
+        menu.mkdir(parents=True, exist_ok=True)
+        for id, name in (("org.test.Fox", "Test Fox"), ("org.test.Lynx", "Test Lynx")):
+            (menu / f"{id}.desktop").write_text(f"[Desktop Entry]\nType=Application\nName={name}\nExec=true\nMimeType=x-scheme-handler/https;text/html;\n")
+        ctl = lambda *a: d.run("iterumctl", "standard", *a)  # noqa: E731
+        check(ctl("web", "Test Fox").returncode == 0 and "Test Fox (org.test.Fox)" in ctl().stdout, "a command chooses the browser", ctl().stdout)
+        asked = subprocess.run(["gio", "mime", "x-scheme-handler/https"], env=d.env, capture_output=True, text=True).stdout
+        check("org.test.Fox.desktop" in asked.splitlines()[0], "every other program hears of it", asked)
+        r = ctl("web", "org.iterum.Files")
+        check(r.returncode != 0 and "These can:" in r.stderr, "one that can't is refused with those that can", r.stderr)
+        d.open(str(BIN / "iterum-settings"), "programs")
+        e = Eyes(d, "iterum-settings")
+        check(wait(lambda: e.all("label", "Standard programs") and e.all("label", "Test Fox"), 8), "Settings shows the choice", e.names("label")[:30])
+        d.picture(OUT / "standard.png")
+        e.press("button", "Web") if e.all("button", "Web") else e.click("combo box", "Web")
+        time.sleep(0.6)
+        # The last one in the list.
+        d.keys("End", "Return")
+        check(wait(lambda: "Test Lynx" in ctl().stdout, 5), "and changes it", ctl().stdout)
 
 
 def file_manager(check):
@@ -273,4 +377,4 @@ def file_manager(check):
 
 
 if __name__ == "__main__":
-    main([terminal, task_manager, file_manager])
+    main([terminal, task_manager, store, standard, file_manager])

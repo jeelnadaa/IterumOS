@@ -19,6 +19,7 @@ iterum-components = { path = "core/components" }
 iterum-ui = { path = "ui" }
 iterum-ipc = { path = "core/ipc" }
 iterum-system = { path = "core/system" }
+iter = { path = "core/iter" }
 iterum-pictures = { path = "core/pictures" }
 iterum-install = { path = "core/install" }
 gio-unix = "0.22"

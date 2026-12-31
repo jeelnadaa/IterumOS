@@ -5,7 +5,8 @@
 //! sees them where it would see those of all others. Whoever starts programs asks this first.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
+use std::sync::OnceLock;
 
 /// Programs read their style from fixed places in the folder with settings. One with its own look gets
 /// its own folders there.
@@ -26,13 +27,35 @@ pub fn folder() -> PathBuf {
 
 /// The command that starts it, or `None` when it looks like all others. `line` is what a shell would run.
 pub fn command(app: &str, line: &str) -> Option<Command> {
+    static ALLOWED: OnceLock<bool> = OnceLock::new();
+    // Some systems forbid folders of one's own. Then the program starts and looks like all others,
+    // which is better than not starting.
+    let allowed = || works("bwrap");
+    if !own(&folder(), app)?.is_dir() || !*ALLOWED.get_or_init(allowed) {
+        return None;
+    }
     build(&folder(), &dir("XDG_CONFIG_HOME", ".config"), app, line)
 }
 
-fn build(all: &Path, config: &Path, app: &str, line: &str) -> Option<Command> {
+fn works(program: &str) -> bool {
+    Command::new(program)
+        .args(["--dev-bind", "/", "/", "--", "true"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
+/// The folder of a program, when it has one with a finished look.
+fn own(all: &Path, app: &str) -> Option<PathBuf> {
     let app = app.strip_suffix(".desktop").unwrap_or(app);
-    let own =
-        std::fs::read_dir(all).ok()?.filter_map(Result::ok).find(|e| e.file_name().to_string_lossy().eq_ignore_ascii_case(app))?.path();
+    let found = std::fs::read_dir(all).ok()?.filter_map(Result::ok).find(|e| e.file_name().to_string_lossy().eq_ignore_ascii_case(app))?;
+    Some(found.path()).filter(|p| p.join(EXTRA).is_file())
+}
+
+fn build(all: &Path, config: &Path, app: &str, line: &str) -> Option<Command> {
+    let own = own(all, app)?;
     let extra = std::fs::read_to_string(own.join(EXTRA)).ok()?;
     let mut c = Command::new("bwrap");
     c.args(["--dev-bind", "/", "/"]);
@@ -95,6 +118,12 @@ mod tests {
         assert_eq!(args.last().unwrap(), "exec prog --new 'a b'");
         assert!(config.join("gtk-4.0").is_dir());
         std::fs::remove_dir_all(t).unwrap();
+    }
+
+    #[test]
+    fn it_is_tried_before_it_is_relied_on() {
+        assert!(!works("/nowhere/bwrap") && !works("false"));
+        assert!(works("true"));
     }
 
     #[test]

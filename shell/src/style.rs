@@ -55,6 +55,7 @@ const CSS: &str = r#"
 
 /* Menus */
 window.bare .sheet { background: alpha(@it_tint, it_opacity); color: @it_text; border: 1px solid alpha(@it_line, 0.8); border-radius: it_cornerspx; padding: 18px; }
+.sheet .question { font-size: 17px; font-weight: 700; }
 window.bare .emoji-sheet { padding: 0; }
 .emoji-sheet popover > contents { background: none; border: none; box-shadow: none; padding: 6px; }
 .emoji-sheet popover scrolledwindow, .emoji-sheet popover viewport, .emoji-sheet popover .emoji-searchbar, .emoji-sheet popover .emoji-toolbar, .emoji-sheet popover undershoot, .emoji-sheet popover overshoot { background: none; box-shadow: none; border: none; }

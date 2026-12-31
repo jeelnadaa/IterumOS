@@ -37,7 +37,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     # The same Arch snapshot the ISO is built from.
-    container: archlinux:base-devel
+    container:
+      image: archlinux:base-devel
+      # Programs with a look of their own get folders of their own (bubblewrap), as on a real PC.
+      # Containers forbid that otherwise.
+      options: --cap-add SYS_ADMIN --security-opt seccomp=unconfined --security-opt apparmor=unconfined
     steps:
       - run: pacman -Sy --noconfirm --needed git
       - uses: actions/checkout@v4

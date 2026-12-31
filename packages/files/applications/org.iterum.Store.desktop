@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Store
+Comment=Find, install and update programs
+Exec=iterum-store %u
+Icon=org.iterum.Store
+Type=Application
+Categories=System;PackageManager;
+Keywords=install;software;programs;apps;update;remove;package;
+StartupNotify=true

@@ -9,7 +9,8 @@ Nothing is open at the moment. `tests/desktop/test_pictures.py` compares 27 scen
 | Part | In the prototype | In the OS | Reason |
 |---|---|---|---|
 | Weather | Always there | Only after a place was named | Nobody is asked for the weather without the user's wish |
-| Programs on the bars | A Store and Task Manager too | Files, browser, Terminal, music, pictures, notes, Settings | There is no Store yet (task 3.3). Task Manager opens with a right click on the bar |
+| Programs on the bars | Task Manager too | Files, browser, Terminal, music, pictures, notes, Store, Settings | Task Manager opens with a right click on the bar |
+| Store | A drawing in the banner, "People like these" | The icons of what the banner is about, "Good to begin with", and a section for tools | We don't count what people install, so we don't claim to know what they like |
 | Overview | Only the windows | A row of desktops above them, name and close button under the pointer | Without them a window couldn't be moved to another desktop or closed here |
 | Messages | No way to remove them all | "Clear all" while there are some | People need it |
 | Controls | A slider has only its sign | An arrow at its end | It opens the choice of speakers and microphones the owner asked for |

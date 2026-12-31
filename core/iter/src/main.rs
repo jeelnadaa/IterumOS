@@ -4,6 +4,7 @@
 use std::process::ExitCode;
 
 use iter::boot::{self, Started};
+use iter::catalog::{self, Section};
 use iter::packages::{self, Package, Source};
 use iter::system::{Done, Root, as_root, is_root};
 use iter::{custom, snapshots, update};
@@ -12,6 +13,7 @@ const HELP: &str = "\
 iter: programs and updates for IterumOS
 
 Programs
+  programs [SECTION]        those of the Store: create, work, play, build, tools
   search WORDS              find a program
   install NAME...           install it
   remove NAME...            remove it, and what only it needed
@@ -39,6 +41,14 @@ Your own version of a program
 ";
 
 fn main() -> ExitCode {
+    // `iter programs | head` closes our output early. That is not an error.
+    let usual = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if info.to_string().contains("failed printing to stdout") {
+            std::process::exit(0);
+        }
+        usual(info);
+    }));
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let mut flag = |names: &[&str]| args.iter().position(|a| names.contains(&a.as_str())).map(|i| args.remove(i)).is_some();
     let (yes, json) = (flag(&["--yes", "-y", "--noconfirm"]), flag(&["--json"]));
@@ -71,6 +81,27 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
     match words {
         [] | ["help" | "--help" | "-h"] => {
             print!("{HELP}");
+            Ok(())
+        }
+        ["programs", section @ ..] if section.len() < 2 => {
+            let wanted =
+                match section {
+                    [name] => Some(Section::find(name).ok_or_else(|| {
+                        format!("There is no section \"{name}\". There are: {}", Section::ALL.map(Section::name).join(", "))
+                    })?),
+                    _ => None,
+                };
+            let lang = std::env::var("LC_ALL").or_else(|_| std::env::var("LANG")).unwrap_or_default();
+            let all: Vec<_> = catalog::read(&lang).into_iter().filter(|p| wanted.is_none_or(|s| Section::of(p) == s)).collect();
+            if all.is_empty() {
+                return Err("The list of programs isn't there yet. Get it with: iter check".into());
+            }
+            if json {
+                return show(&all);
+            }
+            for p in &all {
+                println!("{:<34} {}  {}", p.install, p.name, p.summary);
+            }
             Ok(())
         }
         ["search", what @ ..] if !what.is_empty() => {

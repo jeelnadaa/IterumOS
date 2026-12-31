@@ -15,6 +15,7 @@ mod dress;
 mod menubar;
 mod notify;
 mod panel;
+mod permit;
 mod quick;
 mod search;
 mod shot;
@@ -47,6 +48,7 @@ pub struct Shell {
     pub apps: apps::Apps,
     pub status: Rc<status::Status>,
     pub notes: Rc<notify::Notes>,
+    permits: Rc<permit::Permits>,
     pub tray: Rc<tray::Tray>,
     pub sky: Rc<weather::Sky>,
     bars: RefCell<Vec<Box<dyn panel::Part>>>,
@@ -85,6 +87,7 @@ fn main() -> glib::ExitCode {
             apps: apps::Apps::new(),
             status: status::Status::new(),
             notes: notify::Notes::new(&live),
+            permits: permit::Permits::new(app),
             tray: tray::Tray::new(),
             sky: Rc::default(),
             bars: RefCell::default(),
@@ -140,6 +143,7 @@ impl Shell {
         self.desk.on_clipboard(move |types| clip.changed(types));
         self.status.start();
         self.notes.start(&self.app);
+        self.permits.start();
         self.tray.start();
         self.sky.start();
         self.search.warm_up();

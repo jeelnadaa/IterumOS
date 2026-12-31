@@ -147,6 +147,7 @@ fn pins() -> Vec<String> {
         "org.gnome.Decibels",
         "org.gnome.Loupe",
         "org.gnome.TextEditor",
+        "org.iterum.Store",
         "org.iterum.Settings",
     ]
     .map(String::from)
