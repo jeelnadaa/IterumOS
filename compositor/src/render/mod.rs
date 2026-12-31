@@ -9,7 +9,7 @@ mod wallpaper;
 use std::collections::HashMap;
 use std::time::Duration;
 
-use iterum_components::{AnimationStyle, ButtonStyle, Moment};
+use iterum_components::{AnimationStyle, ButtonStyle, Material, Moment};
 use iterum_schema::parse_color;
 use smithay::backend::allocator::Fourcc;
 use smithay::backend::renderer::element::memory::MemoryRenderBuffer;
@@ -26,6 +26,7 @@ use tracing::warn;
 
 use elements::{Clipped, Picture, Programs, Shape, ShapeKind};
 pub use elements::{Elem, Part as WinElem};
+pub use text::local_hour;
 
 use crate::anim::{Tween, mix, play};
 use crate::geometry::{Rect, Snap, Zone, rect};
@@ -66,7 +67,7 @@ pub struct Drawing {
 
 impl Drawing {
     pub fn settings_changed(&mut self, old: &Settings, new: &Settings) {
-        if old.theme != new.theme || old.title != new.title || old.tabs != new.tabs {
+        if old.theme != new.theme || old.palette != new.palette || old.dark != new.dark || old.title != new.title || old.tabs != new.tabs {
             self.texts.clear();
             self.shapes.clear();
         }
@@ -74,6 +75,7 @@ impl Drawing {
             self.cursors.clear();
         }
         if old.wallpaper != new.wallpaper
+            || old.dark != new.dark
             || old.windows.blur != new.windows.blur
             || old.windows.blur_passes != new.windows.blur_passes
             || old.windows.blur_size != new.windows.blur_size
@@ -506,6 +508,9 @@ impl State {
 
     fn title_color(&self, focused: bool) -> [f32; 4] {
         let dark = self.dark();
+        if self.set.theme.material == Material::Flat && !self.set.theme.high_contrast {
+            return color(&self.set.palette.surface);
+        }
         color(match (dark, focused, self.set.theme.high_contrast) {
             (true, _, true) => "#000000",
             (false, _, true) => "#FFFFFF",
@@ -517,15 +522,7 @@ impl State {
     }
 
     pub fn dark(&self) -> bool {
-        use iterum_components::Scheme;
-        match self.set.theme.scheme {
-            Scheme::Dark => true,
-            Scheme::Light => false,
-            Scheme::Auto => {
-                let hour = text::local_hour();
-                !(7..19).contains(&hour)
-            }
-        }
+        self.set.dark
     }
 
     /// Title, buttons and tabs.

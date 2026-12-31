@@ -6,11 +6,10 @@
 //! frame, which makes it free while windows move.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
 
 use image::imageops::FilterType;
 use image::{DynamicImage, GenericImageView, Rgba, RgbaImage};
-use iterum_components::{Fit, Wallpaper};
+use iterum_components::{Fit, Wallpaper, palette};
 use smithay::backend::allocator::Fourcc;
 use smithay::backend::renderer::ImportMem;
 use smithay::backend::renderer::element::Id;
@@ -39,6 +38,8 @@ pub struct Made {
     size: Key,
     picture: RgbaImage,
     blurred: RgbaImage,
+    /// A small copy of a picture that isn't ours, to take colours from.
+    colors: Option<(std::path::PathBuf, Vec<[u8; 3]>)>,
 }
 
 fn background(color: &str) -> Rgba<u8> {
@@ -92,19 +93,8 @@ pub fn blur(picture: &RgbaImage, passes: u32, size: f64, noise: f64, saturation:
     soft
 }
 
-fn find(set: &Wallpaper) -> Option<PathBuf> {
-    if set.picture.is_empty() {
-        return None;
-    }
-    let path = match set.picture.strip_prefix("~/") {
-        Some(rest) => PathBuf::from(std::env::var_os("HOME")?).join(rest),
-        None => PathBuf::from(&set.picture),
-    };
-    Some(path)
-}
-
-fn read(set: &Wallpaper) -> Option<DynamicImage> {
-    let path = find(set)?;
+fn read(set: &Wallpaper, dark: bool) -> Option<DynamicImage> {
+    let path = palette::file(set, dark)?;
     let open = || -> image::ImageResult<DynamicImage> { image::ImageReader::open(&path)?.with_guessed_format()?.decode() };
     open().inspect_err(|e| warn!("The wallpaper {} can't be shown: {e}", path.display())).ok()
 }
@@ -163,8 +153,11 @@ impl Wallpapers {
 
     fn ask(&self, set: &Settings, size: Key, handle: &LoopHandle<'static, State>) {
         let (tell, told) = channel::channel();
-        let added = handle.insert_source(told, |event, (), state: &mut State| {
-            if let channel::Event::Msg(made) = event {
+        let added = handle.insert_source(told, |event: channel::Event<Made>, (), state: &mut State| {
+            if let channel::Event::Msg(mut made) = event {
+                if let Some((file, pixels)) = made.colors.take() {
+                    state.picture_read(file, pixels);
+                }
                 state.drawing.wallpaper.arrived(made);
                 state.redraw_all();
             }
@@ -172,11 +165,16 @@ impl Wallpapers {
         if added.is_err() {
             return;
         }
-        let (w, windows, round) = (set.wallpaper.clone(), set.windows.clone(), self.round);
+        let (w, dark, windows, round) = (set.wallpaper.clone(), set.dark, set.windows.clone(), self.round);
         std::thread::spawn(move || {
-            let picture = fit(read(&w).as_ref(), &w, (size.0.max(1) as u32, size.1.max(1) as u32));
+            let photo = read(&w, dark);
+            let ours = palette::names().any(|n| n == w.picture);
+            let colors = photo.as_ref().filter(|_| !ours).and_then(|p| {
+                Some((palette::file(&w, dark)?, p.thumbnail(96, 96).to_rgb8().pixels().map(|p| p.0).collect()))
+            });
+            let picture = fit(photo.as_ref(), &w, (size.0.max(1) as u32, size.1.max(1) as u32));
             let blurred = blur(&picture, windows.blur_passes, windows.blur_size, windows.blur_noise, windows.blur_saturation);
-            let _ = tell.send(Made { round, size, picture, blurred });
+            let _ = tell.send(Made { round, size, picture, blurred, colors });
         });
     }
 }

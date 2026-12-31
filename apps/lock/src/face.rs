@@ -56,8 +56,11 @@ fn last_file() -> PathBuf {
 impl Faces {
     pub fn new(mode: Mode, live: &Live, done: Rc<dyn Fn()>) -> Rc<Self> {
         let set: LockScreen = live.get();
-        let file = if set.picture.is_empty() { live.get::<Wallpaper>().picture } else { set.picture.clone() };
-        let file = file.strip_prefix("~/").map_or_else(|| PathBuf::from(&file), |r| glib::home_dir().join(r));
+        let mut wall = live.get::<Wallpaper>();
+        if !set.picture.is_empty() {
+            wall.picture.clone_from(&set.picture);
+        }
+        let file = iterum_components::palette::file(&wall, iterum_ui::theme::look(live).dark);
         let people = match mode {
             Mode::Unlock => {
                 let (user, full) = (glib::user_name().to_string_lossy().into_owned(), glib::real_name().to_string_lossy().into_owned());
@@ -71,7 +74,7 @@ impl Faces {
         Rc::new(Self {
             mode,
             set,
-            picture: gdk::Texture::from_filename(file).ok(),
+            picture: file.and_then(|f| gdk::Texture::from_filename(f).ok()),
             people,
             chosen: Cell::new(chosen),
             done,

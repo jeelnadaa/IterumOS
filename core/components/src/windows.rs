@@ -21,7 +21,7 @@ pub struct Windows {
     /// Thickness of the border.
     #[setting(default = 1u32, range = 0..=20, unit = "px")]
     pub border_width: u32,
-    /// Border of the current window. Several colours make a gradient.
+    /// Border of the current window. Several colours make a gradient. "accent" is the accent colour.
     #[setting(default = "#4A5158", title = "Border, current window")]
     pub border_active: Gradient,
     /// Border of the other windows.

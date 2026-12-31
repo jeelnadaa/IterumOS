@@ -13,6 +13,16 @@ pub enum Scheme {
     Auto,
 }
 
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Material {
+    /// Clear, with light on its edges. Shows softly what is behind.
+    Glass,
+    /// One flat colour, taken from the wallpaper.
+    Flat,
+    /// Plain grey, light or dark.
+    Plain,
+}
+
 /// The overall look: which desktop you start from, colours and text.
 #[derive(Component, Clone, Debug, PartialEq)]
 #[component(group = "Look")]
@@ -26,9 +36,12 @@ pub struct Theme {
     /// Light or dark.
     #[setting(default = Scheme::Dark, title = "Colours")]
     pub scheme: Scheme,
-    /// The colour for buttons, selections and the current item.
-    #[setting(default = "#F2B01E", kind = "Color", title = "Accent colour")]
+    /// The colour for buttons, selections and the current item. "wallpaper" takes it from the picture.
+    #[setting(default = "wallpaper", kind = "Color", suggest = "wallpaper", title = "Accent colour")]
     pub accent: String,
+    /// What panels and windows are made of.
+    #[setting(default = Material::Glass)]
+    pub material: Material,
     /// The font for menus and windows.
     #[setting(default = "Inter", kind = "Font")]
     pub font: String,
@@ -73,8 +86,8 @@ pub enum Fit {
 #[derive(Component, Clone, Debug, PartialEq)]
 #[component(group = "Look")]
 pub struct Wallpaper {
-    /// Picture file. Empty shows only the colour.
-    #[setting(default = "/usr/share/iterum/wallpapers/default.jpg", kind = "Path")]
+    /// A picture file, or the name of one that comes with the system. Those have a light and a dark version. Empty shows only the colour.
+    #[setting(default = "silk", kind = "Path", suggest = "silk|snow|moonrise|apricot|dune|evening|cello|piano|horn")]
     pub picture: String,
     /// How the picture fits the screen.
     #[setting(default = Fit::Fill)]

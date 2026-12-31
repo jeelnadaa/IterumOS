@@ -5,7 +5,6 @@ use std::rc::Rc;
 
 use gtk::accessible::Property;
 use gtk::{pango, prelude::*};
-use iterum_components::Theme;
 use iterum_system::load::size;
 use iterum_system::startup::Startup;
 use iterum_ui::tr;
@@ -62,11 +61,11 @@ pub fn performance(app: &Rc<App>) -> gtk::Widget {
     let model = std::fs::read_to_string("/proc/cpuinfo").unwrap_or_default();
     let model =
         model.lines().find_map(|l| l.strip_prefix("model name")?.split_once(':')).map(|(_, m)| m.trim().to_string()).unwrap_or_default();
-    set_accent(&app.live.get::<Theme>().accent);
+    set_accent(&iterum_ui::theme::look(&app.live).theme.accent);
     let live = app.live.clone();
     app.live.follow(&scroll, move |c| {
         if c.contains(&"theme") {
-            set_accent(&live.get::<Theme>().accent);
+            set_accent(&iterum_ui::theme::look(&live).theme.accent);
         }
     });
     app.on_load(move |l| {

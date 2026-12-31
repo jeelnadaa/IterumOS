@@ -9,6 +9,7 @@ use std::time::Duration;
 use iterum_components::{
     Animations, Automation, Desktops, Devices, Dwindle, Event, Gestures, HotCorners, Keyboard, Master, Mouse, Pointer, Power, Rules,
     Screens, Scrolling, Shortcuts, Snapping, Switcher, Tabs, Theme, Tiling, TitleBar, Touchpad, Wallpaper, Windows,
+    palette::{self, Palette},
 };
 use iterum_config::{Config, Watcher};
 use smithay::desktop::PopupManager;
@@ -96,11 +97,39 @@ pub struct Settings {
     pub automation: Automation,
     pub switcher: Switcher,
     pub wallpaper: Wallpaper,
+    /// Not a setting: worked out from the time and the wallpaper.
+    pub dark: bool,
+    pub palette: Palette,
+}
+
+/// What a small copy of the user's own picture looks like. Known once its file has been read.
+static PICTURE: std::sync::Mutex<Option<(std::path::PathBuf, Vec<[u8; 3]>)>> = std::sync::Mutex::new(None);
+
+fn dark(scheme: iterum_components::Scheme) -> bool {
+    use iterum_components::Scheme;
+    match scheme {
+        Scheme::Dark => true,
+        Scheme::Light => false,
+        Scheme::Auto => !(7..19).contains(&crate::render::local_hour()),
+    }
 }
 
 impl Settings {
     pub fn read(c: &Config) -> Self {
-        let windows: Windows = c.get();
+        let mut windows: Windows = c.get();
+        let (theme, wallpaper): (iterum_components::Theme, Wallpaper) = (c.get(), c.get());
+        let dark = dark(theme.scheme);
+        let palette = palette::palette(&wallpaper, dark, |file| {
+            PICTURE.lock().ok()?.as_ref().filter(|(f, _)| f == file).map(|(_, p)| p.clone())
+        });
+        let theme = theme.with(&palette);
+        let mut rules: Rules = c.get();
+        let borders = rules.windows.iter_mut().flat_map(|r| [&mut r.border_active, &mut r.border_inactive]).flatten();
+        for g in borders.chain([&mut windows.border_active, &mut windows.border_inactive]) {
+            for c in g.colors.iter_mut().filter(|c| *c == palette::ACCENT) {
+                c.clone_from(&theme.accent);
+            }
+        }
         let tiling: Tiling = c.get();
         Self {
             layout: layout::Settings {
@@ -112,7 +141,7 @@ impl Settings {
                 master: c.get::<Master>(),
                 scrolling: c.get::<Scrolling>(),
             },
-            theme: c.get(),
+            theme,
             windows,
             title: c.get(),
             snapping: c.get(),
@@ -120,7 +149,7 @@ impl Settings {
             tiling,
             tabs: c.get(),
             animations: c.get(),
-            rules: c.get(),
+            rules,
             gestures: c.get(),
             corners: c.get(),
             keyboard: c.get(),
@@ -132,7 +161,9 @@ impl Settings {
             power: c.get(),
             automation: c.get(),
             switcher: c.get(),
-            wallpaper: c.get(),
+            wallpaper,
+            dark,
+            palette,
         }
     }
 }
@@ -444,6 +475,7 @@ impl State {
     /// The screen works. Start what belongs to the session.
     pub fn ready(&mut self, command: &[String]) {
         self.x11 = X11::start(&self.handle);
+        self.follow_daylight();
         // Services started by systemd and D-Bus need to know where the desktop is.
         let mut names = vec!["WAYLAND_DISPLAY", "ITERUM_SOCKET", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE"];
         let mut update = Command::new("dbus-update-activation-environment");
@@ -545,6 +577,33 @@ impl State {
             Ok(mut child) => drop(std::thread::spawn(move || child.wait())),
             Err(e) => warn!("{:?} didn't start: {e}", c.get_program()),
         }
+    }
+
+    /// The user's own picture has been read, so its colours are known.
+    pub fn picture_read(&mut self, file: std::path::PathBuf, pixels: Vec<[u8; 3]>) {
+        if let Ok(mut p) = PICTURE.lock() {
+            *p = Some((file, pixels));
+        }
+        self.colors_changed();
+    }
+
+    /// Reads the colours again, for a new picture or because it became evening.
+    fn colors_changed(&mut self) {
+        let new = Settings::read(&self.config);
+        if new.theme != self.set.theme || new.palette != self.set.palette || new.dark != self.set.dark {
+            let old = std::mem::replace(&mut self.set, new);
+            self.drawing.settings_changed(&old, &self.set);
+            self.refresh_rules();
+            self.redraw_all();
+        }
+    }
+
+    /// Looks once a minute whether it became day or night.
+    pub fn follow_daylight(&mut self) {
+        if self.set.theme.scheme == iterum_components::Scheme::Auto {
+            self.colors_changed();
+        }
+        self.after(Duration::from_secs(60), Self::follow_daylight);
     }
 
     pub fn reload_config(&mut self) {

@@ -9,6 +9,7 @@ pub mod action;
 pub mod apps;
 pub mod input;
 pub mod look;
+pub mod palette;
 pub mod rules;
 pub mod shell;
 pub mod windows;

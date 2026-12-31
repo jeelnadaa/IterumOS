@@ -55,7 +55,7 @@ class Desktop:
             (share / link).symlink_to(ROOT / target)
         self.configure(config)
         if shell:
-            self.configure(f'wallpaper {{ picture "{share}/iterum/wallpapers/default.jpg"; }}\n', "wallpaper.kdl")
+            self.configure(f'wallpaper {{ picture "{share}/iterum/wallpapers/silk-dark.jpg"; }}\n', "wallpaper.kdl")
         # Tests run side by side, so each needs a screen number of its own.
         with Desktop.lock:
             Desktop.number += 1

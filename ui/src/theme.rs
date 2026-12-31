@@ -3,8 +3,9 @@
 
 use std::cell::RefCell;
 
-use gtk::{gdk, glib};
-use iterum_components::{Pointer, Scheme, Theme};
+use gtk::{gdk, gdk_pixbuf, glib};
+use iterum_components::palette::{self, Palette};
+use iterum_components::{Material, Pointer, Scheme, Theme, Wallpaper};
 use iterum_schema::parse_color;
 
 use crate::Live;
@@ -67,15 +68,81 @@ pub fn is_dark(theme: &Theme) -> bool {
     }
 }
 
-/// The style sheet for a theme. Separate from GTK so it can be tested.
-pub fn css(theme: &Theme) -> String {
-    let dark = is_dark(theme);
+/// The theme with all its colours known.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Look {
+    pub theme: Theme,
+    pub palette: Palette,
+    pub dark: bool,
+}
+
+thread_local! {
+    /// Looking at a photo takes a moment, so the answer is kept.
+    static KNOWN: RefCell<Option<(Wallpaper, bool, Palette)>> = const { RefCell::new(None) };
+}
+
+fn pixels(file: &std::path::Path) -> Option<Vec<[u8; 3]>> {
+    let p = gdk_pixbuf::Pixbuf::from_file_at_size(file, 96, 96).inspect_err(|e| eprintln!("The colours of the wallpaper aren't known: {e}")).ok()?;
+    let (n, row, w) = (p.n_channels() as usize, p.rowstride() as usize, p.width() as usize);
+    let bytes = p.read_pixel_bytes();
+    Some(bytes.chunks(row).flat_map(|r| r[..(w * n).min(r.len())].chunks_exact(n).map(|c| [c[0], c[1], c[2]]).collect::<Vec<_>>()).collect())
+}
+
+/// How everything looks now. The accent is a real colour here, also when it comes from the wallpaper.
+pub fn look(live: &Live) -> Look {
+    let (theme, wallpaper) = (live.get::<Theme>(), live.get::<Wallpaper>());
+    let dark = is_dark(&theme);
+    let known = KNOWN.with_borrow(|k| k.as_ref().filter(|(w, d, _)| *w == wallpaper && *d == dark).map(|(.., p)| p.clone()));
+    let palette = known.unwrap_or_else(|| {
+        let p = palette::palette(&wallpaper, dark, pixels);
+        KNOWN.set(Some((wallpaper, dark, p.clone())));
+        p
+    });
+    Look { theme: theme.with(&palette), palette, dark }
+}
+
+fn blend(a: &str, b: &str, share: f32) -> String {
+    let (Some(a), Some(b)) = (parse_color(a), parse_color(b)) else { return a.into() };
+    hex(std::array::from_fn(|i| a[i] + (b[i] - a[i]) * share))
+}
+
+/// Dark enough to read coloured text of a terminal on it.
+pub fn darker(c: &str) -> String {
+    let mut c = c.to_string();
+    while parse_color(&c).is_some_and(|c| luminance(c) > 0.018) {
+        c = blend(&c, "#000000", 0.12);
+    }
+    c
+}
+
+/// The style sheet for a look. Separate from GTK so it can be tested.
+pub fn css(look: &Look) -> String {
+    let (theme, dark) = (&look.theme, look.dark);
     let mut colors: Vec<(&str, String)> = COLORS.iter().map(|(n, l, d)| (*n, (if dark { d } else { l }).to_string())).collect();
+    let flat = theme.material == Material::Flat;
+    if flat {
+        // Everything is one colour of the picture, a little lighter or darker.
+        let (base, ink) = (&look.palette.surface, if dark { "#F6F6F8" } else { "#10191C" });
+        let lifted = blend(base, ink, if dark { 0.06 } else { 0.035 });
+        for (n, c) in &mut colors {
+            match *n {
+                "bg" => c.clone_from(base),
+                "surface" => c.clone_from(&lifted),
+                "raised" => *c = blend(base, ink, if dark { 0.11 } else { 0.07 }),
+                "text" => *c = ink.into(),
+                "muted" => *c = readable(&blend(base, ink, 0.62), &blend(base, ink, if dark { 0.11 } else { 0.07 }), 4.6),
+                "line" => *c = blend(base, ink, 0.16),
+                "bad" | "good" => *c = readable(c, &lifted, 4.6),
+                _ => {}
+            }
+        }
+    }
     if theme.high_contrast {
         for (n, c) in &mut colors {
             match *n {
                 "bg" | "surface" | "raised" => *c = if dark { "#000000" } else { "#FFFFFF" }.into(),
                 "text" | "muted" | "line" => *c = if dark { "#FFFFFF" } else { "#000000" }.into(),
+                "bad" | "good" => *c = COLORS.iter().find(|(k, ..)| k == n).map(|(_, l, d)| if dark { d } else { l }).unwrap_or(&"#808080").to_string(),
                 _ => {}
             }
         }
@@ -87,6 +154,21 @@ pub fn css(theme: &Theme) -> String {
     colors.push(("accent_text", readable(&theme.accent, &surface, needed)));
     // Shapes such as sliders need less contrast than text.
     colors.push(("accent_shape", readable(&theme.accent, &surface, 3.0)));
+    // The frame around the desktop, and panels that grow out of it.
+    let (frame, frame_text) = if theme.high_contrast {
+        (colors[0].1.clone(), colors[3].1.clone())
+    } else if flat {
+        (look.palette.frame.clone(), look.palette.frame_text.clone())
+    } else {
+        (surface.clone(), colors[3].1.clone())
+    };
+    colors.push(("frame_muted", readable(&blend(&frame, &frame_text, 0.66), &frame, needed)));
+    colors.push(("frame_accent", readable(&theme.accent, &frame, 3.0)));
+    colors.push(("frame", frame));
+    colors.push(("frame_text", frame_text));
+    for (n, c) in ["icon1", "icon2", "icon3", "icon4"].into_iter().zip(&look.palette.icons) {
+        colors.push((n, c.clone()));
+    }
     let mut out = String::new();
     for (name, color) in &colors {
         out.push_str(&format!("@define-color it_{name} {color};\n"));
@@ -198,16 +280,16 @@ pub fn install(live: &Live) {
     let provider = gtk::CssProvider::new();
     // Above the built-in theme, below a style sheet the user writes in ~/.config/gtk-4.0.
     gtk::style_context_add_provider_for_display(&display, &provider, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
-    let shown: RefCell<Option<(Theme, Pointer, bool)>> = RefCell::new(None);
+    let shown: RefCell<Option<(Look, Pointer)>> = RefCell::new(None);
     let update = {
         let live = live.clone();
         move || {
-            let now = (live.get::<Theme>(), live.get::<Pointer>(), is_dark(&live.get()));
+            let now = (look(&live), live.get::<Pointer>());
             if shown.borrow().as_ref() == Some(&now) {
                 return;
             }
-            let (theme, pointer, dark) = &now;
-            provider.load_from_string(&css(theme));
+            let (Look { theme, dark, .. }, pointer) = (&now.0, &now.1);
+            provider.load_from_string(&css(&now.0));
             if let Some(s) = gtk::Settings::default() {
                 s.set_gtk_interface_color_scheme(if *dark { gtk::InterfaceColorScheme::Dark } else { gtk::InterfaceColorScheme::Light });
                 s.set_gtk_font_name(Some(&format!("{} {}", theme.font, theme.font_size)));
@@ -240,33 +322,57 @@ mod tests {
         parse_color(css[start..].split(';').next().unwrap()).unwrap()
     }
 
-    /// Whatever accent someone picks, text must stay readable.
-    #[test]
-    fn text_is_readable_with_any_accent() {
+    fn looks() -> Vec<(String, Look)> {
+        let mut all = vec![];
+        let wall = |p: &str| Wallpaper { picture: p.into(), ..Wallpaper::default() };
         for scheme in [Scheme::Light, Scheme::Dark] {
             for high_contrast in [false, true] {
-                for accent in ["#F2B01E", "#000000", "#FFFFFF", "#0000FF", "#FFFF00", "#808080", "#FF0000", "#00FF00", "#946B0E"] {
-                    let css = css(&Theme { scheme, accent: accent.into(), high_contrast, ..Theme::default() });
-                    let need = if high_contrast { 7.0 } else { 4.5 };
-                    let what = format!("{accent} {scheme:?} {high_contrast}");
-                    for (text, back) in [
-                        ("text", "bg"),
-                        ("text", "surface"),
-                        ("text", "raised"),
-                        ("muted", "bg"),
-                        ("muted", "surface"),
-                        ("accent_text", "surface"),
-                    ] {
-                        let c = contrast(color(&css, text), color(&css, back));
-                        assert!(c >= need, "{text} on {back} with {what}: {c}");
+                for material in [Material::Glass, Material::Flat, Material::Plain] {
+                    let theme = |accent: &str| Theme { scheme, accent: accent.into(), high_contrast, material, ..Theme::default() };
+                    let dark = scheme == Scheme::Dark;
+                    let what = |x: &str| format!("{x} {scheme:?} {material:?} contrast {high_contrast}");
+                    let silk = palette::palette(&wall("silk"), dark, |_| None);
+                    for a in ["#F2B01E", "#000000", "#FFFFFF", "#0000FF", "#FFFF00", "#808080", "#FF0000", "#00FF00", "#946B0E"] {
+                        all.push((what(a), Look { theme: theme(a), palette: silk.clone(), dark }));
                     }
-                    for (text, back, need) in
-                        [("on_accent", "accent", 4.5), ("bad", "surface", 4.5), ("good", "surface", 4.5), ("accent_shape", "surface", 3.0)]
-                    {
-                        let c = contrast(color(&css, text), color(&css, back));
-                        assert!(c >= need, "{text} on {back} with {what}: {c}");
+                    for name in palette::names() {
+                        let palette = palette::palette(&wall(name), dark, |_| None);
+                        all.push((what(name), Look { theme: theme("wallpaper").with(&palette), palette, dark }));
+                    }
+                    // Any photo, from any direction of the colour circle.
+                    for c in [[255, 0, 0], [255, 255, 0], [0, 255, 0], [0, 255, 255], [0, 0, 255], [255, 0, 255], [90, 90, 90]] {
+                        let palette = palette::from_pixels(std::iter::repeat_n(c, 20), dark);
+                        all.push((what(&format!("{c:?}")), Look { theme: theme("wallpaper").with(&palette), palette, dark }));
                     }
                 }
+            }
+        }
+        all
+    }
+
+    /// Whatever accent or picture someone picks, text must stay readable.
+    #[test]
+    fn text_is_readable_with_any_accent_and_picture() {
+        for (what, look) in looks() {
+            let css = css(&look);
+            let need = if look.theme.high_contrast { 7.0 } else { 4.5 };
+            for (text, back, need) in [
+                ("text", "bg", need),
+                ("text", "surface", need),
+                ("text", "raised", need),
+                ("muted", "bg", need),
+                ("muted", "surface", need),
+                ("accent_text", "surface", need),
+                ("frame_text", "frame", need),
+                ("frame_muted", "frame", need),
+                ("on_accent", "accent", 4.5),
+                ("bad", "surface", 4.5),
+                ("good", "surface", 4.5),
+                ("accent_shape", "surface", 3.0),
+                ("frame_accent", "frame", 3.0),
+            ] {
+                let c = contrast(color(&css, text), color(&css, back));
+                assert!(c >= need, "{text} on {back} with {what}: {c}");
             }
         }
     }
