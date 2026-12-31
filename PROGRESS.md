@@ -68,7 +68,7 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 | 5.5 | Public beta | Not started | – |
 | 5.6 | Version 1.0 | Not started | – |
 | 5.7 | Three complete designs | Done | In `design/prototype/`, checked by `design/check/`. Approved by the owner on 2026-12-31. |
-| 5.8 | Build the approved designs | Not started | – |
+| 5.8 | Build the approved designs | In progress | Unfinished, on the branch `wip-designs`: the nine wallpapers as files, colours taken from the wallpaper, and the glass, flat and plain look for every program. Unit tests pass; the tests with windows were not run on it. Open: everything else in SPEC "Three designs". |
 
 ## Log
 

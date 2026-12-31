@@ -27,6 +27,12 @@ if ! grep -qxF "$line" "$mirrors"; then
 fi
 sed -i 's/^#\?ParallelDownloads.*/ParallelDownloads = 10/' /etc/pacman.conf
 
+# Slim containers leave out the files of all languages. Our tests check that they are real.
+if [ ! -d /usr/share/i18n/locales ]; then
+  sed -i '/^NoExtract/d' /etc/pacman.conf
+  again=(glibc tzdata xkeyboard-config)
+fi
+
 # -uu also moves packages back if this system is newer than the snapshot.
 build=(
   base-devel git rsync python python-pillow python-gobject python-dbus jq
@@ -47,5 +53,6 @@ install=(pacman -Syyuu --noconfirm --needed "${build[@]}" "${machines[@]}")
   sed -i '/^CacheServer/d' "$mirrors"
   "${install[@]}"
 }
+[ -z "${again:-}" ] || pacman -S --noconfirm "${again[@]}"
 
 echo "Ready. Snapshot: $snapshot"
