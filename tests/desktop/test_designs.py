@@ -92,6 +92,8 @@ def mac(check):
 
 def iterum(check):
     with Design("iterum") as d:
+        # One bar can be drawn a moment before the other.
+        wait(lambda: {"taskbar", "strip"} <= set(d.panels()), 10)
         p = d.panels()
         bar, strip = p["taskbar"], p["strip"]
         check((bar["x"], bar["y"], bar["width"], bar["height"]) == (0, 0, 64, H), "the thick bar fills the left side", bar)

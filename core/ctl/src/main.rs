@@ -6,6 +6,7 @@ use std::process::ExitCode;
 mod about;
 mod bluetooth;
 mod desktop;
+mod hyprland;
 mod settings;
 mod sound;
 mod system;
@@ -28,6 +29,7 @@ Settings
   list, get, set, add, remove and reset. The narrowest one wins.
   check                       find mistakes in your config files
   help PART[.SETTING]         explain a part or setting
+  import-hyprland [FILE]      bring over a Hyprland config; with --try it only shows the result
 
 Windows and desktops
   windows, desktops, screens  what is open and where
@@ -62,6 +64,11 @@ Bluetooth. NAME is a part of the name, or the address.
   bluetooth find [SECONDS]    new devices near you
   bluetooth connect NAME      pairs it first, if it is new; also: disconnect NAME, forget NAME
   bluetooth rename NAME NEW   how it is called here
+
+Printers. NAME is a part of the name.
+  printers                    printers near you, and what waits for them
+  printers print NAME FILE    also: test NAME, standard NAME, resume NAME, cancel JOB
+  printers add NAME ADDRESS   for one that isn't found by itself; also: remove NAME
 
 Add --json for output that programs can read.
 
@@ -99,6 +106,7 @@ fn main() -> ExitCode {
             .or_else(|| desktop::run(command, rest, json))
             .or_else(|| system::run(command, rest, json))
             .or_else(|| (*command == "about").then(|| about::run(json)))
+            .or_else(|| (*command == "import-hyprland").then(|| hyprland::run(rest))?)
             .or_else(|| (*command == "bluetooth").then(|| bluetooth::run(rest, json))?)
             .or_else(|| (*command == "sound").then(|| sound::run(rest, json))?)
             .unwrap_or_else(|| Err(format!("There is no command \"{command}\". See: iterumctl help"))),

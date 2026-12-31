@@ -19,6 +19,9 @@ install -Dm644 -t "$to/usr/share/applications" "$files/applications/iterum-mimea
 install -Dm644 -t "$to/usr/share/iterum/overrides/applications" "$files"/overrides/*.desktop
 install -Dm644 -t "$to/usr/share/libalpm/hooks" "$files"/hooks/*.hook
 install -Dm644 -t "$to/usr/lib/systemd/system" "$files"/systemd/*
+# Avahi only looks for others, and tells nobody about this PC.
+install -Dm644 -t "$to/usr/lib/systemd/system/avahi-daemon.service.d" "$files/avahi/iterum.conf"
+install -Dm644 "$files/avahi/avahi-daemon.conf" "$to/usr/share/iterum/avahi-daemon.conf"
 install -Dm644 -t "$to/usr/lib/systemd/system-preset" "$files"/presets/*.preset
 install -Dm644 -t "$to/usr/share/polkit-1/actions" "$files"/polkit/*.policy
 install -Dm644 -t "$to/usr/share/dbus-1/services" "$files"/dbus/*.service

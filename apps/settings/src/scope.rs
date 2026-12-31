@@ -69,28 +69,44 @@ pub fn choice(live: &Live) -> gtk::DropDown {
     d
 }
 
-/// The open windows of a program.
-fn windows(app: &str) -> Vec<u64> {
+/// The open windows of a program, and the processes they belong to.
+fn windows(app: &str) -> Vec<(u64, Option<i32>)> {
     let Ok(Reply::State(s)) = Client::connect().and_then(|mut c| c.ask(&Request::State)) else { return vec![] };
-    s.windows.iter().filter(|w| w.app.eq_ignore_ascii_case(app)).map(|w| w.id).collect()
+    s.windows.iter().filter(|w| w.app.eq_ignore_ascii_case(app)).map(|w| (w.id, w.pid)).collect()
+}
+
+/// Whether a process still runs. One that has ended and waits to be cleared away doesn't.
+fn runs(pid: i32) -> bool {
+    let Ok(stat) = std::fs::read_to_string(format!("/proc/{pid}/stat")) else { return false };
+    // The name is in brackets and can have anything in it, also brackets.
+    !stat.rsplit_once(") ").is_some_and(|(_, rest)| rest.starts_with(['Z', 'X']))
 }
 
 /// Closes a program like the user would, so it can still ask about unsaved work, and starts it again.
 fn again(app: &str) -> bool {
     let tell = |d: Do| Client::connect().and_then(|mut c| c.ask(&Request::Do(d))).is_ok();
-    for id in windows(app) {
-        tell(Do { action: "close".into(), window: Some(id), ..Do::default() });
+    let open = windows(app);
+    for (id, _) in &open {
+        tell(Do { action: "close".into(), window: Some(*id), ..Do::default() });
     }
-    let began = Instant::now();
-    while !windows(app).is_empty() {
-        if began.elapsed() > Duration::from_secs(5) {
-            return false;
+    // A slow PC needs a while for this, and a program may be saving something.
+    let wait_for = |seconds: u64, done: &dyn Fn() -> bool| {
+        let began = Instant::now();
+        while !done() {
+            if began.elapsed() > Duration::from_secs(seconds) {
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(50));
         }
-        std::thread::sleep(Duration::from_millis(100));
+        true
+    };
+    if !wait_for(15, &|| windows(app).is_empty()) {
+        return false;
     }
-    // A program can take a moment to end after its last window is gone. Started too early it would only
-    // ask the old one for a new window.
-    std::thread::sleep(Duration::from_millis(500));
+    // Its last window is gone, but it still runs for a moment. Started now, the new one would ask the old
+    // one to open the window, and wait half a minute for an answer that never comes. Some programs stay
+    // for good, and those have to be asked.
+    let _ = wait_for(8, &|| !open.iter().any(|(_, pid)| pid.is_some_and(runs)));
     tell(Do { action: "open".into(), app: app.into(), ..Do::default() })
 }
 
@@ -112,4 +128,27 @@ pub fn start_again(live: &Live) -> Option<gtk::ListBoxRow> {
         });
     });
     Some(controls::fact(&tr("This program is open"), &tr("It shows a changed look after it starts again"), &b))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn knows_whether_a_program_still_runs() {
+        let mut c = std::process::Command::new("sleep").arg("60").spawn().unwrap();
+        let pid = c.id() as i32;
+        assert!(runs(pid));
+        c.kill().unwrap();
+        // It has ended, but nobody asked how. That is no longer running.
+        for _ in 0..100 {
+            if !runs(pid) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(!runs(pid));
+        c.wait().unwrap();
+        assert!(!runs(pid));
+    }
 }

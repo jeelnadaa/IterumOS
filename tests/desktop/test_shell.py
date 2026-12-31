@@ -729,6 +729,24 @@ def first_start(check):
         check("iterum-menu-welcome" not in panels(), "without asking again")
 
 
+def from_hyprland(check):
+    """SPEC 5.7: someone who used Hyprland gets their config at the first start."""
+    with Desktop(shell=True) as d:
+        e = Eyes(d)
+        (d.home / ".config/hypr").mkdir()
+        (d.home / ".config/hypr/hyprland.conf").write_text("general {\n    gaps_in = 13\n}\nbind = SUPER, F7, exec, foot --title=from-hyprland sleep 30\nbind = SUPER, P, pseudo\nexec-once = waybar\n")
+        check(wait(lambda: e.all("button", "I already use Linux"), 12), "the first start has a place for people from Linux")
+        time.sleep(0.6)
+        e.press("button", "I already use Linux")
+        there = d.user / "from-hyprland.kdl"
+        check(wait(there.exists, 8) and "gap-inner 13" in there.read_text(), "their config is brought over", there.exists() and there.read_text())
+        check(wait(lambda: [n for n in e.names() if "2 converted, 2 not" in n], 8), "and a message says what became of it", e.names()[-12:])
+        d.keys("super+F7")
+        check(wait(lambda: [w for w in d.windows() if w["title"] == "from-hyprland"], 8), "their shortcuts work at once", d.windows())
+        now = subprocess.run([BIN / "iterumctl", "get", "windows.gap-inner"], env=d.env, capture_output=True, text=True).stdout.strip()
+        check(now == "gap-inner 13", "and their settings", now)
+
+
 def locking(check):
     """The right password needs a real account, so tests/vm/test_desktop.py covers it."""
     with Shell() as d:
@@ -777,4 +795,4 @@ def resting(check):
 
 
 if __name__ == "__main__":
-    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, small_menus, screenshots, tray, mac, first_start, locking, resting])
+    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, small_menus, screenshots, tray, mac, first_start, from_hyprland, locking, resting])

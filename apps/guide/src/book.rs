@@ -18,7 +18,7 @@ pub struct Page {
     pub blocks: Vec<Block>,
 }
 
-const WRITTEN: [(&str, &str, &str); 12] = [
+const WRITTEN: [(&str, &str, &str); 13] = [
     ("welcome", "Begin", include_str!("../pages/welcome.md")),
     ("from-windows", "Begin", include_str!("../pages/from-windows.md")),
     ("from-mac", "Begin", include_str!("../pages/from-mac.md")),
@@ -27,6 +27,7 @@ const WRITTEN: [(&str, &str, &str); 12] = [
     ("windows", "Every day", include_str!("../pages/windows.md")),
     ("sound", "Every day", include_str!("../pages/sound.md")),
     ("bluetooth", "Every day", include_str!("../pages/bluetooth.md")),
+    ("safety", "Every day", include_str!("../pages/safety.md")),
     ("trouble", "Every day", include_str!("../pages/trouble.md")),
     ("look", "Change it", include_str!("../pages/look.md")),
     ("commands", "Change it", include_str!("../pages/commands.md")),
@@ -232,7 +233,7 @@ mod tests {
     #[test]
     fn every_link_leads_somewhere() {
         let (c, all) = book();
-        let pages = ["look", "wallpaper", "windows", "shortcuts", "sound", "network", "bluetooth", "power", "programs"];
+        let pages = ["look", "wallpaper", "windows", "shortcuts", "sound", "network", "bluetooth", "power", "programs", "security"];
         for (from, to) in links(&all) {
             let Some((kind, name)) = to.split_once(':') else { panic!("{from}: {to}") };
             let ok = match kind {

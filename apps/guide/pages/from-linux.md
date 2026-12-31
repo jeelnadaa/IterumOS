@@ -11,6 +11,17 @@ IterumOS uses the packages of Arch Linux. `pacman` works, but `iter` does more: 
 | `hyprctl clients` | `iterumctl windows` |
 | waybar, wofi, mako, swaylock | Built in: Taskbar, Search, Notifications, Lock screen |
 
+## From Hyprland
+
+Bring your config over. It reads `hyprland.conf` and `hyprland.lua`, and lists what it couldn't convert:
+
+```
+iterumctl import-hyprland --try
+iterumctl import-hyprland
+```
+
+[Every option of Hyprland and what it is here](https://github.com/jeelnadaa/IterumOS/blob/main/docs/hyprland.md) is on a page of its own.
+
 ## Tiling
 
 Windows overlap unless you say otherwise. Quick settings have a button for tiles on this desktop, and [the layout](setting:tiling.layout) changes it for all of them. The set of shortcuts called tiling is made for people who come from Hyprland.

@@ -1,0 +1,438 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Every option of Hyprland 0.54.3 (the last with hyprland.conf) and 0.57.2 (the newest when this was
+# written), and what it is here. docs/hyprland.md is made from this, a test checks both, and
+# "iterumctl import-hyprland" converts with it.
+#
+#   option = part.setting            the same. Values that are called differently: = part.setting  a:b c:d
+#   option ~ words                   the same is possible, in another way
+#   option - words                   not needed here, and why
+#   option ! words                   missing
+
+animations:enabled = animations.enabled
+animations:workspace_wraparound ! Going from the last to the first desktop always moves the short way
+
+binds:allow_pin_fullscreen - A window on all desktops can always be fullscreen
+binds:allow_workspace_cycles = desktops.back-and-forth
+binds:client_requested_fs_uses_layout_handler - Only for layouts written as a plugin
+binds:disable_keybind_grabbing ~ window-rule allow-grabbing-keys #false, for one program or for all
+binds:drag_center_window ! A window being dragged keeps its distance to the pointer
+binds:drag_threshold - Clicks and drags are told apart by themselves
+binds:focus_preferred_method - Moving the focus takes the window that is nearest
+binds:hide_special_on_workspace_change ! A hidden desktop stays until it is closed
+binds:ignore_group_lock ~ The action lock-tabs
+binds:movefocus_cycles_fullscreen ! Fixed
+binds:movefocus_cycles_groupfirst ~ The actions next-tab and previous-tab
+binds:pass_mouse_when_bound ~ pass #true on a single shortcut
+binds:scroll_event_delay ! Fixed
+binds:window_direction_monitor_fallback - Moving the focus past the edge goes to the next screen
+binds:workspace_back_and_forth = desktops.back-and-forth
+binds:workspace_center_on - The focus returns to the window that was used last
+
+cursor:default_monitor ~ screens: main #true
+cursor:enable_hyprcursor - Pointers use the format all programs know
+cursor:hide_on_key_press = pointer.hide-while-typing
+cursor:hide_on_tablet - The pointer is only there while a mouse is used
+cursor:hide_on_touch - The pointer is only there while a mouse is used
+cursor:hotspot_padding - Not needed for what it does here
+cursor:inactive_timeout = pointer.hide-after
+cursor:invisible ~ pointer.hide-after 1
+cursor:min_refresh_rate - Decided by the screen
+cursor:no_break_fs_vrr - Decided by itself
+cursor:no_hardware_cursors - Tried, and drawn when it doesn't work
+cursor:no_warps = pointer.follow-focus  true:false false:true
+cursor:persistent_warps - The pointer goes to the middle of the window
+cursor:sync_gsettings_theme - Always
+cursor:use_cpu_buffer - Decided by itself
+cursor:warp_back_after_non_mouse_input ! The pointer stays where it is
+cursor:warp_on_change_workspace = pointer.follow-focus
+cursor:warp_on_monitor_change = pointer.follow-focus
+cursor:warp_on_toggle_special = pointer.follow-focus
+cursor:zoom_detached_camera ! The zoom always follows the pointer
+cursor:zoom_disable_aa ! Always smooth
+cursor:zoom_factor ~ The action zoom, with pointer.zoom-step
+cursor:zoom_rigid ! The zoom always follows the pointer
+
+debug:colored_stdout_logs - For developers of Hyprland
+debug:damage_blink - For developers of Hyprland
+debug:damage_tracking - For developers of Hyprland
+debug:disable_logs - For developers of Hyprland
+debug:disable_scale_checks - For developers of Hyprland
+debug:disable_time - For developers of Hyprland
+debug:ds_handle_same_buffer - For developers of Hyprland
+debug:ds_handle_same_buffer_fifo - For developers of Hyprland
+debug:enable_stdout_logs - For developers of Hyprland
+debug:error_limit - "iterumctl check" lists all mistakes
+debug:error_position - Mistakes are shown in Settings and by "iterumctl check"
+debug:fifo_pending_workaround - For developers of Hyprland
+debug:full_cm_proto - For developers of Hyprland
+debug:gl_debugging - For developers of Hyprland
+debug:invalidate_buffers - For developers of Hyprland
+debug:invalidate_fp16 - For developers of Hyprland
+debug:log_damage - For developers of Hyprland
+debug:manual_crash - For developers of Hyprland
+debug:overlay - "iterumctl speed" measures how fast it draws
+debug:pass - For developers of Hyprland
+debug:render_solitary_wo_damage - For developers of Hyprland
+debug:suppress_errors - For developers of Hyprland
+debug:vfr - Only what changes is drawn, always
+
+decoration:active_opacity = windows.opacity-active
+decoration:blur:acrylic:aberration ! Glass has no colour fringes
+decoration:blur:acrylic:bulb ! The light on the edge of glass is part of the design
+decoration:blur:acrylic:clarity ~ theme.opacity
+decoration:blur:acrylic:refraction ! How much glass bends is part of the design
+decoration:blur:acrylic:tint - The tint comes from the design and the wallpaper
+decoration:blur:aurora:color1 ! No such effect
+decoration:blur:aurora:color2 ! No such effect
+decoration:blur:aurora:intensity ! No such effect
+decoration:blur:aurora:speed ! No such effect
+decoration:blur:brightness - Chosen so that text on glass can be read on any wallpaper
+decoration:blur:contrast - Chosen so that text on glass can be read on any wallpaper
+decoration:blur:drops:speed ! No such effect
+decoration:blur:enabled = windows.blur
+decoration:blur:fluid_jar:color ! No such effect
+decoration:blur:fluid_jar:distortion ! No such effect
+decoration:blur:fluid_jar:fill_amount ! No such effect
+decoration:blur:fluid_jar:mass ! No such effect
+decoration:blur:fluid_jar:precision ! No such effect
+decoration:blur:fluid_jar:speed ! No such effect
+decoration:blur:fluid_jar:turbulence ! No such effect
+decoration:blur:glass:refraction ! How much glass bends is part of the design
+decoration:blur:glass:roughness ~ windows.blur-size
+decoration:blur:glass:size ! Part of the design
+decoration:blur:haze:intensity ! No such effect
+decoration:blur:haze:iridescence ! No such effect
+decoration:blur:heat_shimmer:speed ! No such effect
+decoration:blur:ignore_opacity - Glass is blurred the same whatever the opacity
+decoration:blur:input_methods ! No
+decoration:blur:input_methods_ignorealpha ! No
+decoration:blur:new_optimizations - Always
+decoration:blur:noise = windows.blur-noise
+decoration:blur:passes = windows.blur-passes
+decoration:blur:popups ! Menus of programs have a solid background
+decoration:blur:popups_ignorealpha ! Menus of programs have a solid background
+decoration:blur:proportional - Decided by itself
+decoration:blur:ripple:duration ! A ring runs from the pointer when a button is pressed, with a fixed length
+decoration:blur:ripple:radius ! Fixed
+decoration:blur:ripple:strength ! Fixed
+decoration:blur:ripple:width ! Fixed
+decoration:blur:size = windows.blur-size
+decoration:blur:special - Always
+decoration:blur:variant ~ theme.material: glass, flat or plain
+decoration:blur:vibrancy = windows.blur-saturation
+decoration:blur:vibrancy_darkness - Chosen so that text on glass can be read on any wallpaper
+decoration:blur:water:damping ! No such effect
+decoration:blur:water:duration ! No such effect
+decoration:blur:water:radius ! No such effect
+decoration:blur:water:speed ! No such effect
+decoration:blur:water:strength ! No such effect
+decoration:blur:xray ~ theme.effects: with less than all, windows blur only the wallpaper
+decoration:border_part_of_window ! Fixed
+decoration:dim_around ~ window-rule dim-around
+decoration:dim_inactive = windows.dim-inactive
+decoration:dim_modal = windows.dim-behind-dialog
+decoration:dim_special = tiling.hidden-desktop-dim
+decoration:dim_strength ~ windows.dim-inactive is the strength
+decoration:fullscreen_opacity = windows.opacity-fullscreen
+decoration:glow:color = windows.glow-color
+decoration:glow:color_inactive ! Only the current window glows
+decoration:glow:enabled ~ windows.glow above 0
+decoration:glow:range = windows.glow
+decoration:glow:render_power ! Fixed
+decoration:inactive_opacity = windows.opacity-inactive
+decoration:motion_blur:enabled ! No such effect
+decoration:motion_blur:samples ! No such effect
+decoration:rounding = windows.corner-radius
+decoration:rounding_power ! Corners are parts of a circle
+decoration:screen_shader ! Own shaders aren't possible: they could show something wrong on the lock screen
+decoration:shadow:color = windows.shadow-color
+decoration:shadow:color_inactive = windows.shadow-color-inactive
+decoration:shadow:enabled = windows.shadow
+decoration:shadow:ignore_window - Nothing of the shadow is drawn below the window
+decoration:shadow:offset ~ windows.shadow-x and windows.shadow-y
+decoration:shadow:range = windows.shadow-size
+decoration:shadow:render_power ! Fixed
+decoration:shadow:scale ! Always as large as the window
+decoration:shadow:sharp ! Always soft
+decoration:wobble:damping ! No such effect
+decoration:wobble:enabled ! No such effect
+decoration:wobble:intensity ! No such effect
+decoration:wobble:mass ! No such effect
+decoration:wobble:mesh ! No such effect
+decoration:wobble:stiffness ! No such effect
+decoration:wobble:value_epsilon ! No such effect
+decoration:wobble:velocity_epsilon ! No such effect
+
+dwindle:default_split_ratio = dwindle.split
+dwindle:force_split = dwindle.new-window  0:pointer 1:first 2:second
+dwindle:permanent_direction_override ! The action next-split counts for one window
+dwindle:precise_mouse_move ! A window is dropped on the half the pointer is over
+dwindle:preserve_split = dwindle.keep-direction
+dwindle:pseudotile ! A tiled window always fills its place
+dwindle:smart_resizing ! Fixed
+dwindle:smart_split ~ dwindle.new-window pointer
+dwindle:special_scale_factor = tiling.hidden-desktop-size
+dwindle:split_bias ! The share of the first window is for both directions
+dwindle:split_width_multiplier = dwindle.width-factor
+dwindle:use_active_for_splits ! Fixed
+
+ecosystem:enforce_permissions ~ Sandboxed programs have to ask before they see the screen or the clipboard; others don't
+ecosystem:no_donation_nag - There is none
+ecosystem:no_update_news - There are none
+
+experimental:wp_cm_1_2 - For developers of Hyprland
+
+general:allow_tearing = windows.allow-tearing
+general:border_size = windows.border-width
+general:col.active_border = windows.border-active
+general:col.inactive_border = windows.border-inactive
+general:col.nogroup_border ! The same border as other windows
+general:col.nogroup_border_active ! The same border as other windows
+general:extend_border_grab_area = windows.resize-area
+general:float_gaps - Floating windows stay where they are put
+general:gaps_in = windows.gap-inner
+general:gaps_out = windows.gap-outer
+general:gaps_workspaces ! Fixed
+general:hover_icon_on_border - Always
+general:layout = tiling.layout  dwindle:dwindle master:master scrolling:scrolling monocle:single
+general:locale ~ "iter language", for the whole system
+general:modal_parent_blocking - Programs do this themselves
+general:no_focus_fallback - Moving the focus stops at the last window
+general:resize_corner ! The nearest corner
+general:resize_on_border = windows.resize-on-border
+general:snap:border_overlap - Edges lie side by side
+general:snap:enabled = snapping.enabled
+general:snap:monitor_gap = snapping.distance
+general:snap:respect_gaps ~ snapping.gap
+general:snap:window_gap = snapping.distance
+
+gestures:close_max_timeout - Decided by itself
+gestures:scrolling:move_snap_cursor ! No
+gestures:scrolling:move_snap_to_grid ! No
+gestures:workspace_swipe_cancel_ratio ! Half of the way
+gestures:workspace_swipe_create_new = desktops.automatic
+gestures:workspace_swipe_direction_lock - Always
+gestures:workspace_swipe_direction_lock_threshold ! Fixed
+gestures:workspace_swipe_distance = touchpad.swipe-distance
+gestures:workspace_swipe_forever ! One desktop for each swipe
+gestures:workspace_swipe_invert ~ gesture with the other direction
+gestures:workspace_swipe_min_speed_to_force ! Fixed
+gestures:workspace_swipe_touch ! Gestures on a touch screen
+gestures:workspace_swipe_touch_invert ! Gestures on a touch screen
+gestures:workspace_swipe_use_r - Desktops belong to all screens
+
+group:auto_group = tabs.join-new
+group:col.border_active ~ windows.border-active, as for all windows
+group:col.border_inactive ~ windows.border-inactive, as for all windows
+group:col.border_locked_active ~ tabs.locked shows it on the tabs
+group:col.border_locked_inactive ~ tabs.locked shows it on the tabs
+group:drag_into_group ! The action move-into-tabs does it, dragging doesn't
+group:focus_removed_window ! Fixed
+group:group_on_movetoworkspace ~ tabs.join-new
+group:groupbar:blur - As the design has it
+group:groupbar:col.active = tabs.active
+group:groupbar:col.inactive = tabs.inactive
+group:groupbar:col.locked_active = tabs.locked
+group:groupbar:col.locked_inactive = tabs.locked
+group:groupbar:disable_when_only ! Tabs are shown also for one window
+group:groupbar:enabled ! Tabs are always shown
+group:groupbar:font_family = theme.font
+group:groupbar:font_size ~ theme.font-size
+group:groupbar:font_weight_active - As the design has it
+group:groupbar:font_weight_inactive - As the design has it
+group:groupbar:gaps_in ! Fixed
+group:groupbar:gaps_out ! Fixed
+group:groupbar:gradient_round_only_edges ! As the design has it
+group:groupbar:gradient_rounding ! As the design has it
+group:groupbar:gradient_rounding_power ! As the design has it
+group:groupbar:gradients ! One colour
+group:groupbar:height = tabs.height
+group:groupbar:indicator_gap ! No line below tabs
+group:groupbar:indicator_height ! No line below tabs
+group:groupbar:keep_upper_gap - Decided by itself
+group:groupbar:middle_click_close = tabs.middle-click-close
+group:groupbar:priority - Decided by itself
+group:groupbar:render_titles = tabs.titles
+group:groupbar:round_only_edges ! As the design has it
+group:groupbar:rounding ! As the design has it
+group:groupbar:rounding_power ! As the design has it
+group:groupbar:scrolling - Always
+group:groupbar:stacked ! Side by side
+group:groupbar:text_color = tabs.text-active
+group:groupbar:text_color_inactive = tabs.text-inactive
+group:groupbar:text_color_locked_active ~ tabs.text-active
+group:groupbar:text_color_locked_inactive ~ tabs.text-inactive
+group:groupbar:text_offset - In the middle
+group:groupbar:text_padding - As the design has it
+group:insert_after_current ! Fixed
+group:merge_floated_into_tiled_on_groupbar ! The action move-into-tabs does it, dragging doesn't
+group:merge_groups_on_drag ! The action move-into-tabs does it, dragging doesn't
+group:merge_groups_on_groupbar ! The action move-into-tabs does it, dragging doesn't
+
+input:accel_profile = mouse.acceleration  flat:flat adaptive:adaptive
+input:emulate_discrete_scroll - Decided by itself
+input:float_switch_override_focus - Decided by itself
+input:focus_on_close - The window used before gets the focus
+input:follow_mouse = windows.focus  0:click 1:hover 2:click 3:click
+input:follow_mouse_shrink ! No
+input:follow_mouse_threshold ! No
+input:force_no_accel = mouse.acceleration  true:flat false:adaptive
+input:kb_file ~ keyboard.layout, with a layout of your own in ~/.config/xkb
+input:kb_layout = keyboard.layout
+input:kb_model - Not needed for keyboards of today
+input:kb_options = keyboard.options
+input:kb_rules - Not needed for keyboards of today
+input:kb_variant = keyboard.variant
+input:left_handed = mouse.left-handed
+input:mouse_refocus - Decided by itself
+input:natural_scroll = mouse.natural-scroll
+input:numlock_by_default = keyboard.num-lock
+input:off_window_axis_events - Scrolling goes to the window below the pointer
+input:repeat_delay = keyboard.repeat-delay
+input:repeat_rate = keyboard.repeat-rate
+input:resolve_binds_by_sym - Shortcuts work by the letter on the key
+input:rotation ! A turned mouse
+input:scroll_button ! Scrolling while a button is held
+input:scroll_button_lock ! Scrolling while a button is held
+input:scroll_factor = mouse.scroll-speed
+input:scroll_method ~ touchpad.scroll
+input:scroll_points ! An own curve for scrolling
+input:sensitivity = mouse.speed
+input:special_fallthrough - A hidden desktop has the focus while it is there
+input:swallow_focus_click ! The click that gives the focus always counts
+input:tablet:absolute_region_position ! A part of the screen for a pen
+input:tablet:active_area_position ! A part of the tablet
+input:tablet:active_area_size ! A part of the tablet
+input:tablet:enabled ~ device enabled #false
+input:tablet:left_handed ~ device left-handed
+input:tablet:output ! A pen belongs to all screens
+input:tablet:region_position ! A part of the screen for a pen
+input:tablet:region_size ! A part of the screen for a pen
+input:tablet:relative_input ! A pen moves the pointer where it is
+input:tablet:transform ! A turned tablet
+input:tablettool:eraser_button_mode ! No
+input:tablettool:eraser_button_override ! No
+input:tablettool:pressure_range_max ! The pressure of the pen
+input:tablettool:pressure_range_min ! The pressure of the pen
+input:touchdevice:enabled ~ device enabled #false
+input:touchdevice:output ! A touch screen belongs to the built-in screen
+input:touchdevice:transform - It turns with the screen
+input:touchpad:clickfinger_behavior = touchpad.click  true:fingers false:corners
+input:touchpad:disable_while_typing = touchpad.off-while-typing
+input:touchpad:drag_3fg ~ gesture
+input:touchpad:drag_lock ! No
+input:touchpad:flip_x ! No
+input:touchpad:flip_y ! No
+input:touchpad:middle_button_emulation - Both buttons, or three fingers
+input:touchpad:natural_scroll = touchpad.natural-scroll
+input:touchpad:scroll_factor = touchpad.scroll-speed
+input:touchpad:tap-and-drag = touchpad.tap-and-drag
+input:touchpad:tap-to-click = touchpad.tap-to-click
+input:touchpad:tap_button_map ! One, two and three fingers: left, right, middle
+input:virtualkeyboard:release_pressed_on_close - Always
+input:virtualkeyboard:share_states - Decided by itself
+
+layers:allow_new_top_layers_over_existing_fullscreen - Decided by itself
+layers:layers_hog_keyboard_focus - Decided by itself
+layout:single_window_aspect_ratio = tiling.single-aspect
+layout:single_window_aspect_ratio_tolerance - Not needed for what it does here
+
+master:allow_small_split ! Fixed
+master:always_keep_position = master.keep-when-alone
+master:center_ignores_reserved - The bar always keeps its place
+master:center_master_fallback ! To the left
+master:drop_at_cursor ! Fixed
+master:focus_master_on_close ! The window used before gets the focus
+master:mfact = master.size
+master:new_on_active ~ master.new-window after-current
+master:new_on_top = master.new-window  true:first false:last
+master:new_status = master.new-window  master:main slave:last inherit:after-current
+master:orientation = master.main  left:left right:right top:top bottom:bottom center:center
+master:slave_count_for_center_master ! Two
+master:smart_resizing ! Fixed
+master:special_scale_factor = tiling.hidden-desktop-size
+
+misc:allow_session_lock_restore - Always: when the lock screen crashes, a new one starts and the PC stays locked
+misc:always_follow_on_dnd - Decided by itself
+misc:animate_manual_resizes ! Resizing follows the hand
+misc:animate_mouse_windowdragging ! Moving follows the hand
+misc:anr_missed_pings - Decided by itself
+misc:background_color = wallpaper.color
+misc:bell_sound ! Programs make no sound this way
+misc:close_special_on_empty - Always
+misc:col.splash - There are no jokes on the wallpaper
+misc:disable_autoreload - Changes count when a file is saved
+misc:disable_hyprland_guiutils_check - Everything it needs is built in
+misc:disable_hyprland_logo - The wallpaper is part of the design
+misc:disable_scale_notification - There is none
+misc:disable_splash_rendering - There are no jokes on the wallpaper
+misc:disable_watchdog_warning - There is none
+misc:disable_xdg_env_checks - Decided by itself
+misc:enable_anr_dialog - Task Manager ends a program that hangs
+misc:enable_swallow = windows.swallow-terminals
+misc:exit_window_retains_fullscreen ! No
+misc:float_force_onscreen - Always: a part of the title bar can be reached
+misc:focus_on_activate = windows.allow-focus-stealing
+misc:font_family = theme.font
+misc:force_default_wallpaper - The wallpaper is part of the design
+misc:initial_workspace_token_timeout ! A window opens on the desktop that is shown
+misc:initial_workspace_tracking ! A window opens on the desktop that is shown
+misc:key_press_enables_dpms - Always
+misc:layers_hog_keyboard_focus - Decided by itself
+misc:lockdead_screen_delay - A new lock screen starts at once
+misc:middle_click_paste = mouse.middle-click-paste
+misc:mouse_move_enables_dpms - Always
+misc:mouse_move_focuses_monitor - Always
+misc:name_vk_after_proc - Not needed for what it does here
+misc:new_float_force_onscreen - Always
+misc:on_focus_under_fullscreen ! Fixed
+misc:render_unfocused_fps - One picture each second for windows nobody sees
+misc:screencopy_force_8b - Always
+misc:session_lock_blur ~ lock-screen.dim
+misc:session_lock_xray - Nothing behind the lock screen is shown
+misc:size_limits_tiled ! Only floating windows keep their smallest and largest size
+misc:splash_font_family - There are no jokes on the wallpaper
+misc:swallow_exception_regex ! For all programs or none
+misc:swallow_regex - All terminals are known
+misc:vfr - Only what changes is drawn, always
+misc:vrr ~ screens: variable-refresh
+
+opengl:nvidia_anti_flicker - Decided by itself
+quirks:prefer_hdr ! HDR
+quirks:skip_non_kms_dmabuf_formats - Decided by itself
+
+render:async_commit - Decided by itself
+render:cm_auto_hdr ! HDR
+render:cm_enabled ! Colour profiles for screens
+render:cm_fs_passthrough ! HDR
+render:cm_sdr_eotf ! HDR
+render:commit_timing_enabled - Decided by itself
+render:ctm_animation ! Colours change at once
+render:direct_scanout - Always, when it is possible
+render:expand_undersized_textures - Decided by itself
+render:fp16_sdr_tf ! HDR
+render:icc_vcgt_enabled ! Colour profiles for screens
+render:keep_unmodified_copy - Decided by itself
+render:new_render_scheduling - Decided by itself
+render:non_shader_cm ! Colour profiles for screens
+render:non_shader_cm_interop ! Colour profiles for screens
+render:not_shown_fifo_lock - Decided by itself
+render:send_content_type - Decided by itself
+render:use_fp16 ! HDR
+render:use_shader_blur_blend - Decided by itself
+render:xp_mode - Only what can be seen is drawn
+
+scrolling:column_width = scrolling.column-width
+scrolling:direction ! To the right
+scrolling:explicit_column_widths ! The action column-width changes it by any share
+scrolling:focus_fit_method = scrolling.follow  0:center 1:fit
+scrolling:follow_focus - Always
+scrolling:follow_min_visible ! No
+scrolling:fullscreen_on_one_column = scrolling.fill-single
+scrolling:wrap_focus ! The focus stops at the last column
+scrolling:wrap_swapcol ! A column stops at the end
+
+xwayland:create_abstract_socket - Decided by itself
+xwayland:enabled - Started when an older program needs it
+xwayland:force_zero_scaling - Older programs get the full resolution
+xwayland:use_nearest_neighbor - Always smooth

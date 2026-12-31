@@ -157,21 +157,44 @@ fn background(color: &str) -> Rgba<u8> {
     Rgba([(c[0] * 255.0) as u8, (c[1] * 255.0) as u8, (c[2] * 255.0) as u8, 255])
 }
 
+/// Scales a picture. A photo for a large screen takes the scaler of `image` twenty times as long as
+/// reading it, which made a slow PC wait more than a second for its wallpaper.
+fn scaled(photo: &DynamicImage, w: u32, h: u32) -> RgbaImage {
+    use fast_image_resize::{FilterType as Filter, ResizeAlg, ResizeOptions, Resizer, images::Image};
+    if photo.dimensions() == (w, h) {
+        return photo.to_rgba8();
+    }
+    // Most photos have no opacity, and three values are faster than four.
+    let small =
+        if photo.color().has_alpha() { DynamicImage::ImageRgba8(photo.to_rgba8()) } else { DynamicImage::ImageRgb8(photo.to_rgb8()) };
+    let kind = if photo.color().has_alpha() { fast_image_resize::PixelType::U8x4 } else { fast_image_resize::PixelType::U8x3 };
+    let mut to = Image::new(w, h, kind);
+    let how = ResizeOptions::new().resize_alg(ResizeAlg::Convolution(Filter::Bilinear));
+    if Resizer::new().resize(&small, &mut to, &how).is_ok() {
+        let all = to.into_vec();
+        let whole = if kind == fast_image_resize::PixelType::U8x4 {
+            RgbaImage::from_raw(w, h, all)
+        } else {
+            image::RgbImage::from_raw(w, h, all).map(|p| DynamicImage::ImageRgb8(p).to_rgba8())
+        };
+        if let Some(p) = whole {
+            return p;
+        }
+    }
+    photo.resize_exact(w, h, FilterType::Triangle).to_rgba8()
+}
+
 /// The picture at the size of the screen.
 pub fn fit(photo: Option<&DynamicImage>, set: &Wallpaper, (w, h): (u32, u32)) -> RgbaImage {
     let mut out = RgbaImage::from_pixel(w, h, background(&set.color));
     let Some(photo) = photo.filter(|p| p.width() > 0 && p.height() > 0) else { return out };
     let (pw, ph) = photo.dimensions();
     let (kx, ky) = (f64::from(w) / f64::from(pw), f64::from(h) / f64::from(ph));
-    let sized = |k: f64| {
-        photo
-            .resize_exact(((f64::from(pw) * k).round() as u32).max(1), ((f64::from(ph) * k).round() as u32).max(1), FilterType::Triangle)
-            .to_rgba8()
-    };
+    let sized = |k: f64| scaled(photo, ((f64::from(pw) * k).round() as u32).max(1), ((f64::from(ph) * k).round() as u32).max(1));
     let picture = match set.fit {
         Fit::Fill => sized(kx.max(ky)),
         Fit::Fit => sized(kx.min(ky)),
-        Fit::Stretch => photo.resize_exact(w, h, FilterType::Triangle).to_rgba8(),
+        Fit::Stretch => scaled(photo, w, h),
         Fit::Center | Fit::Tile => photo.to_rgba8(),
     };
     if set.fit == Fit::Tile {
@@ -301,6 +324,22 @@ mod tests {
         assert_eq!(at(Fit::Stretch, 99, 99)[2], 255);
         assert_eq!(at(Fit::Tile, 41, 0)[0], 255, "starts again");
         assert_eq!(*fit(None, &Wallpaper { color: "#010203".into(), ..Default::default() }, (2, 2)).get_pixel(1, 1), Rgba([1, 2, 3, 255]));
+    }
+
+    #[test]
+    fn scaling_gives_the_same_picture_as_before() {
+        // A photo with fine and coarse parts, made smaller and larger, with and without opacity.
+        let rgb = DynamicImage::ImageRgb8(image::RgbImage::from_fn(300, 200, |x, y| {
+            image::Rgb([(x * 255 / 300) as u8, (y * 255 / 200) as u8, if (x / 9 + y / 7) % 2 == 0 { 230 } else { 20 }])
+        }));
+        for photo in [rgb.clone(), DynamicImage::ImageRgba8(rgb.to_rgba8())] {
+            for (w, h) in [(75, 50), (131, 97), (450, 300), (1, 1), (300, 200)] {
+                let (a, b) = (scaled(&photo, w, h), photo.resize_exact(w, h, FilterType::Triangle).to_rgba8());
+                assert_eq!(a.dimensions(), (w, h));
+                let most = a.as_raw().iter().zip(b.as_raw()).map(|(a, b)| a.abs_diff(*b)).max().unwrap();
+                assert!(most <= 3, "{w} x {h}: {most}");
+            }
+        }
     }
 
     #[test]

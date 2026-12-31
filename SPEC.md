@@ -739,6 +739,7 @@ It is measured in a virtual machine made this weak on purpose: two cores held at
 
 ### System
 
+- **Firewall:** closed to everything from outside from before the network is there. The PC's own questions are answered, and it can be found by a ping. Doors are opened by name (such as *files with a phone*) or by port, in Settings or with `iter firewall`. The change happens in one step, so it is never open in between.
 - The default account is not root. Admin actions ask for a password or fingerprint.
 - Our shell shows that question for every program, through polkit. It says which program wants what and shows the exact command, has the whole keyboard while it is open, and never keeps the password. Only polkit itself decides. Three wrong tries end it.
 - `sudo-rs`, the Rust version of sudo.

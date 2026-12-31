@@ -800,7 +800,12 @@ impl Small {
             b.add_css_class("flat");
             b.add_css_class("near");
             let f = choose.clone();
-            b.connect_clicked(move |_| f(theme));
+            b.connect_clicked(move |_| {
+                f(theme);
+                if theme == "tiling" {
+                    from_hyprland();
+                }
+            });
             more.append(&b);
         }
         whole.add_overlay(&more);
@@ -813,6 +818,31 @@ impl Small {
             });
         }
     }
+}
+
+/// Brings over the config of someone who used Hyprland before, and says what became of it.
+fn from_hyprland() {
+    let config = glib::user_config_dir().join("hypr");
+    if !["hyprland.lua", "hyprland.conf"].iter().any(|f| config.join(f).exists()) {
+        return;
+    }
+    glib::spawn_future_local(async move {
+        let run = || std::process::Command::new("iterumctl").arg("import-hyprland").output();
+        let Ok(Ok(o)) = gtk::gio::spawn_blocking(run).await else { return };
+        let said = String::from_utf8_lossy(&o.stdout).into_owned();
+        let (title, text) = if o.status.success() {
+            (
+                tr("Your Hyprland config is here too"),
+                format!(
+                    "{} iterumctl import-hyprland --try",
+                    said.lines().next().unwrap_or("").replace("(listed above)", &tr("shown by:")).trim_end_matches('.')
+                ),
+            )
+        } else {
+            (tr("Your Hyprland config couldn't be read"), String::from_utf8_lossy(&o.stderr).lines().last().unwrap_or("").to_string())
+        };
+        let _ = std::process::Command::new("notify-send").args(["-i", "preferences-system", &title, &text]).spawn();
+    });
 }
 
 /// Pastes into the program that had the keyboard before the menu opened.

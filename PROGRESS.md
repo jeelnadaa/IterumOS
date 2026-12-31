@@ -33,8 +33,8 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 | 2.5 | Visual editor | Not started | – |
 | 2.6 | Boot animation editor | In progress | Settings plays it with every change, also with the question for the disk password, and Use it or `iter boot-animation apply` puts it in place; when that fails the usual one comes back. The own logo works. **Not tested** yet: on a real start in the virtual machine. |
 | 2.7 | Built-in guide | In progress | `iterum-guide`: pages for people from Windows, a Mac and Linux, everyday things, all shortcuts of this PC, and a page for every part with each setting, made from its schema. Tests follow every link and read every example. **Open:** the tour at the first start, and "What is this?" beside each setting. |
-| 2.8 | Hyprland-level control | Not started | – |
-| 2.9 | Devices and everyday settings | In progress | Settings has pages for people (`iter people`), Bluetooth (`iterumctl bluetooth`), time zone and language (`iter language`), and standard programs (`iterumctl standard`). Bluetooth is tested with a stand-in for BlueZ, **not** with real devices. Sound works in quick settings and as `iterumctl sound`: choosing speakers and microphones, one program on its own device, several at once, and pausing when a headset is unplugged. Tested with software devices. Not tested: real sound cards, Bluetooth. Open: the page in Settings, remembering several at once, hiding devices, noise removal, and every other row of the list. |
+| 2.8 | Hyprland-level control | In progress | [docs/hyprland.md](docs/hyprland.md) lists all 410 options of Hyprland 0.54.3 and 0.57.2 and what each is here; tests check that every setting named there exists. Not all areas of SPEC 5.9 are checked in the visual editor yet. |
+| 2.9 | Devices and everyday settings | In progress | Settings has pages for people (`iter people`), printers (`iterumctl printers`, tested with the real CUPS and a printer in software, not with a real one), Bluetooth (`iterumctl bluetooth`), time zone and language (`iter language`), and standard programs (`iterumctl standard`). Bluetooth is tested with a stand-in for BlueZ, **not** with real devices. Sound works in quick settings and as `iterumctl sound`: choosing speakers and microphones, one program on its own device, several at once, and pausing when a headset is unplugged. Tested with software devices. Not tested: real sound cards, Bluetooth. Open: the page in Settings, remembering several at once, hiding devices, noise removal, and every other row of the list. |
 
 ### Phase 3: Apps and packages
 
@@ -45,7 +45,7 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 | 3.3 | Store | In progress | Finds, installs, updates and removes programs of Arch and Flathub, with names and pictures in the user's language, and shows their rights. Tested with stand-ins for the package tools. **Not tested** yet: really installing, and Flathub. |
 | 3.4 | App adapters | Not started | – |
 | 3.5 | Add-ons and gallery | Not started | – |
-| 3.6 | Hyprland import | Not started | – |
+| 3.6 | Hyprland import | In progress | `iterumctl import-hyprland` converts both formats, `hyprland.conf` and `hyprland.lua` (which it never runs), and lists what didn't. Also at the first start. The two samples Hyprland ships give 91 and 93 entries. **Open:** a larger set of real configs. |
 | 3.7 | Every app in the design | In progress | GTK 3, GTK 4, libadwaita and Qt 6 programs have the glass, accent, icons, fonts, corners and window buttons of all three designs, in front and behind other windows. Open GTK programs follow every change. **Open:** an open libadwaita program takes a new accent only after it starts again, and following a change isn't tested for Qt. |
 | 3.8 | Change one program, one part | In progress | Works for everything, one design and one program (`iterumctl set --app NAME`, `--design NAME`, "Applies to" in Settings, files in `apps/` and `designs/`), for single parts (`parts.kdl`) and for one window (window rules). Settings offers to start an open program again. Tested on screen with GTK 3, GTK 4, libadwaita and Qt 6. **Open:** movement of single parts, and Settings doesn't hide what a program can't take. |
 
@@ -55,7 +55,7 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 |---|---|---|---|
 | 4.1 | Installer | In progress | Command and window are written. Disk planning is tested with 20,000 random disks. In virtual machines, whole disk (27 checks), chosen partition (22), next to Windows (23) and an old PC (17) pass. The window test found a fault in the first field, which is fixed but not tested in a virtual machine again. |
 | 4.2 | Updates and rollback | In progress | A broken update goes back by itself after two failed starts, tested in a virtual machine (17 of 19 checks; the other two looked before the disk was there, which is corrected and has to run again) |
-| 4.3 | Security | In progress | The window that asks for the administrator's password, for every program that uses polkit. Tested with a stand-in for polkit; **not tested** yet with the real one. |
+| 4.3 | Security | In progress | A firewall that lets nothing in, with doors in Settings and by `iter firewall`; a test tries to get in from a second network on a virtual cable. The window that asks for the administrator's password, for every program that uses polkit. Tested with a stand-in for polkit; **not tested** yet with the real one. |
 | 4.4 | Drivers | Not started | – |
 | 4.5 | Move-in tools | Not started | – |
 
@@ -77,6 +77,9 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 Newest first.
 
 - **2026-12-31:** Rebuilt the panels and the four programs after the prototype. Found on the way: every change of the look waited 0.65 s too long, for a picture in a size that no screen had any more.
+- **2027-01-01:** Printing without drivers. Wallpapers are scaled twenty times faster, so a slow PC changes its look in one go. All of it is new on the ISO.
+- **2026-12-31:** There was no firewall, although the spec promises one. There is now: closed, with doors to open in Settings.
+- **2026-12-31:** Hyprland: every option compared, and a converter for both formats of its config.
 - **2026-12-31:** The guide, and the boot animation in the user's own colours with a preview in Settings.
 - **2026-12-31:** Fixed: after a menu was closed with a key, the first movement of the pointer was lost, and the next click could land in the old place.
 - **2026-12-31:** Bluetooth: finding, pairing with a number to compare or to type, connecting, battery, renaming and forgetting. Time zone and language in Settings.

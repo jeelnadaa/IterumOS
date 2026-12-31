@@ -41,7 +41,7 @@ jobs:
       image: archlinux:base-devel
       # Programs with a look of their own get folders of their own (bubblewrap), as on a real PC.
       # Containers forbid that otherwise.
-      options: --cap-add SYS_ADMIN --security-opt seccomp=unconfined --security-opt apparmor=unconfined
+      options: --cap-add SYS_ADMIN --cap-add NET_ADMIN --security-opt seccomp=unconfined --security-opt apparmor=unconfined
     steps:
       - run: pacman -Sy --noconfirm --needed git
       - uses: actions/checkout@v4
@@ -69,7 +69,16 @@ jobs:
         run: python3 tests/desktop/test_others.py
       - name: Choose speakers and microphones
         run: python3 tests/system/test_sound.py target/debug
+      - name: Try to get in from outside
+        run: python3 tests/system/test_firewall.py target/debug
       - name: Use the programs
         run: python3 tests/desktop/test_apps.py
       - name: Use Settings the way a screen reader does
         run: python3 tests/ui/test_settings.py target/debug
+      # What the tests saw, to understand a failure that only happens here.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: pictures
+          path: out
+          retention-days: 7

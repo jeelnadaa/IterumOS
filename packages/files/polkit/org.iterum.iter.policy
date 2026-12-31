@@ -27,6 +27,18 @@
     <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/iter</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">language</annotate>
   </action>
+  <action id="org.iterum.firewall">
+    <description>Change the firewall</description>
+    <message>To change what others can reach on this PC, enter the password of an administrator.</message>
+    <icon_name>org.iterum.Settings</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/iter</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">firewall</annotate>
+  </action>
   <action id="org.iterum.people">
     <description>Change who can use this PC</description>
     <message>To change who can use this PC, or a password, enter the password of an administrator.</message>

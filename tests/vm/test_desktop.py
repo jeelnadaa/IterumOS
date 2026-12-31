@@ -42,6 +42,7 @@ def main(iso, out):
         s = d.state()["screens"][0]
         check((s["width"], s["height"]) == vm.size, "in the size of the screen", s)
         check(vm.run("systemctl --failed --plain --no-legend") == "", "no service failed", vm.run("systemctl --failed --plain --no-legend"))
+        check("On. Nothing from outside" in vm.run("iter firewall") and "policy drop" in vm.run("nft list table inet iterum"), "the firewall is on", vm.run("iter firewall"))
         idle = vm.run("p=$(pgrep -x iterum-composit); a=$(cut -d' ' -f14,15 /proc/$p/stat | tr ' ' +); sleep 5; b=$(cut -d' ' -f14,15 /proc/$p/stat | tr ' ' +); echo $(( (b) - (a) )); grep VmRSS /proc/$p/status", timeout=20)
         check("Inter" in vm.run("fc-match Inter"), "the interface font is there", vm.run("fc-match Inter"))
         check(int(idle.split()[0]) <= 5, "nothing is drawn while nothing happens", idle.replace("\n", " "))

@@ -74,8 +74,54 @@ pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
             }
             Ok(())
         }
+        ("printers", args) => printers(args, as_json)?,
         ("standard", args) => standard(args, as_json),
         ("startup", [id, "on" | "off"]) => Startup::of_this_user().set(id, args[1] == "on"),
+        _ => return None,
+    })
+}
+
+/// Printers and what waits for them. `None` when the words mean nothing.
+fn printers(args: &[&str], as_json: bool) -> Option<Result> {
+    use iterum_system::printers::{self as p, State};
+    if !matches!(args, [] | ["standard" | "test" | "resume" | "remove" | "cancel", _] | ["print", _, _] | ["add", _, _]) {
+        return None;
+    }
+    if let ["cancel", job] = args {
+        return Some(p::cancel(job));
+    }
+    if let ["add", name, address] = args {
+        return Some(p::add(name, address));
+    }
+    let all = match p::read() {
+        Ok(a) => a,
+        Err(e) => return Some(Err(e)),
+    };
+    Some(match args {
+        [] if as_json => show(&all),
+        [] => {
+            for r in &all.printers {
+                let state = match r.state {
+                    State::Ready => "ready",
+                    State::Printing => "printing",
+                    State::Stopped => "stopped",
+                };
+                let problem = if r.problem.is_empty() { String::new() } else { format!("  ({})", r.problem) };
+                println!("{} {:<9} {:<28} {}{problem}", if r.standard { "*" } else { " " }, state, r.name, r.model);
+            }
+            if all.printers.is_empty() {
+                println!("There is no printer. One that is switched on in the same network shows up by itself.");
+            }
+            for j in &all.jobs {
+                println!("  waiting   {:<28} {} from {}", j.id, load::size(j.bytes), j.who);
+            }
+            Ok(())
+        }
+        ["standard", name] => all.find(name).and_then(p::choose),
+        ["test", name] => all.find(name).and_then(p::test_page).map(|j| println!("{j}")),
+        ["print", name, file] => all.find(name).and_then(|r| p::print(r, file)).map(|j| println!("{j}")),
+        ["resume", name] => all.find(name).and_then(p::resume),
+        ["remove", name] => all.find(name).and_then(p::remove),
         _ => return None,
     })
 }

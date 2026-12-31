@@ -378,15 +378,6 @@ fn encrypted() -> Option<bool> {
     )
 }
 
-fn firewall() -> Option<bool> {
-    ["firewalld", "ufw", "nftables"].iter().find_map(|s| {
-        // `is-active` fails when it is off, so it is asked for the word.
-        let out = Command::new("systemctl").args(["show", "-p", "LoadState,ActiveState", s]).output().ok()?;
-        let t = String::from_utf8_lossy(&out.stdout).to_string();
-        t.contains("LoadState=loaded").then(|| t.contains("ActiveState=active"))
-    })
-}
-
 pub fn security() -> gtk::Widget {
     let word = |v: Option<bool>| match v {
         Some(true) => tr("On"),
@@ -394,8 +385,15 @@ pub fn security() -> gtk::Widget {
         None => tr("Not known"),
     };
     later(
-        || (encrypted(), firewall(), Path::new("/usr/bin/flatpak").exists()),
-        move |to, (disk, wall, flatpak)| {
+        || {
+            (
+                encrypted(),
+                iter::firewall::is_on(),
+                iter::firewall::open(&iter::system::Root::to_read()),
+                Path::new("/usr/bin/flatpak").exists(),
+            )
+        },
+        move |to, (disk, wall, open, flatpak)| {
             let mut rows = vec![fact(
                 &tr("Disk encryption"),
                 &tr("Your files can't be read without the password. Chosen when installing."),
@@ -404,7 +402,34 @@ pub fn security() -> gtk::Widget {
             if flatpak {
                 rows.push(fact(&tr("Programs from the store"), &tr("Those from Flathub run in a sandbox"), &says(&tr("On"))));
             }
-            rows.push(fact(&tr("Firewall"), &tr("Nothing from outside gets in"), &says(&word(wall))));
+            to.append(&card(rows));
+
+            let name = tr("Firewall");
+            let mut rows = vec![fact(
+                &name,
+                &tr("Nothing from outside gets in, except what is switched on below"),
+                &switch(&name, wall, |on| words(&["pkexec", "/usr/bin/iter", "firewall", if on { "on" } else { "off" }])),
+            )];
+            // Those people know by name, then what was opened by number.
+            let mut left = open.clone();
+            for (id, about, _) in iter::firewall::KNOWN {
+                let doors = iter::firewall::doors(id).unwrap_or_default();
+                let all = doors.iter().all(|d| open.contains(d));
+                if all {
+                    left.retain(|d| !doors.contains(d));
+                }
+                let s = switch(&tr(about), all, move |on| {
+                    words(&["pkexec", "/usr/bin/iter", "firewall", if on { "allow" } else { "forbid" }, id])
+                });
+                rows.push(fact(&tr(about), &doors.iter().map(ToString::to_string).collect::<Vec<_>>().join(", "), &s));
+            }
+            for d in left {
+                let d = d.to_string();
+                let n = d.clone();
+                let s =
+                    switch(&n, true, move |on| words(&["pkexec", "/usr/bin/iter", "firewall", if on { "allow" } else { "forbid" }, &d]));
+                rows.push(fact(&n, &tr("Opened by number"), &s));
+            }
             to.append(&card(rows));
         },
     )

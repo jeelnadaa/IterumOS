@@ -9,6 +9,7 @@ mod look;
 mod pages;
 mod pc;
 mod people;
+mod printers;
 mod scope;
 mod sound;
 
@@ -397,6 +398,7 @@ impl Window {
             "sound" => column.append(&sound::page(&self.live)),
             "programs" => column.append(&pc::standard()),
             "network" => column.append(&pc::network()),
+            "printers" => column.append(&printers::page()),
             "bluetooth" => column.append(&bluetooth::page()),
             "boot" => column.append(&boot::page(&self.live)),
             "people" => column.append(&people::page()),

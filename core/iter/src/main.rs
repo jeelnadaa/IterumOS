@@ -7,7 +7,7 @@ use iter::boot::{self, Started};
 use iter::catalog::{self, Section};
 use iter::packages::{self, Package, Source};
 use iter::system::{Done, Root, as_root, is_root};
-use iter::{custom, language, people, snapshots, splash, update};
+use iter::{custom, firewall, language, people, snapshots, splash, update};
 
 const HELP: &str = "\
 iter: programs and updates for IterumOS
@@ -38,6 +38,9 @@ Your own version of a program
   reset NAME                back to the original
 
 The system
+  firewall [on | off]       whether it is on, and what is open
+  firewall allow WHAT...    let others in: a port such as 22/tcp, or ssh, web, files, phone, send, steam
+  firewall forbid WHAT...   close it again
   boot-animation apply      the one from your settings; instead of apply: default, for the usual one
   language [list | NAME]    the language for everyone, such as de_AT
   people                    who can use this PC
@@ -173,6 +176,31 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
             println!("{}", if restart { "Done. Restart when it suits you, to use all of it." } else { "Done." });
             Ok(())
         }
+        ["firewall"] => {
+            let (on, open) = (firewall::is_on(), firewall::open(&root));
+            if json {
+                return show(&serde_json::json!({ "on": on, "open": open.iter().map(ToString::to_string).collect::<Vec<_>>() }));
+            }
+            println!(
+                "{}",
+                if on {
+                    "On. Nothing from outside gets in, except:"
+                } else {
+                    "Off. Everything can come in. When it is on, this stays open:"
+                }
+            );
+            for d in &open {
+                println!("  {d}");
+            }
+            if open.is_empty() {
+                println!("  nothing");
+            }
+            Ok(())
+        }
+        ["firewall", "load"] if is_root() => firewall::load(&root),
+        ["firewall", on @ ("on" | "off")] if is_root() => firewall::switch(*on == "on"),
+        ["firewall", "allow", what @ ..] if is_root() && !what.is_empty() => firewall::allow(&root, what),
+        ["firewall", "forbid", what @ ..] if is_root() && !what.is_empty() => firewall::forbid(&root, what),
         ["boot-animation", "set", what @ ..] if is_root() => {
             let set = splash::from_words(what)?;
             let snapshots = root.at("/.snapshots").is_dir();
@@ -322,11 +350,11 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
             }
             Ok(())
         }
-        ["update" | "language" | "people" | "channel" | "snapshot" | "rollback" | "forget" | "add-own" | "drop-own" | "hook", ..]
-            if !is_root() =>
-        {
-            again(words, ask)
-        }
+        [
+            "update" | "language" | "people" | "firewall" | "channel" | "snapshot" | "rollback" | "forget" | "add-own" | "drop-own"
+            | "hook",
+            ..,
+        ] if !is_root() => again(words, ask),
         [other, ..] => Err(format!("iter doesn't know \"{other}\" with these words. See: iter help")),
     }
 }

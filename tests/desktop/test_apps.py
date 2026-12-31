@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from desktop import BIN, ROOT, main, wait  # noqa: E402
 from eyes import Eyes  # noqa: E402
+from printer import PrintService  # noqa: E402
 from radio import Radio  # noqa: E402
 from test_shell import Shell  # noqa: E402
 
@@ -377,6 +378,40 @@ def people(check):
     shutil.rmtree(folder)
 
 
+def printers(check):
+    """SPEC 2.9: from adding a printer to the page that comes out of it."""
+    with PrintService() as cups, Shell(env=cups.env) as d:
+        d.env.update(cups.env)
+        ctl = lambda *a: subprocess.run([BIN / "iterumctl", "printers", *a], env=d.env, capture_output=True, text=True, timeout=60)  # noqa: E731
+        check("There is no printer" in ctl().stdout, "without one it says so", ctl().stdout + ctl().stderr)
+        d.open(str(BIN / "iterum-settings"), "printers")
+        e = Eyes(d, "iterum-settings")
+        check(wait(lambda: e.all("label", "No printer found"), 8), "and so does Settings", e.names("label"))
+        r = ctl("add", "Office", "not an address")
+        check(r.returncode != 0 and "isn't an address" in r.stderr, "a wrong address is explained", r.stderr)
+        r = ctl("add", "Office", cups.address)
+        check(r.returncode == 0, "adding one by its address", r.stderr)
+        check(wait(lambda: e.all("button", "Test page: Office"), 12), "Settings shows it by itself", e.names("button"))
+        d.picture(OUT / "printers.png")
+        ctl("add", "Hall", cups.address)
+        check(wait(lambda: e.all("button", "Use always: Hall"), 12) and "* ready     Office" in ctl().stdout, "the first one is used always, a second one isn't", ctl().stdout)
+        time.sleep(1)
+        e.press("button", "Use always: Hall")
+        check(wait(lambda: "* ready     Hall" in ctl().stdout, 10), "until it is chosen", ctl().stdout)
+        time.sleep(1.5)
+        e.press("button", "Test page: Office")
+        check(wait(cups.pages, 40, 0.3), "the test page comes out of the printer", ctl().stdout)
+        letter = d.home / "Letter.txt"
+        letter.write_text("Dear Ada,\n" * 30)
+        before = len(cups.pages())
+        r = ctl("print", "off", str(letter))
+        check(r.returncode == 0 and wait(lambda: len(cups.pages()) > before, 40, 0.3), "and a letter from the command", r.stderr)
+        r = ctl("cancel", "everything")
+        check(r.returncode != 0 and "isn't a job" in r.stderr, "a job that doesn't exist is explained", r.stderr)
+        ctl("remove", "Hall")
+        check(ctl("remove", "Office").returncode == 0 and wait(lambda: e.all("label", "No printer found"), 12), "removing it", ctl().stdout)
+
+
 def bluetooth(check):
     """SPEC 2.9: headphones, a keyboard with a number to type, and a phone with a number to compare."""
     with Radio() as radio, Shell(env=radio.env) as d:
@@ -576,4 +611,4 @@ def file_manager(check):
 
 
 if __name__ == "__main__":
-    main([terminal, task_manager, store, guide, standard, clock, boot, people, bluetooth, file_manager])
+    main([terminal, task_manager, store, guide, standard, clock, boot, people, printers, bluetooth, file_manager])

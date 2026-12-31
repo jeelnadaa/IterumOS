@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).parents[1] / "system"))
 from PIL import Image, ImageChops, ImageFilter  # noqa: E402
 from desktop import ROOT, Desktop, main, wait  # noqa: E402
+from eyes import Eyes  # noqa: E402
 from sound_server import SoundServer  # noqa: E402
 
 HERE, OUT = Path(__file__).parent / "pictures", Path("out/pictures")
@@ -107,6 +108,7 @@ def look(check, design):
             d.say("org.iterum.Viewer", "Pictures", "48 new photos from your phone.")
             # Until the messages are gone and the wallpaper is there in its best size.
             time.sleep(5.5)
+            eyes = Eyes(d)
             compare(d, "desk")
             for action, scene in (("start-menu", "start"), ("quick-settings", "quick"), ("notification-center", "notes")):
                 d.do(action)
@@ -117,7 +119,9 @@ def look(check, design):
             d.do("search")
             time.sleep(0.7)
             d.xdo("type", "letter")
-            time.sleep(1.2)
+            # Files are found a moment after programs, on a slow PC a long one.
+            check(wait(lambda: eyes.all("list item", "Letter to Ada"), 10), "search finds a file", eyes.names("list item"))
+            time.sleep(0.8)
             compare(d, "search")
             d.keys("Escape", "Escape")
             time.sleep(0.6)

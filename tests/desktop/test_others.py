@@ -252,7 +252,7 @@ def scopes(check):
         time.sleep(1)
         eyes.press("button", "Start again")
         old = w
-        w = wait(lambda: next((x["id"] for x in d.windows() if x["id"] not in (old, mine)), None), 15)
+        w = wait(lambda: next((x["id"] for x in d.windows() if x["id"] not in (old, mine)), None), 45)
         check(w and not d.window(old), "Settings closes an open program and starts it again")
         d.do("close", window=mine)
         wait(lambda: not d.window(mine), 4)
