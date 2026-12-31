@@ -104,7 +104,8 @@ def serve():
                 change(path, DEVICE, Paired=V("b", True))
                 call.return_value(None)
             if name == "Test Keyboard":
-                ask("DisplayPasskey", V("(ouq)", (path, 4711, 0)), lambda _: later(1500, right))
+                # Somebody has to read the number and type it on the keyboard.
+                ask("DisplayPasskey", V("(ouq)", (path, 4711, 0)), lambda _: later(5000, right))
             elif name == "Test Phone":
                 ask("RequestConfirmation", V("(ou)", (path, 123456)), right)
             else:

@@ -69,6 +69,8 @@ jobs:
         run: python3 tests/desktop/test_others.py
       - name: Choose speakers and microphones
         run: python3 tests/system/test_sound.py target/debug
+      - name: Put the package together
+        run: python3 tests/system/test_package.py target/debug
       - name: Try to get in from outside
         run: python3 tests/system/test_firewall.py target/debug
       - name: Use the programs

@@ -75,11 +75,68 @@ pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
             Ok(())
         }
         ("drives", args) => drives(args, as_json)?,
+        ("move-in", args) => move_in(args, as_json)?,
         ("printers", args) => printers(args, as_json)?,
         ("standard", args) => standard(args, as_json),
         ("startup", [id, "on" | "off"]) => Startup::of_this_user().set(id, args[1] == "on"),
         _ => return None,
     })
+}
+
+/// Files, bookmarks and the wallpaper of the system used before. `None` when the words mean nothing.
+fn move_in(args: &[&str], as_json: bool) -> Option<Result> {
+    use iterum_system::{drives, move_in as old};
+    let work = || -> Result {
+        // A folder can be named too, such as that of a backup.
+        let folders: Vec<std::path::PathBuf> = match args {
+            [_, _, folder] => vec![folder.into()],
+            _ => drives::read()?.into_iter().filter(|d| !d.folder.is_empty() && !d.system).map(|d| d.folder.into()).collect(),
+        };
+        let all: Vec<old::Person> = folders.iter().flat_map(|f| old::people(f)).collect();
+        let [what, name, ..] = args else {
+            if as_json {
+                return show(&all);
+            }
+            for p in &all {
+                let folders: Vec<&str> = p.folders.iter().map(|f| f.0.as_str()).collect();
+                println!("{:<16} {:?}, {}\n  {}", p.name, p.from, p.home.display(), folders.join(", "));
+                p.bookmarks.iter().for_each(|b| println!("  bookmarks of {}", b.0));
+            }
+            if all.is_empty() {
+                println!("Nobody found. Connect the drive of the other system first: iterumctl drives");
+            }
+            return Ok(());
+        };
+        let p = all
+            .iter()
+            .find(|p| p.name.eq_ignore_ascii_case(name))
+            .ok_or_else(|| format!("There is nobody called \"{name}\". See: iterumctl move-in"))?;
+        let home = std::env::home_dir().ok_or("There is no home folder.")?;
+        match *what {
+            "files" => {
+                let r = old::files(p, |n| home.join(n), &mut |_, f| {
+                    println!("{}", f.display());
+                    true
+                })?;
+                println!("{} files copied, {}. {} were here already.", r.copied, load::size(r.bytes), r.same);
+                r.failed.iter().for_each(|f| eprintln!("Not copied: {f}"));
+            }
+            "bookmarks" => {
+                for (f, n) in old::bookmarks(p, &home.join("Documents"))? {
+                    println!("{n} bookmarks in {}. Import them in your browser.", f.display());
+                }
+            }
+            _ => {
+                let f = old::wallpaper(p, &home.join("Pictures"))?;
+                iterum_components::load()
+                    .set("wallpaper", "picture", Some(iterum_schema::Value::Text(f.to_string_lossy().into_owned())))
+                    .map_err(|e| e.to_string())?;
+                println!("{}", f.display());
+            }
+        }
+        Ok(())
+    };
+    matches!(args, [] | ["files" | "bookmarks" | "wallpaper", _] | ["files" | "bookmarks" | "wallpaper", _, _]).then(work)
 }
 
 /// Drives, how full they are, and what takes space. `None` when the words mean nothing.

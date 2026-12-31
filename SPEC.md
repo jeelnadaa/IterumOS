@@ -775,7 +775,7 @@ It is measured in a virtual machine made this weak on purpose: two cores held at
 | Hardware | Plan |
 |---|---|
 | AMD and Intel graphics | Built in, through Mesa |
-| NVIDIA GTX 16, RTX 20 and newer | Current driver with open kernel modules, on the install image |
+| NVIDIA GTX 16, RTX 20 and newer | Current driver with open kernel modules, installed with one click (`iter drivers install`). It needs 350 MB, which would make the install image too large. Until then the driver of the kernel shows the desktop |
 | NVIDIA GTX 900 and 10 series | Older 580 driver. NVIDIA's 590 driver dropped them and Arch moved the old one to the AUR, so **we build, sign and host it ourselves**. |
 | Older NVIDIA | Basic open driver; limited gaming performance |
 | Wi-Fi and Bluetooth | Firmware included; extra drivers on the image for chips that need them |
@@ -855,7 +855,7 @@ People change their OS when staying becomes painful and moving feels safe. Most 
 | # | Suggestion | Why it brings people |
 |---|---|---|
 | 1 | **"Will it work?" app for Windows.** Checks the PC and installed programs, and shows what works, what has a replacement and what doesn't. | Answers the main worry before any risk |
-| 2 | **Move-in assistant.** Brings files, bookmarks, wallpaper and Wi-Fi networks. | The new PC feels like theirs at once |
+| 2 | **Move-in assistant.** Brings files, bookmarks and the wallpaper. Wi-Fi passwords can't come along: Windows locks them to itself. | The new PC feels like theirs at once |
 | 3 | **Undo anything.** Settings, updates and apps, from one history. | Makes experimenting safe |
 | 4 | **Share a setup with a link.** Looks and layouts install in one click after showing permissions. | Desktop screenshots spread well, and here others can install what they see |
 | 5 | **Game-ready.** Steam, Proton, controller support and a per-game page with honest compatibility. | Gamers are vocal early adopters |

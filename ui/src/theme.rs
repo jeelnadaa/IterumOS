@@ -325,6 +325,10 @@ notebook.top-row > header {{ padding-left: 6px; padding-right: 6px; }}
 .card {{ background: @it_surface; border: 1px solid @it_line; border-radius: {radius}px; }}
 .card > row {{ border-radius: 0; padding: 10px 14px; border-bottom: 1px solid @it_line; }}
 .card > row:hover {{ background: transparent; }}
+/* "What is this?" is there for whoever looks at the row, and doesn't fill the page for everyone else. */
+menubutton.about > button {{ min-width: 18px; min-height: 18px; padding: 0; margin: -2px 0; border-radius: 999px; font-size: 0.82em; opacity: 0; }}
+row:hover menubutton.about > button, row:focus-within menubutton.about > button, menubutton.about > button:checked {{ opacity: 0.75; }}
+menubutton.about > button:hover, menubutton.about > button:focus-visible {{ opacity: 1; }}
 .card > row:first-child {{ border-radius: {radius}px {radius}px 0 0; }}
 .card > row:last-child {{ border-radius: 0 0 {radius}px {radius}px; border-bottom: none; }}
 .code {{ background: @it_bg; border: 1px solid @it_line; border-radius: {small}px; padding: 8px 10px; font-family: "{code}"; font-size: 0.92em; }}

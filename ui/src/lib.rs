@@ -6,6 +6,7 @@
 //! * [`head`] is the top row, which has room for the window's buttons.
 //! * [`controls`] turns a setting from the schema into something to click.
 
+mod about;
 pub mod controls;
 mod fit;
 pub mod fold;

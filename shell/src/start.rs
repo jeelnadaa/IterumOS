@@ -196,6 +196,10 @@ impl Start {
         self.stale.set(true);
     }
 
+    pub fn is_open(&self) -> bool {
+        self.menu.is_open() || self.grid.is_open()
+    }
+
     pub fn toggle(self: &Rc<Self>, grid: bool) {
         let whole = grid || shell().live.get::<StartMenu>().style == StartStyle::Grid;
         if whole {

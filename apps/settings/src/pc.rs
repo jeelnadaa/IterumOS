@@ -87,6 +87,59 @@ pub fn words(l: &[&str]) -> Vec<String> {
     l.iter().map(ToString::to_string).collect()
 }
 
+// -- drivers
+
+/// What is built in and which driver it uses. The same as `iter drivers`.
+pub fn drivers() -> gtk::Widget {
+    use iter::drivers::{Advice, Kind, all};
+    let read = || {
+        let all = all(&iter::system::Root::to_read());
+        // After installing, the old one still runs until the next start.
+        let there = Path::new("/usr/lib/modprobe.d/nvidia-utils.conf").exists();
+        (all, there)
+    };
+    later(read, |to, (all, there)| {
+        let row = |d: &iter::drivers::Device| {
+            let kind = match d.kind {
+                Kind::Graphics => tr("Graphics"),
+                Kind::Network => tr("Network"),
+                Kind::Sound => tr("Sound"),
+            };
+            let help = match d.advice {
+                Advice::Fine => kind,
+                Advice::Better if there => format!("{kind} · {}", tr("The new driver is used after the next start")),
+                Advice::Better => format!("{kind} · {}", tr("NVIDIA's own driver is faster, and games need it. It is about 350 MB.")),
+                Advice::Old => format!("{kind} · {}", tr("NVIDIA doesn't make drivers for this card any more. This is the best there is.")),
+                Advice::Missing => format!("{kind} · {}", tr("Nothing drives it. An update may help.")),
+            };
+            if d.advice == Advice::Better && !there {
+                let b = named_button(&tr("Install"), &format!("{}: {}", tr("Install the driver"), d.name));
+                b.connect_clicked(|b| {
+                    b.set_sensitive(false);
+                    b.set_child(Some(&gtk::Label::new(Some(&tr("Installing…")))));
+                    let b2 = b.clone();
+                    act(b, words(&["pkexec", "/usr/bin/iter", "drivers", "install", "--yes"]), move |fine| {
+                        b2.set_sensitive(!fine);
+                        b2.set_child(Some(&gtk::Label::new(Some(&if fine { tr("Restart to use it") } else { tr("Install") }))));
+                    });
+                });
+                return fact(&d.name, &help, &b);
+            }
+            fact(&d.name, &help, &says(&if d.driver.is_empty() { tr("No driver") } else { d.driver.clone() }))
+        };
+        to.append(&card(all.iter().map(row)));
+        if there {
+            let b = named_button(&tr("Go back"), &tr("Back to the driver that came with the system"));
+            b.connect_clicked(|b| act(b, words(&["pkexec", "/usr/bin/iter", "drivers", "remove", "--yes"]), |_| {}));
+            to.append(&card([fact(
+                &tr("NVIDIA's own driver is installed"),
+                &tr("If something doesn't work with it, use the one that came with the system"),
+                &b,
+            )]));
+        }
+    })
+}
+
 // -- standard programs
 
 /// Which program opens what. The same as `iterumctl standard`.

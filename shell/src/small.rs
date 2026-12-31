@@ -140,6 +140,7 @@ impl Small {
             Action::SnapLayouts => self.layouts(d.window, &d.to),
             Action::DisplayMode => self.screens(),
             Action::Customize => self.customize(),
+            Action::Tour => crate::tour::start(),
             _ => eprintln!("{} isn't something the shell does", d.action),
         }
     }
@@ -762,6 +763,9 @@ impl Small {
                 }
                 if std::path::Path::new("/run/archiso").exists() {
                     shell().small.offer_install();
+                } else if theme != "tiling" {
+                    // The new design needs a moment to stand there.
+                    glib::timeout_add_local_once(std::time::Duration::from_millis(1500), crate::tour::offer);
                 }
             })
         };
@@ -803,8 +807,13 @@ impl Small {
             b.add_css_class("flat");
             b.add_css_class("near");
             let f = choose.clone();
+            let skip = theme == "windows";
             b.connect_clicked(move |_| {
                 f(theme);
+                if skip {
+                    // Who skips the question doesn't want a tour either.
+                    crate::tour::forget();
+                }
                 if theme == "tiling" {
                     from_hyprland();
                 }

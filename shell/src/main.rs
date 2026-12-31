@@ -27,6 +27,7 @@ mod status;
 mod strip;
 mod style;
 mod switcher;
+mod tour;
 mod tray;
 mod weather;
 

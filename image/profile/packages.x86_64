@@ -9,6 +9,10 @@ mkinitcpio-archiso
 plymouth
 syslinux
 efibootmgr
+# Games and video use these. NVIDIA's own driver is installed later, with: iter drivers
+vulkan-intel
+vulkan-radeon
+intel-media-driver
 
 # Disks
 arch-install-scripts

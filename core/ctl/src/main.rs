@@ -76,6 +76,9 @@ Printers. NAME is a part of the name.
   drives                      drives and sticks, and how full they are
   drives connect|remove NAME  opens one, or lets go of it so that it can be pulled out
   drives space                what takes space; also: clean previews
+  move-in                     who used Windows, a Mac or Linux on a connected drive
+  move-in files|bookmarks|wallpaper NAME [FOLDER]
+                              brings them over; nothing here is ever replaced
   printers                    printers near you, and what waits for them
   printers print NAME FILE    also: test NAME, standard NAME, resume NAME, cancel JOB
   printers add NAME ADDRESS   for one that isn't found by itself; also: remove NAME

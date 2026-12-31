@@ -524,6 +524,10 @@ impl Search {
         SETTINGS.with(|l| *l.borrow_mut() = list.collect());
     }
 
+    pub fn is_open(&self) -> bool {
+        self.menu.is_open()
+    }
+
     pub fn toggle(&self) {
         self.menu.toggle();
     }

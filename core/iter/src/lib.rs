@@ -10,6 +10,7 @@
 //! * [`people`] adds and removes who can use this PC.
 //! * [`firewall`] keeps the PC closed to others, and opens single doors.
 //! * [`clean`] throws away what nobody needs any more.
+//! * [`drivers`] knows what is built into the PC, and installs a better driver.
 //! * [`language`] changes the language of the system.
 //! * [`custom`] changes a package and keeps the change through updates.
 
@@ -17,6 +18,7 @@ pub mod boot;
 pub mod catalog;
 pub mod clean;
 pub mod custom;
+pub mod drivers;
 pub mod firewall;
 pub mod language;
 pub mod packages;

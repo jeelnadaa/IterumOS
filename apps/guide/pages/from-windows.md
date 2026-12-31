@@ -15,6 +15,17 @@ The Windows design has the taskbar, the Start menu and the shortcuts where your 
 | `C:\Users\you` | Your folder, first in Files |
 | Drive `D:` | Under Drives in Files |
 
+## Bring your things
+
+If Windows is still on this PC, connect its drive in Files or under [Storage](setting:storage). Then [Move in](setting:move-in) copies your files, bookmarks and wallpaper. It only reads from Windows, and nothing of yours here is ever replaced.
+
+```
+iterumctl move-in
+iterumctl move-in files Ada
+```
+
+Files that are only in OneDrive's cloud aren't on the drive. Let Windows download them first. Wi-Fi passwords stay in Windows, which locks them to itself.
+
 ## What is different
 
 - **Programs come from the Store**, not from websites. They update together, and nothing asks you to restart in the middle of work.

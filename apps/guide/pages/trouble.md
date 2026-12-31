@@ -34,3 +34,7 @@ mv ~/.config/iterum ~/.config/iterum-old
 ## A device doesn't work
 
 `iterumctl devices` and `iterumctl screens` show what the PC sees. For everything else, [report it](https://github.com/jeelnadaa/IterumOS/issues) with the output of `iterumctl about`.
+
+## Games are slow
+
+With a graphics card of NVIDIA, install its own driver under [Drivers](setting:drivers), or with `iter drivers install`. If the PC doesn't start with it, it goes back by itself after two tries.

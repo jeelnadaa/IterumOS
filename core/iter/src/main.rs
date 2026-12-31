@@ -7,7 +7,7 @@ use iter::boot::{self, Started};
 use iter::catalog::{self, Section};
 use iter::packages::{self, Package, Source};
 use iter::system::{Done, Root, as_root, is_root};
-use iter::{clean, custom, firewall, language, people, snapshots, splash, update};
+use iter::{clean, custom, drivers, firewall, language, people, snapshots, splash, update};
 
 const HELP: &str = "\
 iter: programs and updates for IterumOS
@@ -41,6 +41,8 @@ The system
   firewall [on | off]       whether it is on, and what is open
   firewall allow WHAT...    let others in: a port such as 22/tcp, or ssh, web, files, phone, send, steam
   firewall forbid WHAT...   close it again
+  drivers                   what is built into this PC, and which driver it uses
+  drivers install | remove  NVIDIA's own driver, for games; or back to the one of the kernel
   clean                     removes packages that are installed already, and unused parts of Flathub programs
   boot-animation apply      the one from your settings; instead of apply: default, for the usual one
   language [list | NAME]    the language for everyone, such as de_AT
@@ -196,6 +198,35 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
             if open.is_empty() {
                 println!("  nothing");
             }
+            Ok(())
+        }
+        ["drivers"] => {
+            let all = drivers::all(&Root::to_read());
+            if json {
+                return show(&all);
+            }
+            for d in &all {
+                let what = match d.advice {
+                    drivers::Advice::Fine => String::new(),
+                    drivers::Advice::Better => "  NVIDIA's own driver is faster. Get it with: iter drivers install".into(),
+                    drivers::Advice::Old => "  NVIDIA doesn't make drivers for it any more.".into(),
+                    drivers::Advice::Missing => "  Nothing drives it. An update may help.".into(),
+                };
+                println!("{:<14} {}{what}", if d.driver.is_empty() { "no driver" } else { &d.driver }, d.name);
+            }
+            Ok(())
+        }
+        ["drivers", what @ ("install" | "remove")] if is_root() => {
+            // The state from before is kept by the same hook as with every change of packages.
+            if *what == "install" {
+                drivers::install(&root, ask)?
+            } else {
+                drivers::remove(&root, ask)?
+            }
+            if !boot::can_start(&root) {
+                return Err("The file the PC starts from is damaged. Go back with: iter rollback".into());
+            }
+            println!("Done. Restart to use it. If the PC doesn't start with it, it goes back by itself.");
             Ok(())
         }
         ["clean"] if is_root() => {
@@ -359,8 +390,8 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
             Ok(())
         }
         [
-            "update" | "language" | "people" | "firewall" | "clean" | "channel" | "snapshot" | "rollback" | "forget" | "add-own"
-            | "drop-own" | "hook",
+            "update" | "language" | "people" | "firewall" | "clean" | "drivers" | "channel" | "snapshot" | "rollback" | "forget"
+            | "add-own" | "drop-own" | "hook",
             ..,
         ] if !is_root() => again(words, ask),
         [other, ..] => Err(format!("iter doesn't know \"{other}\" with these words. See: iter help")),

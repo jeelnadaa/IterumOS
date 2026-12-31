@@ -4,6 +4,7 @@
 Run on Linux:  python3 tests/desktop/test_apps.py [NAME OF ONE GROUP]
 """
 import gzip
+import json
 import os
 import shutil
 import subprocess
@@ -446,6 +447,29 @@ def screens_page(check):
         check(not bad, "without errors", bad[:3])
 
 
+def what_is_this(check):
+    """SPEC 7: help in place, with an example and a demonstration on the real desktop."""
+    with Shell() as d:
+        d.open(str(BIN / "iterum-settings"), "taskbar.height")
+        e = Eyes(d, "iterum-settings")
+        name = "What is this? Height"
+        find = lambda: e.all("toggle button", name) or e.all("button", name)  # noqa: E731
+        check(wait(find, 8), "each setting has it", [n for n in e.names() if "What" in n][:4])
+        b = find()[0]
+        e.press(b["role"], name)
+        check(wait(lambda: any("taskbar {" in (x["name"] + x["text"]) for x in e.all("label")), 5), "it shows the lines for a file", e.names("label")[-8:])
+        d.picture(OUT / "what-is-this.png")
+        bar = lambda: next((p["height"] for p in d.ask("panels")["panels"] if p["name"] == "iterum-taskbar"), None)  # noqa: E731
+        before = bar()
+        e.press("button", "Show me for a moment: Height")
+        check(wait(lambda: bar() not in (before, None), 3), "Show me changes the real taskbar", (before, bar()))
+        check(wait(lambda: bar() == before, 6), "and after a moment it is as before", (before, bar()))
+        check("height" not in d.config_text(), "in the file too", d.config_text()[-300:])
+        n = len(d.windows())
+        e.press("button", "More in the guide")
+        check(wait(lambda: len(d.windows()) > n, 10) and wait(lambda: d.window(app="org.iterum.Guide"), 5), "and the guide knows more", [w["app"] for w in d.windows()])
+
+
 def sound_page(check):
     """SPEC 2.9: the page Sound in Settings, with a real sound system and devices made of software."""
     with SoundServer() as s:
@@ -499,6 +523,100 @@ def sound_page(check):
             check(wait(lambda: "noise-removal #true" in d.config_text(), 5), "and is kept for the next login", d.config_text())
             s.unplug("tv")
             check(wait(lambda: not e.all("radio button", "TV"), 6), "an unplugged device goes by itself", e.names("radio button"))
+
+
+def moving_in(check):
+    """SPEC 2.9 Storage and 4.5: a drive with a Windows on it. Only the list of drives is made up, the files are real."""
+    folder = Path(tempfile.mkdtemp(prefix="iterum-drives-"))
+    win = folder / "win"
+    ada = win / "Users/Ada"
+    marks = ada / "AppData/Local/Google/Chrome/User Data/Default/Bookmarks"
+    paper = ada / "AppData/Roaming/Microsoft/Windows/Themes/TranscodedWallpaper"
+    for p in (marks, paper, ada / "Documents/x", ada / "Pictures/x"):
+        p.parent.mkdir(parents=True)
+    marks.write_text(json.dumps({"roots": {"bookmark_bar": {"name": "Bar", "children": [{"name": "News", "type": "url", "url": "https://example.org/"}]}}}))
+    shutil.copy(ROOT / "brand/wallpapers/silk-dark.jpg", paper)
+    for n in range(30):
+        (ada / f"Documents/Letter {n}.txt").write_text(f"letter {n}")
+    (ada / "Pictures/cat.txt").write_text("cat")
+    one = {"rm": False, "hotplug": False, "tran": None, "model": None, "parttypename": None, "type": "part", "fsavail": None}
+    (folder / "list").write_text(json.dumps({"blockdevices": [
+        {**one, "name": "nvme0n1", "path": "/dev/nvme0n1", "label": None, "size": 512000000000, "fstype": None, "mountpoints": [None], "model": "Fast", "type": "disk", "pkname": None},
+        {**one, "name": "nvme0n1p1", "path": "/dev/nvme0n1p1", "label": "iterum", "size": 200000000000, "fstype": "btrfs", "mountpoints": ["/"], "fsavail": 3000000000, "pkname": "nvme0n1"},
+        {**one, "name": "nvme0n1p2", "path": "/dev/nvme0n1p2", "label": "Windows", "size": 300000000000, "fstype": "ntfs", "mountpoints": [str(win)], "fsavail": 100000000000, "pkname": "nvme0n1"},
+        {**one, "name": "sda1", "path": "/dev/sda1", "label": "HOLIDAY", "size": 31000000000, "fstype": "exfat", "mountpoints": [None], "rm": True, "pkname": None}]}))
+    asked = folder / "asked"
+    asked.touch()
+    (folder / "lsblk").write_text(f"#!/bin/sh\ncat {folder}/list\n")
+    (folder / "udisksctl").write_text(f"#!/bin/sh\necho \"$*\" >> {asked}\necho \"Mounted $3 at /run/media/ada/HOLIDAY\"\n")
+    for f in ("lsblk", "udisksctl"):
+        (folder / f).chmod(0o755)
+    with Shell(env={"PATH": f"{folder}:{BIN}:{os.environ['PATH']}"}) as d:
+        d.open(str(BIN / "iterum-settings"), "storage")
+        e = Eyes(d, "iterum-settings")
+        check(wait(lambda: {"IterumOS", "Windows", "HOLIDAY"} <= set(e.names("label")), 8), "Storage lists every drive", e.names("label"))
+        check("3.0 GB free of 200 GB · btrfs" in e.names("label") and "31.0 GB · exFAT · not connected" in e.names("label"), "with what is free", e.names("label"))
+        check(not e.all("button", "Remove safely: IterumOS") and e.all("button", "Remove safely: Windows"), "the one the system runs from can't be removed", e.names("button"))
+        check(wait(lambda: "…" not in e.names("label"), 10), "and what takes space", e.names("label"))
+        d.picture(OUT / "storage.png")
+        e.press("button", "Connect: HOLIDAY")
+        check(wait(lambda: "mount -b /dev/sda1" in asked.read_text(), 5), "one click connects a drive", asked.read_text())
+        e.press("button", "Remove safely: Windows")
+        check(wait(lambda: "unmount -b /dev/nvme0n1p2" in asked.read_text(), 5) and "power-off" not in asked.read_text(), "and another lets go, without switching the whole disk off", asked.read_text())
+        check(wait(lambda: [n for n in Eyes(d).names() if "IterumOS is nearly full" in n], 30, 1), "a drive that is nearly full is told about")
+
+        ctl = lambda *a: subprocess.run([BIN / "iterumctl", "move-in", *a], env=d.env, capture_output=True, text=True, timeout=30)  # noqa: E731
+        check("Ada              Windows" in ctl().stdout and "bookmarks of Chrome" in ctl().stdout, "a command finds who used Windows", ctl().stdout)
+        # The window that is open goes to that page.
+        subprocess.run([BIN / "iterum-settings", "move-in"], env=d.env, timeout=20)
+        check(wait(lambda: e.all("button", "Copy the files: Ada"), 8), "Settings too", e.names())
+        d.picture(OUT / "move-in.png")
+        (d.home / "Documents").mkdir(exist_ok=True)
+        (d.home / "Documents/Letter 3.txt").write_text("my own")
+        e.press("button", "Copy the files: Ada")
+        check(wait(lambda: [n for n in e.names("label") if n.startswith("31 files copied")], 10), "the files come over", e.names("label"))
+        check((d.home / "Documents/Letter 3.txt").read_text() == "my own" and (d.home / "Documents/Letter 3 (from Windows).txt").read_text() == "letter 3", "and nothing of mine is replaced")
+        e.press("button", "Bring over the bookmarks: Ada")
+        check(wait(lambda: list((d.home / "Documents").glob("Bookmarks Chrome*.html")), 5), "the bookmarks", e.names("label"))
+        e.press("button", "Use the wallpaper: Ada")
+        check(wait(lambda: "Wallpaper from Windows.jpg" in d.config_text(), 5), "and the wallpaper", d.config_text())
+        check((ada / "Documents/Letter 3.txt").read_text() == "letter 3", "the old drive is as before")
+    shutil.rmtree(folder, ignore_errors=True)
+
+
+def drivers(check):
+    """SPEC 11: a laptop with two cards that isn't there. Installing is written down instead."""
+    folder = Path(tempfile.mkdtemp(prefix="iterum-drivers-"))
+    asked = folder / "asked"
+    asked.touch()
+    (folder / "pkexec").write_text(f"#!/bin/sh\necho \"$*\" >> {asked}\nsleep 1\n")
+    (folder / "pkexec").chmod(0o755)
+    root = folder / "root"
+    for slot, kind, maker, model, driver in (("0000:00:02.0", "0x030000", "0x8086", "0x46a3", "i915"), ("0000:01:00.0", "0x030000", "0x10de", "0x24a0", "nouveau"), ("0000:02:00.0", "0x028000", "0x14e4", "0x4365", "")):
+        d = root / "sys/bus/pci/devices" / slot
+        d.mkdir(parents=True)
+        for f, t in (("class", kind), ("vendor", maker), ("device", model)):
+            (d / f).write_text(t + "\n")
+        if driver:
+            (d / "driver").symlink_to(f"../../../../bus/pci/drivers/{driver}")
+    names = root / "usr/share/hwdata/pci.ids"
+    names.parent.mkdir(parents=True)
+    names.write_text("10de  NVIDIA Corporation\n\t24a0  GA104 [Geforce RTX 3070 Ti Laptop GPU]\n14e4  Broadcom Inc. and subsidiaries\n\t4365  BCM43142 802.11b/g/n\n8086  Intel Corporation\n\t46a3  Alder Lake-P GT1 [UHD Graphics]\n")
+    env = {"PATH": f"{folder}:{BIN}:{os.environ['PATH']}", "ITERUM_ROOT": str(root)}
+    with Shell(env=env) as d:
+        said = subprocess.run([BIN / "iter", "drivers"], env=d.env, capture_output=True, text=True).stdout
+        check("nouveau        NVIDIA Geforce RTX 3070 Ti Laptop GPU  NVIDIA's own driver is faster" in said and "no driver      Broadcom" in said, "a command says what is in the PC", said)
+        d.open(str(BIN / "iterum-settings"), "drivers")
+        e = Eyes(d, "iterum-settings")
+        check(wait(lambda: e.all("label", "NVIDIA Geforce RTX 3070 Ti Laptop GPU") and e.all("label", "Intel UHD Graphics"), 8), "Settings lists it", e.names("label"))
+        check(any("Nothing drives it" in n for n in e.names("label")), "and what has no driver", e.names("label"))
+        d.picture(OUT / "drivers.png")
+        shown = lambda: [n for n in Eyes(d).names() if "faster driver" in n]  # noqa: E731
+        check(wait(shown, 20, 1), "the desktop says once that there is a better one")
+        e.press("button", "Install the driver: NVIDIA Geforce RTX 3070 Ti Laptop GPU")
+        check(wait(lambda: asked.read_text().strip() == "/usr/bin/iter drivers install --yes", 5), "one click installs it", asked.read_text())
+        check(wait(lambda: e.all("label", "Restart to use it"), 6), "and it says what is next", e.names("label"))
+    shutil.rmtree(folder, ignore_errors=True)
 
 
 def printers(check):
@@ -734,4 +852,4 @@ def file_manager(check):
 
 
 if __name__ == "__main__":
-    main([terminal, task_manager, store, guide, standard, clock, boot, people, screens_page, sound_page, printers, bluetooth, file_manager])
+    main([terminal, task_manager, store, guide, standard, clock, boot, people, screens_page, what_is_this, sound_page, moving_in, drivers, printers, bluetooth, file_manager])

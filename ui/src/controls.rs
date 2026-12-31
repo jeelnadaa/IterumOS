@@ -748,7 +748,7 @@ pub fn show_code(on: bool) {
 }
 
 /// Where a value comes from when it was chosen for exactly this scope.
-fn own_origin(scope: &iterum_config::Scope) -> Origin {
+pub(crate) fn own_origin(scope: &iterum_config::Scope) -> Origin {
     match scope {
         iterum_config::Scope::Everything => Origin::User,
         iterum_config::Scope::Design(_) => Origin::Design,
@@ -785,7 +785,11 @@ pub fn row(live: &Live, info: &'static ComponentInfo, setting: &'static Setting)
     words.set_valign(gtk::Align::Center);
     let what = gtk::Label::builder().label(tr(setting.title)).xalign(0.0).wrap(true).build();
     what.add_css_class("what");
-    words.append(&what);
+    let title = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    title.append(&what);
+    let about = crate::about::button(live, info, setting);
+    title.append(&about);
+    words.append(&title);
     let help = gtk::Label::builder().label(tr(setting.help)).xalign(0.0).wrap(true).build();
     help.add_css_class("muted");
     help.add_css_class("help");
@@ -822,6 +826,15 @@ pub fn row(live: &Live, info: &'static ComponentInfo, setting: &'static Setting)
     }
     all.append(&error);
     let row = gtk::ListBoxRow::builder().child(&all).activatable(false).focusable(false).build();
+    let keys = gtk::EventControllerKey::new();
+    keys.connect_key_pressed(move |_, k, _, _| {
+        if k != gdk::Key::F1 {
+            return gtk::glib::Propagation::Proceed;
+        }
+        about.popup();
+        gtk::glib::Propagation::Stop
+    });
+    row.add_controller(keys);
 
     let refresh = {
         let live = live.clone();

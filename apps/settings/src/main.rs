@@ -6,6 +6,7 @@
 mod bluetooth;
 mod boot;
 mod look;
+mod move_in;
 mod pages;
 mod pc;
 mod people;
@@ -410,6 +411,8 @@ impl Window {
             "language" => column.append(&pc::language()),
             "power" => column.append(&pc::power()),
             "security" => column.append(&pc::security()),
+            "move-in" => column.append(&move_in::page(&self.live)),
+            "drivers" => column.append(&pc::drivers()),
             "about" => column.append(&pc::about()),
             _ => {}
         }

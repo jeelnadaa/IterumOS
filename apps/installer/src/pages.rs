@@ -637,6 +637,11 @@ impl Wizard {
                 l.add_css_class("muted");
                 inside.append(&l);
             }
+            for t in hardware() {
+                let l = gtk::Label::builder().label(t).xalign(0.0).wrap(true).build();
+                l.add_css_class("muted");
+                inside.append(&l);
+            }
             if p.erases.is_empty() {
                 let l = gtk::Label::builder().label(tr("No files are lost.")).xalign(0.0).build();
                 l.add_css_class("good");
@@ -766,6 +771,23 @@ thread_local! {
 }
 
 /// Puts the focus on the first field of a page that was just opened.
+/// What in this PC won't work at once. Better said before than found out afterwards.
+fn hardware() -> Vec<String> {
+    use iter::drivers::{Advice, all};
+    all(&iter::system::Root::to_read())
+        .iter()
+        .filter_map(|d| {
+            let words = match d.advice {
+                Advice::Fine => return None,
+                Advice::Better => tr("works, but slowly in games. Afterwards, Drivers in Settings offers the fast driver."),
+                Advice::Old => tr("works for the desktop. NVIDIA doesn't make fast drivers for it any more."),
+                Advice::Missing => tr("has no driver, so it won't work."),
+            };
+            Some(format!("{} {words}", d.name))
+        })
+        .collect()
+}
+
 fn start_at_the_top(page: gtk::Widget) {
     glib::idle_add_local_once(move || {
         // GTK may already have moved the focus into this page, and then it would go one field further.

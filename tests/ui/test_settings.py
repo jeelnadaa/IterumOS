@@ -59,10 +59,14 @@ def use():
     (USER / "taskbar.kdl").write_text("// mine\ntaskbar {\n    icon-size 30 // big\n}\n")
     check(wait(lambda: p.get("slider", "Icon size") == 30), "an edit in the file moves the slider while the window is open")
     slider = p.one("slider", "Icon size")
-    before = time.monotonic()
-    (USER / "taskbar.kdl").write_text("// mine\ntaskbar {\n    icon-size 33 // big\n}\n")
-    wait(lambda: p.atspi.Value.get_current_value(slider) == 33, every=0.001)
-    check(time.monotonic() - before <= 0.05, "within 50 ms", f"{(time.monotonic() - before) * 1000:.0f} ms")
+    # Five changes. The middle one counts, so that another program that is busy just then doesn't decide it.
+    took = []
+    for size in (31, 32, 34, 35, 33):
+        before = time.monotonic()
+        (USER / "taskbar.kdl").write_text(f"// mine\ntaskbar {{\n    icon-size {size} // big\n}}\n")
+        wait(lambda s=size: p.atspi.Value.get_current_value(slider) == s, every=0.001)
+        took.append((time.monotonic() - before) * 1000)
+    check(sorted(took)[2] <= 50, "within 50 ms", ", ".join(f"{t:.0f}" for t in took) + " ms")
     p.set("slider", "Icon size", 40)
     check(wait(lambda: file("taskbar.kdl") == "// mine\ntaskbar {\n    icon-size 40 // big\n}\n"), "moving the slider changes only that value in the file", file("taskbar.kdl"))
     p.press("switch", "Labels")

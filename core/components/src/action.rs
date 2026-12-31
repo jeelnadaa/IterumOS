@@ -174,6 +174,8 @@ actions! {
     Settings Shell "a page name",
     /// Lets you select a part of the desktop and change it.
     Customize Shell "",
+    /// Starts the short tour of the desktop again.
+    Tour Shell "",
     /// Chooses what several screens show.
     DisplayMode Shell "",
     /// Opens the menu for a window.

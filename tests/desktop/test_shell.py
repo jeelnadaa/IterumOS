@@ -783,6 +783,48 @@ def first_start(check):
         check("iterum-menu-welcome" not in panels(), "without asking again")
 
 
+def tour(check):
+    """SPEC 7: a tour that waits until each thing was really done, and ends with a real change."""
+    with Desktop(shell=True) as d:
+        e = Eyes(d)
+        panels = lambda: [p["name"] for p in d.ask("panels")["panels"]]  # noqa: E731
+        wait(lambda: e.all("button", "Windows"), 12)
+        time.sleep(0.6)
+        e.press("button", "Windows")
+        says = lambda t: wait(lambda: any(t in n for n in e.names("heading")), 6)  # noqa: E731
+        check(wait(lambda: "iterum-tour" in panels(), 8) and says("Everything starts here"), "after the question comes a short tour", e.names("heading"))
+        check(any("Press Super" in n for n in e.names("label")), "with the keys of this PC", e.names("label"))
+        time.sleep(0.4)
+        d.picture(Path("out") / "tour.png")
+        time.sleep(1)
+        check(says("Everything starts here"), "it waits")
+        d.keys("super")
+        check(says("Two windows side by side"), "opening Start goes on", e.names("heading"))
+        d.keys("Escape")
+        w = d.terminal("Tour")["id"]
+        d.do("focus", window=w)
+        d.keys("super+Left")
+        check(says("Make it yours"), "a window at the side goes on", (e.names("heading"), d.window(w)["snapped"]))
+        e.press("button", "Teal")
+        check(says("That was your first change") and "#18B7A6" in (d.user / "theme.kdl").read_text(), "a colour is really changed", (d.user / "theme.kdl").read_text())
+        e.press("button", "Done")
+        check(wait(lambda: "iterum-tour" not in panels(), 4), "and it is gone", panels())
+        d.do("tour")
+        check(wait(lambda: "iterum-tour" in panels(), 4), "it can be started again")
+        time.sleep(0.4)
+        e.press("button", "End the tour")
+        check(wait(lambda: "iterum-tour" not in panels(), 4), "and left at any time")
+    with Desktop(shell=True) as d:
+        e = Eyes(d)
+        panels = lambda: [p["name"] for p in d.ask("panels")["panels"]]  # noqa: E731
+        wait(lambda: e.all("button", "Skip"), 12)
+        time.sleep(0.6)
+        e.press("button", "Skip")
+        wait(lambda: "iterum-menu-welcome" not in panels(), 4)
+        time.sleep(2.5)
+        check("iterum-tour" not in panels(), "who skips the question gets no tour", panels())
+
+
 def from_hyprland(check):
     """SPEC 5.7: someone who used Hyprland gets their config at the first start."""
     with Desktop(shell=True) as d:
@@ -860,4 +902,4 @@ def resting(check):
 
 
 if __name__ == "__main__":
-    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, sound_kept, small_menus, screenshots, tray, mac, first_start, from_hyprland, locking, resting])
+    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, sound_kept, small_menus, screenshots, tray, mac, first_start, tour, from_hyprland, locking, resting])

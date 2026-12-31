@@ -29,9 +29,35 @@ pub fn start() {
     }
     let w = me.clone();
     glib::timeout_add_local_once(Duration::from_secs(20), move || w.look_for_space());
+    glib::timeout_add_local_once(Duration::from_secs(12), better_driver);
     glib::timeout_add_local(Duration::from_secs(300), move || {
         me.look_for_space();
         glib::ControlFlow::Continue
+    });
+}
+
+/// Says once that NVIDIA's own driver exists. Without it games are slow, and nobody would know why.
+fn better_driver() {
+    let told = crate::apps::state_dir().join("iterum/told-about-driver");
+    glib::spawn_future_local(async move {
+        let look = move || {
+            // On the USB stick nothing stays installed.
+            let stick = std::path::Path::new("/run/archiso").exists();
+            let there = std::path::Path::new("/usr/lib/modprobe.d/nvidia-utils.conf").exists();
+            if stick || there || told.exists() || !iter::drivers::wanted(&iter::drivers::all(&iter::system::Root::to_read())) {
+                return false;
+            }
+            let _ = told.parent().map(std::fs::create_dir_all);
+            std::fs::write(&told, "").is_ok()
+        };
+        if gio::spawn_blocking(look).await.unwrap_or(false) {
+            let show = [("open", tr("Show"))];
+            shell().notes.say("video-display", &tr("There is a faster driver for your graphics card"), &tr("Games need it"), &show, |_| {
+                let mut c = std::process::Command::new("iterum-settings");
+                c.arg("drivers");
+                crate::apps::spawn(c);
+            });
+        }
     });
 }
 
