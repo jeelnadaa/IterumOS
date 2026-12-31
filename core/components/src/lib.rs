@@ -10,6 +10,7 @@ pub mod apps;
 pub mod input;
 pub mod look;
 pub mod palette;
+pub mod parts;
 pub mod rules;
 pub mod shell;
 pub mod windows;
@@ -19,6 +20,7 @@ pub use apps::*;
 pub use input::*;
 use iterum_schema::{Component, ComponentInfo};
 pub use look::*;
+pub use parts::*;
 pub use rules::*;
 pub use shell::*;
 pub use windows::*;
@@ -32,6 +34,7 @@ pub fn all() -> Vec<&'static ComponentInfo> {
         Taskbar::info(),
         DesktopStrip::info(),
         DesktopClock::info(),
+        Weather::info(),
         Dock::info(),
         MenuBar::info(),
         StartMenu::info(),
@@ -52,6 +55,7 @@ pub fn all() -> Vec<&'static ComponentInfo> {
         Scrolling::info(),
         Tabs::info(),
         Animations::info(),
+        Parts::info(),
         Rules::info(),
         Shortcuts::info(),
         Gestures::info(),
@@ -73,6 +77,11 @@ pub fn all() -> Vec<&'static ComponentInfo> {
 }
 
 /// Reads the user's config from the normal places.
+/// The settings as one program sees them: what was chosen only for it counts too.
+pub fn load_for(app: &str) -> iterum_config::Config {
+    iterum_config::Config::load_for(iterum_config::Paths::standard(), all(), Some(app))
+}
+
 pub fn load() -> iterum_config::Config {
     iterum_config::Config::load(iterum_config::Paths::standard(), all())
 }

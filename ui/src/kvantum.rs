@@ -7,7 +7,7 @@
 
 use std::fmt::Write;
 
-use iterum_components::Material;
+use iterum_components::{Material, PartKind};
 use iterum_schema::parse_color;
 
 use crate::others::Shape;
@@ -164,32 +164,45 @@ fn round(look: &Look, shape: &Shape) -> Round {
     Round { row, card, field }
 }
 
+/// What the user chose for a single part, or what the theme says.
+fn chosen(look: &Look, kind: PartKind, usual: &Ink) -> Ink {
+    look.parts.of(kind).and_then(|p| p.color.as_deref()).filter(|c| parse_color(c).is_some()).map_or_else(|| usual.clone(), Ink::read)
+}
+
+fn corners(look: &Look, kind: PartKind, usual: u32) -> u32 {
+    look.parts.of(kind).and_then(|p| p.corners).unwrap_or(usual)
+}
+
 /// The picture with every part.
 pub fn svg(look: &Look, shape: &Shape) -> String {
     let (c, r) = (inks(look), round(look, shape));
+    let own = |kind: PartKind, usual: &Ink| chosen(look, kind, usual);
+    let around = |kind: PartKind, usual: u32| corners(look, kind, usual) as f32;
     let flat = look.theme.material == Material::Flat;
     let hard = look.theme.high_contrast.then_some((&c.hair, 1.0));
     let mut s = Sheet { svg: String::new(), x: 0.0, y: 0.0 };
-    let (row, card, field) = (r.row as f32, r.card as f32, r.field as f32);
+    let (row, card) = (around(PartKind::List, r.row), around(PartKind::Card, r.card));
+    let (field, press, tab) = (around(PartKind::Field, r.field), around(PartKind::Button, r.field), around(PartKind::Tab, r.field));
+    let (button, over) = (own(PartKind::Button, &c.lift), own(PartKind::Button, &c.lift2));
+    let (well, picked) = (own(PartKind::Field, &c.well), own(PartKind::List, &c.accent.at(0.26)));
 
     // Buttons. The small ones have the round corners too, as far as their height allows.
-    for (id, normal) in [("button", &c.lift), ("tbutton", &c.none)] {
-        for (state, ink) in [("normal", normal), ("focused", &c.lift2), ("pressed", &c.lift2), ("toggled", &c.lift2)] {
-            s.pane(&format!("{id}-{state}"), field, ink, hard);
+    for (id, normal) in [("button", &button), ("tbutton", &c.none)] {
+        for (state, ink) in [("normal", normal), ("focused", &over), ("pressed", &over), ("toggled", &over)] {
+            s.pane(&format!("{id}-{state}"), press, ink, hard);
         }
     }
-    s.pane("button-default-indicator", field, &c.none, Some((&c.accent, 2.0)));
+    s.pane("button-default-indicator", press, &c.none, Some((&c.accent, 2.0)));
     // Fields to type in
-    s.pane("lineedit-normal", field, &c.well, hard);
-    s.pane("lineedit-focused", field, &c.well, Some((&c.accent, 2.0)));
+    s.pane("lineedit-normal", field, &well, hard);
+    s.pane("lineedit-focused", field, &well, Some((&c.accent, 2.0)));
     // Tabs lie in a hollow, and the open one is raised.
-    s.pane("tabbarframe-normal", field, &c.well, hard);
-    for (state, ink) in [("normal", &c.none), ("focused", &c.lift), ("pressed", &c.lift2), ("toggled", &c.lift2)] {
-        s.pane(&format!("tab-{state}"), (field - 3.0).max(1.0), ink, None);
+    s.pane("tabbarframe-normal", tab, &c.well, hard);
+    for (state, ink) in [("normal", &c.none), ("focused", &c.lift), ("pressed", &c.lift2), ("toggled", &own(PartKind::Tab, &c.lift2))] {
+        s.pane(&format!("tab-{state}"), (tab - 3.0).max(1.0), ink, None);
     }
     // Rows of lists and trees
-    for (state, ink) in
-        [("normal", c.none.clone()), ("focused", c.lift.clone()), ("pressed", c.accent.at(0.26)), ("toggled", c.accent.at(0.26))]
+    for (state, ink) in [("normal", c.none.clone()), ("focused", c.lift.clone()), ("pressed", picked.clone()), ("toggled", picked.clone())]
     {
         s.pane(&format!("itemview-{state}"), row, &ink, None);
     }
@@ -199,9 +212,9 @@ pub fn svg(look: &Look, shape: &Shape) -> String {
         }
     }
     // Panes
-    s.pane("menu-normal", card, &c.raised, Some((&c.hair, 1.0)));
-    s.pane("tooltip-normal", row, &c.raised, Some((&c.hair, 1.0)));
-    s.pane("group-normal", card, &c.lift, hard);
+    s.pane("menu-normal", around(PartKind::Menu, r.card), &own(PartKind::Menu, &c.raised), Some((&c.hair, 1.0)));
+    s.pane("tooltip-normal", around(PartKind::Tooltip, r.row), &own(PartKind::Tooltip, &c.raised), Some((&c.hair, 1.0)));
+    s.pane("group-normal", card, &own(PartKind::Card, &c.lift), hard);
     s.pane("common-normal", row, &c.none, Some((&c.hair, 1.0)));
     s.pane("dock-normal", 1.0, &c.none, None);
     for id in ["menubar-normal", "titlebar-normal"] {
@@ -224,11 +237,11 @@ pub fn svg(look: &Look, shape: &Shape) -> String {
     s.pane("slider-normal", 2.0, &c.well, hard);
     s.pane("slider-toggled", 2.0, &c.well, hard);
     s.pane("progress-normal", 2.0, &c.well, hard);
-    s.pane("progress-pattern-normal", 2.0, &c.accent, None);
+    s.pane("progress-pattern-normal", 2.0, &own(PartKind::Progress, &c.accent), None);
     for (state, share) in [("normal", 0.3), ("focused", 0.5), ("pressed", 0.6)] {
-        s.pane(&format!("scrollbarslider-{state}"), 3.0, &c.text.at(share), None);
+        s.pane(&format!("scrollbarslider-{state}"), 3.0, &own(PartKind::ScrollBar, &c.text).at(share), None);
     }
-    let knob = if flat { c.text.clone() } else { Ink("#ffffff".into(), 1.0) };
+    let knob = own(PartKind::Slider, &if flat { c.text.clone() } else { Ink("#ffffff".into(), 1.0) });
     let ((kw, kh), kr) = if flat { ((10.0, 24.0), 3.0) } else { ((24.0, 18.0), 9.0) };
     for kind in ["slidercursor", "slidercursor-tickless"] {
         for state in ["normal", "focused", "pressed", "disabled"] {
@@ -236,7 +249,7 @@ pub fn svg(look: &Look, shape: &Shape) -> String {
             s.piece(&format!("{kind}-{state}"), (kw, kh), &format!("<rect width=\"{kw}\" height=\"{kh}\" rx=\"{kr}\" {}/>", ink.fill()));
         }
     }
-    marks(&mut s, &c, flat);
+    marks(&mut s, &Inks { accent: own(PartKind::Check, &c.accent), ..inks(look) }, flat);
     signs(&mut s, &c);
     // The ring around what the keyboard is on
     s.pane("focus", row, &c.none, Some((&c.accent, 2.0)));
@@ -361,7 +374,9 @@ pub fn config(look: &Look, shape: &Shape) -> String {
         format!("text.normal.color={text}\ntext.focus.color={text}\ntext.press.color={on}\ntext.toggle.color={on}\ntext.shadow=false\n",)
     };
     // The corners may be rounder than the frame is wide. Kvantum grows them up to twice this size.
-    let field = r.field * 2;
+    let grown = |kind: PartKind, usual: u32| corners(look, kind, usual) * 2;
+    let (field, press, tab, row) =
+        (grown(PartKind::Field, r.field), grown(PartKind::Button, r.field), grown(PartKind::Tab, r.field), grown(PartKind::List, r.row));
     let part = |name: &str, lines: &str| {
         let grown = lines
             .lines()
@@ -412,7 +427,7 @@ pub fn config(look: &Look, shape: &Shape) -> String {
     // Everything below takes from this what it doesn't say itself.
     let _ = write!(
         o,
-        "\n[PanelButtonCommand]\nframe=true\nframe.element=button\nframe.expandedElement=button\nframe.expansion={field}\n{}\ninterior=true\ninterior.element=button\nindicator.size=12\nindicator.element=arrow\n{}\ntext.margin=true\ntext.iconspacing=7\n{}min_width=+0.3font\nmin_height=+0.3font\n",
+        "\n[PanelButtonCommand]\nframe=true\nframe.element=button\nframe.expandedElement=button\nframe.expansion={press}\n{}\ninterior=true\ninterior.element=button\nindicator.size=12\nindicator.element=arrow\n{}\ntext.margin=true\ntext.iconspacing=7\n{}min_width=+0.3font\nmin_height=+0.3font\n",
         frame(4),
         letters(text),
         space(4, 8)
@@ -422,16 +437,16 @@ pub fn config(look: &Look, shape: &Shape) -> String {
         ("ToolbarButton", format!("frame.element=tbutton\ninterior.element=tbutton\n{}", space(3, 4))),
         ("Dock", "frame=false\ninterior=false\nframe.expansion=0".into()),
         ("DockTitle", format!("frame=false\ninterior=false\nframe.expansion=0\ntext.bold=true\n{}", space(4, 6))),
-        ("IndicatorSpinBox", format!("frame.element=lineedit\ninterior.element=lineedit\nindicator.element=iarrow\nindicator.size=12\n{}", space(4, 4))),
+        ("IndicatorSpinBox", format!("frame.element=lineedit\ninterior.element=lineedit\nframe.expansion={field}\nindicator.element=iarrow\nindicator.size=12\n{}", space(4, 4))),
         ("RadioButton", format!("frame=false\ninterior.element=radio\nframe.expansion=0\n{}", space(3, 6))),
         ("CheckBox", format!("frame=false\ninterior.element=checkbox\nframe.expansion=0\n{}", space(3, 6))),
         ("GenericFrame", format!("frame=true\ninterior=false\nframe.element=common\nframe.expansion=0\n{}", frame(1))),
-        ("LineEdit", format!("frame.element=lineedit\ninterior.element=lineedit\n{}", space(4, 6))),
+        ("LineEdit", format!("frame.element=lineedit\ninterior.element=lineedit\nframe.expansion={field}\n{}", space(4, 6))),
         ("DropDownButton", "indicator.element=arrow-down".into()),
         ("IndicatorArrow", "frame=false\ninterior=false\nindicator.element=arrow\nindicator.size=12".into()),
         ("ToolboxTab", String::new()),
-        ("Tab", format!("frame.element=tab\ninterior.element=tab\nindicator.element=tab\nindicator.size=14\nframe.expansion={}\nfocusFrame=true\n{}\n{}", field.saturating_sub(6), frame(3), space(4, 10))),
-        ("TabBarFrame", format!("frame=true\ninterior=true\nframe.element=tabbarframe\ninterior.element=tabbarframe\nframe.expansion={field}\n{}", frame(3))),
+        ("Tab", format!("frame.element=tab\ninterior.element=tab\nindicator.element=tab\nindicator.size=14\nframe.expansion={}\nfocusFrame=true\n{}\n{}", tab.saturating_sub(6), frame(3), space(4, 10))),
+        ("TabBarFrame", format!("frame=true\ninterior=true\nframe.element=tabbarframe\ninterior.element=tabbarframe\nframe.expansion={tab}\n{}", frame(3))),
         ("TabFrame", format!("frame=false\ninterior=false\nframe.expansion=0\n{}", frame(4))),
         ("TreeExpander", "frame=false\ninterior=false\nindicator.element=tree\nindicator.size=12".into()),
         ("HeaderSection", format!("frame.element=header\ninterior.element=header\nframe.expansion=0\ntext.normal.color={}\n{}\n{}", c.muted.0, frame(1), space(5, 8))),
@@ -441,14 +456,14 @@ pub fn config(look: &Look, shape: &Shape) -> String {
         ("SliderCursor", "frame=false\ninterior.element=slidercursor".into()),
         ("Progressbar", format!("frame.element=progress\ninterior.element=progress\nframe.expansion=0\ntext.margin=false\n{}", frame(2))),
         ("ProgressbarContents", format!("frame.element=progress-pattern\ninterior.element=progress-pattern\nframe.expansion=0\n{}", frame(2))),
-        ("ItemView", format!("frame.element=itemview\ninterior.element=itemview\nframe.expansion={}\nmin_height=0\n{}\n{}", r.row * 2, frame(3), space(3, 5))),
+        ("ItemView", format!("frame.element=itemview\ninterior.element=itemview\nframe.expansion={}\nmin_height=0\n{}\n{}", row, frame(3), space(3, 5))),
         ("Splitter", "frame=false\ninterior=false\nindicator.element=splitter-grip\nindicator.size=20".into()),
         ("Scrollbar", "frame=false\ninterior=false\nindicator.element=arrow\nindicator.size=10".into()),
         ("ScrollbarSlider", format!("frame=true\ninterior=true\nframe.element=scrollbarslider\ninterior.element=scrollbarslider\nframe.expansion=0\n{}", frame(3))),
         ("ScrollbarGroove", "frame=false\ninterior=false".into()),
-        ("MenuItem", format!("frame.element=menuitem\ninterior.element=menuitem\nindicator.element=menuitem\nframe.expansion={}\nmin_width=0\nmin_height=0\n{}\n{}", r.row * 2, frame(3), space(3, 9))),
+        ("MenuItem", format!("frame.element=menuitem\ninterior.element=menuitem\nindicator.element=menuitem\nframe.expansion={}\nmin_width=0\nmin_height=0\n{}\n{}", row, frame(3), space(3, 9))),
         ("MenuBar", "frame=false\ninterior=true\ninterior.element=menubar\nframe.expansion=0".into()),
-        ("MenuBarItem", format!("frame.element=menubaritem\ninterior.element=menubaritem\nframe.expansion={}\nmin_width=0\nmin_height=0\n{}\n{}", r.row * 2, frame(3), space(2, 6))),
+        ("MenuBarItem", format!("frame.element=menubaritem\ninterior.element=menubaritem\nframe.expansion={}\nmin_width=0\nmin_height=0\n{}\n{}", row, frame(3), space(2, 6))),
         ("TitleBar", "frame=false\ninterior=true\ninterior.element=titlebar\nframe.expansion=0\nindicator.element=mdi\nindicator.size=14\ntext.bold=true".into()),
         ("ComboBox", format!("frame.element=button\ninterior.element=button\nindicator.size=12\n{}", space(4, 6))),
         ("Menu", format!("frame.element=menu\ninterior.element=menu\nframe.expansion=0\n{}", frame(r.card.clamp(4, 12)))),
@@ -465,14 +480,14 @@ pub fn config(look: &Look, shape: &Shape) -> String {
 
 #[cfg(test)]
 mod tests {
-    use iterum_components::{Scheme, Side, Theme, TitleBar, Wallpaper, palette};
+    use iterum_components::{PartLook, Scheme, Side, Theme, TitleBar, Wallpaper, palette};
 
     use super::*;
 
     fn look(material: Material, dark: bool) -> Look {
         let theme = Theme { scheme: if dark { Scheme::Dark } else { Scheme::Light }, material, corners: 20, ..Theme::default() };
         let palette = palette::palette(&Wallpaper::default(), dark, |_| None);
-        Look { theme: theme.with(&palette), palette, dark }
+        Look { theme: theme.with(&palette), palette, dark, parts: iterum_components::Parts::default() }
     }
 
     fn shape(left: bool) -> Shape {
@@ -525,6 +540,12 @@ mod tests {
         let (blue, mut other) = (look(Material::Glass, true), look(Material::Glass, true));
         other.theme.accent = "#FF0066".into();
         assert!(svg(&other, &shape(false)).contains("#ff0066") && !svg(&blue, &shape(false)).contains("#ff0066"));
+        other.parts.parts =
+            vec![PartLook { part: PartKind::Button, corners: Some(31), color: Some("#00AA11".into()), ..PartLook::default() }];
+        assert!(
+            svg(&other, &shape(false)).contains("#00aa11") && config(&other, &shape(false)).contains("frame.expansion=62"),
+            "one part only"
+        );
         other.theme.corners = 4;
         assert_ne!(config(&other, &shape(false)), config(&blue, &shape(false)));
         assert!(config(&blue, &shape(false)).contains("translucent_windows=true"));

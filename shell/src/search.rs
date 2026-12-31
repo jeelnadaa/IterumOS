@@ -154,6 +154,7 @@ pub struct Results {
     hits: RefCell<Vec<Hit>>,
     on_open: RefCell<Option<Box<dyn Fn()>>>,
     round: Cell<u32>,
+    text: RefCell<String>,
 }
 
 impl Results {
@@ -162,7 +163,14 @@ impl Results {
         list.update_property(&[Property::Label(&tr("Results"))]);
         let widget =
             gtk::ScrolledWindow::builder().child(&list).hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).build();
-        let me = Rc::new(Self { widget, list, hits: RefCell::default(), on_open: RefCell::default(), round: Cell::new(0) });
+        let me = Rc::new(Self {
+            widget,
+            list,
+            hits: RefCell::default(),
+            on_open: RefCell::default(),
+            round: Cell::new(0),
+            text: RefCell::default(),
+        });
         let weak = Rc::downgrade(&me);
         me.list.connect_row_activated(move |_, row| {
             if let Some(m) = weak.upgrade() {
@@ -220,7 +228,13 @@ impl Results {
         entry.add_controller(keys);
     }
 
+    /// What the results shown belong to.
+    pub fn looked_for(&self) -> String {
+        self.text.borrow().clone()
+    }
+
     pub fn look_for(self: &Rc<Self>, text: &str) {
+        *self.text.borrow_mut() = text.to_string();
         let round = self.round.get() + 1;
         self.round.set(round);
         let set = shell().live.get::<iterum_components::Search>();
@@ -470,6 +484,7 @@ impl Search {
             }
         });
         results.steer_from(&me.entry);
+        me.menu.search_with(&me.entry);
         let (r, weak) = (results.clone(), Rc::downgrade(&me));
         me.entry.connect_activate(move |e| {
             if e.text().trim().is_empty() {

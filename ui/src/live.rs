@@ -38,8 +38,26 @@ impl Drop for Listening {
 
 impl Live {
     pub fn start() -> Self {
-        let live =
-            Self(Rc::new(Inner { config: RefCell::new(iterum_components::load()), listeners: RefCell::default(), next: Cell::new(0) }));
+        Self::with_config(iterum_components::load())
+    }
+
+    /// With what the user chose only for this program.
+    pub fn start_for(app: &str) -> Self {
+        Self::with_config(iterum_components::load_for(app))
+    }
+
+    /// From now on this shows and changes the settings of one design or one program.
+    pub fn set_scope(&self, scope: iterum_config::Scope) {
+        self.0.config.borrow_mut().set_scope(scope);
+        self.tell();
+    }
+
+    pub fn scope(&self) -> iterum_config::Scope {
+        self.with(|c| c.scope().clone())
+    }
+
+    fn with_config(config: Config) -> Self {
+        let live = Self(Rc::new(Inner { config: RefCell::new(config), listeners: RefCell::default(), next: Cell::new(0) }));
         let paths = live.0.config.borrow().paths().clone();
         match Watcher::new(&paths) {
             Ok(watcher) => {

@@ -61,8 +61,11 @@ pub struct Theme {
     /// The font for menus and windows.
     #[setting(default = "Inter", kind = "Font")]
     pub font: String,
+    /// The font for headings and large numbers. Empty uses the one for text.
+    #[setting(default = "", kind = "Font", title = "Font for headings")]
+    pub heading_font: String,
     /// The font for code and the terminal.
-    #[setting(default = "DejaVu Sans Mono", kind = "Font", title = "Code font")]
+    #[setting(default = "JetBrains Mono", kind = "Font", title = "Code font")]
     pub code_font: String,
     /// Size of normal text.
     #[setting(default = 11u32, range = 6..=32, unit = "pt", title = "Text size")]

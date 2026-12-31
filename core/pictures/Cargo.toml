@@ -1,0 +1,19 @@
+[package]
+name = "iterum-pictures"
+description = "Makes the wallpaper and its soft copy ready for a screen, and remembers them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+iterum-components.workspace = true
+iterum-schema.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["process", "thread"] }
+
+[lints]
+workspace = true

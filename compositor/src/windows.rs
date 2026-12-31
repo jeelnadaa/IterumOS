@@ -471,7 +471,7 @@ impl State {
             own_title: w.own_title,
             ours: is_ours(&w.app),
         };
-        let new = style(&self.set.windows, &self.set.title, &self.desktop_rule(w.desktop), &rule, situation);
+        let new = style(self.set.windows_of(&w.app), self.set.title_of(&w.app), &self.desktop_rule(w.desktop), &rule, situation);
         let old_opacity = w.style.opacity;
         let now = self.now();
         let fade = play(Moment::Fade, &self.set.animations, self.set.theme.reduce_motion).map(|p| Tween::new(now, p));
@@ -910,6 +910,16 @@ impl State {
             let r = w.inner(keep_reachable(w.outer_of(r, tab), self.usable(&w.screen)), tab);
             self.set_rect(id, r, true);
         }
+    }
+
+    /// Puts the upper left corner of a floating window, its title bar included, at a place on its screen.
+    pub fn move_exactly(&mut self, id: u64, (x, y): (i32, i32)) {
+        let Some(w) = self.win(id).filter(|w| w.place == Place::Free && !w.fullscreen) else { return };
+        let tab = self.tab_height();
+        let corner = self.screen(&w.screen).map(|s| s.rect.loc).unwrap_or_default();
+        let outer = Rect { loc: (corner.x + x, corner.y + y).into(), ..w.outer(tab) };
+        let r = w.inner(keep_reachable(outer, self.usable(&w.screen)), tab);
+        self.set_rect(id, r, true);
     }
 
     pub fn resize_in(&mut self, id: u64, dir: Dir, by: i32) {

@@ -154,6 +154,8 @@ pub struct Menu {
     /// When it closed because something else was clicked.
     closed: Cell<Option<Instant>>,
     on_open: RefCell<Option<Filler>>,
+    /// The search box. Whatever is typed anywhere in the menu goes there.
+    search: RefCell<Option<gtk::Text>>,
     /// Stays open when something else gets the keyboard.
     pub sticky: Cell<bool>,
 }
@@ -180,17 +182,28 @@ impl Menu {
             grown: Cell::new(None),
             closed: Cell::new(None),
             on_open: RefCell::default(),
+            search: RefCell::default(),
             sticky: Cell::new(false),
         });
         let keys = gtk::EventControllerKey::new();
         // After the content, so a text box or list can use Esc first.
         keys.set_propagation_phase(gtk::PropagationPhase::Bubble);
         let weak = Rc::downgrade(&me);
-        keys.connect_key_pressed(move |_, key, _, _| {
-            if key == gdk::Key::Escape
-                && let Some(m) = weak.upgrade().filter(|m| !m.sticky.get())
-            {
+        keys.connect_key_pressed(move |keys, key, _, held| {
+            let Some(m) = weak.upgrade() else { return glib::Propagation::Proceed };
+            if key == gdk::Key::Escape && !m.sticky.get() {
                 m.close();
+                return glib::Propagation::Stop;
+            }
+            // Right after opening, the search box may not have the keyboard yet. And later a
+            // program may have it. Typing always means searching.
+            let letter = key.to_unicode().is_some_and(|c| !c.is_control() && c != ' ');
+            let shortcut = held.intersects(gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::ALT_MASK | gdk::ModifierType::SUPER_MASK);
+            let search = m.search.borrow().clone().filter(|t| letter && !shortcut && !t.has_focus());
+            if let Some(t) = search
+                && keys.forward(&t)
+            {
+                t.grab_focus_without_selecting();
                 return glib::Propagation::Stop;
             }
             glib::Propagation::Proceed
@@ -220,6 +233,11 @@ impl Menu {
 
     pub fn on_open(&self, f: impl Fn() + 'static) {
         *self.on_open.borrow_mut() = Some(Box::new(f));
+    }
+
+    /// Everything typed in the menu goes into this text box.
+    pub fn search_with(&self, entry: &impl IsA<gtk::Editable>) {
+        *self.search.borrow_mut() = entry.delegate().and_then(|d| d.downcast().ok());
     }
 
     pub fn is_open(&self) -> bool {
@@ -261,6 +279,21 @@ impl Menu {
         grow(&self.around, &self.content, how, bar, size);
     }
 
+    /// In the upper part of the screen, as far down as in the approved designs. They count from the
+    /// edge of the screen, whatever is there.
+    fn hang(&self, menu_bar: bool) {
+        let w = &self.window;
+        let height = monitor(&shell().desk.active_screen()).map_or(800, |m| m.geometry().height());
+        let share = match self.name.as_str() {
+            "start" => 15,
+            "search" if !menu_bar => 17,
+            _ => 19,
+        };
+        w.set_exclusive_zone(-1);
+        w.set_anchor(Edge::Top, true);
+        w.set_margin(Edge::Top, height * share / 90);
+    }
+
     fn arrange(&self) {
         let s = shell();
         let w = &self.window;
@@ -297,11 +330,7 @@ impl Menu {
                 w.set_anchor(edge(side), true);
                 w.set_anchor(if upright { Edge::Bottom } else { Edge::Right }, true);
             }
-            Place::Upper => {
-                w.set_anchor(Edge::Top, true);
-                let height = monitor(&s.desk.active_screen()).map_or(800, |m| m.geometry().height());
-                w.set_margin(Edge::Top, height * 19 / 90);
-            }
+            Place::Upper => self.hang(top.enabled),
             Place::Middle => {}
             Place::Full => {
                 for e in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] {
@@ -341,9 +370,7 @@ impl Menu {
         }
         let Some(g) = how else {
             if self.place.get() == Place::Upper {
-                w.set_anchor(Edge::Top, true);
-                let height = monitor(&shell().desk.active_screen()).map_or(800, |m| m.geometry().height());
-                w.set_margin(Edge::Top, height * 19 / 90);
+                self.hang(false);
             }
             return;
         };
@@ -353,6 +380,13 @@ impl Menu {
             if let Some((_, b)) = bar.filter(|(s, _)| *s == e) {
                 w.set_margin(edge(e), b);
             }
+        }
+        // Search hangs a little left of the middle, nearer to the bar with its button.
+        if self.name == "search" && upright && !g.touches(Side::Left) {
+            let wide = monitor(&shell().desk.active_screen()).map_or(1440, |m| m.geometry().width());
+            let free = wide - shell().live.get::<iterum_components::Search>().width as i32 - 40;
+            w.set_anchor(Edge::Left, true);
+            w.set_margin(Edge::Left, (free * 276 / 710).max(0));
         }
     }
 }

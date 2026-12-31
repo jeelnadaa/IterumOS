@@ -19,7 +19,7 @@ use std::path::PathBuf;
 
 pub use edit::snippet;
 pub use history::Entry;
-pub use load::{Change, Config, Origin, Paths};
+pub use load::{Change, Config, Origin, Paths, Scope};
 pub use read::parse_value;
 #[cfg(target_os = "linux")]
 pub use watch::Watcher;

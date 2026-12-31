@@ -33,4 +33,10 @@ The owner approved them on 2026-12-31. The OS follows them from task 5.8 on; whe
 node design/check/run.mjs
 ```
 
-It needs Node 22 or newer and Chrome, Chromium or Edge. It can't judge whether something looks good; that is for eyes.
+`check/pictures.mjs` photographs the prototype for `tests/desktop/test_pictures.py`, which puts the OS into the same scenes and compares both. Run it again after the owner approved a change of the prototype:
+
+```bash
+node design/check/pictures.mjs
+```
+
+Both scripts need Node 22 or newer and Chrome, Chromium or Edge. They can't judge whether something looks good; that is for eyes.

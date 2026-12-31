@@ -6,6 +6,7 @@
 mod look;
 mod pages;
 mod pc;
+mod scope;
 mod sound;
 
 use std::cell::{Cell, RefCell};
@@ -13,6 +14,7 @@ use std::rc::Rc;
 
 use gtk::accessible::Property;
 use gtk::{gio, glib, pango, prelude::*};
+use iterum_config::Scope;
 use iterum_schema::{ComponentInfo, Setting};
 use iterum_ui::fold::Room;
 use iterum_ui::{Live, controls, theme, tr};
@@ -41,8 +43,11 @@ fn main() -> glib::ExitCode {
     let open: Rc<RefCell<Option<Rc<Window>>>> = Rc::default();
     let slot = open.clone();
     app.connect_startup(move |app| {
-        let live = iterum_ui::start(APP);
-        theme::install(&live);
+        // How this window looks, and what it changes, are two things: what was chosen for one program
+        // or one design is shown here too.
+        let own = iterum_ui::start(APP);
+        theme::install(&own);
+        let live = Live::start();
         let p = gtk::CssProvider::new();
         p.load_from_string(CSS);
         if let Some(d) = gtk::gdk::Display::default() {
@@ -52,8 +57,18 @@ fn main() -> glib::ExitCode {
     });
     app.connect_command_line(move |_, line| {
         if let Some(w) = open.borrow().as_ref() {
-            let wanted = line.arguments().get(1).map(|a| a.to_string_lossy().into_owned());
-            w.show(wanted.as_deref());
+            let words: Vec<String> = line.arguments().iter().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
+            let word = |i: usize| words.get(i).map(String::as_str);
+            // `iterum-settings look --app firefox` changes only that program.
+            let (page, app) = match (word(0), word(1), word(2)) {
+                (Some("--app"), Some(a), page) => (page.or(Some("look")), Some(a)),
+                (page, Some("--app"), Some(a)) => (page, Some(a)),
+                (page, ..) => (page, None),
+            };
+            if let Some(a) = app {
+                w.live.set_scope(Scope::App(a.into()));
+            }
+            w.show(page);
         }
         glib::ExitCode::SUCCESS
     });
@@ -359,8 +374,16 @@ impl Window {
     fn page(&self, n: usize, part: Option<&str>, focus: Option<&str>) {
         let page = &PAGES[n];
         self.page.set(n);
+        // A bar or a shortcut belongs to no program, so there the choice is for everything again.
+        if !page.per_app && matches!(self.live.scope(), Scope::App(_)) {
+            self.live.set_scope(Scope::Everything);
+        }
         let column = Self::column();
         self.title.set_label(&tr(page.title));
+        if page.per_app {
+            let to = controls::fact(&tr("Applies to"), &tr("Everything, one design, or only one program"), &scope::choice(&self.live));
+            column.append(&look::card([to].into_iter().chain(scope::start_again(&self.live))));
+        }
         match page.id {
             "look" => look::top(&self.live).iter().for_each(|w| column.append(w)),
             "shortcuts" => column.append(&look::card([controls::fact(
@@ -504,7 +527,7 @@ impl Window {
         for info in pages::parts(self.page.get(), &self.order) {
             // What you set yourself, or the main settings while there is nothing yet.
             let own: Vec<_> =
-                info.settings.iter().filter(|s| self.live.with(|c| c.origin(info.name, s.key)) == iterum_config::Origin::User).collect();
+                info.settings.iter().filter(|s| self.live.with(|c| c.origin(info.name, s.key)) >= iterum_config::Origin::User).collect();
             let first = PAGES[self.page.get()].parts.first() == Some(&info.name);
             let list = if own.is_empty() && first { info.settings.iter().filter(|s| !s.advanced).take(9).collect() } else { own };
             if list.is_empty() {

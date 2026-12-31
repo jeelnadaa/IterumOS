@@ -1106,7 +1106,9 @@ dependencies = [
  "iterum-components",
  "iterum-config",
  "iterum-ipc",
+ "iterum-pictures",
  "iterum-schema",
+ "iterum-system",
  "pango",
  "pangocairo",
  "regex-lite",
@@ -1184,6 +1186,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "iterum-pictures"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "iterum-components",
+ "iterum-schema",
+ "rustix 1.1.7",
+]
+
+[[package]]
 name = "iterum-schema"
 version = "0.1.0"
 dependencies = [
@@ -1208,6 +1220,7 @@ dependencies = [
  "gtk4",
  "iterum-components",
  "iterum-config",
+ "iterum-ipc",
  "iterum-schema",
  "iterum-system",
  "iterum-ui",
@@ -1222,6 +1235,7 @@ dependencies = [
  "gtk4",
  "gtk4-layer-shell",
  "iterum-components",
+ "iterum-config",
  "iterum-ipc",
  "iterum-schema",
  "iterum-system",

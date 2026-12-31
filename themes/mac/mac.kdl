@@ -76,6 +76,7 @@ overview {
     blur #false
 }
 notifications {
+    list-width 360
     position "top-right"
 }
 switcher {

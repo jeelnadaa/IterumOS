@@ -442,7 +442,7 @@ impl Notes {
         let sheet = gtk::Box::new(gtk::Orientation::Vertical, 12);
         sheet.add_css_class("sheet");
         sheet.add_css_class("center");
-        sheet.set_size_request(372, -1);
+        sheet.set_size_request(shell().live.get::<iterum_components::Notifications>().list_width as i32, -1);
         let head = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         let title = heading(&tr("Notifications"));
         title.add_css_class("title");

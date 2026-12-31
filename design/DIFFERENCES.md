@@ -2,15 +2,14 @@
 
 The prototype is the measure (SPEC section 4, "Three designs"). This list comes from photographing each screen of the prototype and of the OS side by side at 1440 × 900. A line goes away when both pictures match. Only the made-up content may differ.
 
-| # | Part | In the prototype | In the OS now |
-|---|---|---|---|
-| 1 | Weather | On the Windows bar and under the IterumOS clock | Missing. It needs a source that is only asked after the user agrees |
-| 2 | Programs on the bars | Music, Pictures, Notes and Store too | Only Files, browser, Terminal and Settings are pinned |
+Nothing is open at the moment. `tests/desktop/test_pictures.py` compares 27 scenes with photographs of the prototype and fails when they drift apart.
 
 ## Differences that stay, and why
 
 | Part | In the prototype | In the OS | Reason |
 |---|---|---|---|
+| Weather | Always there | Only after a place was named | Nobody is asked for the weather without the user's wish |
+| Programs on the bars | A Store and Task Manager too | Files, browser, Terminal, music, pictures, notes, Settings | There is no Store yet (task 3.3). Task Manager opens with a right click on the bar |
 | Overview | Only the windows | A row of desktops above them, name and close button under the pointer | Without them a window couldn't be moved to another desktop or closed here |
 | Messages | No way to remove them all | "Clear all" while there are some | People need it |
 | Controls | A slider has only its sign | An arrow at its end | It opens the choice of speakers and microphones the owner asked for |

@@ -324,6 +324,18 @@ impl Clock {
         date.add_css_class("date");
         column.append(&time);
         column.append(&date);
+        let sky = gtk::Label::builder().xalign(0.0).margin_start(8).visible(false).build();
+        sky.add_css_class("sky");
+        column.append(&sky);
+        let l = sky.downgrade();
+        shell().sky.follow(move |w, fahrenheit| {
+            let Some(l) = l.upgrade() else { return false };
+            l.set_visible(w.is_some());
+            if let Some(w) = w {
+                l.set_label(&format!("{}, {}", w.degrees(fahrenheit), tr(w.words()).to_lowercase()));
+            }
+            true
+        });
         window.set_child(Some(&column));
         window.update_property(&[Property::Label(&tr("Clock"))]);
         let (formats, weak) = ((set.time.clone(), set.date.clone()), window.downgrade());

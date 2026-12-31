@@ -117,14 +117,21 @@ impl Apps {
 
     pub fn start(&self, app: &DesktopAppInfo) {
         let context = gtk::gdk::Display::default().map(|d| d.app_launch_context());
+        let plain = |line: std::path::PathBuf| {
+            // `%U` and the like stand for files. There are none here.
+            line.to_string_lossy().split_whitespace().filter(|w| !w.starts_with('%')).collect::<Vec<_>>().join(" ")
+        };
+        let own = app.id().zip(app.commandline()).and_then(|(id, line)| iterum_system::own_look::command(short(&id), &plain(line)));
         if app.boolean("Terminal") {
             // Programs without a window of their own need a terminal around them.
             if let Some(line) = app.commandline() {
-                let line = line.to_string_lossy().split_whitespace().filter(|w| !w.starts_with('%')).collect::<Vec<_>>().join(" ");
+                let line = plain(line);
                 let mut c = Command::new("iterum-terminal");
                 c.args(["--", "sh", "-c", &line]);
                 spawn(c);
             }
+        } else if let Some(c) = own {
+            spawn(c);
         } else if let Err(e) = app.launch(&[], context.as_ref()) {
             eprintln!("{} didn't start: {e}", app.name());
         }

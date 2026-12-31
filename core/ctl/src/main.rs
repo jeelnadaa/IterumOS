@@ -22,6 +22,9 @@ Settings
   theme [NAME]                show or change the desktop style
   undo, redo                  take back or repeat the last change
   history                     every change, newest first
+  apps                        programs with settings of their own
+  Settings of one program or one design: add --app NAME or --design NAME to
+  list, get, set, add, remove and reset. The narrowest one wins.
   check                       find mistakes in your config files
   help PART[.SETTING]         explain a part or setting
 
@@ -36,6 +39,7 @@ Windows and desktops
 
 System
   about                       what this PC is and runs, with the logo
+  weather [PLACE]             the weather there, or at the place in the settings
   load                        how busy the PC is
   processes                   what runs, busiest first
   end NUMBER [--force]        end a program

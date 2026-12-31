@@ -739,6 +739,15 @@ pub fn show_code(on: bool) {
     });
 }
 
+/// Where a value comes from when it was chosen for exactly this scope.
+fn own_origin(scope: &iterum_config::Scope) -> Origin {
+    match scope {
+        iterum_config::Scope::Everything => Origin::User,
+        iterum_config::Scope::Design(_) => Origin::Design,
+        iterum_config::Scope::App(_) => Origin::App,
+    }
+}
+
 /// A full row for Settings: title, help, control, and a menu with the code.
 pub fn row(live: &Live, info: &'static ComponentInfo, setting: &'static Setting) -> gtk::ListBoxRow {
     let error = gtk::Label::builder().xalign(0.0).wrap(true).visible(false).build();
@@ -809,7 +818,7 @@ pub fn row(live: &Live, info: &'static ComponentInfo, setting: &'static Setting)
     let refresh = {
         let live = live.clone();
         move || {
-            let own = live.with(|c| c.origin(info.name, setting.key)) == Origin::User;
+            let own = live.with(|c| c.origin(info.name, setting.key) == own_origin(c.scope()));
             reset.set_visible(own);
             (editor.refresh)();
         }

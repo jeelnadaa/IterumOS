@@ -175,7 +175,10 @@ impl Start {
                     // If the menu was just filled, GTK still wants to move the focus
                     // away from the text box that is gone, so this has the last word.
                     glib::idle_add_local_once(move || {
-                        e.grab_focus();
+                        // Selecting would let the next letter replace the ones already typed.
+                        if let Some(text) = e.delegate().and_then(|d| d.downcast::<gtk::Text>().ok()).filter(|t| !t.has_focus()) {
+                            text.grab_focus_without_selecting();
+                        }
                     });
                 }
             }
@@ -282,7 +285,11 @@ impl Start {
             }
         });
         let (r, d) = (results.clone(), done.clone());
-        entry.connect_activate(move |_| {
+        entry.connect_activate(move |e| {
+            // Enter can come before the search for the last letters has begun.
+            if r.looked_for() != e.text() {
+                r.look_for(&e.text());
+            }
             d();
             r.open_selected();
         });
@@ -291,6 +298,7 @@ impl Start {
         results.steer_from(&entry);
         let d = done;
         entry.connect_stop_search(move |e| if e.text().is_empty() { d() } else { e.set_text("") });
+        self.menu.search_with(&entry);
         *self.entry.borrow_mut() = Some(entry);
     }
 
@@ -528,6 +536,7 @@ impl Start {
                 m.grid.close();
             }
         });
+        self.grid.search_with(&entry);
         self.all.append(&entry);
         let scroll = gtk::ScrolledWindow::builder().child(&grid).vexpand(true).hscrollbar_policy(gtk::PolicyType::Never).build();
         self.all.append(&scroll);

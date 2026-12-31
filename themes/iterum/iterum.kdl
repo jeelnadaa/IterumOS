@@ -62,6 +62,7 @@ switcher {
     scope "all-desktops"
 }
 notifications {
+    list-width 400
     position "top-right"
 }
 lock-screen {

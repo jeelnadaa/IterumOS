@@ -19,6 +19,7 @@ iterum-components = { path = "core/components" }
 iterum-ui = { path = "ui" }
 iterum-ipc = { path = "core/ipc" }
 iterum-system = { path = "core/system" }
+iterum-pictures = { path = "core/pictures" }
 iterum-install = { path = "core/install" }
 gio-unix = "0.22"
 glib-unix = "0.22"
@@ -42,4 +43,8 @@ debug = "line-tables-only"
 
 # Libraries run fast even in test builds.
 [profile.dev.package."*"]
+opt-level = 2
+
+# So do pictures. Unoptimized, one wallpaper takes seconds.
+[profile.dev.package.iterum-pictures]
 opt-level = 2

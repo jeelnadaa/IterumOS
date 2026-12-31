@@ -302,6 +302,7 @@ What people expect to find without looking for it. Everything here can be done i
 
 | Area | What can be done |
 |---|---|
+| Weather | On the bar and under the clock on the desktop. Off until the user names a place. Then Open-Meteo is asked every half hour, with a position rounded to about a kilometre and nothing else about the PC. Also `iterumctl weather` |
 | Bluetooth | Find, pair, rename and forget devices, connect several at once, see their battery, send and receive files |
 | Cameras | Choose the standard camera, see its picture, change brightness and zoom, and block it for every program |
 | Screens | Arrange by dragging, duplicate, extend or use only one, own size and refresh rate for each, the main one, HDR where it works, night light by time or sun. An arrangement is remembered for each set of screens. |

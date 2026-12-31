@@ -26,6 +26,7 @@ mod strip;
 mod style;
 mod switcher;
 mod tray;
+mod weather;
 
 use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
@@ -47,6 +48,7 @@ pub struct Shell {
     pub status: Rc<status::Status>,
     pub notes: Rc<notify::Notes>,
     pub tray: Rc<tray::Tray>,
+    pub sky: Rc<weather::Sky>,
     bars: RefCell<Vec<Box<dyn panel::Part>>>,
     pub start: Rc<start::Start>,
     pub search: Rc<search::Search>,
@@ -84,6 +86,7 @@ fn main() -> glib::ExitCode {
             status: status::Status::new(),
             notes: notify::Notes::new(&live),
             tray: tray::Tray::new(),
+            sky: Rc::default(),
             bars: RefCell::default(),
             start: start::Start::new(app, &live),
             search: search::Search::new(app),
@@ -138,6 +141,7 @@ impl Shell {
         self.status.start();
         self.notes.start(&self.app);
         self.tray.start();
+        self.sky.start();
         self.search.warm_up();
         self.start.warm_up();
         self.small.first_start();
@@ -225,6 +229,13 @@ impl Shell {
         if !page.is_empty() {
             c.arg(page);
         }
+        apps::spawn(c);
+    }
+
+    /// The look of one program only.
+    pub fn open_settings_for(&self, app: &str) {
+        let mut c = std::process::Command::new("iterum-settings");
+        c.args(["look", "--app", app]);
         apps::spawn(c);
     }
 

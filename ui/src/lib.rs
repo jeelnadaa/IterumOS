@@ -14,6 +14,7 @@ pub mod kvantum;
 pub mod live;
 pub mod mini;
 pub mod others;
+pub mod parts;
 mod pictures;
 mod program;
 pub mod records;
@@ -42,5 +43,5 @@ pub fn start(app_id: &str) -> Live {
     let _ = gettextrs::textdomain("iterum");
     gtk::glib::set_prgname(Some(app_id));
     fit::watch();
-    Live::start()
+    Live::start_for(app_id)
 }

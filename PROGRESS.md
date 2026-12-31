@@ -46,8 +46,8 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 | 3.4 | App adapters | Not started | – |
 | 3.5 | Add-ons and gallery | Not started | – |
 | 3.6 | Hyprland import | Not started | – |
-| 3.7 | Every app in the design | In progress | GTK 3, GTK 4, libadwaita and Qt 6 programs have the glass, accent, icons, fonts, corners and window buttons of all three designs. Every part of the toolkits is being replaced by ours. |
-| 3.8 | Change one program, one part | Not started | – |
+| 3.7 | Every app in the design | In progress | GTK 3, GTK 4, libadwaita and Qt 6 programs have the glass, accent, icons, fonts, corners and window buttons of all three designs, in front and behind other windows. Open GTK programs follow every change. **Open:** an open libadwaita program takes a new accent only after it starts again, and following a change isn't tested for Qt. |
+| 3.8 | Change one program, one part | In progress | Works for everything, one design and one program (`iterumctl set --app NAME`, `--design NAME`, "Applies to" in Settings, files in `apps/` and `designs/`), for single parts (`parts.kdl`) and for one window (window rules). Settings offers to start an open program again. Tested on screen with GTK 3, GTK 4, libadwaita and Qt 6. **Open:** movement of single parts, and Settings doesn't hide what a program can't take. |
 
 ### Phase 4: Install and protect
 
@@ -70,13 +70,17 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 | 5.5 | Public beta | Not started | – |
 | 5.6 | Version 1.0 | Not started | – |
 | 5.7 | Three complete designs | Done | In `design/prototype/`, checked by `design/check/`. Approved by the owner on 2026-12-31. |
-| 5.8 | Build the approved designs | In progress | Every screen stands beside its twin in the prototype in all three designs: bars, panels, overview, the four programs, lock screens and first start. Open: weather, and more programs on the bars. See [design/DIFFERENCES.md](design/DIFFERENCES.md). A test that compares the pictures by itself is still missing. |
+| 5.8 | Build the approved designs | In progress | Every screen stands beside its twin in the prototype in all three designs, and `tests/desktop/test_pictures.py` compares 27 scenes by itself: 0.5 to 10.5 % of the screen differ, against 68 to 92 % for the wrong design. What stays different, and why, is in [design/DIFFERENCES.md](design/DIFFERENCES.md). **Open:** the change of look isn't compared with the prototype, and the budgets of section 9 have to be measured again. |
 
 ## Log
 
 Newest first.
 
 - **2026-12-31:** Rebuilt the panels and the four programs after the prototype. Found on the way: every change of the look waited 0.65 s too long, for a picture in a size that no screen had any more.
+- **2026-12-31:** Finished wallpapers are kept in `~/.cache/iterum/wallpapers`, and the light or dark counterpart is made in advance. Before, a slow PC showed the new bar up to two seconds before the new wallpaper. The emoji picker is a glass panel in the middle.
+- **2026-12-31:** A test compares the OS with photographs of the approved designs. It found Start and Search of the Mac design standing too low; corrected. Windows can be put at an exact place: `iterumctl do move 240,120`.
+- **2026-12-31:** Fixed: letters typed right after opening the Start menu could get lost on a slow PC, and Enter pressed very quickly opened nothing. New test `quick_typing` on one processor core.
+- **2026-12-31:** Weather on the bar and the desktop, from Open-Meteo, off until a place is chosen.
 - **2026-12-31:** Plan change: every change of the look says where it applies: everywhere, one design, one program, one part or one window. Fonts are a part of the theme. New task 3.8 and SPEC section 6.2.
 - **2026-12-31:** Plan change: every program, also one installed later, gets the current design by itself wherever it can: glass, colours, corners, icons and fonts. New task 3.7 and SPEC section 6.1.
 - **2026-12-31:** The owner found that the OS doesn't look like the approved designs. Side by side, 22 parts differ. They are now listed, and the rule is 1:1.

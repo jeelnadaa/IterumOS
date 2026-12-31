@@ -13,6 +13,8 @@ pub struct Page {
     /// Cards at the top, with settings as `part.setting`.
     pub top: &'static [&'static [&'static str]],
     pub parts: &'static [&'static str],
+    /// Whether it can be different for one program.
+    pub per_app: bool,
 }
 
 const fn page(
@@ -23,11 +25,11 @@ const fn page(
     top: &'static [&'static [&'static str]],
     parts: &'static [&'static str],
 ) -> Page {
-    Page { id, title, icon, group, top, parts }
+    Page { id, title, icon, group, top, parts, per_app: matches!(id.as_bytes(), b"look" | b"windows") }
 }
 
 pub const PAGES: [Page; 15] = [
-    page("", "look", "Look", "applications-graphics-symbolic", &[], &["theme", "pointer", "animations"]),
+    page("", "look", "Look", "applications-graphics-symbolic", &[], &["theme", "parts", "pointer", "animations"]),
     page(
         "",
         "wallpaper",
@@ -76,7 +78,7 @@ pub const PAGES: [Page; 15] = [
         "Bars and menus",
         "view-app-grid-symbolic",
         &[],
-        &["taskbar", "dock", "menu-bar", "start-menu", "search", "quick-settings", "desktop-strip"],
+        &["taskbar", "dock", "menu-bar", "start-menu", "search", "quick-settings", "desktop-strip", "weather"],
     ),
     page("More", "input", "Devices", "input-mouse-symbolic", &[], &["keyboard", "mouse", "touchpad", "devices"]),
     page("More", "programs", "Programs", "view-grid-symbolic", &[], &["file-manager", "terminal", "task-manager", "screenshots"]),

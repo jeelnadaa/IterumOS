@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use gtk::{gio, glib, prelude::*};
 use iterum_components::{Pointer, Theme, TitleBar, WindowButton, Windows};
+use iterum_system::own_look;
 use iterum_ui::others::{self, Shape};
 use iterum_ui::{kvantum, theme};
 
@@ -28,11 +29,8 @@ thread_local! {
 
 pub fn start() {
     dress();
-    std::mem::forget(shell().live.on_change(|c| {
-        if ["theme", "wallpaper", "windows", "title-bar", "pointer"].iter().any(|n| c.contains(n)) {
-            dress();
-        }
-    }));
+    // Also when only the file of one program changed, which is no part of the desktop. `dress` looks itself.
+    std::mem::forget(shell().live.on_change(|_| dress()));
     // For colours that follow the time of day.
     glib::timeout_add_seconds_local(60, || {
         dress();
@@ -112,12 +110,101 @@ fn dress() {
     let live = &shell().live;
     let (set, windows, bar, pointer) = (live.get::<Theme>(), live.get::<Windows>(), live.get::<TitleBar>(), live.get::<Pointer>());
     let look = theme::look(live);
-    let key = format!("{look:?} {} {bar:?} {pointer:?} {}", windows.corner_radius, set.other_programs);
+    let own = live.with(|c| c.apps().iter().map(|a| own_text(c.paths(), a)).collect::<String>());
+    let key = format!("{look:?} {} {bar:?} {pointer:?} {} {own}", windows.corner_radius, set.other_programs);
     if LAST.with(|l| l.replace(key.clone()) == key) {
         return;
     }
     if let Err(e) = if set.other_programs { put_on(&look, &windows, bar, &pointer) } else { take_off() } {
         eprintln!("Other programs didn't get the design: {e}");
+    }
+    let apps = if set.other_programs { live.with(iterum_config::Config::apps) } else { vec![] };
+    forget_others(&apps);
+    for a in apps.iter().filter(|a| !a.starts_with("org.iterum.")) {
+        if let Err(e) = put_on_one(a) {
+            eprintln!("{a} didn't get its own look: {e}");
+        }
+    }
+}
+
+// -- one program with a look of its own (SPEC section 6.2)
+
+fn own_text(paths: &iterum_config::Paths, app: &str) -> String {
+    std::fs::read_to_string(paths.user.join("apps").join(format!("{app}.kdl"))).unwrap_or_default()
+}
+
+/// Where the styles for one program are.
+fn own_folder(app: &str) -> PathBuf {
+    own_look::folder().join(app)
+}
+
+/// Writes the styles for one program into a folder of their own.
+fn put_on_one(app: &str) -> std::io::Result<()> {
+    let c = iterum_components::load_for(app);
+    let set: Theme = c.get();
+    let look = theme::look_of(&c, theme::is_dark(&set));
+    let windows: Windows = c.get();
+    let shape = Shape { bar: c.get(), corners: windows.corner_radius };
+    let folder = own_folder(app);
+    let config = glib::user_config_dir();
+    // Whatever the user has there stays, such as other files of qt6ct.
+    for p in own_look::PLACES {
+        std::fs::create_dir_all(folder.join(p))?;
+        for e in std::fs::read_dir(config.join(p)).into_iter().flatten().flatten() {
+            let to = folder.join(p).join(e.file_name());
+            if !to.exists() && e.path().is_file() {
+                std::fs::copy(e.path(), to)?;
+            }
+        }
+    }
+    // Both schemes are the same here: this program is light or dark whatever the others are.
+    let css = others::libadwaita(&look, &look, &shape) + &others::fonts(&look);
+    write(&folder.join("gtk-4.0/iterum.css"), &css)?;
+    let own = std::fs::read_to_string(config.join("gtk-4.0/gtk.css")).unwrap_or_default();
+    write(&folder.join("gtk-4.0/gtk.css"), &with_import(&own, true))?;
+    let name = own_theme(app);
+    let to = themes().join(&name);
+    write(
+        &to.join("index.theme"),
+        &format!("[Desktop Entry]\nType=X-GNOME-Metatheme\nName={name}\nComment=The look you chose for {app}\n"),
+    )?;
+    let (four, three) = (others::gtk4(&look, &shape) + &others::fonts(&look), base_of_three(&look));
+    let three = others::gtk3(&look, &shape, &three) + &others::fonts(&look);
+    for f in ["gtk.css", "gtk-dark.css"] {
+        write(&to.join("gtk-4.0").join(f), &four)?;
+        write(&to.join("gtk-3.0").join(f), &three)?;
+    }
+    qt(&look, &shape, &icons_of(&look), &folder)?;
+    // Last, because with this file the look counts.
+    let scheme = if look.dark { "prefer-dark" } else { "prefer-light" };
+    write(&folder.join(own_look::EXTRA), &format!("GTK_THEME={}\nADW_DEBUG_COLOR_SCHEME={scheme}\n", own_theme(app)))
+}
+
+/// Programs that have no look of their own any more are started like all others.
+fn forget_others(apps: &[String]) {
+    for e in std::fs::read_dir(own_look::folder()).into_iter().flatten().flatten() {
+        if !apps.iter().any(|a| *a == e.file_name().to_string_lossy()) {
+            let _ = std::fs::remove_file(e.path().join(own_look::EXTRA));
+        }
+    }
+}
+
+/// The name of a theme only for this program.
+fn own_theme(app: &str) -> String {
+    format!("Iterum-for-{}", app.replace(|c: char| !c.is_ascii_alphanumeric() && c != '.' && c != '-', "_"))
+}
+
+fn base_of_three(look: &theme::Look) -> String {
+    if look.dark { format!("{GTK3}-dark") } else { GTK3.to_string() }
+}
+
+fn icons_of(look: &theme::Look) -> String {
+    match look.theme.icons.as_str() {
+        "Iterum" if look.theme.material == iterum_components::Material::Flat => {
+            iterum_components::palette::icon_theme(&look.palette).to_string()
+        }
+        "Papirus" if look.dark => "Papirus-Dark".into(),
+        own => own.to_string(),
     }
 }
 
@@ -138,7 +225,7 @@ fn put_on(look: &theme::Look, windows: &Windows, bar: TitleBar, pointer: &Pointe
     write(&own, &with_import(&std::fs::read_to_string(&own).unwrap_or_default(), true))?;
 
     // GTK 3 and GTK 4
-    let base = if look.dark { format!("{GTK3}-dark") } else { GTK3.to_string() };
+    let base = base_of_three(look);
     let turn = !TURN.get();
     TURN.set(turn);
     let name = if turn { "Iterum-1" } else { "Iterum-2" };
@@ -158,11 +245,7 @@ fn put_on(look: &theme::Look, windows: &Windows, bar: TitleBar, pointer: &Pointe
 
     // What the portal passes on to browsers, Electron and Flatpaks
     let t = &look.theme;
-    let icons = match t.icons.as_str() {
-        "Iterum" if t.material == iterum_components::Material::Flat => iterum_components::palette::icon_theme(&look.palette).to_string(),
-        "Papirus" if look.dark => "Papirus-Dark".into(),
-        own => own.to_string(),
-    };
+    let icons = icons_of(look);
     tell(
         "org.gnome.desktop.interface",
         &[

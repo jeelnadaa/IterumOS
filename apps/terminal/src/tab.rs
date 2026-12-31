@@ -28,7 +28,7 @@ fn color(text: &str) -> gdk::RGBA {
 /// What lies behind the text, also in the space around it.
 pub fn ground(live: &Live) -> gdk::RGBA {
     let set: Terminal = live.get();
-    let iterum_ui::theme::Look { theme, palette: from_picture, dark } = iterum_ui::theme::look(live);
+    let iterum_ui::theme::Look { theme, palette: from_picture, dark, .. } = iterum_ui::theme::look(live);
     let or = |own: &str, usual: &str| if gdk::RGBA::parse(own).is_ok() { color(own) } else { color(usual) };
     // In the flat look a terminal is a darker piece of the frame, also in the light one.
     let flat = theme.material == Material::Flat;

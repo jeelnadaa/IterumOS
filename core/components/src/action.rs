@@ -76,8 +76,8 @@ actions! {
     AllDesktops Windows "",
     /// Moves the focus to another window.
     Focus Windows "left, right, up, down, next, previous, last, urgent",
-    /// Moves the window. Tiled windows change places. Uses `amount` in pixels when floating.
-    Move Windows "left, right, up, down",
+    /// Moves the window. Tiled windows change places. Uses `amount` in pixels when floating. A place such as 240,120, counted from the upper left corner of the screen, works for floating windows.
+    Move Windows "left, right, up, down, or a place such as 240,120",
     /// Makes the window larger or smaller on one side. Uses `amount` in pixels. A size such as 800x600 works for floating windows.
     Resize Windows "left, right, up, down, 800x600",
     /// Swaps the window with another one.

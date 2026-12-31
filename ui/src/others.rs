@@ -104,7 +104,7 @@ fn named(look: &Look, shape: &Shape) -> Vec<(&'static str, String)> {
 /// The rules for every part, the same that our own programs have, with the colours written out.
 /// GTK 3 has some parts one level deeper, so there a part is found wherever it is.
 fn parts(look: &Look, shape: &Shape, gtk3: bool) -> String {
-    let own = crate::theme::css(look) + &crate::program::css(look, &shape.bar);
+    let own = crate::theme::css(look) + &crate::program::css(look, &shape.bar) + &crate::parts::css(&look.parts);
     let mut all = colors(look);
     // `it_accent` must not take the front of `it_accent_text`.
     all.sort_by_key(|(n, _)| std::cmp::Reverse(n.len()));
@@ -202,16 +202,33 @@ fn defined(look: &Look, shape: &Shape) -> String {
     named(look, shape).iter().map(|(n, c)| format!("@define-color {n} {c};\n")).collect()
 }
 
-/// GTK reads the user's style sheet in our own programs too. Their windows carry the sign `iterum`.
-fn not_ours(rules: &str) -> String {
+/// Every GTK 4 program reads the user's style sheet once, and it counts more than any theme. In a
+/// program without libadwaita it would hold on to the old look when the theme changes. So the rules
+/// name two parts that only libadwaita has: around all it shows, and around a page with a title row.
+fn in_libadwaita(rules: &str) -> String {
     rules
         .lines()
         .map(|l| match l.split_once(" {") {
             Some((names, rest)) => {
-                let names: Vec<String> = names.split(", ").map(|n| format!(":root:not(.iterum) {n}")).collect();
+                let names: Vec<String> = names.split(", ").flat_map(|n| [format!("dialog-host {n}"), format!("toolbarview {n}")]).collect();
                 format!("{} {{{rest}\n", names.join(", "))
             }
             None => format!("{l}\n"),
+        })
+        .collect()
+}
+
+/// GTK's own theme says more precisely than we do how some parts look, such as in windows that aren't in
+/// front. Ours count more with this: no part has such a name, but asking for a name weighs the most.
+fn stronger(rules: &str) -> String {
+    rules
+        .lines()
+        .map(|l| match l.split_once(" {") {
+            Some((names, rest)) if !names.starts_with('@') && !names.trim_end().ends_with('%') => {
+                let names: Vec<String> = names.split(", ").map(|n| format!("{n}:not(#other)")).collect();
+                format!("{} {{{rest}\n", names.join(", "))
+            }
+            _ => format!("{l}\n"),
         })
         .collect()
 }
@@ -225,7 +242,7 @@ pub fn libadwaita(dark: &Look, light: &Look, shape: &Shape) -> String {
         out.push_str(&format!(
             "@media (prefers-color-scheme: {scheme}) {{\n:root {{\n{vars}  --window-radius: {}px;\n}}\n{}}}\n",
             shape.corners,
-            not_ours(&(parts(look, shape, false) + &rules(look, shape, false)))
+            in_libadwaita(&(parts(look, shape, false) + &rules(look, shape, false)))
         ));
     }
     out
@@ -260,26 +277,44 @@ popover > contents, popover > arrow { background-color: @popover_bg_color; color
 /// A whole theme for programs that use GTK 4 without libadwaita. They look like ours.
 pub fn gtk4(look: &Look, shape: &Shape) -> String {
     format!(
-        "@import url(\"resource:///org/gtk/libgtk/theme/Default/Default-{}.css\");\n{}{}{}{}{}window.csd {{ border-radius: {}px; }}\n",
+        "@import url(\"resource:///org/gtk/libgtk/theme/Default/Default-{}.css\");\n{}{}window.csd {{ border-radius: {}px; }}\n",
         if look.dark { "dark" } else { "light" },
-        crate::theme::css(look),
-        crate::program::css(look, &shape.bar),
         defined(look, shape),
-        GREY,
-        rules(look, shape, false),
+        stronger(
+            &(crate::theme::css(look)
+                + &crate::program::css(look, &shape.bar)
+                + GREY
+                + &rules(look, shape, false)
+                + &crate::parts::css(&look.parts))
+        ),
         shape.corners,
     )
 }
 
+/// In GTK 3 the title row lies beside the window's surface, not on it.
+const TITLE_ROW_3: &str = "\
+headerbar, .titlebar:not(headerbar) { background-color: @window_bg_color; background-image: none; box-shadow: none; border-bottom: 1px solid @headerbar_shade_color; }
+headerbar headerbar { background: none; }
+";
+
 /// A whole theme for GTK 3. `base` is the folder of the theme it builds on.
 pub fn gtk3(look: &Look, shape: &Shape, base: &str) -> String {
     format!(
-        "@import url(\"file://{base}/gtk-3.0/gtk.css\");\n{}{}decoration, window.csd {{ border-radius: {}px; }}\n\
-         headerbar, .titlebar:not(headerbar) {{ background-color: @window_bg_color; background-image: none; box-shadow: none; border-bottom: 1px solid @headerbar_shade_color; }}\n\
-         headerbar headerbar {{ background: none; }}\n",
+        "@import url(\"file://{base}/gtk-3.0/gtk.css\");\n{}{}decoration, window.csd {{ border-radius: {}px; }}\n",
         defined(look, shape),
-        parts(look, shape, true) + &rules(look, shape, true),
+        stronger(&(parts(look, shape, true) + &rules(look, shape, true) + TITLE_ROW_3)),
         shape.corners,
+    )
+}
+
+/// The fonts of a program that has its own. Usually programs hear of the font from the system.
+pub fn fonts(look: &Look) -> String {
+    let safe = |n: &str| n.replace(['"', '\\', '\n'], "");
+    format!(
+        "window, popover, tooltip {{ font-family: \"{}\"; font-size: {}pt; }}\n.monospace, textview.monospace {{ font-family: \"{}\"; }}\n",
+        safe(&look.theme.font),
+        look.theme.font_size,
+        safe(&look.theme.code_font)
     )
 }
 
@@ -383,7 +418,7 @@ mod tests {
         let theme =
             Theme { scheme: if dark { Scheme::Dark } else { Scheme::Light }, material, high_contrast, corners: 20, ..Theme::default() };
         let palette = palette::palette(&Wallpaper::default(), dark, |_| None);
-        Look { theme: theme.with(&palette), palette, dark }
+        Look { theme: theme.with(&palette), palette, dark, parts: iterum_components::Parts::default() }
     }
 
     fn shape(mac: bool) -> Shape {
@@ -404,9 +439,7 @@ mod tests {
         let css = libadwaita(&look(Material::Glass, true, false), &look(Material::Glass, false, false), &shape(true));
         assert!(css.contains("prefers-color-scheme: dark") && css.contains("prefers-color-scheme: light"));
         assert!(
-            css.contains("--window-radius: 14px")
-                && css.contains(":root:not(.iterum) windowcontrols > button.close")
-                && !css.contains("\nbutton")
+            css.contains("--window-radius: 14px") && css.contains("dialog-host windowcontrols > button.close") && !css.contains("\nbutton")
         );
         assert_eq!(css.matches('{').count(), css.matches('}').count());
     }

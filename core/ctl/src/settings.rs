@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The commands that read and change settings.
 
-use iterum_config::{Change, Config, Origin, parse_value, snippet};
+use iterum_config::{Change, Config, Origin, Scope, parse_value, snippet};
 use iterum_schema::{ComponentInfo, Kind, Setting, Value};
 use serde_json::json;
 
@@ -28,6 +28,8 @@ fn origin(o: Origin) -> &'static str {
         Origin::Theme => "from the theme",
         Origin::Look => "from the look",
         Origin::User => "set by you",
+        Origin::Design => "set by you for this design",
+        Origin::App => "set by you for this program",
     }
 }
 
@@ -64,7 +66,38 @@ pub fn kind(s: &Setting) -> String {
 /// `None` when the command isn't about settings.
 pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
     let mut config = iterum_components::load();
+    // `--app NAME` and `--design NAME` can stand anywhere after the command.
+    let mut args = args.to_vec();
+    let mut scope = Scope::Everything;
+    if ["list", "get", "set", "add", "remove", "reset"].contains(&command) {
+        while let Some(i) = args.iter().position(|a| ["--app", "--design"].contains(a)) {
+            let flag = args.remove(i);
+            if i >= args.len() {
+                return Some(Err(format!(
+                    "{flag} needs a name after it, such as {flag} {}",
+                    if flag == "--app" { "firefox" } else { "mac" }
+                )));
+            }
+            let name = args.remove(i).to_string();
+            scope = if flag == "--app" { Scope::App(name) } else { Scope::Design(name) };
+        }
+        if let Scope::Design(d) = &scope
+            && !config.themes().contains(d)
+        {
+            return Some(Err(format!("There is no design \"{d}\". There are: {}", config.themes().join(", "))));
+        }
+        if scope != Scope::Everything {
+            config.set_scope(scope);
+        }
+    }
+    let args = args.as_slice();
     Some(match (command, args) {
+        ("apps", []) => {
+            for a in config.apps() {
+                println!("{a}");
+            }
+            Ok(())
+        }
         ("list", []) => list(&config, as_json),
         ("list", [name]) => part(&config, name).map(|info| list_part(&config, info, as_json)),
         ("get", [target]) => get(&config, target, as_json),
@@ -122,7 +155,7 @@ fn list_part(config: &Config, info: &'static ComponentInfo, as_json: bool) {
         return;
     }
     for s in &info.settings {
-        let mark = if config.origin(info.name, s.key) == Origin::User { "*" } else { " " };
+        let mark = if config.origin(info.name, s.key) >= Origin::User { "*" } else { " " };
         let shown = lines(info, s, &values[s.key]);
         let first = shown.lines().next().unwrap_or(s.key);
         let more = shown.lines().count();

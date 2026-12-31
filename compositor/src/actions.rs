@@ -7,6 +7,7 @@ use iterum_components::action::Target;
 use iterum_components::{Action, Event, LayoutKind, Moment, Scope};
 use iterum_ipc::{Do, Reply};
 use iterum_schema::Choice;
+use iterum_system::own_look;
 use tracing::warn;
 
 use crate::anim::{Tween, play};
@@ -37,6 +38,15 @@ impl Doing {
                 iterum_schema::closest(&d.action, Action::OPTIONS.iter().map(|o| o.value)).map(|c| format!(" Did you mean \"{c}\"?"));
             format!("There is no action \"{}\".{}", d.action, hint.unwrap_or_default())
         })?;
+        let known = match action {
+            Action::Move => Dir::parse(&d.to).is_some() || place_from(&d.to).is_some(),
+            Action::Resize => Dir::parse(&d.to).is_some() || size_from(&d.to).is_some(),
+            _ => true,
+        };
+        // Doing nothing without a word would leave people searching.
+        if !known {
+            return Err(format!("\"{}\" needs to know where to: {}.", d.action, action.to()));
+        }
         Ok(Self { action, to: d.to.clone(), app: d.app.clone(), run: d.run.clone(), amount: d.amount, window: d.window })
     }
 }
@@ -110,9 +120,13 @@ impl State {
 
     /// Starts a program by the name of its desktop entry.
     pub fn open_app(&mut self, app: &str) {
-        let mut c = Command::new("gtk4-launch");
-        c.arg(app);
-        self.spawn(c);
+        // One with a look of its own is started in its own way.
+        let own = own_look::line_of(app).and_then(|l| own_look::command(app, &l));
+        self.spawn(own.unwrap_or_else(|| {
+            let mut c = Command::new("gtk4-launch");
+            c.arg(app);
+            c
+        }));
     }
 
     #[allow(clippy::too_many_lines)]
@@ -305,6 +319,8 @@ impl State {
             A::Move => {
                 if let Some(dir) = dir {
                     self.move_in(id, dir, step);
+                } else if let Some(at) = place_from(to) {
+                    self.move_exactly(id, at);
                 }
             }
             A::Resize => {
@@ -748,9 +764,29 @@ pub fn size_from(text: &str) -> Option<(i32, i32)> {
     Some((part(w)?, part(h)?))
 }
 
+/// `240,120`: from the left and from the top.
+pub fn place_from(text: &str) -> Option<(i32, i32)> {
+    let (x, y) = text.split_once(',')?;
+    let part = |t: &str| t.trim().parse::<i32>().ok().filter(|n| (-20_000..=20_000).contains(n));
+    Some((part(x)?, part(y)?))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_is_not_understood_is_said() {
+        let say = |action: &str, to: &str| Doing::parse(&Do { action: action.into(), to: to.into(), ..Do::default() });
+        for (action, to) in
+            [("move", "left"), ("move", "240,120"), ("move", "-5, 7"), ("resize", "800x600"), ("resize", "up"), ("close", "")]
+        {
+            assert!(say(action, to).is_ok(), "{action} {to}");
+        }
+        for (action, to) in [("move", ""), ("move", "240"), ("move", "a,b"), ("resize", "big"), ("resize", "240,120")] {
+            assert!(say(action, to).unwrap_err().contains("left, right, up, down"), "{action} {to}");
+        }
+    }
 
     #[test]
     fn sizes() {

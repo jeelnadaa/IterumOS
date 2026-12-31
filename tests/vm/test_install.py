@@ -110,12 +110,11 @@ def whole_disk(check, iso, out):
             vm.run("systemctl poweroff", check=False)
             vm.wait_stopped()
         with b.start(False) as vm:
-            time.sleep(12)
-            vm.screenshot(out / "install-disk-password.png")
+            unlock(vm, out / "install-disk-password.png")
             check(not vm.agent_ready and vm.process.poll() is None, "it waits for the password of the disk")
             vm.type(PASSWORD)
             vm.keys("ret")
-            vm.wait_ready(60)
+            vm.wait_started(90)
             desktop(vm, check)
             usual(vm, check)
             check("crypt" in vm.run("lsblk -no TYPE"), "the disk is encrypted")
@@ -124,6 +123,36 @@ def whole_disk(check, iso, out):
             vm.screenshot(out / "installed.png")
     finally:
         b.close()
+
+
+def unlock(vm, picture, most=90):
+    """Waits until the start screen takes letters. How long that is depends on how busy this PC is.
+
+    A letter shows up as a dot in the field, and goes away again when it is deleted.
+    """
+    end = time.monotonic() + most
+    time.sleep(4)
+    while time.monotonic() < end:
+        # The picture around the field moves a little, so what counts is that the letter made it brighter.
+        before = light(vm.screenshot())
+        for _ in range(6):
+            vm.keys("x")
+        time.sleep(0.7)
+        after = light(vm.screenshot(picture))
+        for _ in range(8):
+            vm.keys("backspace")
+        time.sleep(0.7)
+        again = light(vm.screenshot())
+        if after != before and abs(again - before) < abs(after - before) / 2:
+            return
+        time.sleep(1)
+    raise RuntimeError("the start screen never took a password")
+
+
+def light(im):
+    """How much light there is in the middle, where the field is."""
+    w, h = im.size
+    return sum(im.convert("L").crop((w // 4, h // 2, w * 3 // 4, h)).get_flattened_data())
 
 
 FAKE_WINDOWS = r"""
@@ -297,10 +326,10 @@ def with_the_window(check, iso, out):
             except subprocess.TimeoutExpired:
                 check(False, "it restarts once the recovery key is confirmed")
         with b.start(False) as vm:
-            time.sleep(12)
+            unlock(vm, out / "installer-disk-password.png")
             vm.type(PASSWORD)
             vm.keys("ret")
-            vm.wait_ready(60)
+            vm.wait_started(90)
             desktop(vm, check)
             check(vm.run("test -d /home/ada; echo $?") == "0", "the name to log in was made from the full name")
             check("windows" in vm.run("cat /home/ada/.config/iterum/theme.kdl"), "and the chosen style came along")

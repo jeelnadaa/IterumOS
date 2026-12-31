@@ -5,7 +5,7 @@ use std::cell::RefCell;
 
 use gtk::{gdk, gdk_pixbuf, glib};
 use iterum_components::palette::{self, Palette};
-use iterum_components::{Material, Pointer, Scheme, Theme, TitleBar, Wallpaper};
+use iterum_components::{Material, Parts, Pointer, Scheme, Theme, TitleBar, Wallpaper};
 use iterum_schema::parse_color;
 
 use crate::Live;
@@ -81,6 +81,8 @@ pub struct Look {
     pub theme: Theme,
     pub palette: Palette,
     pub dark: bool,
+    /// What was chosen for single parts.
+    pub parts: Parts,
 }
 
 thread_local! {
@@ -106,14 +108,19 @@ pub fn look(live: &Live) -> Look {
 
 /// The same, as if it were light or dark.
 pub fn look_as(live: &Live, dark: bool) -> Look {
-    let (theme, wallpaper) = (live.get::<Theme>(), live.get::<Wallpaper>());
+    live.with(|c| look_of(c, dark))
+}
+
+/// The look some settings describe, such as those of another program.
+pub fn look_of(c: &iterum_config::Config, dark: bool) -> Look {
+    let (theme, wallpaper) = (c.get::<Theme>(), c.get::<Wallpaper>());
     let known = KNOWN.with_borrow(|k| k.as_ref().filter(|(w, d, _)| *w == wallpaper && *d == dark).map(|(.., p)| p.clone()));
     let palette = known.unwrap_or_else(|| {
         let p = palette::palette(&wallpaper, dark, pixels);
         KNOWN.set(Some((wallpaper, dark, p.clone())));
         p
     });
-    Look { theme: theme.with(&palette), palette, dark }
+    Look { theme: theme.with(&palette), palette, dark, parts: c.get() }
 }
 
 fn blend(a: &str, b: &str, share: f32) -> String {
@@ -349,6 +356,12 @@ notebook.top-row > header {{ padding-left: 6px; padding-right: 6px; }}
             ""
         },
     ));
+    if !theme.heading_font.trim().is_empty() {
+        out.push_str(&format!(
+            ".title, .heading, .large-title, .title-1, .title-2, .title-3, .title-4, .clock, .time, .question {{ font-family: \"{}\"; }}\n",
+            theme.heading_font.replace(['"', '\\', '\n'], "")
+        ));
+    }
     out
 }
 
@@ -376,7 +389,9 @@ pub fn install(live: &Live) {
                 return;
             }
             let (Look { theme, dark, .. }, pointer) = (&now.0, &now.1);
-            provider.load_from_string(&(css(&now.0) + &crate::head::css(&now.2) + &crate::program::css(&now.0, &now.2)));
+            provider.load_from_string(
+                &(css(&now.0) + &crate::head::css(&now.2) + &crate::program::css(&now.0, &now.2) + &crate::parts::css(&now.0.parts)),
+            );
             if let Some(s) = gtk::Settings::default() {
                 s.set_gtk_interface_color_scheme(if *dark { gtk::InterfaceColorScheme::Dark } else { gtk::InterfaceColorScheme::Light });
                 s.set_gtk_font_name(Some(&format!("{} {}", theme.font, theme.font_size)));
@@ -434,16 +449,19 @@ mod tests {
                     let what = |x: &str| format!("{x} {scheme:?} {material:?} contrast {high_contrast}");
                     let silk = palette::palette(&wall("silk"), dark, |_| None);
                     for a in ["#F2B01E", "#000000", "#FFFFFF", "#0000FF", "#FFFF00", "#808080", "#FF0000", "#00FF00", "#946B0E"] {
-                        all.push((what(a), Look { theme: theme(a), palette: silk.clone(), dark }));
+                        all.push((what(a), Look { theme: theme(a), palette: silk.clone(), dark, parts: Parts::default() }));
                     }
                     for name in palette::names() {
                         let palette = palette::palette(&wall(name), dark, |_| None);
-                        all.push((what(name), Look { theme: theme("wallpaper").with(&palette), palette, dark }));
+                        all.push((what(name), Look { theme: theme("wallpaper").with(&palette), palette, dark, parts: Parts::default() }));
                     }
                     // Any photo, from any direction of the colour circle.
                     for c in [[255, 0, 0], [255, 255, 0], [0, 255, 0], [0, 255, 255], [0, 0, 255], [255, 0, 255], [90, 90, 90]] {
                         let palette = palette::from_pixels(std::iter::repeat_n(c, 20), dark);
-                        all.push((what(&format!("{c:?}")), Look { theme: theme("wallpaper").with(&palette), palette, dark }));
+                        all.push((
+                            what(&format!("{c:?}")),
+                            Look { theme: theme("wallpaper").with(&palette), palette, dark, parts: Parts::default() },
+                        ));
                     }
                 }
             }

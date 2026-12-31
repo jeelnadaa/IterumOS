@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use iterum_config::{Change, Config, Error, Origin, Paths};
+use iterum_config::{Change, Config, Error, Origin, Paths, Scope};
 use iterum_schema::{Choice, Component, Gradient, Record, Value};
 
 #[derive(Choice, Clone, Copy, Debug, PartialEq)]
@@ -116,6 +116,43 @@ impl Drop for Sandbox {
 
 fn text(s: &str) -> Value {
     Value::Text(s.into())
+}
+
+#[test]
+fn the_narrowest_choice_wins() {
+    let s = Sandbox::new();
+    let mut c = s.load();
+    c.set("taskbar", "label", Some(text("all"))).unwrap();
+    c.set_scope(Scope::Design("windows".into()));
+    c.set("taskbar", "label", Some(text("windows"))).unwrap();
+    c.set_scope(Scope::App("org.a.B".into()));
+    assert_eq!(c.get::<Taskbar>().label, "windows", "what isn't chosen comes from the next wider one");
+    assert_eq!(c.origin("taskbar", "label"), Origin::Design);
+    c.set("taskbar", "label", Some(text("b"))).unwrap();
+    assert_eq!((c.get::<Taskbar>().label.as_str(), c.origin("taskbar", "label")), ("b", Origin::App));
+    assert_eq!(s.user("apps/org.a.B.kdl"), "taskbar {\n    label \"b\"\n}\n");
+    assert_eq!(s.user("taskbar.kdl"), "taskbar {\n    label \"all\"\n}\n", "the others stay as they were");
+    assert_eq!(c.apps(), ["org.a.B"]);
+
+    // Each program sees its own, and everything else sees none of it.
+    let all = || vec![Taskbar::info(), Shortcuts::info(), Theme::info()];
+    let label = |app: Option<&str>| Config::load_for(s.paths(), all(), app).get::<Taskbar>().label;
+    assert_eq!([label(None), label(Some("org.a.B")), label(Some("org.c.D"))], ["windows", "b", "windows"]);
+
+    // Another design leaves the choice for this one behind.
+    c.set_scope(Scope::Everything);
+    c.set("theme", "base", Some(text("mac"))).unwrap();
+    assert_eq!([label(None), label(Some("org.a.B"))], ["all", "b"]);
+
+    // The same value as below is no choice of its own.
+    c.set_scope(Scope::App("org.a.B".into()));
+    c.set("taskbar", "label", Some(text("all"))).unwrap();
+    assert_eq!(c.origin("taskbar", "label"), Origin::User);
+    c.undo().unwrap();
+    assert_eq!(c.get::<Taskbar>().label, "b", "undo works for every scope");
+    assert!(c.set("theme", "base", Some(text("mac"))).is_err(), "one program can't have a desktop of its own");
+    c.set_scope(Scope::App("../../etc/x".into()));
+    assert!(c.set("taskbar", "label", Some(text("evil"))).is_err(), "names can't lead out of the folder");
 }
 
 #[test]

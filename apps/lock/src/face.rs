@@ -32,7 +32,7 @@ const CSS: &str = "
 .lock .quiet:hover { background: alpha(#0B0D11, 0.6); }
 .lock dropdown > button { background: alpha(#0B0D11, 0.3); color: white; border: none; border-radius: 99px; }
 .lock.corners .clock { font-size: 104px; font-weight: 600; letter-spacing: -0.05em; margin-bottom: -10px; }
-.lock.top .clock { font-size: 128px; font-weight: 600; letter-spacing: -0.03em; margin-top: -14px; }
+.lock.top .clock { font-family: 'Hanken Grotesk'; font-size: 128px; font-weight: 600; letter-spacing: -0.03em; margin-top: -14px; }
 .lock .face { min-width: 76px; min-height: 76px; border-radius: 99px; background: @it_accent; color: @it_on_accent; font-size: 30px; font-weight: 700; box-shadow: 0 14px 34px alpha(black, 0.4); }
 .lock .lockbar { background: @it_frame; color: @it_frame_text; padding: 34px 60px 24px 56px; }
 .lock .lockbar .date, .lock .lockbar .name, .lock .lockbar .say { text-shadow: none; }

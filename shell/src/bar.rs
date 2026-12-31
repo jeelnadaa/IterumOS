@@ -373,8 +373,37 @@ pub fn item(i: BarItem, set: &Taskbar, screen: &str, upright: bool, window: &gtk
         BarItem::Monitor => monitor(),
         BarItem::Tray => shell().tray.widget(small, upright),
         BarItem::Apps => tasks(set, screen, upright, window, guards),
+        BarItem::Weather => weather(small, upright),
         BarItem::Space => return None,
     })
+}
+
+/// How it is outside. Takes no room until there is a place and an answer.
+fn weather(size: i32, upright: bool) -> gtk::Widget {
+    let line = gtk::Box::builder().spacing(11).build();
+    let image = gtk::Image::builder().pixel_size(size.max(24)).build();
+    let words = gtk::Label::builder().xalign(0.0).visible(!upright).build();
+    words.add_css_class("clock");
+    line.append(&image);
+    line.append(&words);
+    let b = button(&tr("Weather"), &line);
+    b.connect_clicked(|_| shell().open_settings("weather"));
+    let weak = b.downgrade();
+    shell().sky.follow(move |w, fahrenheit| {
+        let Some(b) = weak.upgrade() else { return false };
+        b.set_visible(w.is_some());
+        if let Some(w) = w {
+            image.set_icon_name(Some(w.now.icon(w.day)));
+            let safe = |t: &str| glib::markup_escape_text(t).to_string();
+            let (degrees, sky) = (w.degrees(fahrenheit), tr(w.words()));
+            words.set_markup(&format!("<b>{}</b>\n<span size='82%' alpha='78%'>{}</span>", safe(&degrees), safe(&sky)));
+            // Naming the source is the condition for using it (CC BY 4.0).
+            b.set_tooltip_text(Some(&format!("{}: {degrees}, {}\n{}", w.place, tr(w.now.words()), tr("Weather data by Open-Meteo.com"))));
+            b.update_property(&[Property::Label(&format!("{}, {}: {degrees}, {sky}", tr("Weather"), w.place))]);
+        }
+        true
+    });
+    b.upcast()
 }
 
 fn time(format: &str) -> String {

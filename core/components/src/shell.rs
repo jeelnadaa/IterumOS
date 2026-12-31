@@ -79,6 +79,8 @@ pub enum BarItem {
     Monitor,
     /// Time and date.
     Clock,
+    /// The weather, once you have named a place.
+    Weather,
     /// The bell for notifications.
     Notifications,
     /// A thin area at the end that shows the desktop.
@@ -132,8 +134,23 @@ pub struct Taskbar {
     #[setting(node = "item", default = vec![BarItem::Start, BarItem::Search, BarItem::Overview, BarItem::Apps, BarItem::Space, BarItem::Tray, BarItem::Keyboard, BarItem::Status, BarItem::Clock, BarItem::Notifications, BarItem::ShowDesktop])]
     pub items: Vec<BarItem>,
     /// Programs that always have a button.
-    #[setting(node = "pin", kind = "App", default = vec!["org.iterum.Files".to_string(), "firefox".to_string(), "org.iterum.Terminal".to_string(), "org.iterum.Settings".to_string()], title = "Pinned programs")]
+    #[setting(node = "pin", kind = "App", default = pins(), title = "Pinned programs")]
     pub pins: Vec<String>,
+}
+
+/// As in the approved designs. One that isn't installed is left out.
+fn pins() -> Vec<String> {
+    [
+        "org.iterum.Files",
+        "firefox",
+        "org.iterum.Terminal",
+        "org.gnome.Decibels",
+        "org.gnome.Loupe",
+        "org.gnome.TextEditor",
+        "org.iterum.Settings",
+    ]
+    .map(String::from)
+    .to_vec()
 }
 
 /// A row of programs that grows under the pointer, as on a Mac.
@@ -165,7 +182,7 @@ pub struct Dock {
     #[setting(default = true)]
     pub trash: bool,
     /// Programs that are always in the Dock.
-    #[setting(node = "pin", kind = "App", default = vec!["org.iterum.Files".to_string(), "firefox".to_string(), "org.iterum.Terminal".to_string(), "org.iterum.Settings".to_string()], title = "Pinned programs")]
+    #[setting(node = "pin", kind = "App", default = pins(), title = "Pinned programs")]
     pub pins: Vec<String>,
 }
 
@@ -358,6 +375,9 @@ pub struct Notifications {
     /// Width of a notification.
     #[setting(default = 360u32, range = 200..=800, unit = "px", advanced)]
     pub width: u32,
+    /// Width of the list with all of them and the calendar.
+    #[setting(default = 372u32, range = 280..=800, unit = "px", advanced)]
+    pub list_width: u32,
     /// Keeps them quiet. They still collect in the notification centre.
     #[setting(default = false)]
     pub do_not_disturb: bool,
@@ -448,6 +468,26 @@ pub struct DesktopClock {
     /// Height of the letters.
     #[setting(default = 196u32, range = 24..=400, unit = "px")]
     pub size: u32,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unit {
+    /// Degrees Celsius.
+    Celsius,
+    /// Degrees Fahrenheit.
+    Fahrenheit,
+}
+
+/// The weather on the bar and under the clock on the desktop.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Desktop")]
+pub struct Weather {
+    /// Where. Empty shows no weather and asks nobody. With a place, Open-Meteo is asked every half hour; it learns the place and your internet address, nothing else.
+    #[setting(default = "")]
+    pub place: String,
+    /// How warmth is written.
+    #[setting(default = Unit::Celsius)]
+    pub unit: Unit,
 }
 
 #[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]

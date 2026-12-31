@@ -293,6 +293,19 @@ impl Small {
             });
             page.append(&b);
         }
+        // The look of only this program (SPEC section 6.2).
+        let b =
+            gtk::Button::builder().child(&gtk::Label::builder().label(tr("Change the look of this program…")).xalign(0.0).build()).build();
+        b.add_css_class("flat");
+        let app = s.apps.find(&w.app).and_then(|a| a.id()).map_or(w.app.clone(), |i| i.trim_end_matches(".desktop").to_string());
+        b.connect_clicked(move |_| {
+            let open = shell().small.open.borrow().clone();
+            if let Some(m) = open {
+                m.close();
+            }
+            shell().open_settings_for(&app);
+        });
+        page.append(&b);
         self.show("window", Place::Middle, &page);
     }
 
@@ -378,11 +391,18 @@ impl Small {
         if self.closes("emoji") {
             return;
         }
-        // GTK brings a complete picker with search. It hangs from an invisible box.
+        // GTK brings a complete picker with search, but only one that opens beside something. So it
+        // opens below the upper edge of our panel, which is as large, and leaves the background to it.
+        let (width, height) = (560, 436);
         let s = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        s.set_size_request(8, 8);
+        s.add_css_class("sheet");
+        s.add_css_class("emoji-sheet");
+        s.set_size_request(width, height);
         let e = gtk::EmojiChooser::new();
         e.set_has_arrow(false);
+        e.set_size_request(width, height);
+        e.set_position(gtk::PositionType::Bottom);
+        e.set_pointing_to(Some(&gtk::gdk::Rectangle::new(0, 0, width, 1)));
         e.set_parent(&s);
         let m = self.show("emoji", Place::Middle, &s);
         m.sticky.set(true);
@@ -400,7 +420,15 @@ impl Small {
                 }
             });
         });
-        e.popup();
+        // It can only hang from a window that is on the screen.
+        let window = m.window.clone();
+        window.add_tick_callback(move |w, _| {
+            if !w.is_mapped() || w.width() == 0 {
+                return glib::ControlFlow::Continue;
+            }
+            e.popup();
+            glib::ControlFlow::Break
+        });
     }
 
     // -- arranging

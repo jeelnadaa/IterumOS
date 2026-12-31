@@ -13,10 +13,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from PIL import Image, ImageStat  # noqa: E402
-from desktop import Desktop, main, wait  # noqa: E402
+from desktop import BIN, Desktop, main, wait  # noqa: E402
+from eyes import Eyes  # noqa: E402
 
 OUT = Path("out")
-GREEN, PINK = (0, 200, 83), (255, 45, 149)
+GREEN, PINK, BLUE = (0, 200, 83), (255, 45, 149), (41, 121, 255)
 # Each opens on a page with buttons, and shows its accent there.
 PROGRAMS = {"gtk3": ["gtk3-widget-factory"], "gtk4": ["gtk4-widget-factory"], "libadwaita": ["adwaita-1-demo"], "qt6": ["qt6ct"]}
 
@@ -53,7 +54,7 @@ class Others(Desktop):
         before = {w["id"] for w in self.windows()}
         # As from the Start menu: the desktop itself starts it, with the environment it gives to programs.
         self.do("run", run=" ".join(command))
-        w = wait(lambda: next((w for w in self.windows() if w["id"] not in before), None), 12)
+        w = wait(lambda: next((w for w in self.windows() if w["id"] not in before), None), 30)
         assert w, f"{command[0]} opens no window"
         time.sleep(0.8)
         return w["id"]
@@ -91,6 +92,19 @@ def design(check, name, glass):
             n = count(im, GREEN)
             # Without our style there is none at all. The first page of the libadwaita sample has only a thin line in it.
             check(n > 20, f"{kind}: the accent is ours", f"{n} points")
+            # Its title bar in front, and when another window is.
+            strip = lambda w=w: ImageStat.Stat(d.inside(w).convert("RGB").crop((130, 0, d.window(w)["width"] - 160, 24))).mean  # noqa: E731
+            front = strip()
+            now = d.window(w)
+            small = d.launch("foot", "sleep", "60")
+            d.do("resize", window=small, to="300x200")
+            d.do("move", window=small, to=f"{now['x'] + 40},{now['y'] + now['height'] - 240}")
+            time.sleep(0.6)
+            back = strip()
+            # The desktop draws the one of Qt programs, and dims it.
+            check(kind == "qt6" or max(abs(a - b) for a, b in zip(front, back)) < 10, f"{kind}: the title bar keeps its colour behind other windows", (front, back))
+            d.do("close", window=small)
+            wait(lambda s=small: not d.window(s), 4)
             by = d.shines(w)
             check(by > 6 if glass else abs(by) < 1.5, f"{kind}: {'what is behind shines through' if glass else 'nothing shines through'}", f"{by:.1f}")
             d.do("close", window=w)
@@ -119,6 +133,11 @@ def follow(check):
             d.configure(d.text('accent "#FF2D95";'))
             check(wait(lambda w=w: count(d.inside(w), PINK) > 60, 6), f"{kind}: an open window takes the new one", count(d.inside(w), PINK))
             d.configure(d.text('accent "#00C853";'))
+            part = d.user / "parts.kdl"
+            part.write_text('parts {\n    part "button" color="#2979FF"\n}\n')
+            check(wait(lambda w=w: count(d.inside(w), BLUE) > 300, 12), f"{kind}: and a new colour of the buttons", count(d.inside(w), BLUE))
+            part.unlink()
+            check(wait(lambda w=w: count(d.inside(w), BLUE) < 100, 6), f"{kind}: and goes back", count(d.inside(w), BLUE))
             d.do("close", window=w)
             wait(lambda w=w: not d.window(w), 4)
         w = d.launch(*PROGRAMS["libadwaita"])
@@ -137,5 +156,127 @@ def follow(check):
         check(d.gnome("gtk-theme") == "Adwaita", "and programs look as they were made", d.gnome("gtk-theme"))
 
 
+# The same programs by the names they have in the Start menu.
+IDS = {"gtk3": "gtk3-widget-factory", "gtk4": "org.gtk.WidgetFactory4", "libadwaita": "org.gnome.Adwaita1.Demo", "qt6": "qt6ct"}
+
+
+def one_program(check):
+    """SPEC 6.2: one program can look different from all others, and nothing else changes."""
+    with Others("mac", 'accent "#00C853";') as d:
+        d.dressed()
+        for kind, id in IDS.items():
+            r = d.run(BIN / "iterumctl", "set", "--app", id, "theme.accent", "#FF2D95")
+            check(r.returncode == 0, f"{kind}: a command gives it an accent of its own", r.stderr)
+        check(sorted(d.run(BIN / "iterumctl", "apps").stdout.split()) == sorted(IDS.values()), "the command lists them")
+        time.sleep(1.5)
+        for kind, id in IDS.items():
+            before = {w["id"] for w in d.windows()}
+            d.do("open", app=id)
+            w = wait(lambda: next((w for w in d.windows() if w["id"] not in before), None), 12)
+            check(w, f"{kind}: it starts from the menu")
+            if not w:
+                continue
+            time.sleep(1)
+            im = d.inside(w["id"])
+            im.save(OUT / f"own-{kind}.png")
+            # The green button of the title bar belongs to the design.
+            im = im.crop((0, 40, im.width, im.height))
+            check(count(im, PINK) > 20 and count(im, GREEN) == 0, f"{kind}: it has its own accent", (count(im, PINK), count(im, GREEN)))
+            d.do("close", window=w["id"])
+            wait(lambda i=w["id"]: not d.window(i), 4)
+        # Another program keeps the look of everything.
+        # Not the page with the looks: it shows accent colours to choose from, a pink one too.
+        w = d.launch("iterum-settings", "windows")
+        d.inside(w).save(OUT / "own-other.png")
+        check(count(d.inside(w), GREEN) > 60 and count(d.inside(w), PINK) < 20, "every other program stays as it was", (count(d.inside(w), GREEN), count(d.inside(w), PINK)))
+        d.do("close", window=w)
+
+        # One of ours, its window frame, and one kind of part only.
+        id = "org.iterum.Files"
+        d.run(BIN / "iterumctl", "set", "--app", id, "theme.scheme", "light")
+        d.run(BIN / "iterumctl", "set", "--app", id, "windows.corner-radius", "0")
+        w = d.launch("iterum-files")
+        bright = lambda i: ImageStat.Stat(d.inside(i).convert("L")).mean[0]  # noqa: E731
+        check(bright(w) > 140, "Files is light", f"{bright(w):.0f}")
+        now = d.window(w)
+        corner = d.picture().getpixel((now["x"] + 1, now["y"] + 1))
+        check(sum(corner) > 380, "and its window has square corners", corner)
+        other = d.launch("iterum-tasks")
+        check(bright(other) < 110, "while Task Manager stays dark", f"{bright(other):.0f}")
+        d.do("close", window=other)
+        d.run(BIN / "iterumctl", "reset", "--app", id, "theme.scheme")
+        check(wait(lambda: bright(w) < 110, 6), "taking it back works while the window is open", f"{bright(w):.0f}")
+
+        (d.user / "parts.kdl").write_text('parts {\n    part "button" color="#FF2D95"\n}\n')
+        w = d.launch(*PROGRAMS["gtk4"])
+        wait(lambda: count(d.inside(w), PINK) > 800, 6)
+        check(count(d.inside(w), PINK) > 800, "a single part can be changed for everything", count(d.inside(w), PINK))
+
+
+def scopes(check):
+    """SPEC 6.2: one design, one part, and that the narrowest choice wins."""
+    with Others("windows", 'accent "#00C853";') as d:
+        d.dressed()
+        ctl = lambda *a: d.run(BIN / "iterumctl", *a)  # noqa: E731
+        check(ctl("set", "theme.accent", "#FF2D95", "--design", "mac").returncode == 0, "a command changes one design only")
+        w = d.launch(*PROGRAMS["gtk4"])
+
+        def look():
+            # Below the title bar, where the Mac design has a green button.
+            im = d.inside(w)
+            im = im.crop((0, 40, im.width, im.height))
+            return count(im, PINK), count(im, GREEN)
+
+        check(look()[0] == 0 and look()[1] > 60, "the other design stays as it was", look())
+        # In the Mac design nothing is written in the file for everything, or that would be the question here.
+        d.design = "mac"
+        d.configure(d.text())
+        check(wait(lambda: look()[0] > 60 and look()[1] < 60, 8), "in that design it counts", look())
+        d.configure(d.text('accent "#00C853";'))
+        time.sleep(2)
+        check(look()[0] > 60, "and more than what is chosen for everything", look())
+        ctl("set", "theme.accent", "#00C853", "--app", IDS["gtk4"])
+        d.do("close", window=w)
+        wait(lambda: not d.window(w), 4)
+        time.sleep(1.5)
+        before = {x["id"] for x in d.windows()}
+        d.do("open", app=IDS["gtk4"])
+        w = wait(lambda: next((x["id"] for x in d.windows() if x["id"] not in before), None), 12)
+        time.sleep(1)
+        check(look()[1] > 60 and look()[0] < 60, "one program counts more than one design", look())
+
+        # Such a program reads its look when it starts. Settings offers to start it again.
+        eyes = Eyes(d, "iterum-settings")
+        mine = d.launch("iterum-settings", "look", "--app", IDS["gtk4"])
+        ctl("set", "theme.accent", "#FF2D95", "--app", IDS["gtk4"])
+        time.sleep(1)
+        eyes.press("button", "Start again")
+        old = w
+        w = wait(lambda: next((x["id"] for x in d.windows() if x["id"] not in (old, mine)), None), 15)
+        check(w and not d.window(old), "Settings closes an open program and starts it again")
+        d.do("close", window=mine)
+        wait(lambda: not d.window(mine), 4)
+        time.sleep(1)
+        check(look()[0] > 60, "and then it has its new look", look())
+        d.do("close", window=w)
+        wait(lambda: not d.window(w), 4)
+
+
+def parts(check):
+    """SPEC 6.2: one part of all programs."""
+    with Others("mac") as d:
+        d.dressed()
+        (d.user / "parts.kdl").write_text('parts {\n    part "button" color="#2979FF"\n}\n')
+        time.sleep(1.5)
+        for kind in ("gtk3", "libadwaita", "qt6"):
+            w = d.launch(*PROGRAMS[kind])
+            blue = lambda: count(d.inside(w), BLUE)  # noqa: E731
+            wait(lambda: blue() > 300, 4)
+            d.inside(w).save(OUT / f"part-{kind}.png")
+            check(blue() > 300, f"{kind}: its buttons take a colour of their own", blue())
+            d.do("close", window=w)
+            wait(lambda: not d.window(w), 4)
+
+
 if __name__ == "__main__":
-    main([windows, mac, iterum, follow])
+    main([windows, mac, iterum, follow, one_program, scopes, parts])

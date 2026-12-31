@@ -6,6 +6,8 @@ taskbar {
     height 56
     margin 10
     icon-size 30
+    item "weather"
+    item "space"
     item "start"
     item "search"
     item "overview"

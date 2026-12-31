@@ -199,6 +199,8 @@ impl State {
                         let map = layer_map_for_output(&s.output);
                         let all: Vec<Panel> = map
                             .layers()
+                            // One that asked for its place but hasn't drawn anything isn't there yet.
+                            .filter(|l| crate::handlers::has_picture(l.wl_surface()))
                             .filter_map(|l| {
                                 let g = map.layer_geometry(l)?;
                                 Some(Panel {

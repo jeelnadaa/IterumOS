@@ -55,6 +55,9 @@ const CSS: &str = r#"
 
 /* Menus */
 window.bare .sheet { background: alpha(@it_tint, it_opacity); color: @it_text; border: 1px solid alpha(@it_line, 0.8); border-radius: it_cornerspx; padding: 18px; }
+window.bare .emoji-sheet { padding: 0; }
+.emoji-sheet popover > contents { background: none; border: none; box-shadow: none; padding: 6px; }
+.emoji-sheet popover scrolledwindow, .emoji-sheet popover viewport, .emoji-sheet popover .emoji-searchbar, .emoji-sheet popover .emoji-toolbar, .emoji-sheet popover undershoot, .emoji-sheet popover overshoot { background: none; box-shadow: none; border: none; }
 .sheet .tile { background: alpha(currentColor, 0.08); border: none; border-radius: 13px; padding: 12px; min-height: 64px; transition: background 200ms; }
 .sheet .tile:hover { background: alpha(currentColor, 0.15); }
 .sheet .tile:active { background: alpha(currentColor, 0.2); }
@@ -197,6 +200,7 @@ calendar label.today { background: @it_accent; color: @it_on_accent; border-radi
 .desktop-clock.away { opacity: 0; }
 .desktop-clock .time { font-weight: 800; letter-spacing: -0.055em; font-feature-settings: "tnum"; }
 .desktop-clock .date { font-size: 1.7em; font-weight: 600; }
+.desktop-clock .sky { font-size: 1.7em; }
 "#;
 
 /// Light enters at the upper edge and leaves at the lower one.

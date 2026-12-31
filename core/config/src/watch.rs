@@ -31,7 +31,7 @@ impl Watcher {
 
     /// Watching the same folder twice is harmless, so this can run after every change.
     fn refresh(&self) {
-        let mut folders: Vec<PathBuf> = vec![self.paths.user.clone()];
+        let mut folders: Vec<PathBuf> = vec![self.paths.user.clone(), self.paths.user.join("designs"), self.paths.user.join("apps")];
         for themes in &self.paths.themes {
             folders.push(themes.clone());
             folders.extend(entries(themes).into_iter().filter(|p| p.is_dir()));

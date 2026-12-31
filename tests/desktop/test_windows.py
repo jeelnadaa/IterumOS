@@ -375,8 +375,10 @@ def programs(check):
         d.do("close", window=s["id"])
         # Clipboard between programs.
         d.start("sh", "-c", "printf 'copied text' | wl-copy")
-        time.sleep(0.6)
-        out = subprocess.run(["wl-paste", "-n"], env=d.env, capture_output=True, text=True, timeout=5).stdout
+        paste = lambda: subprocess.run(["wl-paste", "-n"], env=d.env, capture_output=True, text=True, timeout=5).stdout  # noqa: E731
+        # The program that copies is still starting.
+        wait(lambda: paste() == "copied text", 6)
+        out = paste()
         check(out == "copied text", "the clipboard works", out)
         # Screenshots through the standard protocol.
         t = d.terminal(size=(400, 300))

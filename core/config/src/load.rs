@@ -44,7 +44,43 @@ pub enum Origin {
     Default,
     Theme,
     Look,
+    /// Chosen by the user, for everything.
     User,
+    /// Chosen by the user, for the desktop style in use.
+    Design,
+    /// Chosen by the user, for one program.
+    App,
+}
+
+/// What a change applies to (SPEC section 6.2). The narrowest choice wins.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum Scope {
+    #[default]
+    Everything,
+    /// One desktop style, such as `mac`.
+    Design(String),
+    /// One program, by the name of its window, such as `org.iterum.Files`.
+    App(String),
+}
+
+impl Scope {
+    fn origin(&self) -> Origin {
+        match self {
+            Self::Everything => Origin::User,
+            Self::Design(_) => Origin::Design,
+            Self::App(_) => Origin::App,
+        }
+    }
+
+    /// The file with what was chosen for it. `None` for everything, which has a file for each part.
+    fn file(&self) -> Option<PathBuf> {
+        let safe = |n: &str| !n.is_empty() && !n.starts_with('.') && !n.contains(['/', '\\', '\0']);
+        match self {
+            Self::Design(n) if safe(n) => Some(Path::new("designs").join(format!("{n}.kdl"))),
+            Self::App(n) if safe(n) => Some(Path::new("apps").join(format!("{n}.kdl"))),
+            _ => None,
+        }
+    }
 }
 
 /// One setting to change. No value means "back to the theme's value".
@@ -75,6 +111,10 @@ pub struct Config {
     resolved: Resolved,
     problems: Vec<Diagnostic>,
     changed: std::collections::BTreeSet<&'static str>,
+    /// The program whose own choices count too.
+    app: Option<String>,
+    /// What changes are for.
+    scope: Scope,
 }
 
 /// The component and settings that say which theme and look are in use, and whose shortcuts.
@@ -88,8 +128,22 @@ fn is_shortcut(component: &str, key: &str) -> bool {
 impl Config {
     /// Never fails: whatever can't be read is reported and replaced by something that works.
     pub fn load(paths: Paths, all: Vec<&'static ComponentInfo>) -> Self {
-        let mut config =
-            Self { paths, all, layers: vec![], keys: None, resolved: Resolved::new(), problems: vec![], changed: Default::default() };
+        Self::load_for(paths, all, None)
+    }
+
+    /// The same with what the user chose for one program.
+    pub fn load_for(paths: Paths, all: Vec<&'static ComponentInfo>, app: Option<&str>) -> Self {
+        let mut config = Self {
+            paths,
+            all,
+            layers: vec![],
+            keys: None,
+            resolved: Resolved::new(),
+            problems: vec![],
+            changed: Default::default(),
+            app: app.map(Into::into),
+            scope: Scope::Everything,
+        };
         config.reload();
         config.changed.clear();
         config
@@ -97,6 +151,34 @@ impl Config {
 
     pub fn paths(&self) -> &Paths {
         &self.paths
+    }
+
+    pub fn scope(&self) -> &Scope {
+        &self.scope
+    }
+
+    /// From now on values are those of this scope, and changes are made for it.
+    pub fn set_scope(&mut self, scope: Scope) {
+        self.app = match &scope {
+            Scope::App(a) => Some(a.clone()),
+            _ => None,
+        };
+        self.scope = scope;
+        self.reload();
+    }
+
+    /// The programs with a look of their own.
+    pub fn apps(&self) -> Vec<String> {
+        let mut all: Vec<String> = fs::read_dir(self.paths.user.join("apps"))
+            .map(|d| {
+                d.filter_map(|e| Some(e.ok()?.path()))
+                    .filter(|p| p.extension().is_some_and(|e| e == "kdl") && !hidden(p))
+                    .filter_map(|p| Some(p.file_stem()?.to_string_lossy().into_owned()))
+                    .collect()
+            })
+            .unwrap_or_default();
+        all.sort();
+        all
     }
 
     pub fn components(&self) -> &[&'static ComponentInfo] {
@@ -133,8 +215,9 @@ impl Config {
 
     /// Reads everything again. Returns the components whose values changed.
     pub fn reload(&mut self) -> Vec<&'static str> {
-        let old_user = self.layers.pop().filter(|(o, _)| *o == Origin::User).map(|(_, l)| l).unwrap_or_default();
-        let user = self.read_folder(&self.paths.user, &old_user, true);
+        let mut old: BTreeMap<Origin, Vec<Loaded>> = std::mem::take(&mut self.layers).into_iter().collect();
+        let mut before = |o: Origin| old.remove(&o).unwrap_or_default();
+        let user = self.read_folder(&self.paths.user, &before(Origin::User), true);
         let chosen = |key: &str| -> Option<String> {
             let (info, _) = self.find(THEME.0, key).ok()?;
             let values = layer_values(info, &user, &mut vec![]);
@@ -144,6 +227,7 @@ impl Config {
             }
         };
         let (theme, look) = (chosen(THEME.1), chosen(THEME.2));
+        let base = theme.clone();
         let keys = chosen(THEME.3).filter(|k| Some(k) != theme.as_ref());
         let mut missing = Vec::new();
         let mut layers = Vec::new();
@@ -169,7 +253,17 @@ impl Config {
                 None => {}
             }
         }
+        // The style can only be chosen for everything, so it is known now.
+        let design = match &self.scope {
+            Scope::Design(d) => Some(d.clone()),
+            _ => base,
+        };
         layers.push((Origin::User, user));
+        for scope in [design.map(Scope::Design), self.app.clone().map(Scope::App)].into_iter().flatten() {
+            let Some(file) = scope.file() else { continue };
+            let read = self.read_file(self.paths.user.join(file), &before(scope.origin()), true);
+            layers.push((scope.origin(), read.into_iter().collect()));
+        }
         self.layers = layers;
         self.keys = own_keys;
         self.problems = self.layers.iter().flat_map(|(_, l)| l.iter().flat_map(|f| f.problems.clone())).chain(missing).collect();
@@ -196,7 +290,9 @@ impl Config {
     }
 
     fn read_file(&self, path: PathBuf, before: &[Loaded], user: bool) -> Option<Loaded> {
-        let kept = path.file_name().map(|n| self.paths.state.join("good").join(n));
+        // `designs/mac.kdl` and `apps/mac.kdl` are different files.
+        let kept =
+            path.strip_prefix(&self.paths.user).ok().map(|n| self.paths.state.join("good").join(n.to_string_lossy().replace('/', ".")));
         let previous = |path: &Path| {
             before
                 .iter()
@@ -241,7 +337,7 @@ impl Config {
     }
 
     fn resolve(&self) -> Resolved {
-        self.all.iter().map(|info| (info.name, self.resolve_one(info, Origin::User))).collect()
+        self.all.iter().map(|info| (info.name, self.resolve_one(info, Origin::App))).collect()
     }
 
     /// The values of a component using layers up to `top`.
@@ -270,8 +366,19 @@ impl Config {
         (values, origins)
     }
 
+    /// The files changes are made in.
     fn user_files(&self) -> &[Loaded] {
-        self.layers.last().map_or(&[], |(_, l)| l)
+        let wanted = self.scope.origin();
+        self.layers.iter().find(|(o, _)| *o == wanted).map_or(&[], |(_, l)| l)
+    }
+
+    /// The values without what was chosen for this scope.
+    fn below(&self) -> Origin {
+        match self.scope {
+            Scope::Everything => Origin::Look,
+            Scope::Design(_) => Origin::User,
+            Scope::App(_) => Origin::Design,
+        }
     }
 
     /// Changes one setting. `None` goes back to the theme's value.
@@ -293,7 +400,7 @@ impl Config {
         for change in changes {
             let (info, setting) = self.find(&change.component, &change.key)?;
             let value = change.value.clone().map(|v| setting.check(v)).transpose()?;
-            let lower = self.resolve_one(info, Origin::Look).0.remove(setting.key).expect("known");
+            let lower = self.resolve_one(info, self.below()).0.remove(setting.key).expect("known");
             let before = layer_values(info, self.user_files(), &mut vec![]).remove(setting.key);
             let own = value.and_then(|v| match (&setting.kind, v, &lower) {
                 (_, v, l) if v == *l => None,
@@ -336,7 +443,17 @@ impl Config {
             |doc: &KdlDocument| read::blocks(info, doc).iter().any(|b| b.nodes().iter().any(|n| n.name().value() == setting.key));
         let has_block = |doc: &KdlDocument| !info.bare && doc.nodes().iter().any(|n| n.name().value() == info.name);
         let mut open: Vec<(PathBuf, Option<String>, String, KdlDocument)> = Vec::new();
-        let default_path = self.paths.user.join(format!("{}.kdl", info.file));
+        let default_path = match self.scope.file() {
+            Some(f) => self.paths.user.join(f),
+            None if self.scope == Scope::Everything => self.paths.user.join(format!("{}.kdl", info.file)),
+            None => return Err(Error::Problem(Problem::new("That isn't the name of a program or a desktop style.", ""))),
+        };
+        if self.scope != Scope::Everything && (info.name == THEME.0 && setting.key == THEME.1) {
+            return Err(Error::Problem(Problem::new(
+                "The desktop style is always for everything.",
+                "Choose single settings for this program instead.",
+            )));
+        }
         for file in self.user_files() {
             match (&file.current, file.problems.first()) {
                 (Some(s), _) => {

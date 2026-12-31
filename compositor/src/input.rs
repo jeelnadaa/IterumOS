@@ -674,7 +674,7 @@ impl State {
         }
         let bar = title_bar(w);
         if bar.to_f64().contains(p) {
-            let hit = title_buttons(&self.set.title, bar).into_iter().find(|(_, r)| r.to_f64().contains(p));
+            let hit = title_buttons(self.set.title_of(&w.app), bar).into_iter().find(|(_, r)| r.to_f64().contains(p));
             // On a program's own row only the buttons are ours.
             return hit.map(|(b, _)| Part::Button(b)).or((w.style.over == 0).then_some(Part::Title));
         }

@@ -34,6 +34,23 @@ pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
             println!("Network    {}/s received, {}/s sent", s(l.received), s(l.sent));
             Ok(())
         }
+        ("weather", place) => {
+            use iterum_system::weather;
+            let set: iterum_components::Weather = iterum_components::load().get();
+            let asked = if place.is_empty() { set.place } else { place.join(" ") };
+            if asked.trim().is_empty() {
+                return Some(Err(
+                    "Say where, such as: iterumctl weather Oslo\nTo have it on the bar: iterumctl set weather.place Oslo".into()
+                ));
+            }
+            weather::find(&asked).and_then(|p| weather::read(&p)).and_then(|w| {
+                if as_json {
+                    return show(&w);
+                }
+                println!("{}: {}, {}", w.place, w.degrees(set.unit == iterum_components::Unit::Fahrenheit), w.words());
+                Ok(())
+            })
+        }
         ("processes", []) => {
             let mut l = measure();
             l.processes.sort_by(|a, b| b.cpu.total_cmp(&a.cpu).then(b.memory.cmp(&a.memory)));

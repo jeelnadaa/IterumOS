@@ -105,6 +105,16 @@ pub struct Settings {
     /// Not a setting: worked out from the time and the wallpaper.
     pub dark: bool,
     pub palette: Palette,
+    /// The window frames of programs with a look of their own (SPEC section 6.2).
+    pub apps: Vec<(String, AppFrame)>,
+}
+
+/// What the frame of one program's windows is made of.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AppFrame {
+    pub windows: Windows,
+    pub title: TitleBar,
+    pub dark: bool,
 }
 
 /// What a small copy of the user's own picture looks like. Known once its file has been read.
@@ -176,7 +186,40 @@ impl Settings {
             bar: Some(c.get::<iterum_components::Taskbar>()).filter(|t| t.enabled).map(|t| t.position),
             dark,
             palette,
+            apps: Self::read_apps(c),
         }
+    }
+
+    fn read_apps(c: &Config) -> Vec<(String, AppFrame)> {
+        c.apps()
+            .into_iter()
+            .map(|a| {
+                let own = Config::load_for(c.paths().clone(), c.components().to_vec(), Some(&a));
+                let (mut windows, theme): (Windows, iterum_components::Theme) = (own.get(), own.get());
+                let dark = dark(theme.scheme);
+                let palette = palette::palette(&own.get(), dark, |file| {
+                    PICTURE.lock().ok()?.as_ref().filter(|(f, _)| f == file).map(|(_, p)| p.clone())
+                });
+                let accent = theme.with(&palette).accent;
+                for g in [&mut windows.border_active, &mut windows.border_inactive] {
+                    g.colors.iter_mut().filter(|c| *c == palette::ACCENT).for_each(|c| c.clone_from(&accent));
+                }
+                (a, AppFrame { windows, title: own.get(), dark })
+            })
+            .collect()
+    }
+
+    /// The frame of a program, when it isn't the usual one. Windows and menus don't always write a name the same.
+    pub fn frame_of(&self, app: &str) -> Option<&AppFrame> {
+        self.apps.iter().find(|(a, _)| a.eq_ignore_ascii_case(app)).map(|(_, f)| f)
+    }
+
+    pub fn windows_of(&self, app: &str) -> &Windows {
+        self.frame_of(app).map_or(&self.windows, |f| &f.windows)
+    }
+
+    pub fn title_of(&self, app: &str) -> &TitleBar {
+        self.frame_of(app).map_or(&self.title, |f| &f.title)
     }
 }
 
@@ -631,10 +674,17 @@ impl State {
         for p in self.config.problems() {
             warn!("{p}");
         }
+        let new = Settings::read(&self.config);
         if changed.is_empty() {
+            // The files of single programs count for no part of the desktop itself.
+            if new.apps != self.set.apps {
+                self.set.apps = new.apps;
+                self.refresh_rules();
+                self.arrange_all();
+                self.redraw_all();
+            }
             return;
         }
-        let new = Settings::read(&self.config);
         self.hold_look(&new);
         let old = std::mem::replace(&mut self.set, new);
         if changed.contains(&"shortcuts") {

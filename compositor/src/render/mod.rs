@@ -609,6 +609,7 @@ impl State {
         out: &mut Vec<Elem>,
     ) {
         let Some(w) = self.win(id) else { return };
+        let dark = self.dark_for(&w.app);
         let style = w.style.clone();
         let tab = self.tab_height();
         let (outer, content) = (w.outer(tab), w.rect);
@@ -643,7 +644,7 @@ impl State {
             }));
         }
         if has_frame {
-            let title_color = self.title_color(focused);
+            let title_color = self.title_color(focused, dark);
             if let Some(p) = &self.drawing.programs {
                 let s = self.drawing.shapes.entry((id, ShapeKind::Frame)).or_default();
                 s.used = self.drawing.frame;
@@ -666,7 +667,7 @@ impl State {
         let glass = self.set.glass() && allowed && (head > 0 || clear);
         if self.set.glass() && !allowed && clear {
             // Glass isn't wanted for this one, so it gets a calm ground instead.
-            let c = color(if self.dark() { "#14181E" } else { "#F6F7F9" });
+            let c = color(if dark { "#14181E" } else { "#F6F7F9" });
             if let Some(p) = &self.drawing.programs {
                 let s = self.drawing.shapes.entry((id, ShapeKind::Ground)).or_default();
                 s.used = self.drawing.frame;
@@ -686,8 +687,7 @@ impl State {
         }
     }
 
-    fn title_color(&self, focused: bool) -> [f32; 4] {
-        let dark = self.dark();
+    fn title_color(&self, focused: bool, dark: bool) -> [f32; 4] {
         if self.set.theme.material == Material::Flat && !self.set.theme.high_contrast {
             return color(&self.set.palette.surface);
         }
@@ -709,8 +709,9 @@ impl State {
         })
     }
 
-    pub fn dark(&self) -> bool {
-        self.set.dark
+    /// One program can be light while everything else is dark.
+    fn dark_for(&self, app: &str) -> bool {
+        self.set.frame_of(app).map_or(self.set.dark, |f| f.dark)
     }
 
     /// Title, buttons and tabs.
@@ -718,8 +719,8 @@ impl State {
         let Some(w) = self.win(id) else { return };
         let (bar, focused, title, app, tabs) = (title_bar(w), self.active == Some(id), w.title.clone(), w.app.clone(), self.tab_places(w));
         let over = w.style.over > 0;
-        let set = self.set.title.clone();
-        let dark = self.dark();
+        let set = self.set.title_of(&w.app).clone();
+        let dark = self.dark_for(&w.app);
         let ink = match (dark, focused) {
             (true, true) => "#F6FAFC",
             (true, false) => "#9EA6AB",

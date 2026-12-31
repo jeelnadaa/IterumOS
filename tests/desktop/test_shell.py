@@ -4,10 +4,13 @@
 Run on Linux:  python3 tests/desktop/test_shell.py [NAME OF ONE GROUP]
 """
 import os
+import random
 import re
+import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -171,6 +174,74 @@ def start_menu(check):
         check(d.opens("menu-start"), "the Start button opens it")
         d.click(d.panels()["taskbar"]["x"] + e.one("button", "Start", "Taskbar")["x"] + 15, H - 20)
         check(d.closes("menu-start"), "and closes it")
+
+
+def quick_typing(check):
+    """Shortly after closing, the menu is made anew. Letters typed at that moment must not get lost.
+    On a fast PC they never were, so everything here shares a single processor core."""
+    all_cores = os.sched_getaffinity(0)
+    os.sched_setaffinity(0, {random.choice(sorted(all_cores))})
+    try:
+        with Shell() as d:
+            lost = []
+            for i in range(12):
+                pause = [0, 0.05, 0.1, 0.15, 0.2, 0.25][i % 6]
+                d.do("start-menu")
+                d.opens("menu-start")
+                d.keys("Escape")
+                d.closes("menu-start")
+                time.sleep(pause)
+                subprocess.run(["xdotool", "key", "super", "type", "--delay", "8", "foo"], env=d.xenv, check=True)
+                first = wait(lambda: [r for r in d.eyes.all("list item", None, "Start menu") if r["selected"]], 10)
+                if not first or not first[0]["name"].startswith("Foot"):
+                    lost.append(pause)
+                d.keys("Escape", "Escape")
+                d.closes("menu-start")
+            check(not lost, "letters typed while the menu is made anew arrive", f"lost after {lost} s")
+            n = len(d.windows())
+            subprocess.run(["xdotool", "-"], input="key super\ntype --delay 8 foot\nkey Return\n", text=True, env=d.xenv, check=True)
+            check(wait(lambda: len(d.windows()) > n, 15), "Enter right after the last letter starts the program")
+    finally:
+        os.sched_setaffinity(0, all_cores)
+
+
+def weather(check):
+    """Everything here is real except the service on the internet: a program called `curl` answers for it."""
+    folder = Path(tempfile.mkdtemp(prefix="iterum-weather-"))
+    asked, degrees = folder / "asked", folder / "degrees"
+    asked.touch()
+    degrees.write_text("3.4")
+    (folder / "curl").write_text(f"""#!/bin/sh
+for url; do :; done
+echo "$url" >> {asked}
+[ -s {degrees} ] || exit 6
+case "$url" in
+*geocoding*) echo '{{"results":[{{"name":"Oslo","latitude":59.91273,"longitude":10.74609}}]}}';;
+*) echo '{{"current":{{"temperature_2m":'$(cat {degrees})',"weather_code":61,"is_day":1}},"hourly":{{"weather_code":[61,61,61,61,3,3]}}}}';;
+esac
+""")
+    (folder / "curl").chmod(0o755)
+    bar = "taskbar { start-items weather space; }\n"
+    with Shell(bar, env={"PATH": f"{folder}:{BIN}:{os.environ['PATH']}"}) as d:
+        shown = lambda: next((n for n in d.eyes.names("button", "Taskbar") if n.startswith("Weather")), None)  # noqa: E731
+        time.sleep(1)
+        check(not shown() and not asked.read_text(), "without a place there is none, and nobody is asked", asked.read_text())
+        d.configure(bar + 'weather { place "Oslo"; }\n')
+        check(wait(shown) == "Weather, Oslo: 3°, Cloudy later", "with a place it is on the bar", shown())
+        urls = asked.read_text().split()
+        check(len(urls) == 2 and urls[0].endswith("name=Oslo") and "latitude=59.91&longitude=10.75&" in urls[1], "only the place is told, and only roughly", urls)
+        d.picture().save("out/weather.png")
+        d.configure(bar + 'weather { place "Oslo"; unit "fahrenheit"; }\n')
+        check(wait(lambda: "38°" in (shown() or "")), "in Fahrenheit", shown())
+        degrees.write_text("")
+        n = len(asked.read_text().split())
+        d.configure(bar + 'weather { place "Oslo"; unit "celsius"; }\n')
+        wait(lambda: len(asked.read_text().split()) > n)
+        time.sleep(0.5)
+        check(shown() == "Weather, Oslo: 3°, Cloudy later", "without a network the last answer stays", shown())
+        d.configure(bar)
+        check(wait(lambda: not shown()), "without the place it is gone again", shown())
+    shutil.rmtree(folder)
 
 
 def searching(check):
@@ -466,6 +537,10 @@ def small_menus(check):
         d.closes("menu-clipboard")
         d.keys("super+period")
         check(d.opens("menu-emoji"), "Win+. opens the emoji")
+        p = d.panels()["menu-emoji"]
+        check(abs(p["x"] + p["width"] / 2 - W / 2) <= 2 and p["width"] > 400, "in the middle", p)
+        time.sleep(0.6)
+        d.picture().save("out/emoji.png")
 
 
 def screenshots(check):
@@ -590,7 +665,8 @@ def first_start(check):
         panels = lambda: [p["name"] for p in d.ask("panels")["panels"]]  # noqa: E731
         check(wait(lambda: "iterum-menu-welcome" in panels(), 10), "the first start asks a question")
         check(wait(lambda: e.all("heading", "How should your desktop feel?")), "how the desktop should feel")
-        check({"Windows", "Mac", "IterumOS"} <= set(e.names("button")), "with all three designs", e.names("button"))
+        # Screen readers hear of the parts one after the other.
+        check(wait(lambda: {"Windows", "Mac", "IterumOS"} <= set(e.names("button"))), "with all three designs", e.names("button"))
         time.sleep(0.5)
         d.picture(Path("out") / "welcome.png")
         d.keys("Escape")
@@ -641,6 +717,11 @@ def resting(check):
     """An idle desktop must not use the processor."""
     with Shell() as d:
         d.terminal()
+        # Once, six seconds after the login, the light copy of the wallpaper is made for later.
+        kept = d.home / ".cache/iterum/wallpapers"
+        wait(lambda: len(list(kept.glob("*"))) >= 2, 20, 0.2)
+        time.sleep(7)
+        check(len(list(kept.glob("*"))) >= 2, "the wallpaper is ready in light and dark", list(kept.glob("*")))
         time.sleep(3)
         busy = lambda: {c: sum(sum(map(int, (p / "stat").read_text().rsplit(")", 1)[1].split()[11:13])) for p in processes(d, c))  # noqa: E731
                         for c in ("iterum-shell", "iterum-compositor")}
@@ -652,4 +733,4 @@ def resting(check):
 
 
 if __name__ == "__main__":
-    main([taskbar, start_menu, searching, switching, snap_help, notifications, quick_settings, sound, small_menus, screenshots, tray, mac, first_start, locking, resting])
+    main([taskbar, start_menu, quick_typing, weather, searching, switching, snap_help, notifications, quick_settings, sound, small_menus, screenshots, tray, mac, first_start, locking, resting])
