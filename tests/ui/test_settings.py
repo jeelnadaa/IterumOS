@@ -69,7 +69,9 @@ box = p.one("text", "Date format")
 wait(lambda: box.get_state_set().contains(p.atspi.StateType.FOCUSED) or any(box.get_child_at_index(i).get_state_set().contains(p.atspi.StateType.FOCUSED) for i in range(box.get_child_count())), 3)
 for text in ("Zoë ü", "日本語", "Привет", "עברית", "हिन्दी"):
     xdo("key", "ctrl+a")
-    xdo("type", "--delay", "8", text)
+    # For letters the virtual keyboard doesn't have, xdotool changes its layout for a
+    # moment. The pause gives the program time to read the layout before it changes back.
+    xdo("type", "--delay", "80", text)
     typed = lambda: p.atspi.Text.get_text(box, 0, -1)  # noqa: E731
     check(wait(lambda: typed() == text, 3), f"typing {text}", typed())
 xdo("key", "Return")

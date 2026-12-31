@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=IterumOS
+Comment=The IterumOS desktop
+Exec=iterum-session
+Type=Application
+DesktopNames=Iterum

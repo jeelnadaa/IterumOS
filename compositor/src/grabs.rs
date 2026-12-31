@@ -239,7 +239,8 @@ impl State {
                 }
             }
             if set.enabled && self.input.dragged_tile.is_none() {
-                self.input.snap_to = edge(pointer.to_i32_round(), r, set.distance as i32, set.top_maximizes);
+                // Rounded down: a pointer pushed against the right edge is at 1279.9, which is still inside.
+                self.input.snap_to = edge(pointer.to_i32_floor(), r, set.distance as i32, set.top_maximizes);
             }
         }
         self.redraw_all();
@@ -283,12 +284,8 @@ impl State {
         }
         if let Some(s) = self.input.snap_to.take() {
             self.snap(id, s);
-            if self.set.snapping.suggest && matches!(s, Snap::To(_)) {
-                let d = crate::actions::Doing {
-                    window: Some(id),
-                    ..crate::actions::Doing::just(iterum_components::Action::SnapLayouts, "suggest")
-                };
-                self.act(&d);
+            if matches!(s, Snap::To(_)) {
+                self.offer_rest(id);
             }
             return;
         }

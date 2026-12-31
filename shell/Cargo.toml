@@ -1,0 +1,24 @@
+[package]
+name = "iterum-shell"
+description = "Taskbar, menus, notifications and everything else around the windows"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+gio-unix.workspace = true
+glib-unix.workspace = true
+gtk.workspace = true
+gtk4-layer-shell = { version = "0.9", features = ["v1_3"] }
+iterum-components.workspace = true
+iterum-ipc.workspace = true
+iterum-schema.workspace = true
+iterum-system.workspace = true
+iterum-ui.workspace = true
+serde_json.workspace = true
+wl-clipboard-rs = "0.9.5"
+
+[lints]
+workspace = true

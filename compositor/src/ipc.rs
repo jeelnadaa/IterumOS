@@ -234,7 +234,9 @@ impl State {
             }
             Request::Under { x, y } => {
                 let p = (x, y).into();
-                let what = if let Some((id, part)) = self.frame_under(p) {
+                let what = if self.lock.active {
+                    "lock screen".into()
+                } else if let Some((id, part)) = self.frame_under(p) {
                     format!("frame {id} {part:?}")
                 } else if let Some((s, _)) = self.surface_under(p) {
                     let panel = self.screens.iter().find_map(|sc| {

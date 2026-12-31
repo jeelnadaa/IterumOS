@@ -1,0 +1,3 @@
+# How the lock screen checks a password: the same way as every other login.
+auth      include  system-auth
+account   include  system-auth

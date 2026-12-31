@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The IterumOS desktop as one package. Build it with packages/build.sh.
+pkgname=iterum
+pkgver=${ITERUM_VERSION:?Use packages/build.sh}
+pkgrel=1
+pkgdesc="The IterumOS desktop: compositor, shell, settings and themes"
+arch=(x86_64)
+url="https://github.com/jeelnadaa/IterumOS"
+license=(GPL-3.0-or-later)
+depends=(
+  gtk4 gtk4-layer-shell vte4 libinput seatd libxkbcommon libdisplay-info mesa pango cairo
+  dbus systemd pam xcursor-themes adwaita-cursors papirus-icon-theme inter-font ttf-dejavu
+  xwayland-satellite xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr
+  pipewire pipewire-pulse libpulse wireplumber networkmanager polkit upower libnotify wl-clipboard gvfs libarchive
+  arch-install-scripts curl flatpak bubblewrap git btrfs-progs
+)
+backup=(etc/pam.d/iterum-lock)
+optdepends=("plymouth: the boot animation")
+options=(!strip !debug)
+
+package() {
+  bash "$ITERUM_REPO/packages/install.sh" "$pkgdir" "$ITERUM_BUILT"
+}

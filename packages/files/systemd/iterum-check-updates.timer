@@ -1,0 +1,12 @@
+[Unit]
+Description=Look for updates every day
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=1d
+RandomizedDelaySec=2h
+# Not while the PC runs on its battery and is about to sleep.
+WakeSystem=no
+
+[Install]
+WantedBy=timers.target

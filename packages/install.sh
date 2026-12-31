@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copies the built desktop to its places:  bash packages/install.sh FOLDER [WHERE THE PROGRAMS ARE]
+# FOLDER is the root of the system, such as "$pkgdir" when a package is made.
+set -euo pipefail
+to=${1:?Say where to install}
+repo=$(cd "$(dirname "$0")/.." && pwd)
+built=${2:-${CARGO_TARGET_DIR:-$repo/target}/release}
+files=$repo/packages/files
+
+for p in iterum-compositor iterum-shell iterum-settings iterum-lock iterum-terminal iterum-tasks iterum-files iterum-install iterum-installer iter iterumctl; do
+  [ -e "$built/$p" ] || { echo "$p isn't built yet: $built/$p" >&2; exit 1; }
+  install -Dm755 "$built/$p" "$to/usr/bin/$p"
+done
+install -Dm755 -t "$to/usr/bin" "$files"/bin/*
+install -Dm644 -t "$to/usr/share/applications" "$files"/applications/*.desktop
+install -Dm644 -t "$to/usr/share/applications" "$files/applications/iterum-mimeapps.list"
+# Tools that other packages bring, which nobody looks for in the Start menu.
+install -Dm644 -t "$to/usr/share/iterum/overrides/applications" "$files"/overrides/*.desktop
+install -Dm644 -t "$to/usr/share/libalpm/hooks" "$files"/hooks/*.hook
+install -Dm644 -t "$to/usr/lib/systemd/system" "$files"/systemd/*
+install -Dm644 -t "$to/usr/lib/systemd/system-preset" "$files"/presets/*.preset
+install -Dm644 -t "$to/usr/share/dbus-1/services" "$files"/dbus/*.service
+install -Dm644 -t "$to/usr/share/icons/hicolor/scalable/apps" "$files"/icons/*.svg
+install -Dm644 -t "$to/etc/pam.d" "$files"/pam/*
+install -Dm644 "$files/iterum.desktop" "$to/usr/share/wayland-sessions/iterum.desktop"
+install -Dm644 -t "$to/usr/share/iterum/wallpapers" "$repo"/brand/wallpapers/*.jpg
+for theme in "$repo"/themes/*/; do
+  install -Dm644 -t "$to/usr/share/iterum/themes/$(basename "$theme")" "$theme"*.kdl
+done
+install -Dm644 "$repo/LICENSE" "$to/usr/share/licenses/iterum/LICENSE"
+python3 "$repo/boot/build.py" --out "$to/usr/share/plymouth/themes/iterum" > /dev/null
+find "$to/usr/share/plymouth" -type f -exec chmod 644 {} +

@@ -55,6 +55,9 @@ type Manager = DrmOutputManager<GbmAllocator<DrmDeviceFd>, GbmFramebufferExporte
 type Surface = DrmOutput<GbmAllocator<DrmDeviceFd>, GbmFramebufferExporter<DrmDeviceFd>, Feedback, DrmDeviceFd>;
 type Copied = TextureRenderElement<GlesTexture>;
 
+/// The processor draws everything, as in many virtual machines.
+pub static NO_GPU: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 const FORMATS: [Fourcc; 2] = [Fourcc::Xrgb8888, Fourcc::Argb8888];
 
 pub struct Cards {
@@ -373,6 +376,7 @@ impl Cards {
             let display = EGLDisplay::new(gbm.clone())?;
             if EGLDevice::device_for_display(&display).is_ok_and(|d| d.is_software()) {
                 info!("{} has no 3D driver, so the processor draws", path.display());
+                NO_GPU.store(true, std::sync::atomic::Ordering::Relaxed);
             }
             // High priority keeps the desktop smooth while a game is busy.
             let context = EGLContext::new_with_priority(&display, ContextPriority::High).or_else(|_| EGLContext::new(&display))?;

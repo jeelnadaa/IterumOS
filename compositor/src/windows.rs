@@ -855,7 +855,19 @@ impl State {
             Place::Maximized => Now::Maximized,
             Place::Snapped(z) => Now::In(z),
         };
-        self.snap(id, arrow(now, dir));
+        let what = arrow(now, dir);
+        self.snap(id, what);
+        if matches!(what, Snap::To(_)) {
+            self.offer_rest(id);
+        }
+    }
+
+    /// Asks the shell to offer other windows for the space beside a snapped one.
+    pub fn offer_rest(&mut self, id: u64) {
+        if self.set.snapping.suggest {
+            let what = iterum_components::Action::SnapLayouts;
+            self.act(&crate::actions::Doing { window: Some(id), ..crate::actions::Doing::just(what, "suggest") });
+        }
     }
 
     fn shift_tile(&mut self, id: u64, dir: Dir, desktop: u32, screen: &str) {

@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Running other programs, and where things are.
+
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+
+pub type Done<T = ()> = Result<T, String>;
+
+/// Everything is looked up below this folder, so tests can use one of their own.
+#[derive(Clone, Debug)]
+pub struct Root(pub PathBuf);
+
+impl Default for Root {
+    fn default() -> Self {
+        Self(PathBuf::from("/"))
+    }
+}
+
+impl Root {
+    pub fn at(&self, path: &str) -> PathBuf {
+        self.0.join(path.trim_start_matches('/'))
+    }
+
+    pub fn read(&self, path: &str) -> Option<String> {
+        std::fs::read_to_string(self.at(path)).ok()
+    }
+
+    /// Writes a file so that it is always either the old or the new one, also when the power goes.
+    pub fn write(&self, path: &str, text: &str) -> Done {
+        let to = self.at(path);
+        let bad = |e: std::io::Error| format!("{path}: {e}");
+        std::fs::create_dir_all(to.parent().unwrap_or(Path::new("/"))).map_err(bad)?;
+        let new = to.with_extension("new");
+        let mut f = std::fs::File::create(&new).map_err(bad)?;
+        f.write_all(text.as_bytes()).and_then(|()| f.sync_all()).map_err(bad)?;
+        std::fs::rename(&new, &to).map_err(bad)
+    }
+}
+
+/// Runs a program and gives back what it printed.
+pub fn run(program: &str, args: &[&str]) -> Done<String> {
+    let out = Command::new(program)
+        .args(args)
+        .env("LC_ALL", "C")
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|e| format!("{program} didn't start: {e}"))?;
+    if out.status.success() {
+        return Ok(String::from_utf8_lossy(&out.stdout).into_owned());
+    }
+    let why = String::from_utf8_lossy(&out.stderr).into_owned();
+    let last = why.lines().rfind(|l| !l.trim().is_empty()).unwrap_or("it gave no reason");
+    Err(format!("{program}: {last}"))
+}
+
+/// Runs a program that the user talks to or watches.
+pub fn show(program: &str, args: &[&str]) -> Done {
+    let ok = Command::new(program).args(args).status().map_err(|e| format!("{program} didn't start: {e}"))?;
+    if ok.success() { Ok(()) } else { Err(format!("{program} didn't finish.")) }
+}
+
+pub fn is_root() -> bool {
+    #[cfg(unix)]
+    return rustix::process::geteuid().is_root();
+    #[cfg(not(unix))]
+    false
+}
+
+/// Does one step as administrator. It asks for the password if it has to.
+pub fn as_root(program: &str, args: &[&str]) -> Done {
+    if is_root() {
+        return show(program, args);
+    }
+    let all: Vec<&str> = std::iter::once(program).chain(args.iter().copied()).collect();
+    show("sudo", &all)
+}

@@ -1,0 +1,13 @@
+# Before anything changes, keep the system as it is. Works for iter, the Store
+# and for pacman itself.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Keeping the system as it is now...
+When = PreTransaction
+Exec = /usr/bin/iter hook before

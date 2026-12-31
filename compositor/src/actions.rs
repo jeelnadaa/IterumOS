@@ -64,6 +64,9 @@ impl State {
                 _ => self.open_app(&d.app),
             },
             Target::Shell => match d.action {
+                // Not the shell's business: these must work even if it has a fault.
+                Action::Lock => self.start_lock(),
+                Action::Sleep => self.sleep_now(),
                 Action::SwitchWindows | Action::SwitchApps | Action::SwitchAppWindows => self.switch(d.action, d.to != "previous"),
                 _ => self.tell_shell(d),
             },
@@ -72,6 +75,27 @@ impl State {
     }
 
     fn tell_shell(&mut self, d: &Doing) {
+        let opens_menu = [
+            Action::StartMenu,
+            Action::AppGrid,
+            Action::Search,
+            Action::RunDialog,
+            Action::ClipboardHistory,
+            Action::PowerMenu,
+            Action::LogOut,
+            Action::SystemMenu,
+            Action::WindowMenu,
+            Action::EmojiPicker,
+            Action::DisplayMode,
+            Action::Customize,
+            Action::QuickSettings,
+            Action::NotificationCenter,
+            Action::Overview,
+            Action::AppOverview,
+        ];
+        if opens_menu.contains(&d.action) && self.ipc.has_listeners() {
+            self.keep_keys_for_menu();
+        }
         let window = d.window.or(self.active);
         self.ipc.tell_all(&Reply::Shell(Do {
             action: d.action.as_str().into(),

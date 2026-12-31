@@ -37,18 +37,31 @@ cp -r --no-preserve=mode,ownership "$here/profile" "$profile"
 root=$profile/airootfs
 
 snapshot=$(tr -d '[:space:]' < "$here/snapshot")
-sed "s#@SNAPSHOT@#$snapshot#" "$here/pacman.conf.in" > "$work/fast.conf"
-grep -v '^CacheServer' "$work/fast.conf" > "$profile/pacman.conf"
+sed "s#@SNAPSHOT@#$snapshot#" "$here/pacman.conf.in" > "$profile/pacman.conf"
+grep -v '^CacheServer' "$profile/pacman.conf" > "$work/archive.conf"
+for name in core extra; do
+  list=/var/cache/iterum/snapshot/$snapshot/$name/$name.db
+  [ -s "$list" ] && continue
+  mkdir -p "$(dirname "$list")"
+  curl -fsSL --retry 8 --retry-all-errors --speed-limit 1000 --speed-time 20 -o "$list.new" \
+    "https://archive.archlinux.org/repos/$snapshot/$name/os/x86_64/$name.db"
+  mv "$list.new" "$list"
+done
 
-# Download everything first. The fast mirror only keeps current versions, so
-# files that are no longer there come from the archive on the next attempt.
+bash "$repo/packages/build.sh" /var/cache/iterum/repo
+
+# Download everything first, so a slow server can't break the build halfway.
 mapfile -t packages < <(sed 's/#.*//; /^[[:space:]]*$/d' "$profile/packages.x86_64")
 mkdir -p "$work/db"
 fetch() { pacman --config "$1" --dbpath "$work/db" -Syw --noconfirm "${packages[@]}"; }
-fetch "$work/fast.conf" || fetch "$profile/pacman.conf" || fetch "$profile/pacman.conf"
+fetch "$profile/pacman.conf" || fetch "$work/archive.conf" || fetch "$work/archive.conf"
 
-python3 "$repo/boot/build.py" --out "$root/usr/share/plymouth/themes/iterum"
 mkdir -p "$root/home/live"
+# systemd is installed before our package, so it has to find the list here.
+install -Dm644 -t "$root/etc/systemd/system-preset" "$repo"/packages/files/presets/*.preset
+# The first start would build these lists again, which the packages did already.
+mkdir -p "$root/var"
+echo "TimestampNSec=${SOURCE_DATE_EPOCH}000000000" | tee "$root/etc/.updated" > "$root/var/.updated"
 ln -sf ../run/systemd/resolve/stub-resolv.conf "$root/etc/resolv.conf"
 ln -sf /usr/share/zoneinfo/UTC "$root/etc/localtime"
 

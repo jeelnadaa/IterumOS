@@ -11,6 +11,8 @@ publish.workspace = true
 iterum-schema.workspace = true
 iterum-config.workspace = true
 
+[dev-dependencies]
+iterum-install.workspace = true
 
 [lints]
 workspace = true

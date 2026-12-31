@@ -44,15 +44,16 @@ use smithay::wayland::keyboard_shortcuts_inhibit::{
 use smithay::wayland::output::OutputHandler;
 use smithay::wayland::pointer_constraints::{ConstraintRemove, PointerConstraintsHandler, with_pointer_constraint};
 use smithay::wayland::security_context::{SecurityContext, SecurityContextHandler, SecurityContextListenerSource};
-use smithay::wayland::selection::SelectionHandler;
 use smithay::wayland::selection::data_device::{DataDeviceHandler, DataDeviceState, WaylandDndGrabHandler, set_data_device_focus};
 use smithay::wayland::selection::ext_data_control::{DataControlHandler as ExtDataControlHandler, DataControlState as ExtDataControlState};
 use smithay::wayland::selection::primary_selection::{PrimarySelectionHandler, PrimarySelectionState, set_primary_focus};
 use smithay::wayland::selection::wlr_data_control::{DataControlHandler, DataControlState};
+use smithay::wayland::selection::{SelectionHandler, SelectionSource, SelectionTarget};
 use smithay::wayland::session_lock::{LockSurface, SessionLockHandler, SessionLockManagerState, SessionLocker};
 use smithay::wayland::shell::kde::decoration::{KdeDecorationHandler, KdeDecorationState};
 use smithay::wayland::shell::wlr_layer::{
-    Layer, LayerSurface as WlrLayerSurface, LayerSurfaceData, WlrLayerShellHandler, WlrLayerShellState,
+    ExclusiveZone, KeyboardInteractivity, Layer, LayerSurface as WlrLayerSurface, LayerSurfaceData, WlrLayerShellHandler,
+    WlrLayerShellState,
 };
 use smithay::wayland::shell::xdg::decoration::XdgDecorationHandler;
 use smithay::wayland::shell::xdg::{PopupSurface, PositionerState, ToplevelSurface, XdgShellHandler, XdgShellState};
@@ -226,8 +227,11 @@ impl State {
             map.arrange();
             (sent, map.layer_for_surface(root, WindowSurfaceType::TOPLEVEL).cloned())
         };
-        if let Some(l) = layer.filter(|_| !configured) {
-            l.layer_surface().send_configure();
+        if let Some(l) = &layer {
+            if !configured {
+                l.layer_surface().send_configure();
+            }
+            self.focus_new_menu(l, root);
         }
         if self.usable(&name) != before {
             self.arrange_all();
@@ -235,8 +239,31 @@ impl State {
             self.dirty = true;
         }
         self.update_focus();
+        if self.panel_focus.as_ref() == Some(root) {
+            self.give_kept_keys();
+        }
         self.redraw(&name);
         true
+    }
+
+    /// A menu that just opened gets the keyboard, so the user can type at once.
+    /// Bars ask for the keyboard too, but they keep space for themselves and wait for a click.
+    fn focus_new_menu(&mut self, l: &LayerSurface, root: &WlSurface) {
+        struct Shown(std::cell::Cell<bool>);
+        l.user_data().insert_if_missing(|| Shown(false.into()));
+        let shown = has_picture(root);
+        if l.user_data().get::<Shown>().is_some_and(|s| s.0.replace(shown) == shown) {
+            return;
+        }
+        let state = l.cached_state();
+        let menu = state.keyboard_interactivity == KeyboardInteractivity::OnDemand
+            && matches!(l.layer(), Layer::Top | Layer::Overlay)
+            && !matches!(state.exclusive_zone, ExclusiveZone::Exclusive(_));
+        if shown && menu {
+            self.panel_focus = Some(root.clone());
+        } else if !shown && self.panel_focus.as_ref() == Some(root) {
+            self.panel_focus = None;
+        }
     }
 
     fn lock_commit(&mut self) {
@@ -592,6 +619,13 @@ impl TabletSeatHandler for State {
 
 impl SelectionHandler for State {
     type SelectionUserData = ();
+
+    fn new_selection(&mut self, target: SelectionTarget, source: Option<SelectionSource>, _: Seat<Self>) {
+        if target == SelectionTarget::Clipboard {
+            // The shell remembers what was copied. It learns only the kinds here and asks for the content itself.
+            self.ipc.tell_all(&iterum_ipc::Reply::Clipboard(source.map(|s| s.mime_types()).unwrap_or_default()));
+        }
+    }
 }
 
 impl DataDeviceHandler for State {
@@ -820,7 +854,13 @@ impl State {
         self.inhibitors.retain(IsAlive::alive);
         let by_program = self.inhibitors.iter().any(|s| self.win_of(&root_of(s)).is_none_or(|w| self.is_visible(w)));
         let by_rule = self.windows.iter().any(|w| w.rule.keep_awake == Some(true) && self.is_visible(w));
-        self.proto.idle_notify.set_is_inhibited(!self.lock.active && (by_program || by_rule));
+        let held = !self.lock.active && (by_program || by_rule);
+        self.proto.idle_notify.set_is_inhibited(held);
+        if self.idle.held && !held {
+            // The time counts from the end of the video, not from its start.
+            self.idle_reset();
+        }
+        self.idle.held = held;
     }
 }
 

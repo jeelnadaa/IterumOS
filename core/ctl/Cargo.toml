@@ -10,8 +10,12 @@ publish.workspace = true
 [dependencies]
 iterum-components.workspace = true
 iterum-config.workspace = true
+iterum-ipc.workspace = true
+iterum-system.workspace = true
 iterum-schema.workspace = true
+serde.workspace = true
 serde_json.workspace = true
+image = { version = "0.25", default-features = false, features = ["png"] }
 
 [lints]
 workspace = true

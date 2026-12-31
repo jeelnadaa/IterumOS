@@ -11,12 +11,18 @@ syslinux
 efibootmgr
 
 # Disks
+arch-install-scripts
 btrfs-progs
 cryptsetup
 dosfstools
 e2fsprogs
 exfatprogs
 ntfs-3g
+ntfsprogs
+parted
+squashfs-tools
+limine
+zram-generator
 
 # Network
 networkmanager
@@ -27,3 +33,38 @@ bluez
 sudo
 nano
 less
+
+# Desktop
+iterum
+greetd
+firefox
+# Pictures, texts, PDF, video, music, sums and disks. They fit our look and need little.
+loupe
+gnome-text-editor
+papers
+showtime
+decibels
+gnome-calculator
+gnome-disk-utility
+foot
+gvfs
+xdg-user-dirs
+libheif
+webp-pixbuf-loader
+
+# Sound
+pipewire
+pipewire-alsa
+pipewire-pulse
+wireplumber
+rtkit
+alsa-utils
+sof-firmware
+alsa-ucm-conf
+
+# Fonts
+inter-font
+noto-fonts
+noto-fonts-cjk
+noto-fonts-emoji
+ttf-dejavu

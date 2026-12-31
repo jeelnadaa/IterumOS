@@ -1,0 +1,25 @@
+# Programs
+
+The programs that come with IterumOS. Each is a separate crate and uses [ui/](../ui) for settings, theme and controls.
+
+| Program | Command | What it does | The same without a window |
+|---|---|---|---|
+| Files | `iterum-files [FOLDER]`, `--select FILE` | List, icons, columns; tabs, preview, search, undo, packing | `cp`, `mv`, `gio trash` |
+| Settings | `iterum-settings [PART[.SETTING]]` | Changes everything | `iterumctl set`, or the files |
+| Terminal | `iterum-terminal [--directory FOLDER] [-- COMMAND]` | Tabs, search, links with `Ctrl`+click | – |
+| Task Manager | `iterum-tasks` | Programs, performance, what starts at login | `iterumctl load`, `processes`, `end`, `startup` |
+| Lock screen | `iterum-lock` | Asks for the password. With `--login` it is the login screen. | `iterumctl do lock` |
+
+How each looks and behaves is under **Programs** in Settings, and in `terminal.kdl`, `task-manager.kdl` and so on.
+
+**Files never loses data:** a copy gets its real name only when it is complete, moving to another disk deletes the original only after checking the copy, and nothing is replaced without asking. The tests in [files/src/ops.rs](files/src/ops.rs) check each of these.
+
+## How to test them
+
+```bash
+cargo test -p iterum-files -p iterum-terminal -p iterum-tasks -p iterum-lock
+python3 tests/desktop/test_apps.py      # real keys and mouse on a virtual screen
+python3 tests/ui/test_settings.py       # Settings, the way a screen reader uses it
+```
+
+The lock screen accepting the right password is tested in a virtual machine by [tests/vm/test_desktop.py](../tests/vm/test_desktop.py), because that needs a real account.

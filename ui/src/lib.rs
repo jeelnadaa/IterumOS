@@ -10,6 +10,7 @@ pub mod live;
 pub mod records;
 pub mod theme;
 
+pub use iterum_schema::Value;
 pub use live::Live;
 
 /// Text in the user's language. The English text is the key.

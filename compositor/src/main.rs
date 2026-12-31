@@ -14,6 +14,7 @@ mod capture;
 mod geometry;
 mod grabs;
 mod handlers;
+mod idle;
 mod input;
 mod ipc;
 mod layout;
@@ -31,9 +32,10 @@ use state::State;
 const HELP: &str = "\
 iterum-compositor: the IterumOS desktop's window system
 
-  iterum-compositor [--window] [-- COMMAND...]
+  iterum-compositor [--window] [--once] [-- COMMAND...]
 
   --window     run inside a window of another desktop, for development
+  --once       end when COMMAND ends, as the login screen needs
   COMMAND      start this once the desktop is ready
 
 Without --window it takes over the screen, so start it from a text login.
@@ -44,12 +46,13 @@ fn main() {
         tracing_subscriber::EnvFilter::try_from_env("ITERUM_LOG").unwrap_or_else(|_| "info,smithay::backend::renderer::gles=warn".into());
     tracing_subscriber::fmt().with_env_filter(filter).with_ansi(false).without_time().with_writer(std::io::stderr).init();
 
-    let mut window = false;
+    let (mut window, mut once) = (false, false);
     let mut command = Vec::new();
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         match a.as_str() {
             "--window" => window = true,
+            "--once" => once = true,
             "--" => command = args.by_ref().collect(),
             "--help" | "-h" => {
                 print!("{HELP}");
@@ -70,6 +73,7 @@ fn main() {
         tracing::error!("The desktop can't start: {e}");
         std::process::exit(1);
     }
+    state.end_with_shell = once;
     state.ready(&command);
 
     while state.running {

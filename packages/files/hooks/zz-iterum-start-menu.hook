@@ -1,0 +1,13 @@
+# The changed system has to prove that it starts. If it fails twice, the PC
+# starts the one from before by itself.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Updating the start menu of the PC...
+When = PostTransaction
+Exec = /usr/bin/iter hook after

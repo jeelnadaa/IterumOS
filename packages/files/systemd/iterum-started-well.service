@@ -1,0 +1,17 @@
+[Unit]
+Description=Check that the desktop or the login screen is there
+Documentation=https://github.com/jeelnadaa/IterumOS
+# Only matters while a changed system is still being tried.
+ConditionPathExists=/sys/firmware/efi/efivars/LoaderBootCountPath-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+After=graphical.target greetd.service
+Before=boot-complete.target
+FailureAction=reboot
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=90
+ExecStart=/usr/bin/bash -c 'until compgen -G "/run/user/*/iterum.wayland-*.sock" > /dev/null; do sleep 0.5; done; sleep 5; compgen -G "/run/user/*/iterum.wayland-*.sock" > /dev/null'
+
+[Install]
+RequiredBy=boot-complete.target

@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""SPEC 4.2: a broken update recovers by itself, and going back works.
+
+Run on Linux:  python3 tests/vm/test_updates.py FILE.iso [OUTPUT FOLDER]
+
+Needs the internet, because it installs a real package.
+"""
+import subprocess
+import sys
+import time
+import traceback
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from test_install import WHO, Bench, Checks, install  # noqa: E402
+from vm import VMError  # noqa: E402
+
+
+def off(vm):
+    vm.run("systemctl poweroff", check=False)
+    vm.wait_stopped()
+
+
+def start_until_it_works(b, check, out, tries=4):
+    """Starts the PC like a person would: when it restarts or hangs, once more."""
+    for n in range(1, tries + 1):
+        vm = b.start(False)
+        try:
+            vm.wait_ready(70)
+            return n, vm
+        except VMError:
+            vm.process.poll() is None and vm.screenshot(out / f"broken-start-{n}.png")
+            vm.close()
+    check(False, "the PC starts again", f"not after {tries} tries")
+    raise RuntimeError("it never started")
+
+
+def main(iso, out):
+    out.mkdir(parents=True, exist_ok=True)
+    check = Checks("updates")
+    b = Bench(iso, "updates", out)
+    try:
+        with b.start(True) as vm:
+            install(vm, check, f"where=whole-disk disk=/dev/vda encrypt=#false auto-login=#true {WHO}")
+            off(vm)
+        with b.start(False) as vm:
+            vm.wait_ready(90)
+            entries = lambda: vm.run("ls /boot/loader/entries").split()  # noqa: E731
+            vm.wait("systemctl is-system-running --wait; true", 60)
+            check(entries() == ["iterum.conf"], "one system in the start menu", entries())
+            vm.run("echo mine > /home/ada/letter.txt")
+            vm.run("iter update --yes", timeout=900)
+            check("up to date" in vm.run("iter check", timeout=300), "after an update there is nothing left to do")
+            before = len(vm.run("iter snapshots").splitlines())
+            vm.run("iter install --yes tree", timeout=300)
+            check(vm.run("tree --version", check=False)[0] == 0, "iter installs a program")
+            check(len(vm.run("iter snapshots").splitlines()) == before + 1, "and keeps the system from before", vm.run("iter snapshots"))
+            check("iterum+2.conf" in entries(), "the changed system gets two tries", entries())
+            check(any(e.startswith("iterum-0") for e in entries()), "the older one is in the start menu", entries())
+            check("stays" in vm.run("iter remove --yes linux", check=False)[1], "the kernel can't be removed by accident")
+            off(vm)
+        with b.start(False) as vm:
+            vm.wait_ready(90)
+            vm.wait("ls /boot/loader/entries/iterum.conf", 90)
+            check(True, "a start that works makes it permanent")
+            check(vm.run("iter started") == "system", "the newest system runs", vm.run("iter started"))
+            # A broken update: the new start files are damaged.
+            vm.run("iter hook before && head -c 3000000 /dev/urandom > /boot/initramfs-linux.img && iter hook after")
+            off(vm)
+        n, vm = start_until_it_works(b, check, out)
+        with vm:
+            check(n == 3, "after two failed starts the PC goes back by itself", f"start {n}")
+            check("because the newer one failed" in vm.run("iter started"), "and knows why", vm.run("iter started"))
+            check(vm.wait("pgrep -u ada -x iterum-shell", 60), "with a working desktop")
+            check(vm.run("cat /home/ada/letter.txt") == "mine", "own files are still there")
+            time.sleep(4)
+            vm.screenshot(out / "went-back.png")
+            vm.run("iter rollback", timeout=120)
+            off(vm)
+        with b.start(False) as vm:
+            vm.wait_ready(90)
+            check(vm.run("iter started") == "system", "making it permanent works", vm.run("iter started"))
+            check(vm.run("tree --version", check=False)[0] == 0, "with the program that was installed before")
+            vm.wait("ls /boot/loader/entries/iterum.conf", 90)
+            # Back to before that program, by number.
+            number = next(line.split()[0] for line in vm.run("iter snapshots").splitlines()[::-1] if "change of programs" in line)
+            vm.run(f"iter rollback {number}", timeout=120)
+            off(vm)
+        with b.start(False) as vm:
+            vm.wait_ready(90)
+            check(vm.run("tree --version", check=False)[0] != 0, "going back further undoes the installation")
+            check(vm.run("cat /home/ada/letter.txt") == "mine", "own files are still there")
+            check(vm.run("systemctl --failed --plain --no-legend") == "", "no service failed", vm.run("systemctl --failed --plain --no-legend"))
+    except (Exception, subprocess.TimeoutExpired):
+        traceback.print_exc()
+        check(False, "ran to the end")
+    finally:
+        b.close()
+    print(f"[updates] {check.count - len(check.failed)} of {check.count} passed")
+    return not check.failed
+
+
+if __name__ == "__main__":
+    sys.exit(not main(Path(sys.argv[1]).resolve(), Path(sys.argv[2] if len(sys.argv) > 2 else "out").resolve()))

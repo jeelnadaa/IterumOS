@@ -4,8 +4,7 @@
 use std::time::Duration;
 
 use iterum_components::{
-    Acceleration, Action, Bind, ClickMethod, CmdKey, Event as Happening, FocusMouse, Motion, PowerAction, ScrollMethod, Side, TitleClick,
-    WindowButton,
+    Acceleration, Action, Bind, ClickMethod, CmdKey, Event as Happening, FocusMouse, Motion, ScrollMethod, Side, TitleClick, WindowButton,
 };
 use smithay::backend::input::{
     AbsolutePositionEvent, Axis, AxisSource, ButtonState, Event, GestureBeginEvent, GestureEndEvent, GesturePinchUpdateEvent as _,
@@ -40,6 +39,10 @@ type Under = Option<(WlSurface, Point<f64, Logical>)>;
 
 #[derive(Default)]
 pub struct Input {
+    /// Keys typed after a menu was asked for and before it is there. They belong to the menu.
+    kept_keys: Option<Vec<(Keycode, KeyState, smithay::backend::input::InputTime)>>,
+    /// Ends the waiting if no menu comes.
+    keep_until: Option<smithay::reexports::calloop::RegistrationToken>,
     pub held: Held,
     /// Mouse buttons that are down, oldest first.
     pub buttons: Vec<u32>,
@@ -118,6 +121,7 @@ impl State {
     pub fn activity(&mut self) {
         let seat = self.seat.clone();
         self.proto.idle_notify.notify_activity(&seat);
+        self.idle_reset();
         if self.input.screens_off {
             self.screens_off(false);
         }
@@ -308,7 +312,34 @@ impl State {
         self.input_event(event);
     }
 
+    /// A menu takes a moment to open. Someone who types quickly would lose the first
+    /// letters to the window behind it, so they wait here until the menu is ready.
+    pub fn keep_keys_for_menu(&mut self) {
+        if self.panel_focus.is_none() && self.input.kept_keys.is_none() && !self.lock.active {
+            self.input.kept_keys = Some(vec![]);
+            // If no menu comes, nothing may be lost either. A slow PC needs a while to open one.
+            self.input.keep_until = self.after(Duration::from_millis(1500), |s| {
+                s.input.keep_until = None;
+                s.give_kept_keys();
+            });
+        }
+    }
+
+    pub fn give_kept_keys(&mut self) {
+        // Else it would end the waiting for the next menu too early.
+        if let Some(t) = self.input.keep_until.take() {
+            self.handle.remove(t);
+        }
+        for (code, state, time) in self.input.kept_keys.take().unwrap_or_default() {
+            self.key(code, state, time);
+        }
+    }
+
     fn key(&mut self, code: Keycode, state: KeyState, time: smithay::backend::input::InputTime) {
+        if let Some(kept) = &mut self.input.kept_keys {
+            kept.push((code, state, time));
+            return;
+        }
         let Some(keyboard) = self.seat.get_keyboard() else { return };
         let serial = SERIAL_COUNTER.next_serial();
         self.repeat_for_programs(&keyboard, code, state, time);
@@ -333,6 +364,7 @@ impl State {
         let mut wait = None;
         let mut finish = None;
         let mut translate = false;
+        let mut power = false;
         keyboard.input::<(), _>(self, code, state, serial, time, |s, mods, key| {
             let sym = key.raw_latin_sym_or_raw_current_sym().unwrap_or_else(|| key.modified_sym());
             let held: Held = [mods.logo, mods.ctrl, mods.alt, mods.shift];
@@ -368,6 +400,11 @@ impl State {
             let d = if pressed { s.binds.press(code, &name, before, cx) } else { s.binds.release(code, &name, before, cx) };
             actions.extend(d.run.iter().map(doing));
             (repeat, wait) = (d.repeat, d.wait_for);
+            if pressed && name == "XF86PowerOff" && d.run.is_empty() {
+                power = true;
+                s.input.ignored.push(key.raw_code());
+                return FilterResult::Intercept(());
+            }
             if d.swallow {
                 s.input.ignored.push(key.raw_code());
                 return FilterResult::Intercept(());
@@ -385,6 +422,9 @@ impl State {
             self.press_as_ctrl(code, time);
         } else if !pressed && self.input.translated.contains(&code) {
             self.input.translated.retain(|c| *c != code);
+        }
+        if power {
+            self.power_button();
         }
         if let Some(choose) = finish {
             self.finish_switch(choose);
@@ -457,6 +497,19 @@ impl State {
     }
 
     pub fn send_keys(&mut self, keys: &str) {
+        self.send_keys_soon(keys.to_string(), 60);
+    }
+
+    /// The keys are for the window. A menu that asked for this may still be closing.
+    fn send_keys_soon(&mut self, keys: String, tries: u32) {
+        if self.panel_focus.is_some() && tries > 0 {
+            self.after(Duration::from_millis(25), move |s| s.send_keys_soon(keys, tries - 1));
+        } else {
+            self.send_keys_now(&keys);
+        }
+    }
+
+    fn send_keys_now(&mut self, keys: &str) {
         let Ok(combo) = iterum_schema::keys::parse(keys) else {
             warn!("\"{keys}\" isn't a key combination");
             return;
@@ -477,6 +530,8 @@ impl State {
         let real = k.modifier_state();
         let [logo, ctrl, alt, shift] = combo.modifiers;
         k.set_modifier_state(ModifiersState { logo, ctrl, alt, shift, ..real });
+        // `input` only reports modifiers that change while it runs, and these changed before.
+        k.advertise_modifier_state(self);
         for state in [KeyState::Pressed, KeyState::Released] {
             k.input::<(), _>(self, code, state, SERIAL_COUNTER.next_serial(), smithay::backend::input::InputTime::now(), |_, _, _| {
                 FilterResult::Forward
@@ -674,7 +729,7 @@ impl State {
         if let Some((surface, origin)) = &under {
             with_pointer_constraint(surface, &pointer, |c| {
                 let Some(c) = c.filter(|c| c.is_active()) else { return };
-                if !c.region().is_none_or(|r| r.contains((at - *origin).to_i32_round())) {
+                if !c.region().is_none_or(|r| r.contains((at - *origin).to_i32_floor())) {
                     return;
                 }
                 match &*c {
@@ -693,7 +748,7 @@ impl State {
         if let Some(region) = region {
             // Kept inside the window, as games in a window ask for.
             let inside = under.as_ref().is_some_and(|(s, origin)| {
-                region.is_none_or(|r| r.contains((to - *origin).to_i32_round())) && self.surface_under(to).is_some_and(|(n, _)| n == *s)
+                region.is_none_or(|r| r.contains((to - *origin).to_i32_floor())) && self.surface_under(to).is_some_and(|(n, _)| n == *s)
             });
             if !inside {
                 pointer.frame(self);
@@ -705,7 +760,7 @@ impl State {
         if let Some((surface, origin)) = after {
             with_pointer_constraint(&surface, &pointer, |c| {
                 if let Some(c) = c.filter(|c| !c.is_active())
-                    && c.region().is_none_or(|r| r.contains((to - origin).to_i32_round()))
+                    && c.region().is_none_or(|r| r.contains((to - origin).to_i32_floor()))
                 {
                     c.activate();
                 }
@@ -1052,14 +1107,7 @@ impl State {
         if self.screens.iter().any(|s| !s.name.starts_with("eDP")) {
             return;
         }
-        let action = match self.set.power.lid {
-            PowerAction::Lock => Action::Lock,
-            PowerAction::ScreenOff => Action::ScreensOff,
-            PowerAction::Sleep => Action::Sleep,
-            PowerAction::Menu | PowerAction::ShutDown => Action::PowerMenu,
-            PowerAction::None => return,
-        };
-        self.act(&Doing::just(action, ""));
+        self.do_power(self.set.power.lid);
     }
 
     // -- devices

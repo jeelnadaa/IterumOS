@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! What `iter` and the Store do. Both use this, so both can do the same.
+//!
+//! * [`packages`] installs, removes and finds programs.
+//! * [`snapshots`] keeps older states of the system and goes back to them.
+//! * [`boot`] writes the start menu of the PC, and notices failed starts.
+//! * [`update`] gets a newer, tested state.
+//! * [`custom`] changes a package and keeps the change through updates.
+
+pub mod boot;
+pub mod custom;
+pub mod packages;
+pub mod snapshots;
+pub mod system;
+pub mod update;

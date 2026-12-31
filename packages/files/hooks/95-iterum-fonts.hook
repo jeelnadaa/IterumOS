@@ -1,0 +1,13 @@
+# fontconfig skips a folder whose date didn't change. In the image all dates are
+# the same, so it would miss every font installed after its first look.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Path
+Target = usr/share/fonts/*
+
+[Action]
+Description = Listing all fonts...
+When = PostTransaction
+Exec = /usr/bin/fc-cache --really-force --system-only

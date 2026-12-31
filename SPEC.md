@@ -224,6 +224,84 @@ Each theme has its own movement. Windows-style windows open quickly and shrink i
 
 A theme is only a set of config files, in [`themes/`](themes). Switching keeps your own changes and can be undone.
 
+### Three designs
+
+The owner asked for three complete designs. They are drawn first and shown to the owner, and **nothing goes into the OS before the owner approves them** (tasks 5.7 and 5.8).
+
+| Design | What it is |
+|---|---|
+| **Windows-style** | The layout people know from Windows, in liquid glass across the whole system |
+| **Mac-style** | The layout people know from macOS, in liquid glass across the whole system |
+| **IterumOS** | Our own layout and look, and the best of the three. It is measured against the most impressive Hyprland setups people share. |
+
+- **None of the three is plain.** The Windows-style and Mac-style designs keep the layout and habits people know, but look modern and polished in their own right. They aren't copies of an old desktop.
+- **The IterumOS design** is built from the logo, the repeat sign. It looks like nothing else, and must not look generated: no neon glow, no gradient borders, no glass, no floating pills.
+  - *Layout.* A frame holds the wallpaper. Its left side is a **thick bar** with everything on it. Beside it a **thin bar** shows the desktops, the current one longest; it widens to show what is on each.
+  - *Panels* are the frame growing: Start slides out of the bar, search and messages come down from the top, the window switcher comes up from below, and the lock screen is the bar taking a third of the screen.
+  - *Colour* is flat and comes from the wallpaper: frame, surfaces, accent, folders and icons.
+  - *Window buttons* are the shapes of the logo: thin bar, square, circle. The usual signs appear inside when the pointer is near.
+  - *Letters* are Atkinson Hyperlegible Next, the typeface of the brand.
+  - Without blur and transparency it is also the fastest design to draw. It works from the first minute, with the mouse too, and needs no config file. Windows overlap by default and tiling is one click away.
+- **Shortcuts are a separate choice:** Windows, macOS or IterumOS shortcuts work with any design.
+- Each design covers everything a fresh install shows: first start, lock screen, taskbar or Dock, Start menu, search, quick settings, notifications, window switcher, overview, window frames and every system app.
+- The system apps get new layouts and text sizes. The first versions work, but the owner finds them poorly laid out.
+- Hovering, pressing, opening, closing and finishing something each have an animation that shows what happened. "Reduce motion" turns them into simple fades, and each one can be changed or turned off.
+- **Changing the look is animated.** It happens when the design, light or dark, accent or wallpaper changes, and the new look is complete before it is shown. Windows-style: slanted panes of glass open side by side. Mac-style: a drop falls where the pointer is and spreads. IterumOS: the repeat sign crosses the screen, thin bar first. It takes at most 0.9 s, never blocks input, and "Reduce motion" makes it a short fade.
+- **Text always fits.** No label is cut, wraps inside a button or lies under another part, in any design at any window size from 380 × 260. Programs rearrange to the width of their *window*, not of the screen. An automatic check measures every text and every overlap.
+- Glass is our own drawing. Nothing from Microsoft or Apple is copied. Text on glass keeps the contrast rules of section 13, and the Light look turns glass off.
+
+### Wallpapers
+
+A fresh install brings nine, all our own, drawn by code, each with a light and a dark version. They are calm: one subject, few colours, and quiet where icons and widgets lie.
+
+| Group | Wallpapers | Default for |
+|---|---|---|
+| Cool | Silk, Snow, Moonrise | Windows-style: Silk |
+| Warm | Apricot, Dune, Evening | Mac-style: Evening |
+| Instruments | Cello, Piano, Horn | IterumOS: Cello |
+
+Any of them works with any design. They are chosen in Settings under **Wallpaper**, with `iterumctl set wallpaper.picture`, or in the file; own pictures too. With **Colours from the wallpaper** on, the accent follows the picture, and in the IterumOS design every colour does.
+
+### Devices and everyday settings
+
+What people expect to find without looking for it. Everything here can be done in Settings, in quick settings where it is used often, and with a command. Nothing sends people to a terminal.
+
+**Sound.** Every output and input the PC has can be chosen, at any time, while something plays.
+
+| What | How it works |
+|---|---|
+| Choose the output and the input | The arrow beside the volume slider lists every speaker, headphone, screen and Bluetooth device; the one beside the microphone lists every microphone. One click changes it, and what is playing moves along. |
+| One program, its own device | Music on the speakers and a call on the headset. Each program that makes or records sound has its own volume, mute, output and input. |
+| Several outputs at once | Two or more speakers or headphones can play the same sound together |
+| It remembers | A device that is plugged in again is used again, if it was chosen before. A new one asks once. If the device in use is unplugged, sound goes to the last one used, and what plays is paused so that a speaker doesn't start by surprise. |
+| Each device | Its own volume, balance, name, and port or mode, such as headphones or speakers, or Bluetooth in high quality or with microphone. Devices that are never used can be hidden. |
+| Check it | A test sound for each speaker, and a level that moves when the microphone hears something |
+| Microphone | Noise removal, amplification, and one switch that mutes it everywhere, with a sign on the bar while something listens |
+
+**Other devices and settings**
+
+| Area | What can be done |
+|---|---|
+| Bluetooth | Find, pair, rename and forget devices, connect several at once, see their battery, send and receive files |
+| Cameras | Choose the standard camera, see its picture, change brightness and zoom, and block it for every program |
+| Screens | Arrange by dragging, duplicate, extend or use only one, own size and refresh rate for each, the main one, HDR where it works, night light by time or sun. An arrangement is remembered for each set of screens. |
+| Printers and scanners | Found by themselves; standard printer, queue, two-sided, scan to a file |
+| Network | Wi-Fi, cable, hidden networks, hotspot, VPN, own DNS, proxy, metered connections, flight mode, sharing a password as a QR code |
+| Mouse, touchpad, keyboard, pen, controller | Own settings for *each* device, not only each kind; button and key changes; a page to test them |
+| USB and drives | Open, eject safely, format, check health, choose what happens when one is plugged in |
+| Standard programs | For the web, mail, music, pictures, video and every file type; ask each time or always |
+| Storage | What takes space, by kind and by program; clean up safely; warn before it is full |
+| Power | Saver, balanced or fast; when to dim, lock and sleep, with battery and with cable; battery limit; which program uses the most |
+| Programs | List, remove, reset, start with the PC, and their permissions, all in one place |
+| People | More than one person, each with own files and look; guest; what a child may use and how long |
+| Date, language, region | Several clocks, own formats, several keyboard layouts with one key to change, input methods |
+| Recording | The screen, a window or a part, with system sound, the microphone or both |
+| Focus | Quiet times by schedule, and exceptions for people and programs |
+| Sharing | Files and printers with other PCs, and seeing this PC from another one. Off until turned on. |
+| Backup | To a drive or a server, by schedule, and getting back one file or everything |
+
+A device that can't do something doesn't show it. If a device needs a driver that isn't there, Settings says so and offers it.
+
 ## 5. Customization system
 
 This is the main reason for IterumOS to exist.
@@ -511,6 +589,22 @@ Measured on a reference PC we choose in Phase 1: a mid-range machine about five 
 | Config change applied | ≤ 50 ms |
 | Wake from sleep to lock screen | ≤ 1 s |
 
+### Low-end PCs
+
+The owner wants weak PCs to feel fast too, so they have budgets of their own. The target is a PC of about 2012: two slow processor cores, 2 GB of memory, a hard disk or old SSD, and old built-in graphics.
+
+It is measured in a virtual machine made this weak on purpose: two cores held at 30 % speed, 2 GB of memory, and all drawing done by the processor, which is slower than any real graphics chip of that time.
+
+| Measure on the weak PC | Target |
+|---|---|
+| Kernel start to usable desktop | ≤ 25 s |
+| Memory after login, no apps open | ≤ 450 MB |
+| Idle processor use | ≤ 1 % |
+| Start menu or Alt+Tab visible | ≤ 150 ms |
+| Drawing one frame while a window moves, processor only | ≤ 33 ms |
+
+**Effects fit the PC.** `theme.effects` is `auto` by default. It starts from what the graphics can do, and steps down by itself when frames come late: first live blur, then shadows, then movement. It never drops a function, only decoration, and the user can fix it at any level.
+
 ### How we reach them
 
 **Compositor:** redraw only what changed; send fullscreen games and video straight to the display; support variable refresh rate; use a separate high-priority thread for input and frames; never wait on disk or network while drawing.
@@ -639,15 +733,19 @@ Arch packages change daily, so they don't go straight to users.
 | **Fast** | After automated tests, daily | Enthusiasts |
 | **Dev** | Straight away | Contributors |
 
+A channel is a small file in this repository that names one dated state of the Arch packages and one version of IterumOS, with its checksum. So there is no server that can be attacked or switched off, and everyone can see what changed. A fourth choice, **Arch**, follows the Arch mirrors directly.
+
 Urgent security fixes reach every channel as soon as they pass a shorter test. The whole package set moves together, because partly updated Arch systems break.
 
 ### Recovery
 
-1. A snapshot is taken before every update.
-2. The update is prepared in the background and applied at restart. We never force a restart.
-3. If the new system fails to start twice, the previous one starts by itself.
-4. Older snapshots can be picked from the boot menu.
-5. A recovery system on its own partition can repair, reset or reinstall while keeping files.
+1. A snapshot is taken before every change of packages, also when someone uses `pacman` directly. The kernel that belongs to it is kept too.
+2. The update is installed while the PC is used. A restart is only suggested when the kernel or the desktop changed, and never forced.
+3. If the new system fails to start twice, the previous one starts by itself and says so. This also covers a power cut in the middle of an update.
+4. Older snapshots can be picked from the start menu of the PC, or with `iter rollback`.
+5. The USB stick can repair, reset or reinstall while keeping files.
+
+**On old PCs (BIOS)** the start menu can't count failed starts, so step 3 needs the user to pick the older system by hand.
 
 Snapshots are **not** backups, since they are on the same disk. A backup app for external drives and cloud storage is included.
 
@@ -774,6 +872,7 @@ A desktop people recognise and can make their own.
 | 2.6 | Boot animation editor | Style, colours, logo and speed change from Settings; a broken design falls back to the default |
 | 2.7 | Built-in guide | Every setting has a help page made from its schema |
 | 2.8 | Hyprland-level control | Every area in section 5.9 works from the files and from the visual editor; the Hyprland list has no unexplained gap |
+| 2.9 | Devices and everyday settings | Every row of section 4 "Devices and everyday settings" works in Settings and by command. Sound is tested with several virtual speakers and microphones: choosing, moving what plays, one program on its own device, unplugging and plugging in again |
 
 ### Phase 3: Apps and packages
 
@@ -806,12 +905,14 @@ Fast, accessible and ready for the public.
 
 | ID | Task | Finished when |
 |---|---|---|
-| 5.1 | Speed | Every budget in section 9 is met on the reference PC |
+| 5.1 | Speed | Every budget in section 9 is met, on the reference PC and in the deliberately weak virtual machine |
 | 5.2 | Accessibility and languages | People who rely on assistive tools complete the main tasks |
 | 5.3 | Hardware testing | Works in virtual machines with old and new firmware and different graphics and disks, then on the owner's PC; users can report their PC to a published list |
 | 5.4 | Outside security audit | Serious problems are fixed |
 | 5.5 | Public beta | Feedback handled; no known data-loss bugs |
-| 5.6 | Version 1.0 | Every task above is finished |
+| 5.6 | Version 1.0 | Every other task is finished, and every section of this document has been compared with the finished system. What differs is fixed, or listed in PROGRESS.md with the reason |
+| 5.7 | Three complete designs | Windows-style, Mac-style and IterumOS designs show every part in section 4 "Three designs" and "Wallpapers" with their animations, the check for cut and overlapping text finds nothing, and the owner approves them |
+| 5.8 | Build the approved designs | The OS looks and moves like the approved designs in tests that compare pictures, the change of look included; the nine wallpapers are installed; no text is cut or covered; shortcuts can be chosen separately; section 9 budgets still hold |
 
 Speed, security and accessibility are checked from Phase 1 on. Phase 5 is for tuning and proof, not for adding them.
 

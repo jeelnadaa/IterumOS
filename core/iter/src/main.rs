@@ -1,0 +1,246 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! `iter`: programs, updates, snapshots and your own builds, as commands.
+
+use std::process::ExitCode;
+
+use iter::boot::{self, Started};
+use iter::packages::{self, Package, Source};
+use iter::system::{Done, Root, as_root, is_root};
+use iter::{custom, snapshots, update};
+
+const HELP: &str = "\
+iter: programs and updates for IterumOS
+
+Programs
+  search WORDS              find a program
+  install NAME...           install it
+  remove NAME...            remove it, and what only it needed
+  list                      what you installed
+  about NAME                everything about a program
+
+Updates
+  check                     look for updates
+  update                    install them
+  channel [NAME]            how tested updates should be: stable, fast, dev, arch
+
+Going back
+  snapshots                 older states of the system
+  snapshot [WHY]            keep the state of now
+  rollback [NUMBER]         go back to one; without a number, to the newest
+  forget NUMBER             delete one
+
+Your own version of a program
+  edit NAME                 get its recipe, to change it
+  build NAME                build it with your changes and install it
+  diff NAME                 show your changes
+  reset NAME                back to the original
+
+--yes answers every question with yes. --json is for programs that read this.
+";
+
+fn main() -> ExitCode {
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let mut flag = |names: &[&str]| args.iter().position(|a| names.contains(&a.as_str())).map(|i| args.remove(i)).is_some();
+    let (yes, json) = (flag(&["--yes", "-y", "--noconfirm"]), flag(&["--json"]));
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    match go(&words, !yes, json) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("{e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// Starts itself again as root, for commands that change the whole system.
+fn again(words: &[&str], ask: bool) -> Done {
+    let mut all = words.to_vec();
+    if !ask {
+        all.push("--yes");
+    }
+    as_root("iter", &all)
+}
+
+fn show<T: serde::Serialize>(v: &T) -> Done {
+    println!("{}", serde_json::to_string_pretty(v).map_err(|e| e.to_string())?);
+    Ok(())
+}
+
+fn go(words: &[&str], ask: bool, json: bool) -> Done {
+    let root = Root::default();
+    match words {
+        [] | ["help" | "--help" | "-h"] => {
+            print!("{HELP}");
+            Ok(())
+        }
+        ["search", what @ ..] if !what.is_empty() => {
+            let all = packages::search(what);
+            if json {
+                return show(&all);
+            }
+            if all.is_empty() {
+                return Err("Nothing found.".into());
+            }
+            all.iter().take(40).for_each(line);
+            Ok(())
+        }
+        ["install" | "add", names @ ..] if !names.is_empty() => packages::install(names, ask),
+        ["remove", names @ ..] if !names.is_empty() => packages::remove(names, ask),
+        ["list"] => {
+            let all = packages::installed();
+            if json {
+                return show(&all);
+            }
+            all.iter().for_each(line);
+            Ok(())
+        }
+        ["about", name] => {
+            let facts = packages::about(name)?;
+            if json {
+                return show(&facts);
+            }
+            facts.iter().for_each(|(k, v)| println!("{k:<18} {v}"));
+            for r in packages::rights(name) {
+                println!("{:<18} {r}", "Right");
+            }
+            Ok(())
+        }
+        ["check"] if is_root() => news(&update::check(&root)?, json),
+        ["check"] => {
+            again(words, ask)?;
+            Ok(())
+        }
+        ["known"] => news(&update::known(&root), json),
+        ["update"] if is_root() => {
+            let restart = update::update(&root, ask)?;
+            println!("{}", if restart { "Done. Restart when it suits you, to use all of it." } else { "Done." });
+            Ok(())
+        }
+        ["channel"] => {
+            let now = update::settings(&root).channel;
+            for (n, help) in update::CHANNELS {
+                println!("{} {n:<8} {help}", if n == now { "*" } else { " " });
+            }
+            Ok(())
+        }
+        ["channel", name] if is_root() => update::choose_channel(&root, name),
+        ["snapshots"] => {
+            let all = snapshots::list(&root);
+            if json {
+                return show(&all);
+            }
+            let now = boot::started(&root.read("/proc/cmdline").unwrap_or_default());
+            for s in all.iter().rev() {
+                println!(
+                    "{:>5}  {}  {}{}",
+                    s.number,
+                    s.when_text(),
+                    s.why,
+                    if now == Started::Snapshot(s.number) { "  (in use now)" } else { "" }
+                );
+            }
+            Ok(())
+        }
+        ["snapshot", why @ ..] if is_root() => {
+            let why = if why.is_empty() { "made by hand".into() } else { why.join(" ") };
+            println!("Kept as number {}.", boot::before_change(&root, &why)?);
+            Ok(())
+        }
+        ["rollback", number @ ..] if is_root() && number.len() < 2 => {
+            let now = boot::started(&root.read("/proc/cmdline").unwrap_or_default());
+            let n = match (number, now) {
+                ([n], _) => n.parse().map_err(|_| "Give the number of a snapshot. See: iter snapshots")?,
+                // Started from an older state: make exactly that one permanent.
+                (_, Started::Snapshot(n)) => n,
+                _ => snapshots::list(&root).last().ok_or("There is no snapshot yet.")?.number,
+            };
+            snapshots::go_back(&root, n)?;
+            println!("Restart to go back to number {n}. Your own files stay as they are.");
+            Ok(())
+        }
+        ["forget", n] if is_root() => {
+            snapshots::delete(&root, n.parse().map_err(|_| "Give the number of a snapshot.")?)?;
+            boot::write_menu(&root, &snapshots::list(&root), false)
+        }
+        ["edit", name] => {
+            let f = custom::edit(name)?;
+            println!("The recipe is in {}\nChange PKGBUILD or add patches there, then: iter build {name}", f.display());
+            Ok(())
+        }
+        ["build", name] => custom::build(name, ask),
+        ["diff", name] => {
+            print!("{}", custom::diff(name)?);
+            Ok(())
+        }
+        ["reset", name] => custom::reset(name, ask),
+        ["own"] => show(&custom::all(&root)),
+
+        // -- used by iter itself, by pacman and by the system
+        ["add-own", own, files @ ..] if is_root() => custom::add(&root, own, files, ask),
+        ["drop-own", name] if is_root() => custom::drop_own(&root, name, ask),
+        ["carry-over", name, version] => custom::carry_and_build(name, version),
+        ["hook", "before"] if is_root() => {
+            // In the image and while installing there is nothing to keep yet.
+            if !root.at("/.snapshots").is_dir() || !boot::can_start(&root) {
+                return Ok(());
+            }
+            boot::before_change(&root, "before a change of programs").map(drop)
+        }
+        ["hook", "after"] if is_root() => {
+            if !root.at("/.snapshots").is_dir() || !boot::can_start(&root) {
+                return Ok(());
+            }
+            boot::write_menu(&root, &snapshots::list(&root), true)
+        }
+        ["started"] => {
+            match boot::started(&root.read("/proc/cmdline").unwrap_or_default()) {
+                Started::System => println!("system"),
+                Started::Snapshot(n) => println!("snapshot {n}{}", if boot::failed(&root) { " because the newer one failed" } else { "" }),
+            }
+            Ok(())
+        }
+        ["update" | "channel" | "snapshot" | "rollback" | "forget" | "add-own" | "drop-own" | "hook", ..] if !is_root() => {
+            again(words, ask)
+        }
+        [other, ..] => Err(format!("iter doesn't know \"{other}\" with these words. See: iter help")),
+    }
+}
+
+fn line(p: &Package) {
+    let from = match p.source {
+        Some(Source::Flathub) => "sandboxed",
+        Some(Source::Own) => "your own",
+        _ => "",
+    };
+    println!(
+        "{}{} {}{}",
+        p.id,
+        if p.installed { " *" } else { "" },
+        p.version,
+        if from.is_empty() { String::new() } else { format!("  ({from})") }
+    );
+    if !p.about.is_empty() {
+        println!("    {}", p.about);
+    }
+}
+
+fn news(n: &update::News, json: bool) -> Done {
+    if json {
+        return show(n);
+    }
+    if n.packages.is_empty() && n.flatpaks.is_empty() {
+        println!("Everything is up to date.");
+        return Ok(());
+    }
+    for (name, old, new) in &n.packages {
+        println!("{name}  {old} → {new}");
+    }
+    for f in &n.flatpaks {
+        println!("{f}");
+    }
+    if !n.notes.is_empty() {
+        println!("\n{}", n.notes);
+    }
+    println!("\nInstall them with: iter update");
+    Ok(())
+}

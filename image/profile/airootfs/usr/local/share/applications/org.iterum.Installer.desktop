@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Install IterumOS
+Comment=Put IterumOS on this PC
+Exec=iterum-installer
+Icon=org.iterum.Installer
+Type=Application
+Categories=System;
+Keywords=setup;install;dual boot;partition;disk;
+StartupNotify=true

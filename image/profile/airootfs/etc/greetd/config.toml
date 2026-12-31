@@ -1,0 +1,14 @@
+# The live system goes straight to the desktop. An installed one shows the login screen.
+[terminal]
+vt = 1
+
+[general]
+source_profile = true
+
+[default_session]
+command = "systemd-cat -t iterum-login iterum-compositor --once -- iterum-lock --login"
+user = "greeter"
+
+[initial_session]
+command = "iterum-session"
+user = "live"

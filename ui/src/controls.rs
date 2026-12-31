@@ -204,6 +204,19 @@ fn number(setting: &'static Setting, (min, max, step, digits, unit): (f64, f64, 
     Editor { widget: row.upcast(), refresh, wide: false }
 }
 
+/// Gives a drop-down list its name for screen readers. GTK names it after what is chosen,
+/// so people would hear "Standard device" and not what it is for.
+pub fn name_list(w: &gtk::DropDown, name: &str) {
+    let name = name.to_string();
+    let say = move |w: &gtk::DropDown| {
+        w.reset_relation(gtk::AccessibleRelation::LabelledBy);
+        let value = w.selected_item().and_downcast::<gtk::StringObject>().map(|s| s.string()).unwrap_or_default();
+        w.update_property(&[Property::Label(&name), Property::ValueText(&value)]);
+    };
+    say(w);
+    w.connect_selected_item_notify(say);
+}
+
 fn choice(setting: &'static Setting, choices: &'static [ChoiceInfo], get: Get, set: Set) -> Editor {
     let quiet = Quiet::default();
     let titles: Vec<String> = choices.iter().map(|c| tr(c.title)).collect();

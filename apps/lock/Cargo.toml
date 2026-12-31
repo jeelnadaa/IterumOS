@@ -1,0 +1,19 @@
+[package]
+name = "iterum-lock"
+description = "The lock screen and the login screen"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+gtk.workspace = true
+gtk4-session-lock = { version = "0.5", features = ["v1_2"] }
+iterum-components.workspace = true
+iterum-ui.workspace = true
+pam-client2 = { version = "0.5.6", default-features = false }
+serde_json.workspace = true
+
+[lints]
+workspace = true

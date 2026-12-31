@@ -1,0 +1,631 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""SPEC 2.1: the parts around the windows work with keys, mouse and a screen reader.
+
+Run on Linux:  python3 tests/desktop/test_shell.py [NAME OF ONE GROUP]
+"""
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).parents[1] / "system"))
+from desktop import BIN, Desktop, main, near, wait  # noqa: E402
+from eyes import Eyes  # noqa: E402
+from sound_server import SoundServer  # noqa: E402
+
+W, H = 1280, 800
+QUIET = {"ITERUM_NO_WELCOME": "1"}
+
+
+class Shell(Desktop):
+    """A desktop with the shell, once its first bar is there."""
+
+    def __init__(self, config="", **more):
+        super().__init__(config, shell=True, env={**QUIET, **more.pop("env", {})}, **more)
+        self.eyes = Eyes(self)
+        wait(lambda: self.panels(), 15)
+        time.sleep(1.2)
+
+    def panels(self):
+        """The parts on the screen, by name."""
+        return {p["name"].removeprefix("iterum-"): p for p in self.ask("panels")["panels"]}
+
+    def opens(self, name, timeout=4):
+        return bool(wait(lambda: name in self.panels(), timeout))
+
+    def closes(self, name, timeout=4):
+        return bool(wait(lambda: name not in self.panels(), timeout))
+
+    def run(self, *command, **more):
+        return subprocess.run(command, env=self.env, capture_output=True, text=True, timeout=20, **more)
+
+    def notify(self, *args):
+        return self.run("notify-send", *args).stdout.strip()
+
+    def settings(self, part):
+        """What the user's own files say now."""
+        return "\n".join(f.read_text() for f in self.user.glob("*.kdl"))
+
+
+def taskbar(check):
+    with Shell() as d:
+        e, p = d.eyes, d.panels()["taskbar"]
+        check((p["x"], p["y"], p["width"], p["height"]) == (0, H - 48, W, 48), "the taskbar fills the bottom edge", p)
+        a = d.open("foot", "--title=One", "cat")["id"]
+        d.do("maximize")
+        d.settle()
+        w = d.window(a)
+        check(w["y"] + w["height"] == H - 48, "a maximized window ends at the taskbar", w["y"] + w["height"])
+        d.do("maximize")
+        d.settle()
+        b = e.one("button", "Foot", "Taskbar")
+        check("One" in b["name"] or "1 window" in b["name"], "an open program is in the taskbar, with its window", b["name"])
+        d.click(p["x"] + b["x"] + b["width"] / 2, p["y"] + 20)
+        check(wait(lambda: not d.window(a)["visible"]), "a click on the active program minimizes it")
+        d.click(p["x"] + b["x"] + b["width"] / 2, p["y"] + 20)
+        check(wait(lambda: d.window(a)["visible"] and d.focused() == a), "another click brings it back")
+
+        # The button must stay the same one while it changes, or a click in that moment is lost.
+        d.move(p["x"] + b["x"] + b["width"] / 2, p["y"] + 20)
+        d.xdo("mousedown", 1)
+        d.do("minimize", window=a)
+        wait(lambda: not d.window(a)["visible"])
+        time.sleep(0.4)
+        d.xdo("mouseup", 1)
+        check(wait(lambda: d.window(a)["visible"]), "a click counts even if the button changes while it is pressed")
+
+        # Pinning, from the menu of the right button.
+        d.click(p["x"] + b["x"] + b["width"] / 2, p["y"] + 20, button=3)
+        pin = wait(lambda: [x for x in e.all("button") if x["name"].startswith("Pin")])
+        check(pin, "a right click shows a menu", e.names("button"))
+        e.press("button", pin[0]["name"])
+        check(wait(lambda: '"foot"' in d.settings("taskbar") or "foot" in d.settings("taskbar")), "pinning writes the settings file", d.settings("taskbar"))
+        d.do("close", window=a)
+        wait(lambda: d.window(a) is None)
+        time.sleep(0.4)
+        check(wait(lambda: e.all("button", "Foot", "Taskbar")), "a pinned program stays after its window closed")
+        first = e.one("button", "Foot", "Taskbar")
+        d.click(p["x"] + first["x"] + 15, p["y"] + 20)
+        check(wait(lambda: d.window(app="foot"), 10), "a click on a pinned program starts it")
+
+        # The corner shows the desktop.
+        d.click(W - 3, H - 20)
+        check(wait(lambda: not any(w["visible"] for w in d.windows())), "the corner shows the desktop")
+
+        # Changes in the file show at once.
+        for side, want in [("top", (0, 0, W, 48)), ("left", (0, 0, 48, H)), ("right", (W - 48, 0, 48, H))]:
+            d.configure(f'taskbar {{ position "{side}"; }}\n')
+            ok = wait(lambda: (lambda p: p and near((p["x"], p["y"], p["width"], p["height"]), want))(d.panels().get("taskbar")), 3)
+            check(ok, f"the taskbar moves to the {side}", d.panels().get("taskbar"))
+        d.configure('taskbar { height 72; margin 10; item "start"; item "space"; item "clock"; }\n')
+        ok = wait(lambda: (lambda p: p and p["height"] == 72 and p["width"] == W - 20 and p["y"] == H - 82)(d.panels().get("taskbar")), 3)
+        check(ok, "height and margin change", d.panels().get("taskbar"))
+        time.sleep(0.3)
+        names = e.names("button", "Taskbar")
+        check(len(names) == 2, "only the chosen items are there", names)
+        d.configure('taskbar { autohide "always"; }\n')
+        d.move(400, 300)
+        hidden = wait(lambda: (lambda p: p and p["y"] >= H - 4)(d.panels().get("taskbar")), 4)
+        check(hidden, "it hides by itself", d.panels().get("taskbar"))
+        d.move(640, H - 1)
+        check(wait(lambda: d.panels()["taskbar"]["y"] == H - 48, 3), "and comes back when the pointer touches the edge", d.panels()["taskbar"])
+        d.configure("taskbar { enabled #false; }\n")
+        check(d.closes("taskbar"), "it can be turned off")
+
+
+def start_menu(check):
+    with Shell() as d:
+        e = d.eyes
+        d.keys("super")
+        check(d.opens("menu-start"), "the Windows key opens the Start menu")
+        check(wait(lambda: e.one("entry", "Search", "Start menu")["focused"]), "and the keyboard is in the search box")
+        for part in ["Pinned", "All programs", "Settings", "Power", "Firefox"]:
+            check(e.all(None, part, "Start menu"), f'it has "{part}"')
+        d.keys("super")
+        check(d.closes("menu-start"), "the Windows key closes it again")
+
+        # Combinations with the Windows key must not open it.
+        w = d.terminal()["id"]
+        d.keys("super+Left")
+        time.sleep(0.5)
+        check("menu-start" not in d.panels(), "Win+Left doesn't open it")
+
+        times = []
+        for _ in range(5):
+            began = time.monotonic()
+            d.do("start-menu")
+            wait(lambda: "menu-start" in d.panels(), 2, 0.002)
+            times.append((time.monotonic() - began) * 1000)
+            d.keys("Escape")
+            check(d.closes("menu-start"), "Esc closes it") if len(times) == 1 else d.closes("menu-start")
+            time.sleep(0.3)
+        check(sorted(times)[2] < 150, "it opens quickly, even in the slow test build", f"{sorted(times)[2]:.0f} ms")
+        check(wait(lambda: d.focused() == w), "the window gets the keyboard back")
+
+        # Without any pause: what is typed while the menu still opens belongs to it.
+        subprocess.run(["xdotool", "key", "super", "type", "--delay", "8", "foo"], env=d.xenv, check=True)
+        first = wait(lambda: [r for r in e.all("list item", None, "Start menu") if r["selected"]])
+        check(first and first[0]["name"].startswith("Foot"), "typing finds a program", first and first[0]["name"])
+        n = len(d.windows())
+        d.keys("Return")
+        check(wait(lambda: len(d.windows()) > n, 10), "Enter starts it")
+        check(d.closes("menu-start"), "and the menu closes")
+
+        d.keys("super")
+        d.opens("menu-start")
+        time.sleep(0.2)
+        e.press("button", "All programs", "Start menu")
+        rows = wait(lambda: len(e.all("list item", None, "Start menu")) > 3 and e.names("list item", "Start menu"))
+        check(rows and rows == sorted(rows, key=str.lower), "all programs are listed by name", rows)
+        d.click(60, 60)
+        check(d.closes("menu-start"), "a click elsewhere closes it")
+        d.click(d.panels()["taskbar"]["x"] + e.one("button", "Start", "Taskbar")["x"] + 15, H - 20)
+        check(d.opens("menu-start"), "the Start button opens it")
+        d.click(d.panels()["taskbar"]["x"] + e.one("button", "Start", "Taskbar")["x"] + 15, H - 20)
+        check(d.closes("menu-start"), "and closes it")
+
+
+def searching(check):
+    with Shell() as d:
+        e = d.eyes
+        d.keys("super+s")
+        check(d.opens("menu-search"), "Win+S opens search")
+        time.sleep(0.2)
+        d.xdo("type", "--delay", "30", "12*(3+4)")
+        check(wait(lambda: e.all("list item", "= 84", "Search")), "it calculates", e.names("list item", "Search"))
+        d.keys("Return")
+        check(d.closes("menu-search") and wait(lambda: d.run("wl-paste", "-n").stdout == "84"), "Enter copies the result", d.run("wl-paste", "-n").stdout)
+        (d.home / "Documents").mkdir()
+        (d.home / "Documents/budget-2027.txt").write_text("x")
+        d.keys("super+s")
+        d.opens("menu-search")
+        time.sleep(0.2)
+        d.xdo("type", "--delay", "30", "budget")
+        check(wait(lambda: e.all("list item", "budget-2027.txt", "Search")), "it finds files")
+        d.keys("ctrl+a", "BackSpace")
+        d.xdo("type", "--delay", "30", "accent")
+        check(wait(lambda: e.all("list item", "Accent colour", "Search")), "it finds single settings", e.names("list item", "Search"))
+        d.keys("Return")
+        w = wait(lambda: d.window(app="org.iterum.Settings"), 10)
+        check(w, "and opens them in Settings")
+        d.keys("super+r")
+        check(d.opens("menu-run"), "Win+R opens the Run box")
+        time.sleep(0.2)
+        d.xdo("type", "--delay", "30", "foot --title=ran cat")
+        d.keys("Return")
+        check(wait(lambda: any(w["title"] == "ran" for w in d.windows()), 10), "and runs a command", d.windows())
+
+
+def switching(check):
+    with Shell() as d:
+        a, b, c = (d.terminal(t)["id"] for t in ("Alpha", "Beta", "Gamma"))
+        d.xdo("keydown", "alt")
+        d.xdo("key", "Tab")
+        check(d.opens("switcher"), "holding Alt+Tab shows the windows")
+        names = d.eyes.names(window="Window switcher")
+        check(all(any(n in x for x in names) for n in ("Alpha", "Beta", "Gamma")), "all of them are there", names)
+        d.xdo("key", "Tab")
+        d.picture(Path("out") / "switcher.png")
+        d.xdo("keyup", "alt")
+        check(wait(lambda: d.focused() == a), "two steps go to the third window", d.window(d.focused())["title"])
+        check(d.closes("switcher"), "letting go closes it")
+        seen = []
+        d.xdo("keydown", "alt")
+        d.keys("Tab")
+        d.xdo("keyup", "alt")
+        end = time.monotonic() + 0.5
+        while time.monotonic() < end:
+            seen.append("switcher" in d.panels())
+        check(d.focused() == c and not any(seen), "a quick Alt+Tab switches without showing anything", (d.window(d.focused())["title"], sum(seen)))
+
+        d.keys("super+Tab")
+        check(d.opens("menu-overview"), "Win+Tab shows all windows and desktops")
+        time.sleep(0.4)
+        d.eyes.press("button", "Beta", "All windows and desktops")
+        check(wait(lambda: d.focused() == b) and d.closes("menu-overview"), "choosing one shows it")
+        d.keys("super+Tab")
+        d.opens("menu-overview")
+        time.sleep(0.3)
+        d.eyes.press("button", "New desktop", "All windows and desktops")
+        check(wait(lambda: len(d.state()["desktops"]) == 2), "a new desktop can be made here")
+        time.sleep(0.5)
+        d.keys("super+Tab")
+        d.opens("menu-overview")
+        time.sleep(0.4)
+        d.picture(Path("out") / "overview.png")
+        d.eyes.press("button", "Desktop 1", "All windows and desktops")
+        check(wait(lambda: d.state()["screens"][0]["desktop"] == 1), "and the first one is a click away")
+
+
+def snap_help(check):
+    with Shell() as d:
+        a, b = (d.terminal(t)["id"] for t in ("Left one", "Other"))
+        d.do("focus", window=a)
+        d.keys("super+Left")
+        check(d.opens("menu-suggest"), "after snapping, the other windows are offered for the free half")
+        # It has a place only once it is drawn.
+        p = wait(lambda: (lambda p: p if p and p["width"] else None)(d.panels().get("menu-suggest"))) or {"x": 0}
+        check(p["x"] >= W / 2 - 4, "in the free half", p)
+        d.do("focus", window=b)
+        check(d.closes("menu-suggest"), "they go when I do something else")
+        out = d.home / "typed"
+        d.open("foot", "--title=typing", "sh", "-c", f"cat > {out}")
+        d.keys("super+Left")
+        d.opens("menu-suggest")
+        d.xdo("type", "at once")
+        d.keys("Return")
+        check(wait(lambda: out.exists() and out.read_text() == "at once\n"), "typing right after snapping goes to the window", out.read_text())
+        d.do("close")
+        time.sleep(0.4)
+        d.do("focus", window=a)
+        d.do("maximize", window=a)
+        d.do("maximize", window=a)
+        d.keys("super+Left")
+        d.opens("menu-suggest")
+        time.sleep(0.3)
+        d.eyes.press("button", "Other")
+        d.settle()
+        w = d.window(b)
+        check(near((w["x"], w["width"]), (W / 2, W / 2)), "choosing one fills it", w)
+        d.keys("super+z")
+        check(d.opens("menu-layouts"), "Win+Z shows the layouts")
+        time.sleep(0.2)
+        d.eyes.press("button", "Layout 3, part 3")
+        d.settle()
+        w = d.window(d.focused())
+        check(near((w["x"], w["width"]), (W * 2 / 3, W / 3), 3), "a part of a layout can be chosen", w)
+        d.configure("snapping { suggest #false; }\n")
+        d.do("focus", window=a)
+        d.keys("super+Right")
+        time.sleep(0.8)
+        check("menu-suggest" not in d.panels(), "the suggestions can be turned off")
+
+
+def notifications(check):
+    with Shell("notifications { seconds 2; }\n") as d:
+        e = d.eyes
+        d.notify("-a", "Mail", "New message", "Hello <b>you</b>")
+        check(d.opens("notifications"), "a notification appears")
+        check(wait(lambda: e.all("label", "Hello you")), "with its text", e.names("label"))
+        d.picture(Path("out") / "notification.png")
+        check(d.closes("notifications", 6), "and goes away by itself")
+        check(e.all("button", "Notifications: 1", "Taskbar"), "the bell counts it")
+        d.keys("super+n")
+        check(d.opens("menu-center") and wait(lambda: e.all("label", "New message", "Notifications and calendar")), "it stays in the notification centre")
+        check(e.all(None, "Calendar", "Notifications and calendar"), "next to the calendar")
+        e.press("button", "Clear all", "Notifications and calendar")
+        check(wait(lambda: e.all("button", "Notifications: 0", "Taskbar")), "and can be cleared")
+        d.keys("Escape")
+
+        # Answers go back to the program.
+        d.configure("notifications { seconds 10; }\n")
+        time.sleep(0.3)
+        p = subprocess.Popen(["notify-send", "--wait", "-A", "yes=Answer", "Question"], env=d.env, stdout=subprocess.PIPE, text=True)
+        e.press("button", "Answer")
+        try:
+            check(p.communicate(timeout=5)[0].strip() == "yes", "a button on it tells the program")
+        except subprocess.TimeoutExpired:
+            check(False, "a button on it tells the program")
+        p.kill()
+
+        number = d.notify("-p", "First")
+        d.notify("-r", number, "Second")
+        check(wait(lambda: e.all("label", "Second")) and not e.all("label", "First"), "a program can replace its own notification")
+        d.closes("notifications", 15)
+
+        d.configure("notifications { do-not-disturb #true; }\n")
+        time.sleep(0.3)
+        d.notify("Quiet one")
+        time.sleep(0.6)
+        check("notifications" not in d.panels(), "do not disturb keeps them away")
+        d.notify("-u", "critical", "Battery almost empty")
+        check(d.opens("notifications"), "but not urgent ones")
+        for i in range(120):
+            d.notify("-e" if i % 2 else "-t", *([] if i % 2 else ["500"]), f"Many {i}")
+        check(d.panels() and d.state(), "120 at once do no harm")
+
+
+def quick_settings(check):
+    with Shell() as d:
+        e = d.eyes
+        d.keys("super+a")
+        check(d.opens("menu-quick"), "Win+A opens quick settings")
+        time.sleep(0.3)
+        check(e.one("toggle button", "Dark mode", "Quick settings")["checked"], "dark mode is on")
+        before = d.picture().getpixel((W - 200, H - 24))
+        e.press("toggle button", "Dark mode", "Quick settings")
+        check(wait(lambda: re.search(r'scheme="?light|scheme "light"', d.settings("theme"))), "turning it off is written to the file", d.settings("theme"))
+        after = wait(lambda: (lambda p: p if sum(p) > 450 else None)(d.picture().getpixel((W - 200, H - 24))), 4)
+        check(after, "and everything becomes light", (before, after))
+        e.press("toggle button", "Layouts", "Quick settings")
+        check(wait(lambda: d.state()["desktops"][0]["layout"] == "dwindle"), "layouts can be turned on here", d.state()["desktops"][0])
+        d.keys("Escape")
+        check(d.closes("menu-quick"), "Esc closes it")
+        a, b = d.terminal("A")["id"], d.terminal("B")["id"]
+        check(d.window(a)["width"] + d.window(b)["width"] > W - 60, "and windows share the space", (d.window(a), d.window(b)))
+
+
+def sound(check):
+    """Choosing speakers and microphones, with a real sound system and devices made of software."""
+    with SoundServer() as s:
+        s.plug_in("speakers", "Built-in speakers")
+        s.plug_in("headset", "Headset of Ada")
+        s.plug_in("mic", "Built-in microphone", microphone=True)
+        s.plug_in("webcam", "Webcam", microphone=True)
+        s.pactl("set-default-sink", "speakers")
+        s.pactl("set-default-source", "mic")
+        s.program("Music")
+        with Shell(env={"PULSE_SERVER": f"unix:{s.env['XDG_RUNTIME_DIR']}/pulse/native", "PIPEWIRE_REMOTE": f"{s.env['XDG_RUNTIME_DIR']}/pipewire-0"}) as d:
+            e = d.eyes
+            pick = lambda role, name: (time.sleep(0.3), e.click(role, name, "Quick settings", panel="iterum-menu-quick"))  # noqa: E731
+            standard = lambda kind: s.json("info")[f"default_{kind}_name"]  # noqa: E731
+            plays_on = lambda: next((x["name"] for x in s.json("list", "sinks") if x["index"] == s.json("list", "sink-inputs")[0]["sink"]), None)  # noqa: E731
+            d.keys("super+a")
+            check(d.opens("menu-quick"), "quick settings open")
+            check(wait(lambda: e.all("slider", "Volume", "Quick settings")) and e.all("slider", "Microphone", "Quick settings"), "with sliders for speaker and microphone")
+            e.press("button", "Choose speakers", "Quick settings")
+            names = lambda: [x["name"] for x in e.all(window="Quick settings") if x["role"] in ("radio button", "check box")]  # noqa: E731
+            check(wait(lambda: {"Built-in speakers", "Headset of Ada", "Built-in microphone", "Webcam"} <= set(names())), "every device is there to choose", names())
+            d.picture(Path("out") / "sound.png")
+            pick("radio button", "Headset of Ada")
+            check(wait(lambda: standard("sink") == "headset" and plays_on() == "headset"), "one click changes the speaker, and the music moves", (standard("sink"), plays_on()))
+            pick("radio button", "Webcam")
+            check(wait(lambda: standard("source") == "webcam"), "and the microphone", standard("source"))
+            check(e.one("radio button", "Headset of Ada", "Quick settings")["checked"], "the chosen one is marked")
+
+            # A device plugged in while the page is open.
+            s.plug_in("tv", "TV")
+            check(wait(lambda: "TV" in names()), "a new device appears at once", names())
+            wait(lambda: e.all("combo box", "Music", "Quick settings"))
+            check(e.all("combo box", "Device: Music", "Quick settings"), "each program can be sent somewhere else", e.names("combo box"))
+            check(e.all("slider", "Volume Music", "Quick settings"), "and has its own volume", e.names("slider"))
+
+            pick("check box", "Play on several at once")
+            wait(lambda: e.all("check box", "TV", "Quick settings"))
+            pick("check box", "TV")
+            check(wait(lambda: standard("sink") == "iterum-together"), "two can play together", standard("sink"))
+            pick("check box", "Play on several at once")
+            check(wait(lambda: "iterum-together" not in [x["name"] for x in s.json("list", "sinks")]), "and be separated again")
+            d.keys("Escape")
+            check(d.closes("menu-quick"), "Esc closes it")
+
+            # Keys work on the chosen device.
+            s.pactl("set-default-sink", "headset")
+            level = lambda: next(iter(next(x for x in s.json("list", "sinks") if x["name"] == "headset")["volume"].values()))["value_percent"]  # noqa: E731
+            wait(lambda: "100 %" in str(e.names("button", "Taskbar")))
+            d.do("volume-down")
+            check(wait(lambda: level() == "95%"), "the volume keys change the chosen one", level())
+
+            # A player that is asked to pause when its headphones go.
+            player = d.start(sys.executable, str(Path(__file__).parent / "player.py"), str(d.home / "asked"))
+            wait(lambda: (d.home / "asked").exists())
+            time.sleep(0.5)
+            s.unplug("headset")
+            check(wait(lambda: "Pause" in (d.home / "asked").read_text()), "music pauses when the headset is unplugged", (d.home / "asked").read_text())
+            player.terminate()
+
+
+def small_menus(check):
+    with Shell() as d:
+        e = d.eyes
+        for keys, panel, title in [("super+x", "menu-system", "Terminal"), ("ctrl+alt+Delete", "menu-power", "Shut down"), ("super+p", "menu-screens", None)]:
+            d.keys(keys)
+            check(d.opens(panel), f"{keys} opens a menu")
+            if title:
+                check(wait(lambda t=title: e.all("button", t)), f"with {title}", e.names("button"))
+            d.keys("Escape")
+            check(d.closes(panel), "and Esc closes it")
+            time.sleep(0.3)
+        t = d.terminal("Target")["id"]
+        d.keys("alt+space")
+        check(d.opens("menu-window"), "Alt+Space opens the window menu")
+        time.sleep(0.2)
+        e.press("button", "Always on top")
+        check(wait(lambda: d.window(t)["always_on_top"]), "and it acts on the window")
+
+        # Clipboard history.
+        for text in ("first text", "second text"):
+            # It stays in the background, so its output must not be waited for.
+            subprocess.run(["wl-copy", text], env=d.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=10)
+            time.sleep(0.4)
+        d.do("close", window=t)
+        reader = d.open("foot", "--title=reader", "sh", "-c", f"head -c 10 > {d.home}/pasted; sleep 1")
+        d.keys("super+v")
+        check(d.opens("menu-clipboard"), "Win+V shows what was copied")
+        rows = wait(lambda: len(e.all("list item")) >= 2 and [r for r in e.all("list item")])
+        check(rows, "both texts are there", e.names())
+        time.sleep(0.2)
+        d.keys("Down", "Return")
+        check(wait(lambda: d.run("wl-paste", "-n").stdout == "first text"), "choosing an older one copies it again", d.run("wl-paste", "-n").stdout)
+        # The terminal hands over whole lines, so Enter has to come after the text.
+        time.sleep(0.6)
+        d.keys("Return")
+        check(wait(lambda: (d.home / "pasted").exists() and (d.home / "pasted").read_text() == "first text", 5), "and pastes it into the window", (d.home / "pasted").read_text())
+        check(reader is not None, "the window was there")
+        p = subprocess.Popen(["wl-copy", "--foreground", "from a program that closes"], env=d.env)
+        time.sleep(0.5)
+        p.kill()
+        time.sleep(0.6)
+        check(d.run("wl-paste", "-n").stdout == "from a program that closes", "what a program copied stays after it closed", d.run("wl-paste", "-n").stdout)
+        subprocess.run(["wl-copy", "--sensitive", "a secret"], env=d.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=10)
+        time.sleep(0.5)
+        d.keys("super+v")
+        d.opens("menu-clipboard")
+        time.sleep(0.4)
+        check(not any("a secret" in (x["name"] + x["text"]) for x in e.all()), "a password isn't remembered")
+        d.keys("Escape")
+        d.closes("menu-clipboard")
+        d.keys("super+period")
+        check(d.opens("menu-emoji"), "Win+. opens the emoji")
+
+
+def screenshots(check):
+    from PIL import Image
+    with Shell() as d:
+        folder = d.home / "Pictures/Screenshots"
+        d.terminal("Subject", size=(500, 300))
+        d.settle()  # else it is still opening in the first picture and not in the second
+        d.keys("super+Print")
+        first = wait(lambda: list(folder.glob("*.png")), 5)
+        check(first, "Win+Print saves the screen", list(d.home.glob("*")))
+        time.sleep(0.4)
+        im = Image.open(first[0])
+        check(im.size == (W, H), "at full size", im.size)
+        a = im.convert("RGB").resize((64, 40))
+        b = d.picture().resize((64, 40))
+        off = sum(abs(x - y) for p, q in zip(a.getdata(), b.getdata()) for x, y in zip(p, q)) / (64 * 40 * 3)
+        check(off < 6, "it shows what the screen showed", f"{off:.1f} off on average")
+        check("image/png" in d.run("wl-paste", "-l").stdout, "and it is in the clipboard", d.run("wl-paste", "-l").stdout[:80])
+        d.keys("super+shift+s")
+        check(d.opens("shot"), "Win+Shift+S lets me draw an area")
+        time.sleep(0.4)
+        d.drag((300, 200), (700, 500))
+        check(d.closes("shot"), "letting go takes it")
+        new = wait(lambda: [f for f in folder.glob("*.png") if f not in first], 5)
+        time.sleep(0.3)
+        check(new and near(Image.open(new[0]).size, (400, 300)), "with exactly that size", new and Image.open(new[0]).size)
+        count = len(list(folder.glob("*.png")))
+        d.keys("Print")
+        d.opens("shot")
+        time.sleep(0.3)
+        d.keys("Escape")
+        check(d.closes("shot") and len(list(folder.glob("*.png"))) == count, "Esc takes none")
+
+
+def tray(check):
+    item = r"""
+import gi, sys
+from gi.repository import Gio, GLib
+xml = '''<node><interface name="org.kde.StatusNotifierItem"><property name="Id" type="s" access="read"/><property name="Title" type="s" access="read"/><property name="Status" type="s" access="read"/>
+<property name="IconName" type="s" access="read"/><property name="Menu" type="o" access="read"/><method name="Activate"><arg type="i" direction="in"/><arg type="i" direction="in"/></method></interface>
+<interface name="com.canonical.dbusmenu"><method name="AboutToShow"><arg type="i" direction="in"/><arg type="b" direction="out"/></method>
+<method name="GetLayout"><arg type="i" direction="in"/><arg type="i" direction="in"/><arg type="as" direction="in"/><arg type="u" direction="out"/><arg type="(ia{sv}av)" direction="out"/></method>
+<method name="Event"><arg type="i" direction="in"/><arg type="s" direction="in"/><arg type="v" direction="in"/><arg type="u" direction="in"/></method></interface></node>'''
+bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+node = Gio.DBusNodeInfo.new_for_xml(xml)
+values = {"Id": ("s", "test"), "Title": ("s", "Test program"), "Status": ("s", "Active"), "IconName": ("s", "applications-games"), "Menu": ("o", "/Item")}
+def call(bus, who, path, face, method, args, inv):
+    print(method, args.print_(False), flush=True)
+    if method == "GetLayout":
+        child = lambda i, name: GLib.Variant("v", GLib.Variant("(ia{sv}av)", (i, {"label": GLib.Variant("s", name)}, [])))
+        root = GLib.Variant.new_tuple(GLib.Variant("i", 0), GLib.Variant("a{sv}", {}), GLib.Variant("av", [GLib.Variant("(ia{sv}av)", (7, {"label": GLib.Variant("s", "_Quit test")}, []))]))
+        inv.return_value(GLib.Variant.new_tuple(GLib.Variant("u", 1), root))
+    elif method == "AboutToShow": inv.return_value(GLib.Variant("(b)", (False,)))
+    else: inv.return_value(None)
+for i in node.interfaces:
+    bus.register_object("/Item", i, call, lambda b, w, p, f, name: GLib.Variant(*values[name]), None)
+bus.call_sync("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher", "org.kde.StatusNotifierWatcher", "RegisterStatusNotifierItem", GLib.Variant("(s)", ("/Item",)), None, 0, -1, None)
+GLib.MainLoop().run()
+"""
+    with Shell() as d:
+        log = d.home / "item.log"
+        p = subprocess.Popen([sys.executable, "-c", item], env=d.env, stdout=open(log, "w"), stderr=d.log)
+        d.programs.append(p)
+        check(wait(lambda: d.eyes.all("button", "Test program", "Taskbar"), 6), "a background program shows its icon")
+        d.eyes.press("button", "Test program", "Taskbar")
+        check(wait(lambda: "Activate" in log.read_text()), "a click reaches the program", log.read_text())
+        b = d.eyes.one("button", "Test program", "Taskbar")
+        bar = d.panels()["taskbar"]
+        d.click(bar["x"] + b["x"] + b["width"] / 2, bar["y"] + 20, button=3)
+        check(wait(lambda: d.eyes.all("button", "Quit test")), "a right click shows its menu", log.read_text())
+        d.eyes.press("button", "Quit test")
+        check(wait(lambda: "Event (7, 'clicked'" in log.read_text()), "and the choice reaches it", log.read_text()[-200:])
+        p.kill()
+        check(d.eyes.gone("button", "Test program", "Taskbar", 5), "the icon goes when the program ends")
+
+
+def mac(check):
+    with Shell('theme { base "mac"; }\n') as d:
+        e, p = d.eyes, d.panels()
+        check("menubar" in p and p["menubar"]["y"] == 0 and p["menubar"]["width"] == W, "a menu bar at the top", p.get("menubar"))
+        check("dock" in p and p["dock"]["y"] > H - 90 and p["dock"]["width"] < W, "a Dock at the bottom", p.get("dock"))
+        check("taskbar" not in p, "and no taskbar")
+        d.terminal("Doc")
+        check(wait(lambda: any("Foot" in n for n in e.names(window="Menu bar"))), "the menu bar names the program", e.names(window="Menu bar"))
+        before = d.panels()["dock"]["width"]
+        d.move(W / 2, H - 40)
+        time.sleep(0.5)
+        check(d.panels()["dock"]["width"] > before, "icons grow under the pointer", (before, d.panels()["dock"]["width"]))
+        d.picture(Path("out") / "dock.png")
+        d.move(300, 300)
+        d.keys("alt+space")  # The Cmd key is where Alt is on other keyboards.
+        check(d.opens("menu-search"), "Cmd+Space opens search")
+        d.keys("Escape")
+        d.closes("menu-search")
+        d.do("start-menu")
+        check(d.opens("menu-grid"), "the start menu is a grid of programs")
+        time.sleep(0.4)
+        d.xdo("type", "--delay", "30", "fire")
+        time.sleep(0.4)
+        check([n for n in e.names("button", "All programs")] == ["Firefox"], "typing filters it", e.names("button", "All programs"))
+
+
+def first_start(check):
+    with Desktop(shell=True) as d:
+        e = Eyes(d)
+        panels = lambda: [p["name"] for p in d.ask("panels")["panels"]]  # noqa: E731
+        check(wait(lambda: "iterum-menu-welcome" in panels(), 10), "the first start asks a question")
+        check(wait(lambda: e.all("heading", "Where are you coming from?") or e.all(None, "Where are you coming from?")), "where the user comes from")
+        time.sleep(0.5)
+        d.picture(Path("out") / "welcome.png")
+        d.keys("Escape")
+        check(e.one("button", "Windows")["focused"], "the first answer has the keyboard")
+        d.keys("Tab", "Return")
+        check(wait(lambda: "iterum-dock" in panels(), 4), "choosing Mac gives the Mac style at once", panels())
+        check("mac" in (d.user / "theme.kdl").read_text(), "and it is in the settings file", (d.user / "theme.kdl").read_text())
+        pid = subprocess.run(["pgrep", "-x", "iterum-shell"], capture_output=True, text=True).stdout.split()
+        mine = [p for p in pid if str(d.home).encode() in Path(f"/proc/{p}/environ").read_bytes()]
+        w = d.terminal("Survivor")["id"]
+        subprocess.run(["kill", "-9", *mine], check=True)
+        check(wait(lambda: "iterum-dock" not in panels(), 3), "when the shell crashes its parts go")
+        check(d.window(w), "but windows stay open")
+        check(wait(lambda: "iterum-dock" in panels(), 8), "and it comes back by itself")
+        time.sleep(1)
+        check("iterum-menu-welcome" not in panels(), "without asking again")
+
+
+def locking(check):
+    """The right password needs a real account, so tests/vm/test_desktop.py covers it."""
+    with Shell() as d:
+        t = d.terminal()["id"]
+        locked = lambda: d.state()["locked"]  # noqa: E731
+        d.keys("super+l")
+        check(wait(locked, 10), "Win+L locks")
+        time.sleep(1.5)
+        d.picture(Path("out") / "locked.png")
+        check(d.under(W / 2, H / 2) == "lock screen", "the desktop is covered", d.under(W / 2, H / 2))
+        frame = d.window(t)
+        d.click(frame["x"] + frame["width"] - 15, frame["y"] + 12)
+        time.sleep(0.3)
+        check(d.window(t), "a click where the close button was does nothing")
+        d.click(W / 2, 503)
+        eyes = Eyes(d, "iterum-lock")
+        check(eyes.one("password text", "Password")["focused"], "the keyboard is in the password field")
+        d.xdo("type", "nonsense")
+        d.keys("Return")
+        check(wait(lambda: [x for x in eyes.names() if "isn't right" in x or "can't be checked" in x or "locked" in x], 12), "a wrong password is refused with a reason", eyes.names())
+        check(locked(), "and the PC stays locked")
+        try:
+            d.ask({"capture": {"target": {"screen": "window"}, "max_width": 0, "max_height": 0, "path": str(d.home / "x")}})
+            check(False, "programs can't take a picture of what is behind it")
+        except Exception as e:
+            check("lock" in str(e).lower(), "programs can't take a picture of what is behind it", e)
+
+
+def resting(check):
+    """An idle desktop must not use the processor."""
+    with Shell() as d:
+        d.terminal()
+        time.sleep(3)
+        busy = lambda: {c: sum(sum(map(int, (p / "stat").read_text().rsplit(")", 1)[1].split()[11:13])) for p in Path("/proc").glob("[0-9]*")  # noqa: E731
+                               if (p / "comm").exists() and (p / "comm").read_text().strip() == c[:15] and str(d.home).encode() in (p / "environ").read_bytes()) for c in ("iterum-shell", "iterum-compositor")}
+        before = busy()
+        time.sleep(10)
+        used = {k: (v - before[k]) / 10 for k, v in busy().items()}
+        check(all(v < 1.0 for v in used.values()), "both programs use less than 1 % of one processor", used)
+
+
+if __name__ == "__main__":
+    main([taskbar, start_menu, searching, switching, snap_help, notifications, quick_settings, sound, small_menus, screenshots, tray, mac, first_start, locking, resting])

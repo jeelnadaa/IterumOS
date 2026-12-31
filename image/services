@@ -4,3 +4,6 @@ NetworkManager-dispatcher.service -dbus-org.freedesktop.nm-dispatcher.service
 bluetooth.service bluetooth.target
 systemd-resolved.service sysinit.target
 systemd-timesyncd.service sysinit.target
+greetd.service graphical.target
+greetd.service -display-manager.service
+upower.service graphical.target

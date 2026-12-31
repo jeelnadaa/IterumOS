@@ -1,0 +1,822 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The taskbar, and the pieces the menu bar shares with it.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use gtk::accessible::Property;
+use gtk::{gdk, gio, glib, pango, prelude::*};
+use gtk4_layer_shell::{Edge, Layer, LayerShell};
+use iterum_components::{Align, BarItem, Edge as Side, Grouping, Hiding, Taskbar};
+use iterum_ipc::{Request, State, Target, Window};
+use iterum_ui::tr;
+
+use crate::desk::Guard;
+use crate::panel::{self, Hider, Kept, Part, mark};
+use crate::shell;
+
+pub struct Bar {
+    window: gtk::Window,
+    _guards: Vec<Guard>,
+    _hider: Option<Rc<Hider>>,
+}
+
+impl Part for Bar {
+    fn close(&self) {
+        self.window.destroy();
+    }
+    fn toggle(&self) {
+        self.window.set_visible(!self.window.is_visible());
+    }
+    fn window(&self) -> &gtk::Window {
+        &self.window
+    }
+}
+
+/// A button for a bar, with a name for screen readers.
+pub fn button(name: &str, child: &impl IsA<gtk::Widget>) -> gtk::Button {
+    let b = gtk::Button::builder().child(child).tooltip_text(name).focus_on_click(false).build();
+    b.update_property(&[Property::Label(name)]);
+    b
+}
+
+fn icon(name: &str, size: i32) -> gtk::Image {
+    gtk::Image::builder().icon_name(name).pixel_size(size).build()
+}
+
+impl Bar {
+    pub fn new(app: &gtk::Application, monitor: &gdk::Monitor, set: &Taskbar) -> Self {
+        let window = panel::surface(app, "taskbar", Layer::Top);
+        panel::stretch(&window);
+        window.set_monitor(Some(monitor));
+        let upright = matches!(set.position, Side::Left | Side::Right);
+        let size = set.height as i32;
+        let along = if upright { [Edge::Top, Edge::Bottom] } else { [Edge::Left, Edge::Right] };
+        window.set_anchor(panel::edge(set.position), true);
+        for e in along {
+            window.set_anchor(e, true);
+        }
+        let margin = set.margin as i32;
+        if margin > 0 {
+            for e in along.into_iter().chain([panel::edge(set.position)]) {
+                window.set_margin(e, margin);
+            }
+        }
+        if set.autohide == Hiding::Never {
+            window.set_exclusive_zone(size + margin);
+        } else {
+            window.set_exclusive_zone(0);
+        }
+        if upright {
+            window.set_default_size(size, -1)
+        } else {
+            window.set_default_size(-1, size)
+        }
+
+        let way = if upright { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal };
+        let bar = gtk::CenterBox::builder().orientation(way).build();
+        bar.add_css_class("bar");
+        bar.add_css_class(match set.position {
+            Side::Bottom => "edge-bottom",
+            Side::Top => "edge-top",
+            Side::Left => "edge-left",
+            Side::Right => "edge-right",
+        });
+        if upright {
+            bar.add_css_class("upright");
+        }
+        if margin > 0 {
+            bar.add_css_class("afloat");
+        }
+        if upright {
+            bar.set_size_request(size, -1)
+        } else {
+            bar.set_size_request(-1, size)
+        }
+
+        // "Space" splits the bar. With the programs in the middle, everything before
+        // the first space goes to the center and the rest to the end.
+        let mut groups: Vec<Vec<BarItem>> = vec![vec![]];
+        for i in &set.items {
+            if *i == BarItem::Space { groups.push(vec![]) } else { groups.last_mut().expect("never empty").push(*i) }
+        }
+        let screen = monitor.connector().map(|c| c.to_string()).unwrap_or_default();
+        let mut guards = Vec::new();
+        let mut fill = |items: &[BarItem]| {
+            let b = gtk::Box::new(way, 0);
+            for i in items {
+                if let Some(w) = item(*i, set, &screen, upright, &window, &mut guards) {
+                    b.append(&w);
+                }
+            }
+            b
+        };
+        match (groups.len(), set.align) {
+            (0 | 1, Align::Center) => bar.set_center_widget(Some(&fill(&groups[0]))),
+            (0 | 1, Align::Start) => bar.set_start_widget(Some(&fill(&groups[0]))),
+            (2, Align::Center) => {
+                bar.set_center_widget(Some(&fill(&groups[0])));
+                bar.set_end_widget(Some(&fill(&groups[1])));
+            }
+            (n, _) => {
+                bar.set_start_widget(Some(&fill(&groups[0])));
+                bar.set_end_widget(Some(&fill(&groups[n - 1])));
+                if n > 2 {
+                    let middle: Vec<BarItem> = groups[1..n - 1].iter().flatten().copied().collect();
+                    bar.set_center_widget(Some(&fill(&middle)));
+                }
+            }
+        }
+        menu_for_bar(&bar);
+        window.set_child(Some(&bar));
+        window.update_property(&[Property::Label(&tr("Taskbar"))]);
+        window.present();
+
+        let hider = (set.autohide != Hiding::Never).then(|| Hider::new(&window, set.position, size + margin));
+        if let Some(h) = &hider {
+            if set.autohide == Hiding::WhenCovered {
+                let (h, name) = (h.clone(), screen.clone());
+                let update = move |s: &State| {
+                    let covered = s.screens.iter().find(|x| x.name == name).is_some_and(|m| {
+                        let line = match h_side() {
+                            Side::Bottom => (m.x, m.y + m.height - size, m.width, size),
+                            Side::Top => (m.x, m.y, m.width, size),
+                            Side::Left => (m.x, m.y, size, m.height),
+                            Side::Right => (m.x + m.width - size, m.y, size, m.height),
+                        };
+                        s.windows.iter().any(|w| {
+                            w.visible
+                                && w.screen == name
+                                && w.x < line.0 + line.2
+                                && line.0 < w.x + w.width
+                                && w.y < line.1 + line.3
+                                && line.1 < w.y + w.height
+                        })
+                    });
+                    h.pin(!covered);
+                };
+                update(&shell().desk.state());
+                guards.push(shell().desk.on_state(update));
+            } else {
+                h.show(false);
+            }
+        }
+        Self { window, _guards: guards, _hider: hider }
+    }
+}
+
+fn h_side() -> Side {
+    shell().live.get::<Taskbar>().position
+}
+
+/// A right click on an empty part of the bar.
+fn menu_for_bar(bar: &gtk::CenterBox) {
+    let click = gtk::GestureClick::builder().button(3).build();
+    let b = bar.downgrade();
+    click.connect_pressed(move |g, _, x, y| {
+        let Some(bar) = b.upgrade() else { return };
+        // Buttons have menus of their own.
+        if bar
+            .pick(x, y, gtk::PickFlags::DEFAULT)
+            .is_some_and(|w| w.ancestor(gtk::Button::static_type()).is_some() || w.is::<gtk::Button>())
+        {
+            return;
+        }
+        g.set_state(gtk::EventSequenceState::Claimed);
+        let items = vec![
+            (tr("Customize the taskbar"), Box::new(|| shell().open_settings("taskbar")) as Box<dyn Fn()>),
+            (tr("Task manager"), Box::new(|| shell().apps.launch("org.iterum.TaskManager"))),
+            (tr("Show the desktop"), Box::new(|| shell().desk.do_to("show-desktop", ""))),
+        ];
+        popup(bar.upcast_ref(), Some((x, y)), items);
+    });
+    bar.add_controller(click);
+}
+
+pub type Choices = Vec<(String, Box<dyn Fn()>)>;
+
+/// A small menu that opens from a widget.
+pub fn popup(parent: &gtk::Widget, at: Option<(f64, f64)>, items: Choices) {
+    let list = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    let p = gtk::Popover::builder().has_arrow(false).child(&list).build();
+    p.set_parent(parent);
+    if let Some((x, y)) = at {
+        p.set_pointing_to(Some(&gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
+    }
+    p.set_position(match h_side() {
+        Side::Top => gtk::PositionType::Bottom,
+        Side::Left => gtk::PositionType::Right,
+        Side::Right => gtk::PositionType::Left,
+        Side::Bottom => gtk::PositionType::Top,
+    });
+    for (name, f) in items {
+        if name.is_empty() {
+            list.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+            continue;
+        }
+        let b = gtk::Button::builder()
+            .child(&gtk::Label::builder().label(&name).xalign(0.0).ellipsize(pango::EllipsizeMode::End).max_width_chars(44).build())
+            .build();
+        b.add_css_class("flat");
+        let weak = p.downgrade();
+        b.connect_clicked(move |_| {
+            if let Some(p) = weak.upgrade() {
+                p.popdown();
+            }
+            f();
+        });
+        list.append(&b);
+    }
+    p.connect_closed(|p| {
+        let p = p.clone();
+        // Not while GTK is still closing it.
+        glib::idle_add_local_once(move || p.unparent());
+    });
+    p.popup();
+}
+
+/// One piece of a bar. `None` when this PC has nothing to show for it.
+pub fn item(i: BarItem, set: &Taskbar, screen: &str, upright: bool, window: &gtk::Window, guards: &mut Vec<Guard>) -> Option<gtk::Widget> {
+    let small = (set.icon_size as i32 * 2 / 3).clamp(14, 24);
+    let act = |b: &gtk::Button, action: &'static str| {
+        b.connect_clicked(move |_| shell().act(&iterum_ipc::Do { action: action.into(), ..Default::default() }));
+    };
+    Some(match i {
+        BarItem::Start => {
+            let b = button(&tr("Start"), &icon("iterum-start-symbolic", set.icon_size as i32));
+            b.add_css_class("start");
+            act(&b, "start-menu");
+            let click = gtk::GestureClick::builder().button(3).build();
+            click.connect_pressed(|_, _, _, _| shell().act(&iterum_ipc::Do { action: "system-menu".into(), ..Default::default() }));
+            b.add_controller(click);
+            b.upcast()
+        }
+        BarItem::Search => {
+            let b = button(&tr("Search"), &icon("system-search-symbolic", small));
+            act(&b, "search");
+            b.upcast()
+        }
+        BarItem::Overview => {
+            let b = button(&tr("All windows and desktops"), &icon("view-grid-symbolic", small));
+            act(&b, "overview");
+            b.upcast()
+        }
+        BarItem::Notifications => {
+            let badge = gtk::Label::builder().halign(gtk::Align::End).valign(gtk::Align::Start).visible(false).build();
+            badge.add_css_class("badge");
+            let image = icon("notification-symbolic", small);
+            let over = gtk::Overlay::builder().child(&image).build();
+            over.add_overlay(&badge);
+            let b = button(&tr("Notifications"), &over);
+            act(&b, "notification-center");
+            let weak = b.downgrade();
+            shell().notes.follow(move |count, quiet| {
+                let Some(b) = weak.upgrade() else { return false };
+                badge.set_label(&count.to_string());
+                badge.set_visible(count > 0);
+                image.set_icon_name(Some(if quiet { "notification-disabled-symbolic" } else { "notification-symbolic" }));
+                b.update_property(&[Property::Label(&format!("{}: {count}", tr("Notifications")))]);
+                true
+            });
+            b.upcast()
+        }
+        BarItem::ShowDesktop => {
+            let b = button(&tr("Show the desktop"), &gtk::Box::new(gtk::Orientation::Horizontal, 0));
+            b.add_css_class("corner");
+            b.connect_clicked(|_| shell().desk.do_to("show-desktop", ""));
+            b.upcast()
+        }
+        BarItem::Clock => clock(&set.clock, &set.date, upright),
+        BarItem::Status => status(small, upright),
+        BarItem::Keyboard => keyboard(guards),
+        BarItem::Desktops => desktops(screen, upright, guards),
+        BarItem::Title => title(guards),
+        BarItem::Monitor => monitor(),
+        BarItem::Tray => shell().tray.widget(small, upright),
+        BarItem::Apps => tasks(set, screen, upright, window, guards),
+        BarItem::Space => return None,
+    })
+}
+
+fn time(format: &str) -> String {
+    glib::DateTime::now_local().and_then(|t| t.format(format)).map(Into::into).unwrap_or_default()
+}
+
+pub fn clock(format: &str, date: &str, upright: bool) -> gtk::Widget {
+    let lines = gtk::Label::builder().justify(gtk::Justification::Center).build();
+    lines.add_css_class("clock");
+    let b = button(&tr("Time and calendar"), &lines);
+    b.connect_clicked(|_| shell().notes.toggle_center());
+    // An upright bar is too narrow for a date.
+    let text = if date.is_empty() || upright { format.to_string() } else { format!("{format}\n{date}") };
+    let weak = b.downgrade();
+    let update = move || {
+        let Some(b) = weak.upgrade() else { return false };
+        let now = time(&text);
+        if lines.label() != now {
+            lines.set_label(&now);
+            b.update_property(&[Property::Label(&format!("{}, {}", now.replace('\n', ", "), tr("open the calendar")))]);
+            b.set_tooltip_text(Some(&time("%A, %d %B %Y")));
+        }
+        true
+    };
+    update();
+    // Wakes up right after the minute changes, or each second if seconds are shown.
+    fn next(f: impl Fn() -> bool + 'static, seconds: bool) {
+        let now = glib::DateTime::now_local().map_or(0.0, |t| t.seconds());
+        let wait = if seconds { 1.0 - now.fract() } else { 60.0 - now };
+        glib::timeout_add_local_once(std::time::Duration::from_secs_f64(wait.max(0.05) + 0.01), move || {
+            if f() {
+                next(f, seconds);
+            }
+        });
+    }
+    next(update, format.contains("%S") || format.contains("%T"));
+    b.upcast()
+}
+
+pub fn status(size: i32, upright: bool) -> gtk::Widget {
+    let row = gtk::Box::new(if upright { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal }, 7);
+    let (net, vol, bat) =
+        (icon("network-offline-symbolic", size), icon("audio-volume-high-symbolic", size), icon("battery-symbolic", size));
+    row.append(&net);
+    row.append(&vol);
+    row.append(&bat);
+    let b = button(&tr("Network, sound and battery"), &row);
+    b.connect_clicked(|_| shell().quick.toggle());
+    // Turning the wheel here changes the volume, as many people try.
+    let wheel = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::VERTICAL | gtk::EventControllerScrollFlags::DISCRETE);
+    wheel.connect_scroll(|_, _, dy| {
+        let s = shell();
+        s.status.change_volume(if dy < 0.0 { 5 } else { -5 });
+        glib::Propagation::Stop
+    });
+    b.add_controller(wheel);
+    let weak = b.downgrade();
+    shell().status.follow(move |n| {
+        let Some(b) = weak.upgrade() else { return false };
+        net.set_icon_name(Some(n.network_icon()));
+        vol.set_icon_name(Some(n.volume_icon()));
+        bat.set_visible(n.battery.is_some());
+        bat.set_icon_name(n.battery_icon().as_deref());
+        let mut words =
+            vec![crate::quick::network_words(n), if n.muted { tr("Sound off") } else { format!("{} {} %", tr("Volume"), n.volume) }];
+        if let Some(x) = &n.battery {
+            words.push(format!("{} {} %", tr("Battery"), x.percent));
+        }
+        b.set_tooltip_text(Some(&words.join("\n")));
+        b.update_property(&[Property::Label(&words.join(", "))]);
+        true
+    });
+    b.upcast()
+}
+
+fn keyboard(guards: &mut Vec<Guard>) -> gtk::Widget {
+    let l = gtk::Label::new(None);
+    let b = button(&tr("Keyboard layout"), &l);
+    b.connect_clicked(|_| shell().desk.do_to("keyboard-layout", "next"));
+    let shown = b.clone();
+    let update = move |s: &State| {
+        shown.set_visible(s.keyboard_layouts.len() > 1);
+        let name = s.keyboard_layouts.get(s.keyboard_layout).map(|n| n.to_uppercase()).unwrap_or_default();
+        l.set_label(&name);
+        shown.update_property(&[Property::Label(&format!("{}: {name}", tr("Keyboard layout")))]);
+    };
+    update(&shell().desk.state());
+    guards.push(shell().desk.on_state(update));
+    b.upcast()
+}
+
+fn desktops(screen: &str, upright: bool, guards: &mut Vec<Guard>) -> gtk::Widget {
+    let row = gtk::Box::new(if upright { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal }, 0);
+    row.add_css_class("desktops");
+    let (out, screen) = (row.clone(), screen.to_string());
+    let shown: RefCell<Vec<(u32, String, bool, bool)>> = RefCell::default();
+    let kept: Kept<gtk::Label> = Kept::default();
+    let update = move |s: &State| {
+        let now: Vec<_> = s.desktops.iter().map(|d| (d.number, d.name.clone(), d.shown_on.contains(&screen), d.windows > 0)).collect();
+        if *shown.borrow() == now {
+            return;
+        }
+        let keys: Vec<String> = now.iter().map(|d| d.0.to_string()).collect();
+        let make = |i: usize| {
+            let l = gtk::Label::new(None);
+            let b = button("", &l);
+            let n = keys[i].clone();
+            b.connect_clicked(move |_| shell().desk.do_to("desktop", &n));
+            (b.upcast(), l)
+        };
+        kept.show(&row, &keys, make, |i, b, l| {
+            let (n, name, here, full) = &now[i];
+            let label = if name.is_empty() { n.to_string() } else { name.clone() };
+            l.set_label(&label);
+            b.update_property(&[Property::Label(&format!("{} {label}", tr("Desktop")))]);
+            mark(b, "here", *here);
+            mark(b, "full", *full);
+        });
+        *shown.borrow_mut() = now;
+    };
+    update(&shell().desk.state());
+    guards.push(shell().desk.on_state(update));
+    out.upcast()
+}
+
+fn title(guards: &mut Vec<Guard>) -> gtk::Widget {
+    let l = gtk::Label::builder().ellipsize(pango::EllipsizeMode::End).max_width_chars(60).margin_start(8).margin_end(8).build();
+    let out = l.clone();
+    let update = move |s: &State| {
+        let w = s.windows.iter().find(|w| Some(w.id) == s.focused);
+        l.set_label(&w.map_or(String::new(), |w| if w.title.is_empty() { shell().apps.name(&w.app) } else { w.title.clone() }));
+    };
+    update(&shell().desk.state());
+    guards.push(shell().desk.on_state(update));
+    out.upcast()
+}
+
+/// Processor and memory use, read from the kernel.
+fn monitor() -> gtk::Widget {
+    let l = gtk::Label::new(None);
+    l.add_css_class("clock");
+    let b = button(&tr("Processor and memory"), &l);
+    b.connect_clicked(|_| shell().apps.launch("org.iterum.TaskManager"));
+    let last = std::cell::Cell::new((0u64, 0u64));
+    let weak = b.downgrade();
+    let update = move || {
+        if weak.upgrade().is_none() {
+            return glib::ControlFlow::Break;
+        }
+        let cpu = std::fs::read_to_string("/proc/stat").unwrap_or_default();
+        let n: Vec<u64> = cpu.lines().next().unwrap_or("").split_whitespace().skip(1).filter_map(|v| v.parse().ok()).collect();
+        let (idle, total) = (n.get(3).unwrap_or(&0) + n.get(4).unwrap_or(&0), n.iter().take(8).sum::<u64>());
+        let (old_idle, old_total) = last.replace((idle, total));
+        let busy = 100.0 - 100.0 * (idle - old_idle) as f64 / (total - old_total).max(1) as f64;
+        let mem = std::fs::read_to_string("/proc/meminfo").unwrap_or_default();
+        let kb =
+            |k: &str| mem.lines().find(|l| l.starts_with(k)).and_then(|l| l.split_whitespace().nth(1)?.parse::<f64>().ok()).unwrap_or(1.0);
+        let used = 100.0 * (1.0 - kb("MemAvailable:") / kb("MemTotal:"));
+        l.set_label(&format!("{busy:.0}% · {used:.0}%"));
+        glib::ControlFlow::Continue
+    };
+    update();
+    glib::timeout_add_seconds_local(2, update);
+    b.upcast()
+}
+
+// -- programs
+
+struct Task {
+    id: String,
+    windows: Vec<Window>,
+}
+
+fn grouped(set: &Taskbar, s: &State) -> Vec<Task> {
+    let apps = &shell().apps;
+    let mut out: Vec<Task> =
+        set.pins.iter().filter(|p| shell().apps.find(p).is_some()).map(|p| Task { id: p.clone(), windows: vec![] }).collect();
+    let mut windows: Vec<&Window> = s.windows.iter().filter(|w| w.hidden_desktop.is_none()).collect();
+    // By age, so buttons don't move when the focus changes.
+    windows.sort_by_key(|w| w.id);
+    for w in windows {
+        let hit = out.iter_mut().find(|t| apps.same(&t.id, &w.app) && (set.group == Grouping::Always || t.windows.is_empty()));
+        match hit {
+            Some(t) => t.windows.push(w.clone()),
+            None => out.push(Task { id: apps.id_of(&w.app), windows: vec![w.clone()] }),
+        }
+    }
+    out
+}
+
+fn tasks(set: &Taskbar, screen: &str, upright: bool, window: &gtk::Window, guards: &mut Vec<Guard>) -> gtk::Widget {
+    let row = gtk::Box::new(if upright { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal }, 0);
+    row.update_property(&[Property::Label(&tr("Programs"))]);
+    let out = row.clone();
+    let (set, screen, window) = (set.clone(), screen.to_string(), window.clone());
+    type Look = Vec<(String, Vec<(u64, String, bool, bool)>, bool)>;
+    let shown: RefCell<Look> = RefCell::default();
+    let kept: Kept<TaskParts> = Kept::default();
+    let update = move |s: &State| {
+        let list = grouped(&set, s);
+        let look: Look = list
+            .iter()
+            .map(|t| {
+                let active = t.windows.iter().any(|w| s.focused == Some(w.id) && w.visible);
+                (
+                    t.id.clone(),
+                    t.windows
+                        .iter()
+                        .map(|w| {
+                            (w.id, if set.labels || t.windows.len() > 1 { w.title.clone() } else { String::new() }, w.minimized, w.urgent)
+                        })
+                        .collect(),
+                    active,
+                )
+            })
+            .collect();
+        if *shown.borrow() == look {
+            return;
+        }
+        *shown.borrow_mut() = look;
+        let mut seen: Vec<&str> = vec![];
+        let keys: Vec<String> = list
+            .iter()
+            .map(|t| {
+                let again = seen.contains(&t.id.as_str());
+                seen.push(&t.id);
+                if again { format!("{} {}", t.id, t.windows.first().map_or(0, |w| w.id)) } else { t.id.clone() }
+            })
+            .collect();
+        kept.show(&row, &keys, |i| task(&list[i].id, &set, upright), |i, b, v| v.show(b, &list[i], &set, s));
+        tell_places(&row, &window, &screen, &set);
+    };
+    update(&shell().desk.state());
+    guards.push(shell().desk.on_state(update));
+    out.upcast()
+}
+
+/// What changes on a program's button while it stays.
+#[derive(Clone)]
+struct TaskParts {
+    title: Option<gtk::Label>,
+    mark: gtk::Box,
+    windows: Rc<RefCell<Vec<Window>>>,
+}
+
+impl TaskParts {
+    fn show(&self, b: &gtk::Widget, t: &Task, set: &Taskbar, s: &State) {
+        let name = shell().apps.name(&t.id);
+        if let Some(l) = &self.title {
+            let title = t.windows.first().map(|w| if w.title.is_empty() { &name } else { &w.title });
+            l.set_visible(title.is_some());
+            l.set_label(title.map_or("", |t| t));
+        }
+        let words = match t.windows.as_slice() {
+            [] => name,
+            [w] => format!("{name}: {}", w.title),
+            many => format!("{name}, {} {}", many.len(), tr("windows")),
+        };
+        b.update_property(&[Property::Label(&words)]);
+        b.set_tooltip_text((t.windows.is_empty() || !set.previews).then_some(words.as_str()));
+        let active = t.windows.iter().any(|w| s.focused == Some(w.id) && w.visible);
+        mark(&self.mark, "running", !t.windows.is_empty());
+        mark(&self.mark, "active", active);
+        mark(b, "active", active);
+        mark(b, "urgent", t.windows.iter().any(|w| w.urgent));
+        self.windows.replace(t.windows.clone());
+    }
+}
+
+fn task(id: &str, set: &Taskbar, upright: bool) -> (gtk::Widget, TaskParts) {
+    let image = gtk::Image::builder().gicon(&shell().apps.icon(id)).pixel_size(set.icon_size as i32).build();
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    line.set_halign(gtk::Align::Center);
+    line.append(&image);
+    let title = (set.labels && !upright)
+        .then(|| gtk::Label::builder().ellipsize(pango::EllipsizeMode::End).width_chars(14).max_width_chars(18).xalign(0.0).build());
+    if let Some(l) = &title {
+        line.append(l);
+    }
+    let mark = gtk::Box::builder().halign(gtk::Align::Center).valign(gtk::Align::End).build();
+    mark.add_css_class("mark");
+    let over = gtk::Overlay::builder().child(&line).build();
+    over.add_overlay(&mark);
+    let b = button("", &over);
+    b.add_css_class("task");
+    b.set_widget_name(id);
+    let windows: Rc<RefCell<Vec<Window>>> = Rc::default();
+    let (name, now) = (id.to_string(), windows.clone());
+    let one_window = set.group == Grouping::Never;
+    b.connect_clicked(move |b| {
+        let list = now.borrow().clone();
+        match list.as_slice() {
+            [w] if one_window => {
+                let s = shell();
+                let on = s.desk.fresh().focused == Some(w.id);
+                s.desk.do_on(if on { "minimize" } else { "focus" }, w.id);
+            }
+            [] | [_] => shell().click_app(&name),
+            _ => previews(b, list),
+        }
+    });
+    let (name, now) = (id.to_string(), windows.clone());
+    // The middle button opens another window.
+    let click = gtk::GestureClick::builder().button(0).build();
+    click.connect_pressed(move |g, _, _, _| {
+        let Some(w) = g.widget() else { return };
+        match g.current_button() {
+            2 => shell().apps.launch(&name),
+            3 => task_menu(&w, &name, &now.borrow().clone()),
+            _ => return,
+        }
+        g.set_state(gtk::EventSequenceState::Claimed);
+    });
+    b.add_controller(click);
+    if set.previews {
+        hover(&b, windows.clone());
+    }
+    (b.upcast(), TaskParts { title, mark, windows })
+}
+
+/// Shows previews after the pointer has rested on a button.
+fn hover(b: &gtk::Button, windows: Rc<RefCell<Vec<Window>>>) {
+    let motion = gtk::EventControllerMotion::new();
+    let wait: Rc<RefCell<Option<glib::SourceId>>> = Rc::default();
+    let (w1, weak) = (wait.clone(), b.downgrade());
+    motion.connect_enter(move |_, _, _| {
+        let (weak, windows, w) = (weak.clone(), windows.clone(), w1.clone());
+        let id = glib::timeout_add_local_once(std::time::Duration::from_millis(450), move || {
+            w.borrow_mut().take();
+            if let Some(b) = weak.upgrade().filter(|b| b.is_mapped() && b.state_flags().contains(gtk::StateFlags::PRELIGHT)) {
+                let list = windows.borrow().clone();
+                if !list.is_empty() {
+                    previews(&b, list);
+                }
+            }
+        });
+        if let Some(old) = w1.borrow_mut().replace(id) {
+            old.remove();
+        }
+    });
+    motion.connect_leave(move |_| {
+        if let Some(id) = wait.borrow_mut().take() {
+            id.remove();
+        }
+    });
+    b.add_controller(motion);
+}
+
+thread_local! {
+    static OPEN: RefCell<glib::WeakRef<gtk::Popover>> = RefCell::default();
+}
+
+/// Pictures of a program's windows, to choose or close one.
+fn previews(b: &gtk::Button, windows: Vec<Window>) {
+    if let Some(p) = OPEN.with(|o| o.borrow().upgrade()) {
+        let same = p.parent().as_ref() == Some(b.upcast_ref());
+        p.popdown();
+        if same {
+            return;
+        }
+    }
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let p = gtk::Popover::builder().has_arrow(false).autohide(false).child(&row).build();
+    p.set_parent(b);
+    p.set_position(match h_side() {
+        Side::Top => gtk::PositionType::Bottom,
+        Side::Left => gtk::PositionType::Right,
+        Side::Right => gtk::PositionType::Left,
+        Side::Bottom => gtk::PositionType::Top,
+    });
+    for w in windows {
+        let one = gtk::Box::new(gtk::Orientation::Vertical, 6);
+        let head = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        head.append(
+            &gtk::Label::builder()
+                .label(&w.title)
+                .xalign(0.0)
+                .hexpand(true)
+                .ellipsize(pango::EllipsizeMode::End)
+                .max_width_chars(22)
+                .build(),
+        );
+        let close = iterum_ui::controls::icon_button("window-close-symbolic", &format!("{} {}", tr("Close"), w.title));
+        let (weak, id) = (p.downgrade(), w.id);
+        close.connect_clicked(move |_| {
+            shell().desk.do_on("close", id);
+            if let Some(p) = weak.upgrade() {
+                p.popdown();
+            }
+        });
+        head.append(&close);
+        one.append(&head);
+        let picture = gtk::Picture::builder().content_fit(gtk::ContentFit::Contain).width_request(210).height_request(130).build();
+        picture.set_paintable(shell().desk.picture(Target::Window(w.id), 420, 260).as_ref());
+        one.append(&picture);
+        let choose = gtk::Button::builder().child(&one).build();
+        choose.add_css_class("flat");
+        choose.update_property(&[Property::Label(&w.title)]);
+        let weak = p.downgrade();
+        choose.connect_clicked(move |_| {
+            shell().desk.do_on("focus", id);
+            if let Some(p) = weak.upgrade() {
+                p.popdown();
+            }
+        });
+        row.append(&choose);
+    }
+    // Closes when the pointer leaves both the button and the pictures.
+    let leave = {
+        let (p, b) = (p.downgrade(), b.downgrade());
+        move || {
+            let (p, b) = (p.clone(), b.clone());
+            glib::timeout_add_local_once(std::time::Duration::from_millis(280), move || {
+                let over = |w: &gtk::Widget| w.state_flags().contains(gtk::StateFlags::PRELIGHT);
+                if let (Some(p), Some(b)) = (p.upgrade(), b.upgrade())
+                    && !over(p.upcast_ref())
+                    && !over(b.upcast_ref())
+                {
+                    p.popdown();
+                }
+            });
+        }
+    };
+    for w in [p.upcast_ref::<gtk::Widget>(), b.upcast_ref()] {
+        let m = gtk::EventControllerMotion::new();
+        let leave = leave.clone();
+        m.connect_leave(move |_| leave());
+        w.add_controller(m);
+    }
+    p.connect_closed(|p| {
+        let p = p.clone();
+        glib::idle_add_local_once(move || {
+            if p.parent().is_some() {
+                p.unparent();
+            }
+        });
+    });
+    OPEN.with(|o| o.borrow().set(Some(&p)));
+    p.popup();
+}
+
+/// The menu of a program's button, in the taskbar and the Dock.
+pub fn task_menu(w: &gtk::Widget, id: &str, windows: &[Window]) {
+    // The previews would lie under the menu and catch the pointer.
+    if let Some(p) = OPEN.with(|o| o.borrow().upgrade()) {
+        p.popdown();
+    }
+    let s = shell();
+    let mut items: Choices = Vec::new();
+    if let Some(app) = s.apps.find(id) {
+        for a in app.list_actions() {
+            let (app, a) = (app.clone(), a.to_string());
+            items.push((app.action_name(&a).into(), Box::new(move || app.launch_action(&a, gio::AppLaunchContext::NONE))));
+        }
+        if !items.is_empty() {
+            items.push((String::new(), Box::new(|| {})));
+        }
+        let name = id.to_string();
+        items.push((s.apps.name(id), Box::new(move || shell().apps.launch(&name))));
+    }
+    let taskbar = s.live.get::<Taskbar>();
+    let (part, pins) = if taskbar.enabled { ("taskbar", taskbar.pins) } else { ("dock", s.live.get::<iterum_components::Dock>().pins) };
+    let pinned = pins.iter().position(|p| s.apps.same(p, id));
+    let name = s.apps.id_of(id);
+    items.push((
+        if pinned.is_some() { tr("Unpin") } else { tr("Pin") },
+        Box::new(move || {
+            let mut pins = pins.clone();
+            match pinned {
+                Some(i) => drop(pins.remove(i)),
+                None => pins.push(name.clone()),
+            }
+            if let Err(e) = shell().live.set(part, "pin", Some(iterum_schema::Value::List(pins))) {
+                eprintln!("{e}");
+            }
+        }),
+    ));
+    if !windows.is_empty() {
+        let ids: Vec<u64> = windows.iter().map(|w| w.id).collect();
+        let text = if ids.len() == 1 { tr("Close the window") } else { tr("Close all windows") };
+        items.push((
+            text,
+            Box::new(move || {
+                for i in &ids {
+                    shell().desk.do_on("close", *i);
+                }
+            }),
+        ));
+    }
+    popup(w, None, items);
+}
+
+/// Tells the compositor where each button is, for the minimize animation.
+pub fn tell_places(row: &gtk::Box, window: &gtk::Window, screen: &str, _: &Taskbar) {
+    let (row, window, screen) = (row.downgrade(), window.downgrade(), screen.to_string());
+    glib::timeout_add_local_once(std::time::Duration::from_millis(120), move || {
+        let (Some(row), Some(window)) = (row.upgrade(), window.upgrade()) else { return };
+        let s = shell();
+        // The bar's own place, from the compositor.
+        let Some(iterum_ipc::Reply::Panels(panels)) = s.desk.ask(&Request::Panels) else { return };
+        let name = window.namespace().unwrap_or_default();
+        let Some(p) = panels.iter().find(|p| p.name == name && p.screen == screen) else { return };
+        let mut child = row.first_child();
+        while let Some(c) = child {
+            let id = c.widget_name();
+            if let Some(b) = c.compute_bounds(&window).filter(|_| !id.is_empty()) {
+                let (x, y) = (p.x + b.x() as i32, p.y + b.y() as i32);
+                let apps: Vec<String> = s
+                    .desk
+                    .state()
+                    .windows
+                    .iter()
+                    .filter(|w| s.apps.same(&w.app, &id))
+                    .map(|w| w.app.clone())
+                    .chain([id.to_string()])
+                    .collect();
+                for app in apps {
+                    s.desk.ask(&Request::Icon { app, screen: screen.clone(), x, y, width: b.width() as i32, height: b.height() as i32 });
+                }
+            }
+            child = c.next_sibling();
+        }
+    });
+}

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Task Manager
+Comment=See what runs and how busy the PC is
+Exec=iterum-tasks
+Icon=org.iterum.TaskManager
+Type=Application
+Categories=System;Monitor;
+Keywords=process;performance;cpu;memory;kill;end;slow;
+StartupNotify=true

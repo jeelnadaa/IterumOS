@@ -1,0 +1,20 @@
+[package]
+name = "iterum-install"
+description = "Installs IterumOS. The window and the command both use this."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+iterum-config.workspace = true
+iterum-schema.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["process", "stdio", "termios"] }
+
+[lints]
+workspace = true

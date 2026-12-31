@@ -1,0 +1,201 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The commands that talk to the running desktop.
+
+use iterum_components::Action;
+use iterum_ipc::{Do, Reply, Request, Target};
+use iterum_schema::Choice;
+use serde_json::json;
+
+type Result = std::result::Result<(), String>;
+
+#[cfg(unix)]
+fn ask(request: &Request) -> std::result::Result<Reply, String> {
+    let mut client = iterum_ipc::Client::connect().map_err(|e| format!("The desktop isn't running here: {e}"))?;
+    match client.ask(request).map_err(|e| e.to_string())? {
+        Reply::Error(e) => Err(e),
+        r => Ok(r),
+    }
+}
+
+#[cfg(not(unix))]
+fn ask(_: &Request) -> std::result::Result<Reply, String> {
+    Err("This only works inside IterumOS.".into())
+}
+
+fn state() -> std::result::Result<iterum_ipc::State, String> {
+    match ask(&Request::State)? {
+        Reply::State(s) => Ok(s),
+        _ => Err("The desktop gave an unexpected answer.".into()),
+    }
+}
+
+fn show(value: &impl serde::Serialize) -> Result {
+    println!("{}", serde_json::to_string_pretty(value).map_err(|e| e.to_string())?);
+    Ok(())
+}
+
+/// `None` when there is no such command.
+pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
+    Some(match (command, args) {
+        ("windows", []) => state().and_then(|s| {
+            if as_json {
+                return show(&s.windows);
+            }
+            for w in &s.windows {
+                let mark = if s.focused == Some(w.id) { "*" } else { " " };
+                let place = w.hidden_desktop.clone().unwrap_or_else(|| w.desktop.to_string());
+                println!("{mark} {:<4} desktop {place:<8} {:<28} {}", w.id, w.app, w.title);
+            }
+            Ok(())
+        }),
+        ("desktops", []) => state().and_then(|s| {
+            if as_json {
+                return show(&s.desktops);
+            }
+            for d in &s.desktops {
+                let on = if d.shown_on.is_empty() { String::new() } else { format!("  on {}", d.shown_on.join(", ")) };
+                println!("{:<4} {:<16} {:<10} {} windows{on}", d.number, d.name, d.layout, d.windows);
+            }
+            Ok(())
+        }),
+        ("screens", []) => state().and_then(|s| {
+            if as_json {
+                return show(&s.screens);
+            }
+            for d in &s.screens {
+                println!(
+                    "{}  {}\n  {}x{} at {},{}  {:.0} Hz  scale {}",
+                    d.name, d.description, d.width, d.height, d.x, d.y, d.refresh, d.scale
+                );
+                println!("  can do: {}", d.modes.join(", "));
+            }
+            Ok(())
+        }),
+        ("state", []) => state().and_then(|s| show(&s)),
+        ("devices", []) => match ask(&Request::Devices) {
+            Ok(Reply::Devices(d)) if as_json => show(&d),
+            Ok(Reply::Devices(d)) => {
+                d.iter().for_each(|d| println!("{:<44} {}", d.name, d.kinds.join(", ")));
+                Ok(())
+            }
+            r => r.map(drop),
+        },
+        ("panels", []) => match ask(&Request::Panels) {
+            Ok(Reply::Panels(p)) if as_json => show(&p),
+            Ok(Reply::Panels(p)) => {
+                p.iter()
+                    .for_each(|p| println!("{:<28} {:<11} {:<8} {}x{} at {},{}", p.name, p.layer, p.screen, p.width, p.height, p.x, p.y));
+                Ok(())
+            }
+            r => r.map(drop),
+        },
+        ("actions", []) => {
+            if as_json {
+                let all: Vec<_> = Action::ALL
+                    .iter()
+                    .zip(Action::OPTIONS)
+                    .map(|(a, o)| json!({ "name": o.value, "help": o.help, "to": a.to() }))
+                    .collect();
+                return Some(show(&all));
+            }
+            for (a, o) in Action::ALL.iter().zip(Action::OPTIONS) {
+                println!("{:<26} {}", o.value, o.help);
+                if !a.to().is_empty() {
+                    println!("{:<26}   TO: {}", "", a.to());
+                }
+            }
+            Ok(())
+        }
+        ("do", [action, rest @ ..]) => act(action, rest),
+        ("events", []) => events(as_json),
+        ("screenshot", [file, rest @ ..]) => screenshot(file, rest),
+        ("raw", [message]) => serde_json::from_str(message).map_err(|e| e.to_string()).and_then(|r: Request| {
+            println!("{}", serde_json::to_string(&ask(&r)?).map_err(|e| e.to_string())?);
+            Ok(())
+        }),
+        _ => return None,
+    })
+}
+
+fn act(action: &str, rest: &[&str]) -> Result {
+    let mut d = Do { action: action.into(), ..Do::default() };
+    for a in rest {
+        match a.split_once('=') {
+            Some(("app", v)) => d.app = v.into(),
+            Some(("run", v)) => d.run = v.into(),
+            Some(("to", v)) => d.to = v.into(),
+            Some(("amount", v)) => d.amount = v.parse().map_err(|_| format!("\"{v}\" isn't a number."))?,
+            Some(("window", v)) => {
+                d.window = Some(v.parse().map_err(|_| format!("\"{v}\" isn't a window number. See: iterumctl windows"))?)
+            }
+            Some((k, _)) if !k.contains(' ') => return Err(format!("\"{k}\" isn't known. Use to, app, run, amount or window.")),
+            _ if d.to.is_empty() => d.to = (*a).into(),
+            _ => return Err(format!("\"{a}\" is one word too many.")),
+        }
+    }
+    ask(&Request::Do(d)).map(drop)
+}
+
+fn screenshot(file: &str, rest: &[&str]) -> Result {
+    let target = match rest {
+        [] => {
+            let s = state()?;
+            let edge = |f: fn(&iterum_ipc::Screen) -> i32| s.screens.iter().map(f);
+            let (x, y) = (edge(|s| s.x).min().unwrap_or(0), edge(|s| s.y).min().unwrap_or(0));
+            Target::Area {
+                x,
+                y,
+                width: edge(|s| s.x + s.width).max().unwrap_or(0) - x,
+                height: edge(|s| s.y + s.height).max().unwrap_or(0) - y,
+            }
+        }
+        [one] => match one.split_once('=') {
+            Some(("screen", n)) => Target::Screen(n.into()),
+            Some(("window", n)) => Target::Window(n.parse().map_err(|_| format!("\"{n}\" isn't a window number."))?),
+            Some(("area", a)) => {
+                let n: Vec<i32> = a.split(',').filter_map(|n| n.trim().parse().ok()).collect();
+                let [x, y, width, height] = n[..] else { return Err("Write the area as X,Y,WIDTH,HEIGHT.".into()) };
+                Target::Area { x, y, width, height }
+            }
+            _ => return Err("Use screen=NAME, window=NUMBER or area=X,Y,WIDTH,HEIGHT.".into()),
+        },
+        _ => return Err("Choose one of screen, window and area.".into()),
+    };
+    let raw = std::env::temp_dir().join(format!("iterum-shot-{}", std::process::id()));
+    let reply = ask(&Request::Capture { target, max_width: 0, max_height: 0, path: raw.to_string_lossy().into_owned() });
+    let data = std::fs::read(&raw);
+    let _ = std::fs::remove_file(&raw);
+    let Reply::Picture { width, height } = reply? else { return Err("The desktop gave an unexpected answer.".into()) };
+    let picture = image::RgbaImage::from_raw(width, height, data.map_err(|e| e.to_string())?).ok_or("The picture is damaged.")?;
+    picture.save_with_format(file, image::ImageFormat::Png).map_err(|e| format!("{file}: {e}"))
+}
+
+#[cfg(unix)]
+fn events(as_json: bool) -> Result {
+    use std::io::Write;
+    let mut client = iterum_ipc::Client::connect().map_err(|e| format!("The desktop isn't running here: {e}"))?;
+    client.send(&Request::Subscribe).map_err(|e| e.to_string())?;
+    let mut out = std::io::stdout();
+    while let Some(r) = client.read().map_err(|e| e.to_string())? {
+        let line = match (&r, as_json) {
+            (_, true) => serde_json::to_string(&r).map_err(|e| e.to_string())?,
+            (Reply::Event { event, window, app, title, desktop, screen }, _) => {
+                format!(
+                    "{event} window={} app={app} desktop={desktop} screen={screen} title={title}",
+                    window.map_or(String::new(), |w| w.to_string())
+                )
+            }
+            _ => continue,
+        };
+        // Stops when the reader is gone, as with `| head`.
+        if writeln!(out, "{line}").and_then(|()| out.flush()).is_err() {
+            break;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(unix))]
+fn events(_: bool) -> Result {
+    Err("This only works inside IterumOS.".into())
+}

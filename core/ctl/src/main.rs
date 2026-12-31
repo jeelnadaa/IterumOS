@@ -3,7 +3,10 @@
 
 use std::process::ExitCode;
 
+mod desktop;
 mod settings;
+mod sound;
+mod system;
 
 const HELP: &str = "\
 iterumctl: control IterumOS from a terminal or a script
@@ -21,6 +24,29 @@ Settings
   check                       find mistakes in your config files
   help PART[.SETTING]         explain a part or setting
 
+Windows and desktops
+  windows, desktops, screens  what is open and where
+  do ACTION [TO] [NAME=VALUE] do anything a shortcut can do
+  actions                     every action, with an explanation
+  devices, panels             names to use in your config files
+  events                      print everything that happens, for scripts
+  screenshot FILE [screen=NAME | window=NUMBER | area=X,Y,W,H]
+
+System
+  load                        how busy the PC is
+  processes                   what runs, busiest first
+  end NUMBER [--force]        end a program
+  startup [NAME on|off]       what starts by itself at login
+
+Sound. NAME is a number from the list or a part of the name.
+  sound                       speakers, microphones, and which program uses which
+  sound output|input NAME     choose the standard one; what plays moves along
+  sound volume NAME PERCENT   also: mute NAME on|off|toggle, balance NAME -100…100, port NAME PORT
+  sound program ID device NAME|standard
+                              one program on its own device; also: volume PERCENT, mute on|off
+  sound together NAME NAME…   the same sound on several; ends with: together off
+  sound test NAME             a short tone, left and right
+
 Add --json for output that programs can read.
 
 Examples
@@ -28,9 +54,19 @@ Examples
   iterumctl set windows.border-active '#F2B01E' '#C27A00' angle=45
   iterumctl add shortcuts.bind '\"Super+T\" action=\"open\" app=\"foot\"'
   iterumctl remove shortcuts.bind Super+T
+  iterumctl do snap left
+  iterumctl do move-to-desktop 2 window=5
 ";
 
 fn main() -> ExitCode {
+    // `iterumctl windows | head -1` closes our output early. That is not an error.
+    let usual = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if info.to_string().contains("failed printing to stdout") {
+            std::process::exit(0);
+        }
+        usual(info);
+    }));
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let json = args.iter().position(|a| a == "--json").map(|i| args.remove(i)).is_some();
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -43,9 +79,11 @@ fn main() -> ExitCode {
             println!("iterumctl {}", env!("CARGO_PKG_VERSION"));
             Ok(())
         }
-        [command, rest @ ..] => {
-            settings::run(command, rest, json).unwrap_or_else(|| Err(format!("There is no command \"{command}\". See: iterumctl help")))
-        }
+        [command, rest @ ..] => settings::run(command, rest, json)
+            .or_else(|| desktop::run(command, rest, json))
+            .or_else(|| system::run(command, rest, json))
+            .or_else(|| (*command == "sound").then(|| sound::run(rest, json))?)
+            .unwrap_or_else(|| Err(format!("There is no command \"{command}\". See: iterumctl help"))),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

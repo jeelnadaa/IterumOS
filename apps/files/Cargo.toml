@@ -1,0 +1,18 @@
+[package]
+name = "iterum-files"
+description = "The IterumOS file manager"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+gio-unix.workspace = true
+gtk.workspace = true
+iterum-components.workspace = true
+iterum-schema.workspace = true
+iterum-ui.workspace = true
+
+[lints]
+workspace = true

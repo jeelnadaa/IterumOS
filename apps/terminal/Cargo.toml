@@ -1,0 +1,17 @@
+[package]
+name = "iterum-terminal"
+description = "The IterumOS terminal"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+gtk.workspace = true
+iterum-components.workspace = true
+iterum-ui.workspace = true
+vte = { package = "vte4", version = "0.10", features = ["v0_72"] }
+
+[lints]
+workspace = true

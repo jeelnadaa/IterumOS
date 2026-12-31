@@ -3,16 +3,13 @@
 
 Run on Linux:  python3 tests/desktop/test_windows.py [NAME OF ONE GROUP]
 """
-import json
 import subprocess
 import sys
 import time
-import traceback
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from desktop import BIN, Checks, Desktop, DesktopError, wait  # noqa: E402
+from desktop import BIN, Desktop, DesktopError, main, near, wait  # noqa: E402
 
 W, H = 1280, 800
 OUT = Path("out")
@@ -20,10 +17,6 @@ OUT = Path("out")
 
 def box(w):
     return (w["x"], w["y"], w["width"], w["height"])
-
-
-def near(a, b, slack=2):
-    return all(abs(x - y) <= slack for x, y in zip(a, b))
 
 
 def snapping(check):
@@ -449,20 +442,5 @@ def firefox(check):
 GROUPS = [snapping, overlapping, focus, desktops, tiling, rules, programs, firefox]
 
 
-def run(group):
-    check = Checks(group.__name__)
-    try:
-        group(check)
-    except Exception:
-        traceback.print_exc()
-        check(False, "ran to the end")
-    print(f"[{check.name}] {check.count - len(check.failed)} of {check.count} passed", flush=True)
-    return check.failed
-
-
 if __name__ == "__main__":
-    wanted = [g for g in GROUPS if len(sys.argv) < 2 or g.__name__ in sys.argv[1:]]
-    with ThreadPoolExecutor(4) as pool:
-        failed = [f for r in pool.map(run, wanted) for f in r]
-    print(json.dumps({"failed": failed}) if failed else "All passed.")
-    sys.exit(bool(failed))
+    main(GROUPS)

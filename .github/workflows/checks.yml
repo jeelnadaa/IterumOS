@@ -55,5 +55,11 @@ jobs:
       - run: cargo build --workspace --locked
       - name: Use windows with keys and mouse
         run: python3 tests/desktop/test_windows.py
+      - name: Use the taskbar, menus and notifications
+        run: python3 tests/desktop/test_shell.py
+      - name: Choose speakers and microphones
+        run: python3 tests/system/test_sound.py target/debug
+      - name: Use the programs
+        run: python3 tests/desktop/test_apps.py
       - name: Use Settings the way a screen reader does
         run: python3 tests/ui/test_settings.py target/debug

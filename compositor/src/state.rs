@@ -178,8 +178,13 @@ pub struct Client {
 
 impl ClientData for Client {
     fn initialized(&self, _: ClientId) {}
-    fn disconnected(&self, _: ClientId, _: DisconnectReason) {}
+    fn disconnected(&self, _: ClientId, _: DisconnectReason) {
+        SOMEBODY_LEFT.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
 }
+
+/// A program closed since we last looked. It may have taken the clipboard with it.
+static SOMEBODY_LEFT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// The lock screen.
 #[derive(Default)]
@@ -239,6 +244,9 @@ pub struct State {
     pub repeat: KeyRepeat<State>,
     pub bind_repeat: Option<RegistrationToken>,
     pub input: crate::input::Input,
+    pub idle: crate::idle::Idle,
+    /// This is only a login screen: when its program ends, so do we.
+    pub end_with_shell: bool,
     /// Which of the keyboard layouts is in use, from 0.
     pub input_layout: usize,
     pub lock: Lock,
@@ -399,6 +407,8 @@ impl State {
             dnd_icon: None,
             bind_repeat: None,
             input: Default::default(),
+            idle: Default::default(),
+            end_with_shell: false,
             input_layout: 0,
             lock: Lock::default(),
             inhibitors: vec![],
@@ -446,14 +456,14 @@ impl State {
         if let Err(e) = update.status() {
             warn!("Services may not find the desktop: {e}");
         }
-        if let [program, args @ ..] = command {
-            let mut c = Command::new(program);
-            c.args(args);
-            self.spawn(c);
+        if !command.is_empty() {
+            self.keep_running(command.to_vec(), 0);
         }
         for line in self.set.automation.startup.clone() {
             self.run(&line);
         }
+        self.idle_reset();
+        self.idle_check();
         self.happened(Event::Login, None);
     }
 
@@ -466,6 +476,10 @@ impl State {
             .env("XCURSOR_SIZE", self.set.pointer.size.to_string())
             .env("MOZ_ENABLE_WAYLAND", "1")
             .env("QT_QPA_PLATFORM", "wayland;xcb");
+        if crate::backend::screen::NO_GPU.load(std::sync::atomic::Ordering::Relaxed) {
+            // Imitating a graphics chip for every program costs each a lot of memory.
+            c.env("GSK_RENDERER", "cairo");
+        }
         match &self.x11 {
             Some(x) => c.env("DISPLAY", x.name()),
             None => c.env_remove("DISPLAY"),
@@ -473,6 +487,46 @@ impl State {
         for v in &self.set.automation.environment {
             c.env(&v.name, &v.value);
         }
+    }
+
+    /// Starts the shell, and starts it again if it ever ends. Windows stay open meanwhile.
+    fn keep_running(&mut self, command: Vec<String>, tries: u32) {
+        use smithay::reexports::calloop::channel;
+        use smithay::reexports::calloop::timer::{TimeoutAction, Timer};
+        use std::os::unix::process::CommandExt;
+        let mut c = Command::new(&command[0]);
+        c.args(&command[1..]).stdin(Stdio::null()).process_group(0);
+        self.set_environment(&mut c);
+        // Without this each of its threads keeps memory of its own that it hardly uses.
+        c.env("MALLOC_ARENA_MAX", "2");
+        let started = std::time::Instant::now();
+        let mut child = match c.spawn() {
+            Ok(c) => c,
+            Err(e) => return warn!("{} didn't start: {e}", command[0]),
+        };
+        let (tell, told) = channel::channel();
+        std::thread::spawn(move || {
+            let _ = tell.send(child.wait());
+        });
+        let _ = self.handle.insert_source(told, move |event, _, state| {
+            let channel::Event::Msg(end) = event else { return };
+            if !state.running {
+                return;
+            }
+            if state.end_with_shell {
+                state.running = false;
+                return;
+            }
+            // At once the first time. If it keeps failing, less and less often.
+            let tries = if started.elapsed().as_secs() > 30 { 0 } else { tries + 1 };
+            let wait = std::time::Duration::from_millis(if tries < 2 { 50 } else { (250 << tries.min(6)).min(10_000) });
+            warn!("{} ended ({}). It starts again.", command[0], end.map_or_else(|e| e.to_string(), |s| s.to_string()));
+            let command = command.clone();
+            let _ = state.handle.insert_source(Timer::from_duration(wait), move |_, _, state| {
+                state.keep_running(command.clone(), tries);
+                TimeoutAction::Drop
+            });
+        });
     }
 
     pub fn run(&self, line: &str) {
@@ -530,6 +584,10 @@ impl State {
     /// Runs once after each round of events.
     pub fn after_events(&mut self) {
         self.popups.cleanup();
+        if SOMEBODY_LEFT.swap(false, std::sync::atomic::Ordering::Relaxed) {
+            self.check_clipboard();
+            self.check_lock();
+        }
         if self.dirty {
             self.dirty = false;
             self.send_state();
@@ -537,6 +595,16 @@ impl State {
         self.start_drawing();
         if let Err(e) = self.dh.flush_clients() {
             warn!("Wayland: {e}");
+        }
+    }
+
+    /// Tells the shell when the clipboard became empty. Smithay doesn't report that,
+    /// but a request for something nobody offers says whether there is an owner.
+    fn check_clipboard(&mut self) {
+        use smithay::wayland::selection::data_device::{SelectionRequestError, request_data_device_client_selection as request};
+        let Ok(nowhere) = std::fs::File::open("/dev/null") else { return };
+        if let Err(SelectionRequestError::NoSelection) = request(&self.seat, "iterum/nothing".into(), nowhere.into()) {
+            self.ipc.tell_all(&iterum_ipc::Reply::Clipboard(vec![]));
         }
     }
 

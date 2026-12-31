@@ -83,6 +83,8 @@ pub enum Reply {
         selected: u64,
     },
     SwitcherEnd,
+    /// Something was copied. The kinds it can be pasted as, or none if it is gone.
+    Clipboard(Vec<String>),
     /// Something happened, for scripts. See `Event` in the settings for the names.
     Event {
         event: String,

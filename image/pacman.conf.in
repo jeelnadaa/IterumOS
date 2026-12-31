@@ -3,15 +3,24 @@
 HoldPkg = pacman glibc
 Architecture = auto
 ParallelDownloads = 10
+DisableDownloadTimeout
 SigLevel = Required DatabaseOptional
 LocalFileSigLevel = Optional
 
-# The list of versions comes only from the dated archive. CacheServer is a
-# faster place to get the same files. pacman checks every signature either way.
+# Our own packages, built from this repository by packages/build.sh.
+[iterum]
+SigLevel = Optional TrustAll
+Server = file:///var/cache/iterum/repo
+
+# The list of versions comes from the first Server: a local copy of the lists
+# of one day. The packages come from the fast mirror while it still has them,
+# and from the dated archive otherwise. pacman checks every signature.
 [core]
 CacheServer = https://fastly.mirror.pkgbuild.com/$repo/os/$arch
+Server = file:///var/cache/iterum/snapshot/@SNAPSHOT@/$repo
 Server = https://archive.archlinux.org/repos/@SNAPSHOT@/$repo/os/$arch
 
 [extra]
 CacheServer = https://fastly.mirror.pkgbuild.com/$repo/os/$arch
+Server = file:///var/cache/iterum/snapshot/@SNAPSHOT@/$repo
 Server = https://archive.archlinux.org/repos/@SNAPSHOT@/$repo/os/$arch

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Settings
+Comment=Change everything about your desktop
+Exec=iterum-settings
+Icon=org.iterum.Settings
+Type=Application
+Categories=Settings;System;
+Keywords=theme;wallpaper;shortcuts;keyboard;mouse;screen;customize;
+StartupNotify=true

@@ -75,6 +75,13 @@ fn the_examples_in_the_documents_work() {
             } else if name.ends_with(".md") {
                 let text = std::fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
                 for block in text.split("```kdl\n").skip(1).map(|b| b.split("```").next().unwrap()) {
+                    count += 1;
+                    // Answers for the installer look the same, but aren't settings.
+                    if block.trim_start().starts_with("install {") {
+                        let read = iterum_install::answers::read(block);
+                        assert!(read.is_ok(), "{}: {read:?}", path.display());
+                        continue;
+                    }
                     let dir = std::env::temp_dir().join(format!("iterum-example-{}-{count}", std::process::id()));
                     std::fs::create_dir_all(dir.join("user")).unwrap();
                     std::fs::write(dir.join("user/x.kdl"), block).unwrap();
@@ -82,7 +89,6 @@ fn the_examples_in_the_documents_work() {
                     let problems: Vec<_> = c.problems().iter().map(ToString::to_string).collect();
                     assert!(problems.is_empty(), "{}: {problems:#?}", path.display());
                     std::fs::remove_dir_all(dir).unwrap();
-                    count += 1;
                 }
             }
         }

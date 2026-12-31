@@ -1,0 +1,19 @@
+[Desktop Entry]
+Name=Files
+Comment=Look at files and put them in order
+Exec=iterum-files %U
+Icon=org.iterum.Files
+Type=Application
+Categories=System;FileManager;
+Keywords=folder;explorer;finder;copy;move;documents;downloads;disk;
+MimeType=inode/directory;
+StartupNotify=true
+Actions=new-window;trash;
+
+[Desktop Action new-window]
+Name=New window
+Exec=iterum-files
+
+[Desktop Action trash]
+Name=Trash
+Exec=iterum-files trash:///

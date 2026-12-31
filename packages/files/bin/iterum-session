@@ -1,0 +1,25 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Starts the IterumOS desktop. The login screen runs this.
+
+# Our folder first: it hides tools that other packages put into the Start menu.
+export XDG_DATA_DIRS=/usr/share/iterum/overrides:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}
+export XDG_CURRENT_DESKTOP=Iterum XDG_SESSION_DESKTOP=iterum XDG_SESSION_TYPE=wayland
+
+# Settings such as PATH and language from the user's login shell.
+if [ -z "$ITERUM_LOGIN_SHELL" ] && [ -n "$SHELL" ] && [ -x "$SHELL" ]; then
+  export ITERUM_LOGIN_SHELL=1
+  exec "$SHELL" -l -c 'exec iterum-session'
+fi
+unset ITERUM_LOGIN_SHELL
+
+# Messages go to the journal:  journalctl --user -t iterum
+# Without this, systemd would turn the PC off at once when the power button is
+# pressed. The desktop does what the user chose in Settings instead.
+systemd-inhibit --what=handle-power-key:handle-suspend-key:handle-lid-switch --who=IterumOS \
+  --why="The desktop handles these" --mode=block systemd-cat -t iterum iterum-compositor -- iterum-shell
+status=$?
+
+systemctl --user stop graphical-session.target 2>/dev/null
+systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY ITERUM_SOCKET XDG_CURRENT_DESKTOP XDG_SESSION_TYPE 2>/dev/null
+exit $status

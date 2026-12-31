@@ -41,6 +41,15 @@ impl fmt::Display for Diagnostic {
     }
 }
 
+/// Reads one component from a text, for files outside the config folder. Any mistake is an error.
+pub fn read_one<C: iterum_schema::Component>(path: &std::path::Path, text: &str) -> Result<C, Vec<Diagnostic>> {
+    let source = read::parse(path, text).map_err(|d| vec![d])?;
+    let mut problems = Vec::new();
+    let values = read::component(C::info(), &source, &mut problems);
+    read::strays(&[C::info()], &source, &mut problems);
+    if problems.is_empty() { Ok(C::from_values(&values)) } else { Err(problems) }
+}
+
 #[derive(Debug)]
 pub enum Error {
     /// The value or the name is not allowed.

@@ -1,0 +1,175 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! One terminal, with the program that runs inside.
+
+use std::path::PathBuf;
+
+use gtk::{gdk, gio, glib, pango, prelude::*};
+use iterum_components::{CursorShape, Terminal, Theme};
+use iterum_ui::Live;
+use vte::prelude::*;
+
+/// Colours 0 to 15. They keep enough contrast on our own backgrounds.
+const DARK: [&str; 16] = [
+    "#2B2F36", "#F0716B", "#7CC47F", "#F2B01E", "#6FA8F5", "#C792EA", "#5CC8CF", "#D5DAE1", "#7D8590", "#FF938C", "#9ADB9C", "#FFCB5C",
+    "#94C0FF", "#DDB3F7", "#86DEE4", "#FFFFFF",
+];
+const LIGHT: [&str; 16] = [
+    "#1C1F24", "#B3261E", "#1E7B34", "#8A5A00", "#1F5FBF", "#8A3FB0", "#0F7580", "#5B6470", "#3E4650", "#C9382F", "#2A8F42", "#9C6A00",
+    "#2F70D0", "#9B51C2", "#1C8792", "#22262C",
+];
+
+/// Web addresses. They end before punctuation that belongs to the sentence.
+const LINK: &str = r#"(https?://|file://|mailto:|www\.)[^\s"'<>\[\]{}|\\^`]*[^\s"'<>\[\]{}|\\^`.,;:!?)]"#;
+
+fn color(text: &str) -> gdk::RGBA {
+    gdk::RGBA::parse(text).unwrap_or(gdk::RGBA::BLACK)
+}
+
+pub fn style(t: &vte::Terminal, live: &Live, zoom: f64) {
+    let (set, theme): (Terminal, Theme) = (live.get(), live.get());
+    let dark = iterum_ui::theme::is_dark(&theme);
+    let or = |own: &str, usual: &str| if gdk::RGBA::parse(own).is_ok() { color(own) } else { color(usual) };
+    let mut back = or(&set.background, if dark { "#14171B" } else { "#FBFBFC" });
+    let front = or(&set.foreground, if dark { "#E3E7EC" } else { "#1C1F24" });
+    back.set_alpha(set.opacity as f32);
+    let palette: Vec<gdk::RGBA> = if dark { DARK } else { LIGHT }.iter().map(|c| color(c)).collect();
+    t.set_colors(Some(&front), Some(&back), &palette.iter().collect::<Vec<_>>());
+    t.set_color_cursor(Some(&color(&theme.accent)));
+    t.set_color_cursor_foreground(Some(&color(iterum_ui::theme::text_on(&theme.accent))));
+    let mut font = pango::FontDescription::from_string(if set.font.is_empty() { &theme.code_font } else { &set.font });
+    font.set_size(set.font_size as i32 * pango::SCALE);
+    t.set_font_desc(Some(&font));
+    t.set_font_scale(zoom);
+    t.set_cursor_shape(match set.cursor {
+        CursorShape::Block => vte::CursorShape::Block,
+        CursorShape::Bar => vte::CursorShape::Ibeam,
+        CursorShape::Underline => vte::CursorShape::Underline,
+    });
+    t.set_cursor_blink_mode(if set.blink { vte::CursorBlinkMode::On } else { vte::CursorBlinkMode::Off });
+    t.set_scrollback_lines(i64::from(set.scrollback));
+    for m in [WidgetExt::set_margin_top, WidgetExt::set_margin_start, WidgetExt::set_margin_end, WidgetExt::set_margin_bottom] {
+        m(t, set.padding as i32);
+    }
+}
+
+pub fn new(live: &Live) -> vte::Terminal {
+    let t =
+        vte::Terminal::builder().hexpand(true).vexpand(true).allow_hyperlink(true).scroll_on_keystroke(true).pointer_autohide(true).build();
+    // The multiline flag is needed by VTE; the pattern itself is fixed.
+    if let Ok(r) = vte::Regex::for_match(LINK, 0x0000_0400) {
+        let n = t.match_add_regex(&r, 0);
+        t.match_set_cursor_name(n, "pointer");
+    }
+    style(&t, live, 1.0);
+    let l = live.clone();
+    t.connect_selection_changed(move |t| {
+        if t.has_selection() && l.get::<Terminal>().copy_on_select {
+            t.copy_clipboard_format(vte::Format::Text);
+        }
+    });
+    t
+}
+
+/// The link under the pointer.
+pub fn link_at(t: &vte::Terminal, x: f64, y: f64) -> Option<String> {
+    let l = t.check_hyperlink_at(x, y).or_else(|| t.check_match_at(x, y).0)?;
+    Some(if l.starts_with("www.") { format!("https://{l}") } else { l.into() })
+}
+
+/// The folder the program inside is in, for the next tab.
+pub fn folder(t: &vte::Terminal) -> Option<PathBuf> {
+    if let Some(f) = t.current_directory_uri().and_then(|u| gio::File::for_uri(&u).path()) {
+        return Some(f);
+    }
+    // Shells that don't say where they are can still be asked through the kernel.
+    let pid = pid(t)?;
+    std::fs::read_link(format!("/proc/{pid}/cwd")).ok()
+}
+
+fn pid(t: &vte::Terminal) -> Option<i32> {
+    // SAFETY: set in `run` below, always with this type.
+    #[allow(unsafe_code)]
+    unsafe {
+        t.data::<i32>("pid").map(|p| *p.as_ref())
+    }
+}
+
+/// The name of a program that is running in it, or nothing when only the shell waits.
+pub fn busy(t: &vte::Terminal) -> Option<String> {
+    let shell = pid(t)?;
+    let status = std::fs::read_to_string(format!("/proc/{shell}/stat")).ok()?;
+    let front = foreground(&status)?;
+    if front == shell {
+        return None;
+    }
+    let name = std::fs::read_to_string(format!("/proc/{front}/comm")).ok()?;
+    Some(name.trim().to_string())
+}
+
+/// The program that has the terminal, from `/proc/PID/stat`.
+fn foreground(stat: &str) -> Option<i32> {
+    // The name in brackets can contain spaces, so count from its end.
+    stat.rsplit_once(')')?.1.split_whitespace().nth(5)?.parse().ok().filter(|p| *p > 0)
+}
+
+/// Starts the shell or a command.
+pub fn run(t: &vte::Terminal, live: &Live, folder: Option<&std::path::Path>, command: &[String]) {
+    let set: Terminal = live.get();
+    let line: Vec<String> = if !command.is_empty() {
+        command.to_vec()
+    } else if !set.shell.is_empty() {
+        vec!["sh".into(), "-c".into(), format!("exec {}", set.shell)]
+    } else {
+        vec![std::env::var("SHELL").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| "/bin/bash".into())]
+    };
+    let folder = folder.filter(|f| f.is_dir()).map_or_else(glib::home_dir, std::path::Path::to_path_buf);
+    let args: Vec<&str> = line.iter().map(String::as_str).collect();
+    let env = ["TERM_PROGRAM=iterum-terminal", "COLORTERM=truecolor"];
+    let weak = t.downgrade();
+    let failed = line[0].clone();
+    t.spawn_async(
+        vte::PtyFlags::DEFAULT,
+        folder.to_str(),
+        &args,
+        &env,
+        glib::SpawnFlags::SEARCH_PATH,
+        || {},
+        -1,
+        gio::Cancellable::NONE,
+        move |r| {
+            let Some(t) = weak.upgrade() else { return };
+            match r {
+                // SAFETY: only `pid` reads it, with the same type.
+                #[allow(unsafe_code)]
+                Ok(p) => unsafe { t.set_data("pid", p.0) },
+                Err(e) => t.feed(format!("\r\n{failed}: {}\r\n", e.message()).as_bytes()),
+            }
+        },
+    );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_program_in_front() {
+        assert_eq!(foreground("812 (ba) sh (x)) S 800 812 812 34817 901 4194304"), Some(901));
+        assert_eq!(foreground("812 (bash) S 800 812 812 0 -1 4194304"), None);
+        assert_eq!(foreground("rubbish"), None);
+    }
+
+    #[test]
+    fn links_end_before_the_sentence_does() {
+        let r = glib::Regex::new(LINK, glib::RegexCompileFlags::DEFAULT, glib::RegexMatchFlags::DEFAULT).unwrap().unwrap();
+        for (text, want) in [
+            ("see https://a.b/c?d=e#f.", "https://a.b/c?d=e#f"),
+            ("(http://x.org/y)", "http://x.org/y"),
+            ("\"www.iterum.org\"", "www.iterum.org"),
+        ] {
+            let text: glib::GString = text.into();
+            let m = r.match_(text.as_gstr(), glib::RegexMatchFlags::DEFAULT).unwrap();
+            assert_eq!(m.fetch(0).as_deref(), Some(want), "{text}");
+        }
+    }
+}

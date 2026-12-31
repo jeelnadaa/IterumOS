@@ -9,9 +9,12 @@ import os
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 import time
+import traceback
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from PIL import Image
@@ -44,10 +47,15 @@ class Desktop:
         self.user = self.home / ".config/iterum"
         self.user.mkdir(parents=True)
         (self.home / "run").mkdir(mode=0o700)
-        data = self.home / ".local/share/iterum"
-        data.mkdir(parents=True)
-        (data / "themes").symlink_to(ROOT / "themes")
+        # The same folders the package makes, but from this checkout.
+        share = self.home / "share"
+        (share / "iterum").mkdir(parents=True)
+        (share / "icons/hicolor/scalable").mkdir(parents=True)
+        for link, target in {"iterum/themes": "themes", "iterum/wallpapers": "brand/wallpapers", "applications": "packages/files/applications", "icons/hicolor/scalable/apps": "packages/files/icons"}.items():
+            (share / link).symlink_to(ROOT / target)
         self.configure(config)
+        if shell:
+            self.configure(f'wallpaper {{ picture "{share}/iterum/wallpapers/default.jpg"; }}\n', "wallpaper.kdl")
         # Tests run side by side, so each needs a screen number of its own.
         with Desktop.lock:
             Desktop.number += 1
@@ -59,11 +67,11 @@ class Desktop:
             if wait(alive) and self.x.poll() is None:
                 break
         base = {"PATH": f"{BIN}:{os.environ['PATH']}", "HOME": str(self.home), "XDG_RUNTIME_DIR": str(self.home / "run"), "LANG": "C.UTF-8",
-                "LIBGL_ALWAYS_SOFTWARE": "1", "GSK_RENDERER": "cairo", "NO_AT_BRIDGE": "1", "GSETTINGS_BACKEND": "memory", **(env or {})}
+                "LIBGL_ALWAYS_SOFTWARE": "1", "GSK_RENDERER": "cairo", "NO_AT_BRIDGE": "1", "GSETTINGS_BACKEND": "memory", "XDG_DATA_DIRS": f"{share}:/usr/share", **(env or {})}
         self.log = open(self.home / "log", "w+")
         self.process = subprocess.Popen(
             ["dbus-run-session", "--", str(BIN / "iterum-compositor"), "--window", *(["--", str(BIN / "iterum-shell")] if shell else [])],
-            env={**base, **self.xenv, "ITERUM_WINDOW_SIZE": f"{size[0]}x{size[1]}", "WINIT_UNIX_BACKEND": "x11"}, stdout=self.log, stderr=self.log, start_new_session=True)
+            env={**self.xenv, **base, "ITERUM_WINDOW_SIZE": f"{size[0]}x{size[1]}", "WINIT_UNIX_BACKEND": "x11"}, stdout=self.log, stderr=self.log, start_new_session=True)
         path = wait(lambda: next((self.home / "run").glob("iterum.*.sock"), None), 15)
         if not path:
             raise DesktopError("the desktop didn't start:\n" + self.output())
@@ -208,9 +216,20 @@ class Desktop:
             self.process.kill()
         # dbus-run-session waits for its child, so make sure nothing stays.
         subprocess.run(["pkill", "-g", str(os.getpgid(self.process.pid))], stderr=subprocess.DEVNULL) if self.process.poll() is None else None
+        # Services that the message bus started have groups of their own.
+        for p in Path("/proc").glob("[0-9]*"):
+            try:
+                if f"HOME={self.home}\0".encode() in (p / "environ").read_bytes():
+                    os.kill(int(p.name), 15)
+            except OSError:
+                pass
         self.x.terminate()
         self.x.wait()
         self.log.close()
+        # Services mount folders in there, and those can't be deleted.
+        for line in Path("/proc/self/mounts").read_text().splitlines():
+            if str(self.home) in line:
+                subprocess.run(["umount", "-l", line.split()[1]], stderr=subprocess.DEVNULL)
         shutil.rmtree(self.home, ignore_errors=True)
 
     def __enter__(self):
@@ -232,3 +251,31 @@ class Checks:
             self.failed.append(what)
         print(f"[{self.name}] {'ok  ' if ok else 'FAIL'} {what}{f'  ({detail})' if detail != '' else ''}", flush=True)
         return bool(ok)
+
+
+def near(a, b, slack=2):
+    return all(abs(x - y) <= slack for x, y in zip(a, b))
+
+
+def run(group):
+    check = Checks(group.__name__)
+    try:
+        group(check)
+    except Exception:
+        traceback.print_exc()
+        check(False, "ran to the end")
+    print(f"[{check.name}] {check.count - len(check.failed)} of {check.count} passed", flush=True)
+    return check.failed
+
+
+def main(groups):
+    """Runs the groups named on the command line, or all, four at a time."""
+    unknown = set(sys.argv[1:]) - {g.__name__ for g in groups}
+    if unknown:
+        sys.exit(f"There is no group called {', '.join(unknown)}")
+    (Path("out")).mkdir(exist_ok=True)
+    wanted = [g for g in groups if len(sys.argv) < 2 or g.__name__ in sys.argv[1:]]
+    with ThreadPoolExecutor(4) as pool:
+        failed = [f for r in pool.map(run, wanted) for f in r]
+    print(json.dumps({"failed": failed}) if failed else "All passed.")
+    sys.exit(bool(failed))

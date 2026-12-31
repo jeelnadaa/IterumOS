@@ -7,7 +7,7 @@
 
 <p align="center">A Linux desktop that starts out the way you know, and becomes whatever you want.</p>
 
-> **Early development.** The image starts in a virtual machine to a text login. There is no desktop and no installer yet. **4 of 30 tasks done**, see [PROGRESS.md](PROGRESS.md).
+> **Early development.** There is a working desktop with its own programs and an installer. All of it is tested in virtual machines only, so don't put it on a PC you need yet. **5 of 33 tasks done**, see [PROGRESS.md](PROGRESS.md).
 
 ## The idea
 
