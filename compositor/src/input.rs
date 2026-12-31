@@ -101,6 +101,7 @@ pub fn title_buttons(set: &iterum_components::TitleBar, bar: Rect) -> Vec<(Windo
     let (w, edge) = match set.button_style {
         ButtonStyle::Flat => (46, 0),
         ButtonStyle::Circles => (22, 8),
+        ButtonStyle::Shapes => (32, 10),
     };
     // Narrow windows get smaller buttons, so they never cover each other.
     let w = w.min((bar.size.w - 2 * edge) / n.max(1)).max(1);
@@ -615,6 +616,9 @@ impl State {
             return Some(hit);
         }
         for w in self.windows.iter().rev().filter(|w| w.screen == s.name && self.is_visible(w)) {
+            if w.style.over > 0 && matches!(self.part_of(w, p), Some(Part::Button(_))) {
+                return None;
+            }
             if let Some(hit) = w.under(p) {
                 return Some(hit);
             }
@@ -671,7 +675,8 @@ impl State {
         let bar = title_bar(w);
         if bar.to_f64().contains(p) {
             let hit = title_buttons(&self.set.title, bar).into_iter().find(|(_, r)| r.to_f64().contains(p));
-            return Some(hit.map_or(Part::Title, |(b, _)| Part::Button(b)));
+            // On a program's own row only the buttons are ours.
+            return hit.map(|(b, _)| Part::Button(b)).or((w.style.over == 0).then_some(Part::Title));
         }
         None
     }
@@ -1181,6 +1186,9 @@ impl State {
 
 /// The strip with title and buttons.
 pub fn title_bar(w: &Win) -> Rect {
+    if w.style.over > 0 {
+        return rect(w.rect.loc.x, w.rect.loc.y, w.rect.size.w, w.style.over);
+    }
     rect(w.rect.loc.x, w.rect.loc.y - w.style.title, w.rect.size.w, w.style.title)
 }
 

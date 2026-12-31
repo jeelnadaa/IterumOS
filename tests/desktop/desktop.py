@@ -53,9 +53,11 @@ class Desktop:
         (share / "icons/hicolor/scalable").mkdir(parents=True)
         for link, target in {"iterum/themes": "themes", "iterum/wallpapers": "brand/wallpapers", "applications": "packages/files/applications", "icons/hicolor/scalable/apps": "packages/files/icons"}.items():
             (share / link).symlink_to(ROOT / target)
+        (self.home / ".local/share").mkdir(parents=True)
+        (self.home / ".local/share/fonts").symlink_to(ROOT / "brand/fonts")
         self.configure(config)
         if shell:
-            self.configure(f'wallpaper {{ picture "{share}/iterum/wallpapers/default.jpg"; }}\n', "wallpaper.kdl")
+            self.configure(f'wallpaper {{ picture "{share}/iterum/wallpapers/silk-dark.jpg"; }}\n', "wallpaper.kdl")
         # Tests run side by side, so each needs a screen number of its own.
         with Desktop.lock:
             Desktop.number += 1
@@ -67,7 +69,7 @@ class Desktop:
             if wait(alive) and self.x.poll() is None:
                 break
         base = {"PATH": f"{BIN}:{os.environ['PATH']}", "HOME": str(self.home), "XDG_RUNTIME_DIR": str(self.home / "run"), "LANG": "C.UTF-8",
-                "LIBGL_ALWAYS_SOFTWARE": "1", "GSK_RENDERER": "cairo", "NO_AT_BRIDGE": "1", "GSETTINGS_BACKEND": "memory", "XDG_DATA_DIRS": f"{share}:/usr/share", **(env or {})}
+                "LIBGL_ALWAYS_SOFTWARE": "1", "GSK_RENDERER": "cairo", "NO_AT_BRIDGE": "1", "GSETTINGS_BACKEND": "memory", "XDG_DATA_DIRS": f"{share}:/usr/share", "ITERUM_WALLPAPERS": f"{share}/iterum/wallpapers", **(env or {})}
         self.log = open(self.home / "log", "w+")
         self.process = subprocess.Popen(
             ["dbus-run-session", "--", str(BIN / "iterum-compositor"), "--window", *(["--", str(BIN / "iterum-shell")] if shell else [])],
@@ -204,6 +206,19 @@ class Desktop:
                         "-frames:v", "1", str(target)], check=True)
         with Image.open(target) as im:
             return im.convert("RGB")
+
+    def film(self, seconds, each=10, start=lambda: None):
+        """Pictures at an even pace, for movements that are over before one picture is saved."""
+        folder = self.home / "film"
+        shutil.rmtree(folder, ignore_errors=True)
+        folder.mkdir()
+        p = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-f", "x11grab", "-framerate", str(each), "-video_size", "{}x{}".format(*self.size), "-i", self.xenv["DISPLAY"],
+                              "-t", str(seconds), "-c:v", "bmp", str(folder / "%04d.bmp")])
+        wait(lambda: any(folder.iterdir()), 5)
+        start()
+        if p.wait(seconds + 20):
+            raise DesktopError("filming failed")
+        return [Image.open(f).convert("RGB") for f in sorted(folder.iterdir())]
 
     def close(self):
         for p in self.programs:

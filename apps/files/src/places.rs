@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The places on the left: folders of the user, drives, and the trash.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gtk::accessible::Property;
@@ -19,6 +19,7 @@ pub struct Places {
     go: Go,
     drop: Drop,
     fail: Rc<dyn Fn(&str)>,
+    narrow: Cell<bool>,
 }
 
 #[derive(Clone)]
@@ -80,8 +81,17 @@ impl Places {
         let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::Single).activate_on_single_click(true).build();
         list.add_css_class("sidebar");
         list.update_property(&[Property::Label(&tr("Places"))]);
-        let widget = gtk::ScrolledWindow::builder().child(&list).hscrollbar_policy(gtk::PolicyType::Never).width_request(190).build();
-        let me = Rc::new(Self { widget, list, monitor: gio::VolumeMonitor::get(), rows: RefCell::default(), go, drop, fail });
+        let widget = gtk::ScrolledWindow::builder().child(&list).hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).build();
+        let me = Rc::new(Self {
+            widget,
+            list,
+            monitor: gio::VolumeMonitor::get(),
+            rows: RefCell::default(),
+            go,
+            drop,
+            fail,
+            narrow: Cell::new(false),
+        });
         let weak = Rc::downgrade(&me);
         me.list.connect_row_activated(move |_, r| {
             if let Some(m) = weak.upgrade() {
@@ -121,6 +131,12 @@ impl Places {
         }
         me.fill();
         me
+    }
+
+    /// Shows only the pictures, when the window is narrow.
+    pub fn only_signs(&self, on: bool) {
+        self.narrow.set(on);
+        iterum_ui::fold::only_signs(&self.list, on);
     }
 
     pub fn fill(self: &Rc<Self>) {
@@ -173,6 +189,7 @@ impl Places {
         for r in &rows {
             self.list.append(&self.row(r));
         }
+        iterum_ui::fold::only_signs(&self.list, self.narrow.get());
     }
 
     fn row(self: &Rc<Self>, r: &Row) -> gtk::ListBoxRow {

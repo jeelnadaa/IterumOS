@@ -106,7 +106,7 @@ pub fn editor(setting: &'static Setting, settings: &'static [Setting], get: Get,
 fn label(e: &gtk::Expander, settings: &[Setting], r: &Record) {
     let (head, rest) = summary(settings, r);
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-    let first = gtk::Label::builder().label(&head).xalign(0.0).width_chars(18).ellipsize(pango::EllipsizeMode::End).build();
+    let first = gtk::Label::builder().label(&head).xalign(0.0).width_chars(8).ellipsize(pango::EllipsizeMode::End).build();
     line.append(&first);
     let second = gtk::Label::builder().label(&rest).xalign(0.0).hexpand(true).ellipsize(pango::EllipsizeMode::End).build();
     second.add_css_class("muted");

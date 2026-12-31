@@ -57,6 +57,8 @@ pub enum BarItem {
     Search,
     /// Shows all desktops.
     Overview,
+    /// Arranges the windows of this desktop by themselves, or lets them lie free.
+    Layout,
     /// Pinned programs and open windows.
     Apps,
     /// Buttons for each desktop.
@@ -194,6 +196,8 @@ pub enum StartStyle {
     List,
     /// Every program on the whole screen.
     Grid,
+    /// Programs by name in large letters, with what you used lately beside them. As high as the screen.
+    Index,
 }
 
 /// The menu behind the Start button.
@@ -240,6 +244,9 @@ pub enum SearchSource {
 #[derive(Component, Clone, Debug, PartialEq)]
 #[component(group = "Desktop")]
 pub struct Search {
+    /// Opens at the upper edge of the screen instead of a little below it.
+    #[setting(default = false)]
+    pub at_edge: bool,
     /// Width of the search box.
     #[setting(default = 640u32, range = 320..=1600, unit = "px")]
     pub width: u32,
@@ -288,6 +295,9 @@ pub struct Switcher {
     /// Includes minimized windows.
     #[setting(default = true)]
     pub minimized: bool,
+    /// Opens at the lower edge of the screen instead of in the middle.
+    #[setting(default = false)]
+    pub at_edge: bool,
 }
 
 /// All windows and desktops at a glance.
@@ -386,15 +396,66 @@ pub struct QuickSettings {
     /// Buttons in one row.
     #[setting(default = 3u32, range = 1..=6)]
     pub columns: u32,
+    /// Shows volume and brightness as upright sliders, like a mixing desk, with the switches beside them.
+    #[setting(default = false)]
+    pub mixer: bool,
     /// Buttons, in order.
     #[setting(node = "tile", default = vec![Tile::Wifi, Tile::Bluetooth, Tile::AirplaneMode, Tile::DoNotDisturb, Tile::DarkMode, Tile::Tiling])]
     pub tiles: Vec<Tile>,
+}
+
+/// A thin bar beside the taskbar with one piece for each desktop. It widens under the pointer and shows what is on them.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Desktop", title = "Desktop strip")]
+pub struct DesktopStrip {
+    /// Shows the strip.
+    #[setting(default = false)]
+    pub enabled: bool,
+    /// How wide it is.
+    #[setting(default = 8u32, range = 4..=32, unit = "px")]
+    pub width: u32,
+    /// How wide it gets under the pointer.
+    #[setting(default = 44u32, range = 24..=120, unit = "px", title = "Width under the pointer")]
+    pub wide: u32,
+}
+
+/// A large clock on the wallpaper. Windows hide it.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Desktop", title = "Desktop clock")]
+pub struct DesktopClock {
+    /// Shows the clock.
+    #[setting(default = false)]
+    pub enabled: bool,
+    /// The time. %H:%M is 24-hour, %I:%M %p is 12-hour.
+    #[setting(default = "%H:%M", suggest = "%H:%M|%I:%M %p", title = "Time format")]
+    pub time: String,
+    /// The line under it. Empty hides it.
+    #[setting(default = "%A, %d %B", suggest = "%A, %d %B|%Y-%m-%d", title = "Date format")]
+    pub date: String,
+    /// Height of the letters.
+    #[setting(default = 150u32, range = 24..=400, unit = "px")]
+    pub size: u32,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LockStyle {
+    /// The clock large in the middle, the password below.
+    Middle,
+    /// The clock at the lower left, the password at the lower right.
+    Corners,
+    /// The clock at the top, the password at the bottom.
+    TopAndBottom,
+    /// A bar over a third of the screen with everything on it.
+    Bar,
 }
 
 /// What you see when the PC is locked.
 #[derive(Component, Clone, Debug, PartialEq)]
 #[component(group = "Look")]
 pub struct LockScreen {
+    /// Where the parts are.
+    #[setting(default = LockStyle::Middle)]
+    pub style: LockStyle,
     /// Picture file. Empty uses your wallpaper.
     #[setting(default = "", kind = "Path")]
     pub picture: String,

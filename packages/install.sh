@@ -25,6 +25,9 @@ install -Dm644 -t "$to/usr/share/icons/hicolor/scalable/apps" "$files"/icons/*.s
 install -Dm644 -t "$to/etc/pam.d" "$files"/pam/*
 install -Dm644 "$files/iterum.desktop" "$to/usr/share/wayland-sessions/iterum.desktop"
 install -Dm644 -t "$to/usr/share/iterum/wallpapers" "$repo"/brand/wallpapers/*.jpg
+# Atkinson Hyperlegible Next and Mono, the typeface of the brand. Arch has only the older one.
+install -Dm644 -t "$to/usr/share/fonts/iterum" "$repo"/brand/fonts/*.ttf
+install -Dm644 -t "$to/usr/share/licenses/iterum" "$repo"/brand/fonts/OFL-*.txt
 for theme in "$repo"/themes/*/; do
   install -Dm644 -t "$to/usr/share/iterum/themes/$(basename "$theme")" "$theme"*.kdl
 done

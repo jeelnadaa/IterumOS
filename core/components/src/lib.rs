@@ -9,6 +9,7 @@ pub mod action;
 pub mod apps;
 pub mod input;
 pub mod look;
+pub mod palette;
 pub mod rules;
 pub mod shell;
 pub mod windows;
@@ -27,7 +28,10 @@ pub fn all() -> Vec<&'static ComponentInfo> {
     vec![
         Theme::info(),
         Wallpaper::info(),
+        DesktopFrame::info(),
         Taskbar::info(),
+        DesktopStrip::info(),
+        DesktopClock::info(),
         Dock::info(),
         MenuBar::info(),
         StartMenu::info(),

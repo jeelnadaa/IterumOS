@@ -238,11 +238,10 @@ def overlapping(check):
             time.sleep(0.2)
             one = d.window(list(sizes)[0])
             d.do("minimize", window=one["id"])
-            time.sleep(0.25)
-            moving = d.picture()
+            moving = [d.picture().tobytes() for _ in range(8) if not time.sleep(0.1)]
             time.sleep(3)
             empty = d.picture()
-            check(moving.tobytes() != empty.tobytes(), f"{theme}: minimizing moves")
+            check(any(m != empty.tobytes() for m in moving), f"{theme}: minimizing moves")
             OUT.mkdir(exist_ok=True)
             moving.save(OUT / f"minimize-{theme}.png")
             d.do("focus", str(one["id"]))

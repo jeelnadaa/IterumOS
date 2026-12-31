@@ -58,8 +58,8 @@ The amber comes from the lamp on a conductor's music stand. Use it only for the 
 
 | Use | Font | Licence |
 |---|---|---|
-| Interface | Atkinson Hyperlegible Next | Open source, to be confirmed before bundling |
-| Code | Atkinson Hyperlegible Mono | Open source, to be confirmed before bundling |
+| Interface | Atkinson Hyperlegible Next | SIL Open Font License 1.1, in `brand/fonts` |
+| Code | Atkinson Hyperlegible Mono | SIL Open Font License 1.1, in `brand/fonts` |
 | Other scripts | Noto families | Open source, to be confirmed before bundling |
 
 Chosen because its letters are designed to be hard to confuse. These are proposals and have not been tested in the interface. The logo uses no font.

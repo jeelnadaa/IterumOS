@@ -30,8 +30,11 @@ The lock and login screens are a separate program in [apps/lock](../apps/lock). 
 | `desk.rs` | The connection to the compositor: which windows exist, and what the user asks for |
 | `apps.rs`, `status.rs` | Installed programs; network, sound, battery and brightness |
 | `panel.rs` | Windows that belong to the desktop, and menus that close when you click elsewhere |
-| `bar.rs`, `dock.rs`, `menubar.rs` | What stays on the screen |
+| `bar.rs`, `dock.rs`, `menubar.rs`, `strip.rs` | What stays on the screen. `strip.rs` is the thin bar with the desktops, and the clock on the wallpaper |
+| `style.rs` | How bars and panels look in each material: glass, flat, plain |
 | the others | One file per menu |
+
+With `desktop-frame { enabled #true }` the bar and the panels are pieces of a frame around the desktop. The compositor draws the frame; `panel.rs` puts each panel against it and adds the round inner corners where they meet.
 
 To add a piece to the taskbar, add it to `BarItem` in `core/components/src/shell.rs` and to `item` in `bar.rs`. Settings and its config line then exist by themselves.
 
@@ -41,6 +44,7 @@ To add a piece to the taskbar, add it to `BarItem` in `core/components/src/shell
 cargo test -p iterum-shell
 python3 tests/desktop/test_shell.py            # everything, about two minutes
 python3 tests/desktop/test_shell.py taskbar    # one group
+python3 tests/desktop/test_designs.py          # the three designs, the change between them, and that all text fits
 ```
 
 The second one opens a real desktop on a virtual screen, uses real key presses and clicks, and reads the result the way a screen reader does. Pictures are saved in `out/`.

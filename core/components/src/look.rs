@@ -13,22 +13,38 @@ pub enum Scheme {
     Auto,
 }
 
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Material {
+    /// Clear, with light on its edges. Shows softly what is behind.
+    Glass,
+    /// One flat colour, taken from the wallpaper.
+    Flat,
+    /// Plain grey, light or dark.
+    Plain,
+}
+
 /// The overall look: which desktop you start from, colours and text.
 #[derive(Component, Clone, Debug, PartialEq)]
 #[component(group = "Look")]
 pub struct Theme {
     /// The layout and shortcuts everything starts from.
-    #[setting(default = "windows", title = "Desktop style", suggest = "windows|mac|tiling")]
+    #[setting(default = "windows", title = "Desktop style", suggest = "iterum|windows|mac|tiling")]
     pub base: String,
+    /// The shortcuts you know, if they aren't those of the desktop style. Empty uses the ones that belong to it.
+    #[setting(default = "", suggest = "iterum|windows|mac|tiling")]
+    pub shortcuts: String,
     /// An extra look on top of the desktop style. "light-pc" is for older PCs. Empty for none.
     #[setting(default = "", suggest = "light-pc", advanced)]
     pub look: String,
     /// Light or dark.
     #[setting(default = Scheme::Dark, title = "Colours")]
     pub scheme: Scheme,
-    /// The colour for buttons, selections and the current item.
-    #[setting(default = "#F2B01E", kind = "Color", title = "Accent colour")]
+    /// The colour for buttons, selections and the current item. "wallpaper" takes it from the picture.
+    #[setting(default = "wallpaper", kind = "Color", suggest = "wallpaper", title = "Accent colour")]
     pub accent: String,
+    /// What panels and windows are made of.
+    #[setting(default = Material::Glass)]
+    pub material: Material,
     /// The font for menus and windows.
     #[setting(default = "Inter", kind = "Font")]
     pub font: String,
@@ -69,12 +85,30 @@ pub enum Fit {
     Tile,
 }
 
+/// A frame around the desktop. The bar and the panels are part of it.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Look", title = "Desktop frame")]
+pub struct DesktopFrame {
+    /// Draws the frame.
+    #[setting(default = false)]
+    pub enabled: bool,
+    /// How wide it is where there is no bar.
+    #[setting(default = 10u32, range = 0..=100, unit = "px")]
+    pub size: u32,
+    /// How round the corners of the picture inside are.
+    #[setting(default = 20u32, range = 0..=100, unit = "px")]
+    pub radius: u32,
+    /// Its colour. "wallpaper" takes it from the picture.
+    #[setting(default = "wallpaper", kind = "Color", suggest = "wallpaper")]
+    pub color: String,
+}
+
 /// The picture or colour behind your windows.
 #[derive(Component, Clone, Debug, PartialEq)]
 #[component(group = "Look")]
 pub struct Wallpaper {
-    /// Picture file. Empty shows only the colour.
-    #[setting(default = "/usr/share/iterum/wallpapers/default.jpg", kind = "Path")]
+    /// A picture file, or the name of one that comes with the system. Those have a light and a dark version. Empty shows only the colour.
+    #[setting(default = "silk", kind = "Path", suggest = "silk|snow|moonrise|apricot|dune|evening|cello|piano|horn")]
     pub picture: String,
     /// How the picture fits the screen.
     #[setting(default = Fit::Fill)]
@@ -131,6 +165,8 @@ pub enum Moment {
     HiddenDesktop,
     /// A menu or panel opens or closes.
     Panel,
+    /// The design, the colours or the wallpaper change.
+    Look,
 }
 
 #[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
@@ -151,6 +187,16 @@ pub enum AnimationStyle {
     ToIcon,
     /// Is drawn into its button like smoke into a bottle. For minimizing.
     Genie,
+    /// Slides all the way out from behind the edge or the bar.
+    Drawer,
+    /// Is pulled open from the left. For opening and closing windows.
+    Unfold,
+    /// Slanted panes open side by side. For a new look.
+    Panes,
+    /// A drop falls where the pointer is and spreads. For a new look.
+    Drop,
+    /// The repeat sign crosses the screen. For a new look.
+    Repeat,
     /// No movement.
     None,
 }

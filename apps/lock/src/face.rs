@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use gtk::accessible::Property;
 use gtk::{gdk, gio, glib, prelude::*};
-use iterum_components::{LockScreen, Wallpaper};
+use iterum_components::{LockScreen, LockStyle, Wallpaper};
 use iterum_ui::{Live, tr};
 
 use crate::{Mode, check};
@@ -24,6 +24,17 @@ const CSS: &str = "
 .lock .bad { color: #FFB4AB; }
 .lock button { background: alpha(#0B0D11, 0.5); color: #F4F6F9; border: 1px solid alpha(white, 0.16); }
 .lock button:hover { background: alpha(#0B0D11, 0.8); }
+.lock.corners .clock { font-size: 104px; font-weight: 600; letter-spacing: -0.05em; }
+.lock.top .clock { font-size: 128px; font-weight: 600; letter-spacing: -0.03em; }
+.lock .face { min-width: 76px; min-height: 76px; border-radius: 99px; background: @it_accent; color: @it_on_accent; font-size: 30px; font-weight: 700; }
+.lock .lockbar { background: @it_frame; color: @it_frame_text; padding: 34px 56px 48px; }
+.lock .lockbar label { text-shadow: none; }
+.lock .lockbar .clock { font-size: 300px; font-weight: 800; letter-spacing: -0.05em; line-height: 0.82; margin-left: -14px; }
+.lock .lockbar .date { font-size: 25px; font-weight: 600; }
+.lock .lockbar .face { border-radius: 12px; background: @it_frame_accent; color: @it_on_frame_accent; }
+.lock .lockbar entry.password { border-radius: 9px; background: alpha(black, 0.24); border-color: transparent; color: inherit; }
+.lock .lockbar button { background: alpha(@it_frame_text, 0.1); color: inherit; border-color: transparent; }
+.lock .thinbar { background: @it_frame; min-width: 12px; }
 .lock .shake { animation: shake 320ms ease-out; }
 @keyframes shake { 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
 ";
@@ -47,6 +58,8 @@ pub struct Faces {
     /// The password fields, one for each screen, with the line for messages below.
     fields: RefCell<Vec<(glib::WeakRef<gtk::PasswordEntry>, glib::WeakRef<gtk::Label>)>>,
     names: RefCell<Vec<glib::WeakRef<gtk::Label>>>,
+    /// The first letter of the name, in a circle or square.
+    faces: RefCell<Vec<glib::WeakRef<gtk::Label>>>,
 }
 
 fn last_file() -> PathBuf {
@@ -56,8 +69,11 @@ fn last_file() -> PathBuf {
 impl Faces {
     pub fn new(mode: Mode, live: &Live, done: Rc<dyn Fn()>) -> Rc<Self> {
         let set: LockScreen = live.get();
-        let file = if set.picture.is_empty() { live.get::<Wallpaper>().picture } else { set.picture.clone() };
-        let file = file.strip_prefix("~/").map_or_else(|| PathBuf::from(&file), |r| glib::home_dir().join(r));
+        let mut wall = live.get::<Wallpaper>();
+        if !set.picture.is_empty() {
+            wall.picture.clone_from(&set.picture);
+        }
+        let file = iterum_components::palette::file(&wall, iterum_ui::theme::look(live).dark);
         let people = match mode {
             Mode::Unlock => {
                 let (user, full) = (glib::user_name().to_string_lossy().into_owned(), glib::real_name().to_string_lossy().into_owned());
@@ -71,13 +87,14 @@ impl Faces {
         Rc::new(Self {
             mode,
             set,
-            picture: gdk::Texture::from_filename(file).ok(),
+            picture: file.and_then(|f| gdk::Texture::from_filename(f).ok()),
             people,
             chosen: Cell::new(chosen),
             done,
             busy: Cell::new(false),
             fields: RefCell::default(),
             names: RefCell::default(),
+            faces: RefCell::default(),
         })
     }
 
@@ -89,23 +106,27 @@ impl Faces {
             over.set_child(Some(&gtk::Picture::builder().paintable(p).content_fit(gtk::ContentFit::Cover).can_shrink(true).build()));
         }
         let dim = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        dim.set_opacity(self.set.dim);
+        // The bar has a ground of its own, so the picture can stay as it is.
+        let bar = self.set.style == LockStyle::Bar;
+        dim.set_opacity(if bar { 0.0 } else { self.set.dim });
         dim.add_css_class("lock");
         over.add_overlay(&dim);
 
-        let page = gtk::Box::builder()
-            .orientation(gtk::Orientation::Vertical)
-            .halign(gtk::Align::Center)
-            .valign(gtk::Align::Center)
-            .spacing(6)
-            .build();
-        page.append(&time(&self.set.clock, "clock"));
-        page.append(&time(&self.set.date, "date"));
-        let form =
-            gtk::Box::builder().orientation(gtk::Orientation::Vertical).halign(gtk::Align::Center).spacing(12).margin_top(54).build();
+        // Hours above minutes fill the bar.
+        let format = if bar { self.set.clock.replace(':', "\n") } else { self.set.clock.clone() };
+        let (clock, date) = (time(&format, "clock"), time(&self.set.date, "date"));
+        let form = gtk::Box::builder().orientation(gtk::Orientation::Vertical).halign(gtk::Align::Center).spacing(12).build();
+        if self.set.style != LockStyle::Middle && (self.set.show_name || self.mode == Mode::Login) {
+            let face = gtk::Label::builder().halign(if bar { gtk::Align::Start } else { gtk::Align::Center }).build();
+            face.add_css_class("face");
+            face.set_accessible_role(gtk::AccessibleRole::Presentation);
+            self.faces.borrow_mut().push(face.downgrade());
+            form.append(&face);
+        }
         if self.set.show_name || self.mode == Mode::Login {
             let name = gtk::Label::new(None);
             name.add_css_class("name");
+            name.set_xalign(if bar { 0.0 } else { 0.5 });
             self.names.borrow_mut().push(name.downgrade());
             form.append(&name);
         }
@@ -116,9 +137,8 @@ impl Faces {
         say.set_accessible_role(gtk::AccessibleRole::Alert);
         form.append(&entry);
         form.append(&say);
-        page.append(&form);
-        over.add_overlay(&page);
-        over.add_overlay(&self.corner(&entry));
+        let more = self.corner(&entry);
+        self.arrange(&w, &over, [clock.upcast_ref(), date.upcast_ref(), form.upcast_ref(), more.upcast_ref()]);
         self.fields.borrow_mut().push((entry.downgrade(), say.downgrade()));
         self.show_name();
 
@@ -151,9 +171,81 @@ impl Faces {
         w
     }
 
+    /// Puts the parts where the design has them.
+    fn arrange(&self, w: &gtk::Window, over: &gtk::Overlay, [clock, date, form, more]: [&gtk::Widget; 4]) {
+        use gtk::Align::{Center, End, Start};
+        let column = |gap: i32| gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(gap).build();
+        let place = |b: &gtk::Box, x: gtk::Align, y: gtk::Align| {
+            b.set_halign(x);
+            b.set_valign(y);
+            over.add_overlay(b);
+        };
+        let page = column(6);
+        match self.set.style {
+            LockStyle::Middle => {
+                form.set_margin_top(54);
+                [clock, date, form].into_iter().for_each(|x| page.append(x));
+                place(&page, Center, Center);
+            }
+            LockStyle::Corners => {
+                w.add_css_class("corners");
+                for l in [clock, date] {
+                    l.set_halign(Start);
+                    page.append(l);
+                }
+                page.set_margin_start(70);
+                page.set_margin_bottom(74);
+                place(&page, Start, End);
+                let right = column(0);
+                right.append(form);
+                right.set_margin_end(70);
+                right.set_margin_bottom(84);
+                place(&right, End, End);
+            }
+            LockStyle::TopAndBottom => {
+                w.add_css_class("top");
+                page.append(date);
+                page.append(clock);
+                page.set_margin_top(70);
+                place(&page, Center, Start);
+                let low = column(0);
+                low.append(form);
+                low.set_margin_bottom(56);
+                place(&low, Center, End);
+            }
+            LockStyle::Bar => {
+                let both = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+                page.add_css_class("lockbar");
+                page.set_width_request(560);
+                page.set_spacing(18);
+                clock.set_halign(Start);
+                if let Some(l) = clock.downcast_ref::<gtk::Label>() {
+                    l.set_xalign(0.0);
+                }
+                date.set_halign(Start);
+                form.set_halign(gtk::Align::Fill);
+                form.set_valign(End);
+                form.set_vexpand(true);
+                more.set_halign(Start);
+                more.set_margin_end(0);
+                more.set_margin_bottom(0);
+                [clock, date, form, more].into_iter().for_each(|x| page.append(x));
+                let thin = gtk::Box::new(gtk::Orientation::Vertical, 0);
+                thin.add_css_class("thinbar");
+                both.append(&page);
+                both.append(&thin);
+                place(&both, Start, gtk::Align::Fill);
+                return;
+            }
+        }
+        over.add_overlay(more);
+    }
+
     fn show_name(&self) {
         let name = self.people.get(self.chosen.get()).map_or_else(String::new, |(_, f)| f.clone());
         self.names.borrow().iter().filter_map(glib::WeakRef::upgrade).for_each(|l| l.set_label(&name));
+        let first: String = name.chars().next().map(|c| c.to_uppercase().collect()).unwrap_or_default();
+        self.faces.borrow().iter().filter_map(glib::WeakRef::upgrade).for_each(|l| l.set_label(&first));
     }
 
     /// Other people, and sleep, restart, shut down.

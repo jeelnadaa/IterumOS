@@ -32,6 +32,59 @@ pub fn network_words(n: &Now) -> String {
     }
 }
 
+type More = Option<(String, Rc<dyn Fn()>)>;
+
+/// One upright slider with its number above and its sign below. The sign opens the choice of devices.
+fn fader(short: &str, name: &str, value: u32, more: More, set: fn(u32), read: fn(&Now) -> (&'static str, u32)) -> gtk::Widget {
+    let column = gtk::Box::new(gtk::Orientation::Vertical, 7);
+    column.add_css_class("fader");
+    let number = gtk::Label::new(Some(&value.to_string()));
+    number.add_css_class("value");
+    let scale = gtk::Scale::with_range(gtk::Orientation::Vertical, 0.0, 100.0, 5.0);
+    scale.set_inverted(true);
+    scale.set_value(f64::from(value));
+    scale.set_halign(gtk::Align::Center);
+    scale.update_property(&[Property::Label(name)]);
+    let n = number.clone();
+    scale.connect_value_changed(move |s| {
+        let v = s.value().round() as u32;
+        n.set_label(&v.to_string());
+        set(v);
+    });
+    let image = gtk::Image::builder().pixel_size(20).build();
+    column.append(&number);
+    column.append(&scale);
+    match more {
+        Some((words, f)) => {
+            let b = gtk::Button::builder().child(&image).tooltip_text(&words).halign(gtk::Align::Center).build();
+            b.add_css_class("flat");
+            b.update_property(&[Property::Label(&words)]);
+            b.connect_clicked(move |_| f());
+            column.append(&b);
+        }
+        None => {
+            image.set_margin_top(8);
+            image.set_margin_bottom(8);
+            column.append(&image);
+        }
+    }
+    let l = gtk::Label::new(Some(short));
+    l.add_css_class("muted");
+    l.add_css_class("small");
+    column.append(&l);
+    let (image, scale) = (image.downgrade(), scale.downgrade());
+    shell().status.follow(move |n| {
+        let (Some(i), Some(s)) = (image.upgrade(), scale.upgrade()) else { return false };
+        let (icon, value) = read(n);
+        i.set_icon_name(Some(icon));
+        if (s.value() - f64::from(value)).abs() > 1.0 && !s.state_flags().contains(gtk::StateFlags::ACTIVE) {
+            s.set_value(f64::from(value));
+        }
+        true
+    });
+    column.upcast()
+}
+
 impl Quick {
     pub fn new(app: &gtk::Application) -> Rc<Self> {
         let sheet = gtk::Box::new(gtk::Orientation::Vertical, 0);
@@ -64,6 +117,9 @@ impl Quick {
         let set = shell().live.get::<QuickSettings>();
         self.sheet.set_size_request(set.width as i32, -1);
         clear(&self.stack);
+        if set.mixer {
+            return self.mixer(&set);
+        }
         let page = gtk::Box::new(gtk::Orientation::Vertical, 14);
         let grid = gtk::Grid::builder().column_spacing(8).row_spacing(8).column_homogeneous(true).build();
         let mut at = 0;
@@ -78,6 +134,13 @@ impl Quick {
         if let Some(m) = shell().status.now().music {
             page.append(&music(&m.title, &m.artist, m.playing));
         }
+        page.append(&self.foot());
+        self.stack.add_named(&page, Some("home"));
+        self.stack.set_visible_child_name("home");
+        self.made.set(true);
+    }
+
+    fn foot(self: &Rc<Self>) -> gtk::Widget {
         let foot = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         foot.add_css_class("foot");
         let words = gtk::Label::builder().xalign(0.0).hexpand(true).build();
@@ -102,14 +165,79 @@ impl Quick {
             shell().open_settings("");
         });
         foot.append(&settings);
-        page.append(&foot);
+        foot.upcast()
+    }
+
+    /// Upright sliders with the switches beside them.
+    fn mixer(self: &Rc<Self>, set: &QuickSettings) {
+        let page = gtk::Box::new(gtk::Orientation::Vertical, 18);
+        let both = gtk::Box::new(gtk::Orientation::Horizontal, 28);
+        let faders = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        let n = shell().status.now();
+        if let Some(v) = n.brightness {
+            faders.append(&fader(
+                &tr("Screen"),
+                &tr("Brightness"),
+                v,
+                None,
+                |v| shell().status.set_brightness(v),
+                |n| ("display-brightness-symbolic", n.brightness.unwrap_or(0)),
+            ));
+        }
+        let devices = |name: String| {
+            let weak = Rc::downgrade(self);
+            let f: Rc<dyn Fn()> = Rc::new(move || {
+                if let Some(m) = weak.upgrade() {
+                    m.sound();
+                }
+            });
+            Some((name, f))
+        };
+        if n.has_sound {
+            let more = devices(tr("Choose speakers"));
+            faders.append(&fader(
+                &tr("Sound"),
+                &tr("Volume"),
+                n.volume,
+                more,
+                |v| shell().status.set_volume(v),
+                |n| (n.volume_icon(), n.volume),
+            ));
+        }
+        if n.has_mic {
+            let more = devices(tr("Choose a microphone"));
+            faders.append(&fader(
+                &tr("Mic"),
+                &tr("Microphone"),
+                n.mic_volume,
+                more,
+                |v| shell().status.set_mic_volume(v),
+                |n| (n.mic_icon(), n.mic_volume),
+            ));
+        }
+        both.append(&faders);
+        let switches = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(2).hexpand(true).build();
+        switches.add_css_class("switches");
+        for w in set.tiles.iter().filter_map(|t| self.tile_as(*t, true)) {
+            switches.append(&w);
+        }
+        both.append(&switches);
+        page.append(&both);
+        if let Some(m) = n.music {
+            page.append(&music(&m.title, &m.artist, m.playing));
+        }
+        page.append(&self.foot());
         self.stack.add_named(&page, Some("home"));
         self.stack.set_visible_child_name("home");
         self.made.set(true);
     }
 
-    /// One button. `None` when this PC doesn't have what it switches.
     fn tile(self: &Rc<Self>, t: Tile) -> Option<gtk::Widget> {
+        self.tile_as(t, false)
+    }
+
+    /// One button. `None` when this PC doesn't have what it switches.
+    fn tile_as(self: &Rc<Self>, t: Tile, line: bool) -> Option<gtk::Widget> {
         let s = shell();
         let n = s.status.now();
         let theme: Theme = s.live.get();
@@ -139,13 +267,27 @@ impl Quick {
             Tile::StayAwake => ("preferences-desktop-screensaver-symbolic", tr("Stay awake"), self.awake.borrow().is_some()),
             Tile::Screenshot => ("applets-screenshooter-symbolic", tr("Screenshot"), false),
         };
-        let column = gtk::Box::new(gtk::Orientation::Vertical, 6);
+        let column = gtk::Box::new(if line { gtk::Orientation::Horizontal } else { gtk::Orientation::Vertical }, if line { 12 } else { 6 });
         column.append(&gtk::Image::builder().icon_name(icon).pixel_size(20).build());
-        let label = gtk::Label::builder().label(&name).ellipsize(pango::EllipsizeMode::End).max_width_chars(12).build();
-        label.add_css_class("small");
+        let label = gtk::Label::builder().label(&name).ellipsize(pango::EllipsizeMode::End).build();
+        if line {
+            label.set_xalign(0.0);
+            label.set_hexpand(true);
+        } else {
+            label.set_max_width_chars(12);
+            label.add_css_class("small");
+        }
         column.append(&label);
+        if line {
+            // Off is a circle and on a square, so it doesn't need colour to be read.
+            let sign = gtk::Box::builder().valign(gtk::Align::Center).build();
+            sign.add_css_class("sign");
+            column.append(&sign);
+        }
         let b = gtk::ToggleButton::builder().child(&column).active(on).build();
-        b.add_css_class("tile");
+        if !line {
+            b.add_css_class("tile");
+        }
         if on {
             b.add_css_class("on");
         }
@@ -477,7 +619,7 @@ fn join(name: &str, password: &str) -> Result<(), String> {
     if out.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&out.stderr).trim_start_matches("Error: ").trim().to_string()) }
 }
 
-fn music(title: &str, artist: &str, playing: bool) -> gtk::Widget {
+pub fn music(title: &str, artist: &str, playing: bool) -> gtk::Widget {
     use iterum_components::Action;
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 4);
     line.add_css_class("tile");

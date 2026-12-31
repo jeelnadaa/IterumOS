@@ -3,7 +3,9 @@
 
 Run on Linux:  python3 tests/desktop/test_shell.py [NAME OF ONE GROUP]
 """
+import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -49,15 +51,19 @@ class Shell(Desktop):
         return "\n".join(f.read_text() for f in self.user.glob("*.kdl"))
 
 
+# The Windows-style bar is 56 high and floats 10 above the edge. The space around it belongs to it.
+BAR = 66
+
+
 def taskbar(check):
     with Shell() as d:
         e, p = d.eyes, d.panels()["taskbar"]
-        check((p["x"], p["y"], p["width"], p["height"]) == (0, H - 48, W, 48), "the taskbar fills the bottom edge", p)
+        check((p["x"], p["y"], p["width"], p["height"]) == (0, H - BAR, W, BAR), "the taskbar fills the bottom edge", p)
         a = d.open("foot", "--title=One", "cat")["id"]
         d.do("maximize")
         d.settle()
         w = d.window(a)
-        check(w["y"] + w["height"] == H - 48, "a maximized window ends at the taskbar", w["y"] + w["height"])
+        check(w["y"] + w["height"] == H - BAR, "a maximized window ends at the taskbar", w["y"] + w["height"])
         d.do("maximize")
         d.settle()
         b = e.one("button", "Foot", "Taskbar")
@@ -91,16 +97,16 @@ def taskbar(check):
         check(wait(lambda: d.window(app="foot"), 10), "a click on a pinned program starts it")
 
         # The corner shows the desktop.
-        d.click(W - 3, H - 20)
+        d.click(W - 1, H - 1)
         check(wait(lambda: not any(w["visible"] for w in d.windows())), "the corner shows the desktop")
 
         # Changes in the file show at once.
-        for side, want in [("top", (0, 0, W, 48)), ("left", (0, 0, 48, H)), ("right", (W - 48, 0, 48, H))]:
+        for side, want in [("top", (0, 0, W, BAR)), ("left", (0, 0, BAR, H)), ("right", (W - BAR, 0, BAR, H))]:
             d.configure(f'taskbar {{ position "{side}"; }}\n')
             ok = wait(lambda: (lambda p: p and near((p["x"], p["y"], p["width"], p["height"]), want))(d.panels().get("taskbar")), 3)
             check(ok, f"the taskbar moves to the {side}", d.panels().get("taskbar"))
         d.configure('taskbar { height 72; margin 10; item "start"; item "space"; item "clock"; }\n')
-        ok = wait(lambda: (lambda p: p and p["height"] == 72 and p["width"] == W - 20 and p["y"] == H - 82)(d.panels().get("taskbar")), 3)
+        ok = wait(lambda: (lambda p: p and p["height"] == 82 and p["width"] == W and p["y"] == H - 82)(d.panels().get("taskbar")), 3)
         check(ok, "height and margin change", d.panels().get("taskbar"))
         time.sleep(0.3)
         names = e.names("button", "Taskbar")
@@ -110,7 +116,7 @@ def taskbar(check):
         hidden = wait(lambda: (lambda p: p and p["y"] >= H - 4)(d.panels().get("taskbar")), 4)
         check(hidden, "it hides by itself", d.panels().get("taskbar"))
         d.move(640, H - 1)
-        check(wait(lambda: d.panels()["taskbar"]["y"] == H - 48, 3), "and comes back when the pointer touches the edge", d.panels()["taskbar"])
+        check(wait(lambda: d.panels()["taskbar"]["y"] == H - BAR, 3), "and comes back when the pointer touches the edge", d.panels()["taskbar"])
         d.configure("taskbar { enabled #false; }\n")
         check(d.closes("taskbar"), "it can be turned off")
 
@@ -562,12 +568,25 @@ def mac(check):
         check([n for n in e.names("button", "All programs")] == ["Firefox"], "typing filters it", e.names("button", "All programs"))
 
 
+def processes(d, name):
+    """The running programs of this desktop with this name."""
+    out = []
+    for p in Path("/proc").glob("[0-9]*"):
+        try:
+            if (p / "comm").read_text().strip() == name[:15] and str(d.home).encode() in (p / "environ").read_bytes():
+                out.append(p)
+        except OSError:
+            pass  # it ended meanwhile, or ended before and nobody cleared it away, as in a container without an init
+    return out
+
+
 def first_start(check):
     with Desktop(shell=True) as d:
         e = Eyes(d)
         panels = lambda: [p["name"] for p in d.ask("panels")["panels"]]  # noqa: E731
         check(wait(lambda: "iterum-menu-welcome" in panels(), 10), "the first start asks a question")
-        check(wait(lambda: e.all("heading", "Where are you coming from?") or e.all(None, "Where are you coming from?")), "where the user comes from")
+        check(wait(lambda: e.all("heading", "How should your desktop feel?")), "how the desktop should feel")
+        check({"Windows", "Mac", "IterumOS"} <= set(e.names("button")), "with all three designs", e.names("button"))
         time.sleep(0.5)
         d.picture(Path("out") / "welcome.png")
         d.keys("Escape")
@@ -575,10 +594,10 @@ def first_start(check):
         d.keys("Tab", "Return")
         check(wait(lambda: "iterum-dock" in panels(), 4), "choosing Mac gives the Mac style at once", panels())
         check("mac" in (d.user / "theme.kdl").read_text(), "and it is in the settings file", (d.user / "theme.kdl").read_text())
-        pid = subprocess.run(["pgrep", "-x", "iterum-shell"], capture_output=True, text=True).stdout.split()
-        mine = [p for p in pid if str(d.home).encode() in Path(f"/proc/{p}/environ").read_bytes()]
+        mine = [p.name for p in processes(d, "iterum-shell")]
         w = d.terminal("Survivor")["id"]
-        subprocess.run(["kill", "-9", *mine], check=True)
+        for p in mine:
+            os.kill(int(p), signal.SIGKILL)
         check(wait(lambda: "iterum-dock" not in panels(), 3), "when the shell crashes its parts go")
         check(d.window(w), "but windows stay open")
         check(wait(lambda: "iterum-dock" in panels(), 8), "and it comes back by itself")
@@ -619,8 +638,9 @@ def resting(check):
     with Shell() as d:
         d.terminal()
         time.sleep(3)
-        busy = lambda: {c: sum(sum(map(int, (p / "stat").read_text().rsplit(")", 1)[1].split()[11:13])) for p in Path("/proc").glob("[0-9]*")  # noqa: E731
-                               if (p / "comm").exists() and (p / "comm").read_text().strip() == c[:15] and str(d.home).encode() in (p / "environ").read_bytes()) for c in ("iterum-shell", "iterum-compositor")}
+        busy = lambda: {c: sum(sum(map(int, (p / "stat").read_text().rsplit(")", 1)[1].split()[11:13])) for p in processes(d, c))  # noqa: E731
+                        for c in ("iterum-shell", "iterum-compositor")}
+        check(all(len(processes(d, c)) == 1 for c in ("iterum-shell", "iterum-compositor")), "both run once")
         before = busy()
         time.sleep(10)
         used = {k: (v - before[k]) / 10 for k, v in busy().items()}

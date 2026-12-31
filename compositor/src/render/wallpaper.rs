@@ -6,11 +6,10 @@
 //! frame, which makes it free while windows move.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
 
 use image::imageops::FilterType;
 use image::{DynamicImage, GenericImageView, Rgba, RgbaImage};
-use iterum_components::{Fit, Wallpaper};
+use iterum_components::{Fit, Wallpaper, palette};
 use smithay::backend::allocator::Fourcc;
 use smithay::backend::renderer::ImportMem;
 use smithay::backend::renderer::element::Id;
@@ -31,6 +30,8 @@ pub struct Wallpapers {
     /// Made by the thread, not yet on the graphics card.
     arrived: Vec<Made>,
     asked: Vec<Key>,
+    /// How many are still being made.
+    waiting: usize,
     round: u64,
 }
 
@@ -39,6 +40,8 @@ pub struct Made {
     size: Key,
     picture: RgbaImage,
     blurred: RgbaImage,
+    /// A small copy of a picture that isn't ours, to take colours from.
+    colors: Option<(std::path::PathBuf, Vec<[u8; 3]>)>,
 }
 
 fn background(color: &str) -> Rgba<u8> {
@@ -77,7 +80,10 @@ pub fn fit(photo: Option<&DynamicImage>, set: &Wallpaper, (w, h): (u32, u32)) ->
 }
 
 /// A small, soft copy. It is stretched when drawn, which nobody can see.
-pub fn blur(picture: &RgbaImage, passes: u32, size: f64, noise: f64, saturation: f64) -> RgbaImage {
+///
+/// It is a little darker than the picture, or lighter for light colours, so that text on glass can
+/// be read on any wallpaper. `iterum_ui::theme::LEAST_GLASS` counts on it.
+pub fn blur(picture: &RgbaImage, passes: u32, size: f64, noise: f64, saturation: f64, dark: bool) -> RgbaImage {
     let small = image::imageops::resize(picture, (picture.width() / 6).max(1), (picture.height() / 6).max(1), FilterType::Triangle);
     let mut soft = image::imageops::blur(&small, (size * f64::from(passes) / 2.0) as f32);
     let mut seed = 0x9E37_79B9_u32;
@@ -86,25 +92,15 @@ pub fn blur(picture: &RgbaImage, passes: u32, size: f64, noise: f64, saturation:
         seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
         let grain = (f64::from(seed >> 24) / 255.0 - 0.5) * noise * 255.0;
         for c in 0..3 {
-            p[c] = (grey + (f64::from(p[c]) - grey) * saturation + grain).round().clamp(0.0, 255.0) as u8;
+            let v = (grey + (f64::from(p[c]) - grey) * saturation + grain).clamp(0.0, 255.0);
+            p[c] = if dark { v * 0.75 } else { 255.0 - (255.0 - v) * 0.75 }.round() as u8;
         }
     }
     soft
 }
 
-fn find(set: &Wallpaper) -> Option<PathBuf> {
-    if set.picture.is_empty() {
-        return None;
-    }
-    let path = match set.picture.strip_prefix("~/") {
-        Some(rest) => PathBuf::from(std::env::var_os("HOME")?).join(rest),
-        None => PathBuf::from(&set.picture),
-    };
-    Some(path)
-}
-
-fn read(set: &Wallpaper) -> Option<DynamicImage> {
-    let path = find(set)?;
+fn read(set: &Wallpaper, dark: bool) -> Option<DynamicImage> {
+    let path = palette::file(set, dark)?;
     let open = || -> image::ImageResult<DynamicImage> { image::ImageReader::open(&path)?.with_guessed_format()?.decode() };
     open().inspect_err(|e| warn!("The wallpaper {} can't be shown: {e}", path.display())).ok()
 }
@@ -118,13 +114,20 @@ impl Wallpapers {
     pub fn clear(&mut self) {
         // The old picture stays until the new one is ready, so the screen doesn't flash.
         self.asked.clear();
+        self.waiting = self.pictures.len();
         self.round += 1;
     }
 
     pub fn arrived(&mut self, made: Made) {
         if made.round == self.round {
+            self.waiting = self.waiting.saturating_sub(1);
             self.arrived.push(made);
         }
+    }
+
+    /// Every picture that was asked for has arrived.
+    pub fn complete(&self) -> bool {
+        self.waiting == 0
     }
 
     fn take_new(&mut self, renderer: &mut GlesRenderer) {
@@ -163,8 +166,11 @@ impl Wallpapers {
 
     fn ask(&self, set: &Settings, size: Key, handle: &LoopHandle<'static, State>) {
         let (tell, told) = channel::channel();
-        let added = handle.insert_source(told, |event, (), state: &mut State| {
-            if let channel::Event::Msg(made) = event {
+        let added = handle.insert_source(told, |event: channel::Event<Made>, (), state: &mut State| {
+            if let channel::Event::Msg(mut made) = event {
+                if let Some((file, pixels)) = made.colors.take() {
+                    state.picture_read(file, pixels);
+                }
                 state.drawing.wallpaper.arrived(made);
                 state.redraw_all();
             }
@@ -172,11 +178,17 @@ impl Wallpapers {
         if added.is_err() {
             return;
         }
-        let (w, windows, round) = (set.wallpaper.clone(), set.windows.clone(), self.round);
+        let (w, dark, windows, round) = (set.wallpaper.clone(), set.dark, set.windows.clone(), self.round);
         std::thread::spawn(move || {
-            let picture = fit(read(&w).as_ref(), &w, (size.0.max(1) as u32, size.1.max(1) as u32));
-            let blurred = blur(&picture, windows.blur_passes, windows.blur_size, windows.blur_noise, windows.blur_saturation);
-            let _ = tell.send(Made { round, size, picture, blurred });
+            let photo = read(&w, dark);
+            let ours = palette::names().any(|n| n == w.picture);
+            let colors = photo
+                .as_ref()
+                .filter(|_| !ours)
+                .and_then(|p| Some((palette::file(&w, dark)?, p.thumbnail(96, 96).to_rgb8().pixels().map(|p| p.0).collect())));
+            let picture = fit(photo.as_ref(), &w, (size.0.max(1) as u32, size.1.max(1) as u32));
+            let blurred = blur(&picture, windows.blur_passes, windows.blur_size, windows.blur_noise, windows.blur_saturation, dark);
+            let _ = tell.send(Made { round, size, picture, blurred, colors });
         });
     }
 }
@@ -217,10 +229,15 @@ mod tests {
 
     #[test]
     fn blur_is_soft_and_small() {
-        let b = blur(&fit(Some(&photo()), &Wallpaper { fit: Fit::Stretch, ..Default::default() }, (600, 300)), 3, 4.0, 0.0, 1.0);
+        let b = blur(&fit(Some(&photo()), &Wallpaper { fit: Fit::Stretch, ..Default::default() }, (600, 300)), 3, 4.0, 0.0, 1.0, true);
         assert_eq!(b.dimensions(), (100, 50));
         let middle = b.get_pixel(50, 25);
         assert!(middle[0] > 60 && middle[2] > 60, "the two colours run into each other: {middle:?}");
         assert!(b.pixels().all(|p| p[3] == 255));
+        // Text on glass has to stay readable over any picture.
+        for (white, dark) in [(255, true), (0, false)] {
+            let b = blur(&RgbaImage::from_pixel(60, 60, Rgba([white, white, white, 255])), 3, 4.0, 0.5, 1.5, dark);
+            assert!(b.pixels().all(|p| if dark { p[0] <= 191 } else { p[0] >= 64 }), "{:?}", b.get_pixel(3, 3));
+        }
     }
 }

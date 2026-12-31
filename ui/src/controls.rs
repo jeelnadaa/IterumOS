@@ -162,19 +162,20 @@ fn number(setting: &'static Setting, (min, max, step, digits, unit): (f64, f64, 
     spin.set_max_width_chars(6);
     spin.set_valign(gtk::Align::Center);
     describe(&spin, setting);
-    let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    if !endless {
-        let scale = gtk::Scale::new(gtk::Orientation::Horizontal, Some(&adjustment));
-        scale.set_width_request(130);
-        scale.set_draw_value(false);
-        describe(&scale, setting);
-        row.append(&scale);
-    }
+    let mut row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     row.append(&spin);
     if !unit.is_empty() {
         let label = gtk::Label::new(Some(unit));
         label.add_css_class("muted");
         row.append(&label);
+    }
+    if !endless {
+        let scale = gtk::Scale::new(gtk::Orientation::Horizontal, Some(&adjustment));
+        scale.set_width_request(130);
+        scale.set_draw_value(false);
+        describe(&scale, setting);
+        // In a narrow window the slider lies above the number.
+        row = crate::fold::beside(&scale, &row, 8, 130);
     }
     let refresh: Rc<dyn Fn()> = {
         let (adjustment, quiet) = (adjustment.clone(), quiet.clone());
@@ -279,7 +280,7 @@ fn color_button(title: &str, send: impl Fn(String) + 'static, quiet: Quiet) -> g
 fn color(setting: &'static Setting, get: Get, set: Set) -> Editor {
     let quiet = Quiet::default();
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-    let entry = gtk::Entry::builder().width_chars(10).max_width_chars(10).valign(gtk::Align::Center).build();
+    let entry = gtk::Entry::builder().width_chars(6).max_width_chars(10).valign(gtk::Align::Center).build();
     entry.add_css_class("mono");
     describe(&entry, setting);
     let button = {
@@ -409,7 +410,7 @@ pub fn icon_button(icon: &str, tip: &str) -> gtk::Button {
 
 fn text(setting: &'static Setting, kind: TextKind, suggest: &'static str, get: Get, set: Set) -> Editor {
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-    let entry = gtk::Entry::builder().width_chars(18).max_width_chars(24).valign(gtk::Align::Center).build();
+    let entry = gtk::Entry::builder().width_chars(4).max_width_chars(24).valign(gtk::Align::Center).build();
     describe(&entry, setting);
     row.append(&entry);
     let refresh: Rc<dyn Fn()> = {
@@ -723,11 +724,13 @@ pub fn row(live: &Live, info: &'static ComponentInfo, setting: &'static Setting)
             }
         })
     };
-    let editor = editor(setting, get, set.clone());
+    let editor = match (info.name, setting.key) {
+        ("wallpaper", "picture") => crate::pictures::wallpapers(live, get.clone(), set.clone(), editor(setting, get, set.clone())),
+        _ => editor(setting, get, set.clone()),
+    };
 
     let words = gtk::Box::new(gtk::Orientation::Vertical, 2);
     words.set_hexpand(true);
-    words.set_width_request(210);
     words.set_valign(gtk::Align::Center);
     words.append(&gtk::Label::builder().label(tr(setting.title)).xalign(0.0).wrap(true).build());
     let help = gtk::Label::builder().label(tr(setting.help)).xalign(0.0).wrap(true).build();
@@ -743,9 +746,12 @@ pub fn row(live: &Live, info: &'static ComponentInfo, setting: &'static Setting)
     let code = code_button(live, info, setting);
 
     let top = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-    top.append(&words);
-    if !editor.wide {
-        top.append(&editor.widget);
+    if editor.wide {
+        top.append(&words);
+    } else {
+        let both = crate::fold::beside(&words, &editor.widget, 16, 210);
+        both.set_hexpand(true);
+        top.append(&both);
     }
     // Keeps its place when there is nothing to reset, so the row doesn't jump.
     let place = gtk::Box::new(gtk::Orientation::Horizontal, 0);

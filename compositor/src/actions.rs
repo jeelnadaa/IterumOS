@@ -309,6 +309,8 @@ impl State {
             A::Resize => {
                 if let Some(dir) = dir {
                     self.resize_in(id, dir, step);
+                } else if let Some(size) = size_from(to) {
+                    self.resize_exactly(id, size);
                 }
             }
             A::Swap => {
@@ -735,6 +737,26 @@ impl State {
         self.ipc.tell_all(&Reply::SwitcherEnd);
         if choose && self.win(s.windows[s.at]).is_some() {
             self.bring(s.windows[s.at]);
+        }
+    }
+}
+/// A size as people write it, such as `800x600`.
+pub fn size_from(text: &str) -> Option<(i32, i32)> {
+    let (w, h) = text.split_once(['x', '×'])?;
+    let part = |t: &str| t.trim().parse::<i32>().ok().filter(|n| (1..=20_000).contains(n));
+    Some((part(w)?, part(h)?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sizes() {
+        assert_eq!(size_from("800x600"), Some((800, 600)));
+        assert_eq!(size_from(" 1024 × 768 "), Some((1024, 768)));
+        for bad in ["", "left", "800", "800x", "0x5", "-3x9", "99999x9"] {
+            assert_eq!(size_from(bad), None, "{bad}");
         }
     }
 }

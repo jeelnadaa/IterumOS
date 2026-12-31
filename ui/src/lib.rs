@@ -3,10 +3,15 @@
 //!
 //! * [`Live`] gives a program its settings and tells it when they change.
 //! * [`theme`] makes GTK look like the chosen theme, and follows changes.
+//! * [`head`] is the top row, which has room for the window's buttons.
 //! * [`controls`] turns a setting from the schema into something to click.
 
 pub mod controls;
+mod fit;
+pub mod fold;
+pub mod head;
 pub mod live;
+mod pictures;
 pub mod records;
 pub mod theme;
 
@@ -15,7 +20,9 @@ pub use live::Live;
 
 /// Text in the user's language. The English text is the key.
 pub fn tr(text: &str) -> String {
-    gettextrs::gettext(text)
+    let t = gettextrs::gettext(text);
+    fit::ours(&t);
+    t
 }
 
 /// Text with one number in it, written as `{}`.
@@ -30,5 +37,6 @@ pub fn start(app_id: &str) -> Live {
     let _ = gettextrs::bind_textdomain_codeset("iterum", "UTF-8");
     let _ = gettextrs::textdomain("iterum");
     gtk::glib::set_prgname(Some(app_id));
+    fit::watch();
     Live::start()
 }

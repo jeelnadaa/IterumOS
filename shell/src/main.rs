@@ -21,6 +21,7 @@ mod small;
 mod sound;
 mod start;
 mod status;
+mod strip;
 mod style;
 mod switcher;
 mod tray;
@@ -29,7 +30,7 @@ use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 
 use gtk::{gdk, gio, glib, prelude::*};
-use iterum_components::{Action, Dock, MenuBar, ScreenChoice, Taskbar};
+use iterum_components::{Action, DesktopClock, DesktopStrip, Dock, MenuBar, ScreenChoice, Taskbar};
 use iterum_ipc::Do;
 use iterum_schema::Choice;
 use iterum_ui::Live;
@@ -105,7 +106,9 @@ impl Shell {
         self.make_bars();
         let me = self.clone();
         std::mem::forget(self.live.on_change(move |changed| {
-            if changed.iter().any(|c| ["taskbar", "dock", "menu-bar", "theme", "title-bar"].contains(c)) {
+            if changed.iter().any(|c| {
+                ["taskbar", "dock", "menu-bar", "theme", "title-bar", "desktop-frame", "desktop-strip", "desktop-clock"].contains(c)
+            }) {
                 me.make_bars();
             }
             if changed.contains(&"start-menu") || changed.contains(&"taskbar") {
@@ -147,6 +150,8 @@ impl Shell {
         let Some(display) = gdk::Display::default() else { return };
         let main = self.desk.state().screens.iter().find(|s| s.main).map(|s| s.name.clone());
         let (taskbar, dock, menu) = (self.live.get::<Taskbar>(), self.live.get::<Dock>(), self.live.get::<MenuBar>());
+        let (strip, clock) = (self.live.get::<DesktopStrip>(), self.live.get::<DesktopClock>());
+        let frame = style::frame_of(&self.live).map_or(0, |(f, _)| f.size as i32);
         let monitors = display.monitors();
         let mut bars: Vec<Box<dyn panel::Part>> = Vec::new();
         for m in (0..monitors.n_items()).filter_map(|i| monitors.item(i).and_downcast::<gdk::Monitor>()) {
@@ -157,6 +162,18 @@ impl Shell {
             }
             if taskbar.enabled && (first || taskbar.screens == ScreenChoice::All) {
                 bars.push(Box::new(bar::Bar::new(&self.app, &m, &taskbar)));
+            }
+            if strip.enabled {
+                bars.push(Box::new(strip::Strip::new(
+                    &self.app,
+                    &m,
+                    &strip,
+                    if taskbar.enabled { taskbar.position } else { iterum_components::Edge::Left },
+                    frame,
+                )));
+            }
+            if clock.enabled && first {
+                bars.push(Box::new(strip::Clock::new(&self.app, &m, &clock)));
             }
             if dock.enabled && first {
                 bars.push(Box::new(dock::DockWindow::new(&self.app, &m, &dock)));

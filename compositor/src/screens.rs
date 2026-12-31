@@ -151,7 +151,8 @@ impl State {
         let mut r = layer_map_for_output(&s.output).non_exclusive_zone();
         let (l, t) = (set.reserve_left as i32, set.reserve_top as i32);
         r = rect(r.loc.x + l, r.loc.y + t, r.size.w - l - set.reserve_right as i32, r.size.h - t - set.reserve_bottom as i32);
-        rect(r.loc.x + s.rect.loc.x, r.loc.y + s.rect.loc.y, r.size.w.max(100), r.size.h.max(100))
+        let r = rect(r.loc.x + s.rect.loc.x, r.loc.y + s.rect.loc.y, r.size.w.max(100), r.size.h.max(100));
+        self.frame_inside(name).and_then(|f| f.intersection(r)).unwrap_or(r)
     }
 
     pub fn add_screen(&mut self, output: Output) {

@@ -70,6 +70,9 @@ pub struct Status {
     sound_waits: Cell<bool>,
     started: Cell<bool>,
     waiting: Cell<bool>,
+    /// The output used until a moment ago. When a headset is unplugged, the sound system may
+    /// name the new output before it says that the old one is gone.
+    output_before: Cell<Option<(u32, std::time::Instant)>>,
     signals: RefCell<Vec<gio::SignalSubscription>>,
 }
 
@@ -306,7 +309,10 @@ impl Status {
         if *self.now.borrow() == n {
             return;
         }
-        *self.now.borrow_mut() = n.clone();
+        let before = self.now.replace(n.clone()).output;
+        if before != n.output {
+            self.output_before.set(Some((before, std::time::Instant::now())));
+        }
         let all = self.listeners.take();
         let still: Vec<_> = all.into_iter().filter(|l| l(&n)).collect();
         self.listeners.borrow_mut().splice(0..0, still);
@@ -407,7 +413,7 @@ impl Status {
                         break;
                     }
                     // Else a speaker would go on with what was only meant for the headphones.
-                    SoundEvent::Gone(n) if n == me.now().output && n != 0 => {
+                    SoundEvent::Gone(n) if n != 0 && me.was_output(n) => {
                         me.pause();
                         me.read_soon();
                     }
@@ -417,6 +423,11 @@ impl Status {
                 me.sound_changed();
             }
         });
+    }
+
+    fn was_output(&self, n: u32) -> bool {
+        self.now.borrow().output == n
+            || self.output_before.get().is_some_and(|(o, when)| o == n && when.elapsed() < std::time::Duration::from_secs(2))
     }
 
     /// Reads everything again, once, however many reasons there are.
@@ -543,25 +554,35 @@ impl Status {
     }
 
     fn pause(&self) {
-        self.player("Pause");
+        // Asks again who plays, because it may have started a moment ago.
+        glib::spawn_future_local(async {
+            if let Ok(Some(m)) = gio::spawn_blocking(music).await {
+                tell_player(&m.player, "Pause");
+            }
+        });
     }
 
     fn player(&self, method: &str) {
-        let player = self.now.borrow().music.as_ref().map(|m| m.player.clone());
-        if let (Some(p), Some(bus)) = (player, session()) {
-            bus.call(
-                Some(&p),
-                "/org/mpris/MediaPlayer2",
-                "org.mpris.MediaPlayer2.Player",
-                method,
-                None,
-                None,
-                gio::DBusCallFlags::NONE,
-                1000,
-                gio::Cancellable::NONE,
-                |_| {},
-            );
+        if let Some(m) = &self.now.borrow().music {
+            tell_player(&m.player, method);
         }
+    }
+}
+
+fn tell_player(name: &str, method: &str) {
+    if let Some(bus) = session() {
+        bus.call(
+            Some(name),
+            "/org/mpris/MediaPlayer2",
+            "org.mpris.MediaPlayer2.Player",
+            method,
+            None,
+            None,
+            gio::DBusCallFlags::NONE,
+            1000,
+            gio::Cancellable::NONE,
+            |_| {},
+        );
     }
 }
 

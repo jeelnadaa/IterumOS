@@ -13,6 +13,7 @@ use gtk::accessible::Property;
 use gtk::{gio, glib, prelude::*};
 use iterum_components::TaskManager;
 use iterum_system::load::{Load, Sample};
+use iterum_ui::fold::{Fold, Room};
 use iterum_ui::{Live, tr};
 
 pub const APP: &str = "org.iterum.TaskManager";
@@ -75,12 +76,58 @@ fn open(app: &gtk::Application, live: Live) {
     ] {
         stack.add_titled(&page, Some(name), &title);
     }
-    let side = gtk::StackSidebar::builder().stack(&stack).width_request(170).build();
-    side.update_property(&[Property::Label(&tr("Pages"))]);
+    let pages = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::Browse).build();
+    pages.add_css_class("sidebar");
+    pages.update_property(&[Property::Label(&tr("Pages"))]);
+    let names = [
+        ("programs", "view-list-symbolic"),
+        ("performance", "utilities-system-monitor-symbolic"),
+        ("startup", "media-playback-start-symbolic"),
+    ];
+    let title = iterum_ui::head::title("");
+    for (name, icon) in names {
+        let words = stack.child_by_name(name).map(|c| stack.page(&c).title().unwrap_or_default()).unwrap_or_default();
+        let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        line.append(&gtk::Image::builder().icon_name(icon).pixel_size(16).build());
+        line.append(&gtk::Label::builder().label(words.as_str()).xalign(0.0).build());
+        let r = gtk::ListBoxRow::builder().child(&line).build();
+        r.update_property(&[Property::Label(&words)]);
+        pages.append(&r);
+    }
+    let (s, t) = (stack.clone(), title.clone());
+    pages.connect_row_selected(move |_, r| {
+        if let Some((name, _)) = r.and_then(|r| names.get(r.index() as usize)) {
+            s.set_visible_child_name(name);
+            t.set_label(&s.visible_child().and_then(|c| s.page(&c).title()).unwrap_or_default());
+        }
+    });
+    pages.select_row(pages.row_at_index(0).as_ref());
+    let side = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    side.add_css_class("side");
+    side.append(&iterum_ui::head::side_top());
+    side.append(&pages);
+    let right = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    right.append(&iterum_ui::head::row(&title));
+    stack.set_vexpand(true);
+    right.append(&stack);
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     row.append(&side);
-    row.append(&stack);
-    me.window.set_child(Some(&row));
+    row.append(&right);
+    let (s, programs) = (side.clone(), stack.child_by_name("programs"));
+    me.window.set_child(Some(&Fold::new(&row, move |room| {
+        s.set_width_request(if room < Room::Plenty { 46 } else { 190 });
+        iterum_ui::fold::only_signs(&pages, room < Room::Plenty);
+        if let Some(p) = &programs {
+            list::columns(
+                p,
+                match room {
+                    Room::Plenty => 4,
+                    Room::Some => 3,
+                    Room::Little => 2,
+                },
+            );
+        }
+    })));
     // The window keeps the rest alive until it closes.
     let keep = RefCell::new(Some(me.clone()));
     me.window.connect_destroy(move |_| drop(keep.take()));

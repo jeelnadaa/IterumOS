@@ -11,10 +11,10 @@ use std::rc::Rc;
 use gtk::accessible::Property;
 use gtk::{gio, glib, pango, prelude::*};
 use gtk4_layer_shell::{KeyboardMode, Layer, LayerShell};
-use iterum_components::{Corner, Notifications};
+use iterum_components::{Corner, Edge as Side, Notifications};
 use iterum_ui::{Live, tr};
 
-use crate::panel::{self, Menu, Place, clear, heading};
+use crate::panel::{self, Menu, Place, clear, heading, mark};
 use crate::shell;
 
 const NAME: &str = "org.freedesktop.Notifications";
@@ -133,7 +133,10 @@ impl Notes {
     pub fn start(self: &Rc<Self>, app: &gtk::Application) {
         let w = panel::surface(app, "notifications", Layer::Overlay);
         w.set_keyboard_mode(KeyboardMode::None);
-        w.set_child(Some(&self.column));
+        // Around the messages lie the corner pieces when they are a part of the frame.
+        let around = gtk::Grid::new();
+        around.attach(&self.column, 1, 1, 1, 1);
+        w.set_child(Some(&around));
         *self.popups.borrow_mut() = Some(w);
         self.make_center(app);
         let node = gio::DBusNodeInfo::for_xml(INTERFACE).expect("our own text is right");
@@ -522,6 +525,22 @@ fn place(w: &gtk::Window, c: Corner) {
     };
     for e in edges {
         w.set_anchor(*e, true);
+    }
+    let Some(around) = w.child().and_downcast::<gtk::Grid>() else { return };
+    let Some(column) = around.child_at(1, 1) else { return };
+    let framed = crate::style::frame_of(&shell().live);
+    mark(&column, "sheet", framed.is_some());
+    if let Some((frame, bar)) = framed {
+        let side = if edges.contains(&Edge::Top) { Side::Top } else { Side::Bottom };
+        panel::grow_from(&around, &column, side, frame.size as i32, bar);
+        w.set_exclusive_zone(-1);
+        w.set_margin(panel::edge(side), bar.filter(|(s, _)| *s == side).map_or(0, |(_, b)| b));
+        for e in [Edge::Left, Edge::Right] {
+            w.set_margin(e, 24 + bar.filter(|(s, _)| panel::edge(*s) == e).map_or(0, |(_, b)| b));
+        }
+    } else {
+        panel::flat(&around, &column);
+        w.set_exclusive_zone(0);
     }
 }
 

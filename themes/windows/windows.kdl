@@ -1,6 +1,32 @@
 // Windows-style. What isn't here comes from the built-in defaults, which are
 // also Windows-style. Copy a line to ~/.config/iterum/ to change it.
 
+// Glass: the bar floats over the picture, and what is behind shines through.
+taskbar {
+    height 56
+    margin 10
+    icon-size 30
+}
+title-bar {
+    height 38
+}
+theme {
+    corners 16
+    opacity 0.55
+}
+windows {
+    corner-radius 14
+    border-active "#FFFFFF40"
+    border-inactive "#FFFFFF26"
+    shadow-size 44
+    shadow-y 18
+    shadow-color "#00000080"
+    shadow-color-inactive "#0000004D"
+}
+lock-screen {
+    style "corners"
+}
+
 // Quick and calm: windows grow a little as they open, and shrink into their
 // button on the taskbar when minimized.
 animations {
@@ -8,7 +34,10 @@ animations {
     animation "window-close" style="grow" duration=150 curve="windows-out" from=0.92
     animation "window-minimize" style="to-icon" duration=240 curve="windows-in"
     animation "window-move" duration=240 curve="windows-in"
-    animation "desktop" style="slide-horizontal" duration=320 curve="windows-in"
+    animation "desktop" style="slide-horizontal" duration=420 curve="windows-in"
+    animation "panel" style="slide" duration=300 curve="windows-in"
+    animation "look" style="panes" duration=720 curve="windows-look"
+    curve "windows-look" x1=0.6 y1=0.0 x2=0.1 y2=1.0
     curve "windows-in" x1=0.1 y1=0.9 x2=0.2 y2=1.0
     curve "windows-out" x1=0.7 y1=0.0 x2=1.0 y2=0.5
 }

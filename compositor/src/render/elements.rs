@@ -25,6 +25,7 @@ smithay::backend::renderer::element::render_elements! {
     Shape=ShapeElement,
     Memory=MemoryRenderBufferRenderElement<GlesRenderer>,
     Picture=Picture,
+    Turned=Turned,
 }
 
 pub type Scaled = RelocateRenderElement<RescaleRenderElement<Part>>;
@@ -63,6 +64,7 @@ pub struct Programs {
     pub clip: GlesTexProgram,
     pub frame: GlesPixelProgram,
     pub shadow: GlesPixelProgram,
+    pub turn: GlesTexProgram,
 }
 
 impl Programs {
@@ -89,6 +91,10 @@ impl Programs {
                     n("angle", _1f),
                 ],
             )?,
+            turn: r.compile_custom_texture_shader(
+                include_str!("shaders/turn.frag"),
+                &[n("kind", _1f), n("share", _1f), n("screen", _2f), n("at", _2f)],
+            )?,
             shadow: r.compile_custom_pixel_shader(
                 include_str!("shaders/shadow.frag"),
                 &[n("color", _4f), n("blur", _1f), n("radius", _1f), n("shape", _4f), n("hole", _4f)],
@@ -106,6 +112,8 @@ pub enum ShapeKind {
     Around,
     Tab,
     Backdrop,
+    /// One side of the frame around the desktop.
+    Edge(u8),
 }
 
 /// Remembers a shape between frames, so it is only drawn again when it changes.
@@ -392,6 +400,13 @@ impl Picture {
         p
     }
 
+    /// The left part of a picture, given as a share of its width.
+    pub fn columns(id: Id, texture: GlesTexture, share: f64, area: Px) -> Self {
+        let mut p = Self::plain(id, texture, area, 1.0);
+        p.src.size.w *= share;
+        p
+    }
+
     /// The part of a picture as large as the screen that lies behind `area`.
     pub fn backdrop(id: Id, texture: GlesTexture, program: GlesTexProgram, area: Px, screen: Px, radius: [f32; 4], alpha: f32) -> Self {
         let s = texture.size().to_f64();
@@ -443,5 +458,58 @@ impl RenderElement<GlesRenderer> for Picture {
             frame.clear_tex_program_override();
         }
         result
+    }
+}
+
+/// The old look, while a new one takes its place.
+#[derive(Debug)]
+pub struct Turned {
+    id: Id,
+    commit: CommitCounter,
+    texture: GlesTexture,
+    program: GlesTexProgram,
+    area: Px,
+    uniforms: Vec<Uniform<'static>>,
+}
+
+impl Turned {
+    pub fn new(id: Id, texture: GlesTexture, program: GlesTexProgram, area: Px, kind: f32, share: f32, at: (f32, f32)) -> Self {
+        let uniforms = vec![
+            Uniform::new("kind", kind),
+            Uniform::new("share", share),
+            Uniform::new("screen", [area.size.w as f32, area.size.h as f32]),
+            Uniform::new("at", [at.0, at.1]),
+        ];
+        Self { id, commit: CommitCounter::from((share * 1e6) as usize), texture, program, area, uniforms }
+    }
+}
+
+impl Element for Turned {
+    fn id(&self) -> &Id {
+        &self.id
+    }
+    fn current_commit(&self) -> CommitCounter {
+        self.commit
+    }
+    fn src(&self) -> Rectangle<f64, Buffer> {
+        Rectangle::from_size(self.texture.size().to_f64())
+    }
+    fn geometry(&self, _: Scale<f64>) -> Px {
+        self.area
+    }
+}
+
+impl RenderElement<GlesRenderer> for Turned {
+    fn draw(
+        &self,
+        frame: &mut GlesFrame<'_, '_>,
+        src: Rectangle<f64, Buffer>,
+        dst: Px,
+        damage: &[Px],
+        opaque: &[Px],
+        _: Option<&UserDataMap>,
+    ) -> Result<(), GlesError> {
+        let normal = Transform::Normal;
+        frame.render_texture_from_to(&self.texture, src, dst, damage, opaque, normal, 1.0, Some(&self.program), &self.uniforms)
     }
 }

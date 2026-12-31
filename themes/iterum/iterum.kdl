@@ -1,0 +1,206 @@
+// IterumOS's own design, built from the logo. A frame holds the picture. Its left
+// side is the thick bar with everything on it, beside it a thin bar shows the
+// desktops. Every colour comes from the wallpaper, and nothing is see-through,
+// which also makes it the lightest design to draw.
+
+theme {
+    material "flat"
+    font "Atkinson Hyperlegible Next"
+    code-font "Atkinson Hyperlegible Mono"
+    font-size 11
+    corners 20
+    opacity 1.0
+}
+wallpaper {
+    picture "cello"
+}
+desktop-frame {
+    enabled #true
+    size 10
+    radius 20
+}
+taskbar {
+    position "left"
+    height 64
+    align "start"
+    icon-size 36
+    clock "%H\n%M"
+    date ""
+    item "start"
+    item "search"
+    item "apps"
+    item "space"
+    item "tray"
+    item "keyboard"
+    item "layout"
+    item "status"
+    item "clock"
+}
+desktop-strip {
+    enabled #true
+}
+desktop-clock {
+    enabled #true
+}
+desktops {
+    count 4
+}
+start-menu {
+    style "index"
+    width 640
+}
+search {
+    at-edge #true
+    width 690
+}
+quick-settings {
+    mixer #true
+    width 520
+}
+switcher {
+    at-edge #true
+    scope "all-desktops"
+}
+notifications {
+    position "top-right"
+}
+lock-screen {
+    style "bar"
+}
+title-bar {
+    height 44
+    merged #true
+    button-style "shapes"
+    icon #false
+}
+windows {
+    corner-radius 12
+    border-width 2
+    border-active "accent"
+    border-inactive "#00000000"
+    gap-inner 12
+    gap-outer 12
+    shadow-size 30
+    shadow-y 14
+    shadow-color "#00000080"
+    shadow-color-inactive "#0000004D"
+    blur #false
+}
+overview {
+    desktops-position "left"
+}
+snapping {
+    gap 10
+}
+// Everything moves the way the bar lies: out from the left, and back.
+animations {
+    animation "window-open" style="unfold" duration=340 curve="iterum-out"
+    animation "window-close" style="unfold" duration=200 curve="iterum-in"
+    animation "window-minimize" style="to-icon" duration=340 curve="iterum-move"
+    animation "window-move" duration=320 curve="iterum-out"
+    animation "desktop" style="slide-vertical" duration=420 curve="iterum-out"
+    animation "panel" style="drawer" duration=300 curve="iterum-out"
+    animation "look" style="repeat" duration=900 curve="iterum-move"
+    curve "iterum-out" x1=0.16 y1=1.0 x2=0.3 y2=1.0
+    curve "iterum-in" x1=0.5 y1=0.0 x2=0.9 y2=0.4
+    curve "iterum-move" x1=0.5 y1=0.0 x2=0.2 y2=1.0
+}
+
+bind "Super" on="release" action="start-menu" name="Programs"
+bind "Super+Space" action="search" name="Search"
+bind "Super+Enter" action="open" app="org.iterum.Terminal" name="Terminal"
+bind "Super+E" action="open" app="org.iterum.Files" name="Files"
+bind "Super+I" action="settings" name="Settings"
+bind "Super+C" action="quick-settings" name="Controls"
+bind "Super+N" action="notification-center" name="Notifications and calendar"
+bind "Super+Tab" action="switch-windows" to="next" name="Next window"
+bind "Super+Shift+Tab" action="switch-windows" to="previous" name="Previous window"
+bind "Alt+Tab" action="switch-windows" to="next" name="Next window"
+bind "Alt+Shift+Tab" action="switch-windows" to="previous" name="Previous window"
+bind "Super+Up" action="overview" name="All windows and desktops"
+bind "Super+Down" action="show-desktop" name="Show the desktop"
+bind "Super+Left" action="snap" to="left" name="Snap left"
+bind "Super+Right" action="snap" to="right" name="Snap right"
+bind "Super+M" action="maximize" name="Maximize"
+bind "Super+H" action="minimize" name="Minimize"
+bind "Super+F" action="fullscreen" name="Fullscreen"
+bind "Super+Q" action="close" name="Close the window"
+bind "Alt+F4" action="close" name="Close the window"
+bind "Super+Shift+Q" action="force-quit" name="End the program"
+bind "Super+T" action="layout" to="next" name="Free windows, or the next layout"
+bind "Super+V" action="toggle-floating" name="Float or tile this window"
+bind "Super+R" action="toggle-split" name="Turn the split"
+bind "Super+G" action="toggle-tabs" name="Join into tabs"
+bind "Super+Z" action="snap-layouts" name="Choose a place for the window"
+bind "Super+S" action="hidden-desktop" to="extra" name="Hidden desktop"
+bind "Super+Shift+S" action="screenshot" to="area" name="Screenshot of an area"
+bind "Print" action="screenshot" to="tools" name="Screenshot tools"
+bind "Super+Print" action="screenshot" to="screen" name="Screenshot of the screen"
+bind "Alt+Print" action="screenshot" to="window" name="Screenshot of the window"
+bind "Super+B" action="clipboard-history" name="Clipboard history"
+bind "Super+." action="emoji-picker" name="Emoji"
+bind "Super+X" action="system-menu" name="System menu"
+bind "Super+P" action="display-mode" name="Choose what screens show"
+bind "Super+Esc" action="lock" name="Lock"
+bind "Ctrl+Shift+Esc" action="open" app="org.iterum.TaskManager" name="Task manager"
+bind "Ctrl+Alt+Delete" action="power-menu" always=#true name="Lock, sign out or shut down"
+bind "Alt+Space" action="window-menu" name="Window menu"
+bind "Super+Alt+Space" action="keyboard-layout" to="next" name="Next keyboard layout"
+bind "Super++" action="zoom" to="in" name="Magnify"
+bind "Super+=" action="zoom" to="in" name="Magnify"
+bind "Super+-" action="zoom" to="out" name="Magnify less"
+bind "Super+0" action="zoom" to="reset" name="Stop magnifying"
+bind "Super+MouseLeft" action="drag-move" name="Move the window"
+bind "Super+MouseRight" action="drag-resize" name="Resize the window"
+bind "Super+WheelDown" action="desktop" to="next" name="Next desktop"
+bind "Super+WheelUp" action="desktop" to="previous" name="Previous desktop"
+
+bind "Super+Shift+Left" action="move" to="left" name="Move the window left"
+bind "Super+Ctrl+Left" action="resize" to="left" amount=40 repeat=#true name="Resize left"
+bind "Super+Alt+Left" action="focus" to="left" name="Go to the window left"
+bind "Super+Shift+Right" action="move" to="right" name="Move the window right"
+bind "Super+Ctrl+Right" action="resize" to="right" amount=40 repeat=#true name="Resize right"
+bind "Super+Alt+Right" action="focus" to="right" name="Go to the window right"
+bind "Super+Shift+Up" action="move" to="up" name="Move the window up"
+bind "Super+Ctrl+Up" action="resize" to="up" amount=40 repeat=#true name="Resize up"
+bind "Super+Alt+Up" action="focus" to="up" name="Go to the window up"
+bind "Super+Shift+Down" action="move" to="down" name="Move the window down"
+bind "Super+Ctrl+Down" action="resize" to="down" amount=40 repeat=#true name="Resize down"
+bind "Super+Alt+Down" action="focus" to="down" name="Go to the window down"
+
+bind "Super+1" action="desktop" to="1" name="Desktop 1"
+bind "Super+Shift+1" action="move-to-desktop" to="1" name="Move the window to desktop 1"
+bind "Super+2" action="desktop" to="2" name="Desktop 2"
+bind "Super+Shift+2" action="move-to-desktop" to="2" name="Move the window to desktop 2"
+bind "Super+3" action="desktop" to="3" name="Desktop 3"
+bind "Super+Shift+3" action="move-to-desktop" to="3" name="Move the window to desktop 3"
+bind "Super+4" action="desktop" to="4" name="Desktop 4"
+bind "Super+Shift+4" action="move-to-desktop" to="4" name="Move the window to desktop 4"
+bind "Super+5" action="desktop" to="5" name="Desktop 5"
+bind "Super+Shift+5" action="move-to-desktop" to="5" name="Move the window to desktop 5"
+bind "Super+6" action="desktop" to="6" name="Desktop 6"
+bind "Super+Shift+6" action="move-to-desktop" to="6" name="Move the window to desktop 6"
+bind "Super+7" action="desktop" to="7" name="Desktop 7"
+bind "Super+Shift+7" action="move-to-desktop" to="7" name="Move the window to desktop 7"
+bind "Super+8" action="desktop" to="8" name="Desktop 8"
+bind "Super+Shift+8" action="move-to-desktop" to="8" name="Move the window to desktop 8"
+bind "Super+9" action="desktop" to="9" name="Desktop 9"
+bind "Super+Shift+9" action="move-to-desktop" to="9" name="Move the window to desktop 9"
+
+gesture "swipe-up" fingers=3 action="desktop" to="next"
+gesture "swipe-down" fingers=3 action="desktop" to="previous"
+gesture "swipe-left" fingers=3 action="switch-windows" to="next"
+gesture "swipe-right" fingers=3 action="switch-windows" to="previous"
+gesture "swipe-up" fingers=4 action="overview"
+gesture "swipe-down" fingers=4 action="show-desktop"
+
+// Keys on the keyboard itself. They also work on the lock screen.
+bind "XF86AudioRaiseVolume" action="volume-up" repeat=#true locked=#true name="Louder"
+bind "XF86AudioLowerVolume" action="volume-down" repeat=#true locked=#true name="Quieter"
+bind "XF86AudioMute" action="volume-mute" locked=#true name="Sound off"
+bind "XF86AudioMicMute" action="microphone-mute" locked=#true name="Microphone off"
+bind "XF86MonBrightnessUp" action="brightness-up" repeat=#true locked=#true name="Brighter"
+bind "XF86MonBrightnessDown" action="brightness-down" repeat=#true locked=#true name="Darker"
+bind "XF86AudioPlay" action="media-play" locked=#true name="Play or pause"
+bind "XF86AudioNext" action="media-next" locked=#true name="Next track"
+bind "XF86AudioPrev" action="media-previous" locked=#true name="Previous track"

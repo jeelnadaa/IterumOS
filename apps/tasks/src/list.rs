@@ -239,19 +239,36 @@ pub fn page(app: &Rc<App>) -> gtk::Widget {
     });
     search.connect_search_changed(move |_| filter.changed(gtk::FilterChange::Different));
 
-    let top = gtk::Box::builder().spacing(8).margin_top(12).margin_bottom(8).margin_start(14).margin_end(14).build();
-    top.append(&search);
     let all = gtk::ToggleButton::builder().label(tr("System programs too")).active(app.live.get::<TaskManager>().all_processes).build();
     let live = app.live.clone();
     all.connect_toggled(move |b| {
         let _ = live.set("task-manager", "all-processes", Some(iterum_ui::Value::Bool(b.is_active())));
     });
-    top.append(&all);
-    top.append(&end);
+    let buttons = iterum_ui::fold::beside(&all, &end, 8, 150);
+    let top = iterum_ui::fold::beside(&search, &buttons, 12, 200);
+    for (m, n) in [
+        (gtk::prelude::WidgetExt::set_margin_top as fn(&gtk::Box, i32), 6),
+        (gtk::prelude::WidgetExt::set_margin_bottom, 8),
+        (gtk::prelude::WidgetExt::set_margin_start, 14),
+        (gtk::prelude::WidgetExt::set_margin_end, 14),
+    ] {
+        m(&top, n);
+    }
     let page = gtk::Box::new(gtk::Orientation::Vertical, 0);
     page.append(&top);
     page.append(&gtk::ScrolledWindow::builder().child(&view).vexpand(true).build());
     page.upcast()
+}
+
+/// With less room, first the disk and then the memory column make way.
+pub fn columns(page: &gtk::Widget, n: u32) {
+    let view = page.last_child().and_downcast::<gtk::ScrolledWindow>().and_then(|s| s.child()).and_downcast::<gtk::ColumnView>();
+    let Some(all) = view.map(|v| v.columns()) else { return };
+    for i in 0..all.n_items() {
+        if let Some(c) = all.item(i).and_downcast::<gtk::ColumnViewColumn>() {
+            c.set_visible(i < n);
+        }
+    }
 }
 
 type Known = Rc<RefCell<HashMap<String, (String, Option<gio::Icon>)>>>;

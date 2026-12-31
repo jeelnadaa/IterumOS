@@ -9,6 +9,7 @@ use std::rc::Rc;
 use gtk::accessible::Property;
 use gtk::{gio, glib, pango, prelude::*};
 use iterum_schema::{ComponentInfo, Setting};
+use iterum_ui::fold::Room;
 use iterum_ui::{Live, controls, theme, tr};
 
 const APP: &str = "org.iterum.Settings";
@@ -18,6 +19,7 @@ struct Window {
     window: gtk::ApplicationWindow,
     pages: gtk::ListBox,
     search: gtk::SearchEntry,
+    title: gtk::Label,
     content: gtk::ScrolledWindow,
     order: Vec<&'static ComponentInfo>,
     message: gtk::Label,
@@ -56,6 +58,37 @@ fn order(live: &Live) -> Vec<&'static ComponentInfo> {
     sorted
 }
 
+/// The picture beside a page's name.
+fn sign(page: &str) -> &'static str {
+    match page {
+        "theme" => "applications-graphics-symbolic",
+        "wallpaper" => "image-x-generic-symbolic",
+        "taskbar" | "desktop-strip" => "view-list-symbolic",
+        "dock" | "menu-bar" => "view-app-grid-symbolic",
+        "desktop-frame" | "windows" | "title-bar" => "window-new-symbolic",
+        "desktop-clock" => "preferences-system-time-symbolic",
+        "start-menu" => "view-grid-symbolic",
+        "search" => "system-search-symbolic",
+        "window-switcher" | "switcher" | "overview" | "desktops" => "view-paged-symbolic",
+        "notifications" => "notification-symbolic",
+        "quick-settings" => "emblem-system-symbolic",
+        "lock-screen" => "system-lock-screen-symbolic",
+        "boot-animation" => "media-playback-start-symbolic",
+        "snapping" | "tiling" | "dwindle" | "master" | "scrolling" | "tabs" => "view-dual-symbolic",
+        "animations" => "media-seek-forward-symbolic",
+        "shortcuts" | "keyboard" => "input-keyboard-symbolic",
+        "gestures" | "touchpad" => "input-touchpad-symbolic",
+        "mouse" | "pointer" | "hot-corners" => "input-mouse-symbolic",
+        "screens" => "video-display-symbolic",
+        "power" => "battery-symbolic",
+        "file-manager" => "folder-symbolic",
+        "terminal" => "utilities-terminal-symbolic",
+        "task-manager" => "utilities-system-monitor-symbolic",
+        "screenshots" => "camera-photo-symbolic",
+        _ => "preferences-other-symbolic",
+    }
+}
+
 impl Window {
     fn new(app: &gtk::Application, live: Live) -> Rc<Self> {
         let order = order(&live);
@@ -63,8 +96,12 @@ impl Window {
         pages.add_css_class("sidebar");
         pages.update_property(&[Property::Label(&tr("Pages"))]);
         for info in &order {
-            let label = gtk::Label::builder().label(tr(info.title)).xalign(0.0).build();
-            pages.append(&label);
+            let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+            line.append(&gtk::Image::builder().icon_name(sign(info.name)).pixel_size(16).build());
+            line.append(&gtk::Label::builder().label(tr(info.title)).xalign(0.0).ellipsize(pango::EllipsizeMode::End).build());
+            let row = gtk::ListBoxRow::builder().child(&line).build();
+            row.update_property(&[Property::Label(&tr(info.title))]);
+            pages.append(&row);
         }
         {
             let order = order.clone();
@@ -85,39 +122,63 @@ impl Window {
         let search =
             gtk::SearchEntry::builder().placeholder_text(tr("Find a setting")).margin_start(8).margin_end(8).margin_top(10).build();
         search.update_property(&[Property::Label(&tr("Find a setting"))]);
-        let undo = gtk::Button::builder().label(tr("Undo")).tooltip_text(tr("Take back the last change (Ctrl+Z)")).hexpand(true).build();
-        let redo = gtk::Button::builder().label(tr("Redo")).tooltip_text(tr("Make it again (Ctrl+Shift+Z)")).hexpand(true).build();
-        let steps = gtk::Box::builder().spacing(6).margin_start(8).margin_end(8).margin_bottom(4).build();
-        steps.set_hexpand(false);
-        steps.append(&undo);
-        steps.append(&redo);
+        let undo = controls::icon_button("edit-undo-symbolic", &tr("Undo"));
+        undo.set_tooltip_text(Some(&tr("Take back the last change (Ctrl+Z)")));
+        let redo = controls::icon_button("edit-redo-symbolic", &tr("Redo"));
+        redo.set_tooltip_text(Some(&tr("Make it again (Ctrl+Shift+Z)")));
+        let steps = gtk::Box::builder().spacing(2).build();
+        for b in [&undo, &redo] {
+            b.add_css_class("flat");
+            steps.append(b);
+        }
         let message = gtk::Label::builder().xalign(0.0).wrap(true).margin_start(10).margin_end(10).margin_bottom(8).build();
         message.add_css_class("small");
         message.add_css_class("muted");
         message.set_accessible_role(gtk::AccessibleRole::Status);
 
         let side = gtk::Box::new(gtk::Orientation::Vertical, 6);
-        side.set_width_request(230);
         side.set_hexpand(false);
+        side.add_css_class("side");
+        side.append(&iterum_ui::head::side_top());
         side.append(&search);
         let scroll = gtk::ScrolledWindow::builder().child(&pages).vexpand(true).hscrollbar_policy(gtk::PolicyType::Never).build();
         side.append(&scroll);
-        side.append(&steps);
         side.append(&message);
         let content = gtk::ScrolledWindow::builder().hexpand(true).hscrollbar_policy(gtk::PolicyType::Never).build();
         let both = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         both.append(&side);
-        both.append(&gtk::Separator::new(gtk::Orientation::Vertical));
-        both.append(&content);
+        let title = iterum_ui::head::title(&tr("Settings"));
+        let right = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        let top = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        top.append(&title);
+        top.append(&steps);
+        right.append(&iterum_ui::head::row(&top));
+        content.set_vexpand(true);
+        right.append(&content);
+        both.append(&right);
         let window = gtk::ApplicationWindow::builder()
             .application(app)
             .title(tr("Settings"))
             .default_width(980)
             .default_height(680)
-            .child(&both)
+            .child(&{
+                // With little room the search moves over the page, and the pages show only their signs.
+                let (side, right, search, message, pages) = (side.clone(), right.clone(), search.clone(), message.clone(), pages.clone());
+                iterum_ui::fold::Fold::new(&both, move |room| {
+                    let narrow = room < Room::Plenty;
+                    side.set_width_request(if narrow { 46 } else { 230 });
+                    message.set_visible(!narrow);
+                    iterum_ui::fold::only_signs(&pages, narrow);
+                    let home = if narrow { &right } else { &side };
+                    if search.parent().as_ref() != Some(home.upcast_ref()) {
+                        search.unparent();
+                        home.insert_child_after(&search, home.first_child().as_ref());
+                    }
+                })
+            })
             .build();
 
-        let me = Rc::new(Self { live, window, pages, search, content, order, message });
+        let me = Rc::new(Self { live, window, pages, search, title, content, order, message });
         me.connect(&undo, &redo);
         me
     }
@@ -198,19 +259,16 @@ impl Window {
         gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
             .spacing(12)
-            .margin_top(22)
+            .margin_top(6)
             .margin_bottom(28)
-            .margin_start(28)
-            .margin_end(28)
+            .margin_start(12)
+            .margin_end(16)
             .build()
     }
 
     fn page(&self, info: &'static ComponentInfo, focus: Option<&str>) {
         let column = Self::column();
-        let title = gtk::Label::builder().label(tr(info.title)).xalign(0.0).build();
-        title.add_css_class("title");
-        title.set_accessible_role(gtk::AccessibleRole::Heading);
-        column.append(&title);
+        self.title.set_label(&tr(info.title));
         let help = gtk::Label::builder().label(tr(info.help)).xalign(0.0).wrap(true).build();
         help.add_css_class("muted");
         column.append(&help);
@@ -285,9 +343,7 @@ impl Window {
     /// Every setting whose words match, from all pages.
     fn found(&self, wanted: &str) {
         let column = Self::column();
-        let title = gtk::Label::builder().label(format!("{} “{wanted}”", tr("Settings for"))).xalign(0.0).build();
-        title.add_css_class("title");
-        column.append(&title);
+        self.title.set_label(&format!("{} “{wanted}”", tr("Settings for")));
         let words: Vec<&str> =
             wanted.split_whitespace().filter(|w| !["the", "a", "my", "make", "change", "set", "to"].contains(w)).collect();
         let mut hits: Vec<(usize, &'static ComponentInfo, &'static Setting)> = Vec::new();

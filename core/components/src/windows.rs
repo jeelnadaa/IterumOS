@@ -21,7 +21,7 @@ pub struct Windows {
     /// Thickness of the border.
     #[setting(default = 1u32, range = 0..=20, unit = "px")]
     pub border_width: u32,
-    /// Border of the current window. Several colours make a gradient.
+    /// Border of the current window. Several colours make a gradient. "accent" is the accent colour.
     #[setting(default = "#4A5158", title = "Border, current window")]
     pub border_active: Gradient,
     /// Border of the other windows.
@@ -121,12 +121,14 @@ pub enum Side {
     Left,
 }
 
-#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ButtonStyle {
     /// Wide buttons with thin symbols.
     Flat,
     /// Small coloured circles.
     Circles,
+    /// The shapes of the logo: a thin bar, a square and a circle.
+    Shapes,
 }
 
 #[derive(Choice, Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -159,6 +161,9 @@ pub struct TitleBar {
     /// How high it is.
     #[setting(default = 32u32, range = 16..=64, unit = "px")]
     pub height: u32,
+    /// Leaves out the bar on the programs that come with the system. Their own top row takes its place, with the buttons on it.
+    #[setting(default = false, title = "One row with the program")]
+    pub merged: bool,
     /// Which side the buttons are on.
     #[setting(default = Side::Right)]
     pub buttons_side: Side,

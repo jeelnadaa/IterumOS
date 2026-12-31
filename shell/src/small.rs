@@ -698,11 +698,11 @@ impl Small {
         page.set_vexpand(true);
         page.set_hexpand(true);
         whole.append(&page);
-        let title = gtk::Label::new(Some(&tr("Where are you coming from?")));
+        let title = gtk::Label::new(Some(&tr("How should your desktop feel?")));
         title.add_css_class("title");
         title.set_accessible_role(gtk::AccessibleRole::Heading);
         page.append(&title);
-        let words = gtk::Label::new(Some(&tr("IterumOS then works the way you already know. You can change it at any time.")));
+        let words = gtk::Label::new(Some(&tr("All three can do the same. You can change it at any time.")));
         words.add_css_class("muted");
         page.append(&words);
         let row = gtk::Box::builder().spacing(20).halign(gtk::Align::Center).homogeneous(true).build();
@@ -732,8 +732,9 @@ impl Small {
         };
         let mut first = None;
         for (theme, name, help) in [
-            ("windows", tr("Windows"), tr("Taskbar and Start menu at the bottom")),
-            ("mac", tr("Mac"), tr("Menu bar at the top, Dock at the bottom")),
+            ("windows", tr("Windows"), tr("A taskbar and a start menu")),
+            ("mac", tr("Mac"), tr("A menu bar and a Dock")),
+            ("iterum", tr("IterumOS"), tr("One bar, and colours from your picture")),
         ] {
             let c = gtk::Box::new(gtk::Orientation::Vertical, 10);
             c.append(&sketch(theme));
@@ -752,6 +753,30 @@ impl Small {
             first.get_or_insert(b);
         }
         page.append(&row);
+        // Whoever knows one set of shortcuts can keep it with any design.
+        let keys = gtk::Box::builder().spacing(8).halign(gtk::Align::Center).build();
+        let words = gtk::Label::new(Some(&tr("Shortcuts")));
+        words.add_css_class("muted");
+        keys.append(&words);
+        let group = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        group.add_css_class("linked");
+        let mut lead: Option<gtk::ToggleButton> = None;
+        for (value, name) in [("", tr("As the desktop")), ("windows", tr("Windows")), ("mac", tr("macOS")), ("iterum", tr("IterumOS"))] {
+            let b = gtk::ToggleButton::builder().label(&name).active(value.is_empty()).build();
+            b.update_property(&[Property::Label(&format!("{}: {name}", tr("Shortcuts")))]);
+            b.set_group(lead.as_ref());
+            lead.get_or_insert_with(|| b.clone());
+            b.connect_toggled(move |b| {
+                if b.is_active()
+                    && let Err(e) = shell().live.set("theme", "shortcuts", Some(Value::Text(value.into())))
+                {
+                    eprintln!("{e}");
+                }
+            });
+            group.append(&b);
+        }
+        keys.append(&group);
+        page.append(&keys);
         let more = gtk::Box::builder().spacing(12).halign(gtk::Align::Center).build();
         for (theme, words) in [("tiling", tr("I already use Linux")), ("windows", tr("Skip"))] {
             let b = gtk::Button::with_label(&words);
@@ -772,13 +797,27 @@ impl Small {
     }
 }
 
-/// A small drawing of a desktop style.
+/// A small picture of a desktop style, on its own wallpaper.
 fn sketch(theme: &'static str) -> gtk::DrawingArea {
-    let a = gtk::DrawingArea::builder().content_width(280).content_height(170).build();
+    let a = gtk::DrawingArea::builder().content_width(288).content_height(180).build();
+    let dark = iterum_ui::theme::is_dark(&shell().live.get());
+    let picture = match theme {
+        "mac" => "evening",
+        "iterum" => "cello",
+        _ => "silk",
+    };
+    let wall = iterum_components::Wallpaper { picture: picture.into(), ..Default::default() };
+    let palette = iterum_components::palette::palette(&wall, dark, |_| None);
+    let photo =
+        iterum_components::palette::file(&wall, dark).and_then(|f| gtk::gdk_pixbuf::Pixbuf::from_file_at_scale(f, 576, 360, false).ok());
     a.set_draw_func(move |_, cx, w, h| {
+        use gtk::gdk::prelude::GdkCairoContextExt;
         let (w, h) = (f64::from(w), f64::from(h));
+        // Drawn on a desktop of 160 by 100.
+        let u = w / 160.0;
         let round = |x: f64, y: f64, w: f64, h: f64, r: f64| {
             use std::f64::consts::PI;
+            let (x, y, w, h, r) = (x * u, y * u, w * u, h * u, r * u);
             cx.new_sub_path();
             cx.arc(x + w - r, y + r, r, -PI / 2.0, 0.0);
             cx.arc(x + w - r, y + h - r, r, 0.0, PI / 2.0);
@@ -786,43 +825,72 @@ fn sketch(theme: &'static str) -> gtk::DrawingArea {
             cx.arc(x + r, y + r, r, PI, 1.5 * PI);
             cx.close_path();
         };
-        let fill = |c: (f64, f64, f64)| {
-            cx.set_source_rgb(c.0, c.1, c.2);
+        let ink = |color: &str, alpha: f64| {
+            let c = iterum_schema::parse_color(color).unwrap_or([0.5; 4]);
+            cx.set_source_rgba(f64::from(c[0]), f64::from(c[1]), f64::from(c[2]), alpha);
+        };
+        let fill = |color: &str, alpha: f64| {
+            ink(color, alpha);
             let _ = cx.fill();
         };
-        round(0.0, 0.0, w, h, 8.0);
-        fill((0.10, 0.13, 0.16));
-        // Two windows, one over the other.
-        for (x, y, c) in [(38.0, 26.0, 0.24), (78.0, 46.0, 0.93)] {
-            round(x, y, 150.0, 88.0, 5.0);
-            fill((c, c + 0.01, c + 0.02));
-            if theme == "mac" {
-                for (i, c) in [(0.90, 0.33, 0.29), (0.89, 0.70, 0.25), (0.34, 0.67, 0.35)].into_iter().enumerate() {
-                    cx.arc(x + 9.0 + 9.0 * i as f64, y + 8.0, 2.8, 0.0, std::f64::consts::TAU);
-                    fill(c);
+        round(0.0, 0.0, 160.0, h / u, 6.0);
+        cx.clip();
+        if let Some(p) = &photo {
+            let _ = cx.save();
+            cx.scale(w / f64::from(p.width()), h / f64::from(p.height()));
+            cx.set_source_pixbuf(p, 0.0, 0.0);
+            let _ = cx.paint();
+            let _ = cx.restore();
+        }
+        let (panel, icon) = if dark { ("#1B2028", "#E9EEF5") } else { ("#FFFFFF", "#8A97A6") };
+        let sheet = |x: f64, y: f64, w: f64, h: f64| {
+            round(x, y, w, h, if theme == "mac" { 6.0 } else { 3.0 });
+            if theme == "iterum" { fill(&palette.surface, 1.0) } else { fill(panel, 0.85) }
+        };
+        sheet(26.0, 20.0, 78.0, 50.0);
+        sheet(54.0, 32.0, 80.0, 50.0);
+        match theme {
+            "mac" => {
+                for (i, c) in ["#FF5F57", "#FEBC2E", "#28C840"].into_iter().enumerate() {
+                    round(59.0 + 6.0 * i as f64, 36.0, 3.6, 3.6, 1.8);
+                    fill(c, 1.0);
                 }
-            } else {
-                for i in 0..3 {
-                    round(x + 118.0 + 10.0 * f64::from(i), y + 6.0, 6.0, 4.0, 1.0);
-                    fill(if i == 2 { (0.77, 0.25, 0.2) } else { (0.55, 0.58, 0.6) });
+                round(0.0, 0.0, 160.0, 7.0, 0.0);
+                fill(panel, 0.85);
+                round(44.0, 86.0, 72.0, 11.0, 4.0);
+                fill(panel, 0.85);
+                for i in 0..6 {
+                    round(49.0 + 11.0 * f64::from(i), 88.0, 7.0, 7.0, 2.0);
+                    fill(if i == 0 { &palette.accent } else { icon }, 1.0);
                 }
             }
-        }
-        let dot = |i: i32, y: f64, size: f64, gap: f64, n: i32| {
-            let start = w / 2.0 - f64::from(n) * (size + gap) / 2.0;
-            round(start + f64::from(i) * (size + gap), y, size, size, size / 4.0);
-            fill(if i == 0 { (0.95, 0.69, 0.12) } else { (0.55, 0.62, 0.68) });
-        };
-        if theme == "mac" {
-            round(0.0, 0.0, w, 10.0, 3.0);
-            fill((0.85, 0.87, 0.89));
-            round(w / 2.0 - 78.0, h - 30.0, 156.0, 25.0, 7.0);
-            fill((0.30, 0.34, 0.38));
-            (0..7).for_each(|i| dot(i, h - 26.0, 16.0, 5.0, 7));
-        } else {
-            round(0.0, h - 20.0, w, 20.0, 3.0);
-            fill((0.20, 0.24, 0.27));
-            (0..6).for_each(|i| dot(i, h - 16.0, 12.0, 6.0, 6));
+            "iterum" => {
+                // The frame, with the picture inside.
+                cx.rectangle(0.0, 0.0, w, h);
+                cx.set_fill_rule(gtk::cairo::FillRule::EvenOdd);
+                round(10.0, 2.0, 148.0, h / u - 4.0, 4.0);
+                fill(&palette.frame, 1.0);
+                round(12.0, 5.0, 1.4, 60.0, 0.7);
+                fill(&palette.frame_text, 0.45);
+                round(12.0, 5.0, 1.4, 30.0, 0.7);
+                fill(&palette.accent, 1.0);
+                for i in 0..7 {
+                    round(2.6, 6.0 + 8.0 * i as f64, 5.0, 5.0, 1.2);
+                    fill(&palette.icons[i % 4], 1.0);
+                }
+                round(54.0, 32.0, 80.0, 50.0, 3.0);
+                ink(&palette.accent, 1.0);
+                cx.set_line_width(1.4 * u);
+                let _ = cx.stroke();
+            }
+            _ => {
+                round(6.0, 87.0, 148.0, 10.0, 4.0);
+                fill(panel, 0.85);
+                for i in 0..7 {
+                    round(54.0 + 8.0 * f64::from(i), 89.5, 5.0, 5.0, 1.4);
+                    fill(if i == 0 { &palette.accent } else { icon }, 1.0);
+                }
+            }
         }
     });
     a

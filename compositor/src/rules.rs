@@ -95,6 +95,8 @@ pub struct Style {
     pub glow: Option<[f32; 4]>,
     pub blur: bool,
     pub title: i32,
+    /// The buttons lie on the program's own top row, which is this high.
+    pub over: i32,
 }
 
 /// What the window is doing, for its look.
@@ -106,6 +108,8 @@ pub struct Situation {
     pub fills: bool,
     /// The program draws its own title bar.
     pub own_title: bool,
+    /// The program comes with the system and knows how to leave room for the buttons.
+    pub ours: bool,
 }
 
 pub fn style(w: &Windows, t: &TitleBar, desktop: &iterum_components::DesktopRule, r: &WindowRule, s: Situation) -> Style {
@@ -126,6 +130,7 @@ pub fn style(w: &Windows, t: &TitleBar, desktop: &iterum_components::DesktopRule
     };
     let shadow = !square && r.shadow.or(desktop.shadow).unwrap_or(w.shadow);
     let title = !s.fullscreen && !s.own_title && r.title_bar.or(desktop.title_bar).unwrap_or(t.enabled);
+    let merged = t.merged && s.ours;
     Style {
         border,
         border_color,
@@ -135,7 +140,8 @@ pub fn style(w: &Windows, t: &TitleBar, desktop: &iterum_components::DesktopRule
         shadow: if shadow { color(if s.focused { &w.shadow_color } else { &w.shadow_color_inactive }) } else { None },
         glow: if w.glow && s.focused && !square { color(&w.glow_color) } else { None },
         blur: w.blur && opacity < 1.0 && r.blur != Some(false) || r.blur == Some(true),
-        title: if title { t.height as i32 } else { 0 },
+        title: if title && !merged { t.height as i32 } else { 0 },
+        over: if title && merged { t.height as i32 } else { 0 },
     }
 }
 

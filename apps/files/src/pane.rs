@@ -23,6 +23,8 @@ pub trait Host {
 }
 
 pub struct Pane {
+    /// Fewer when the window is narrow.
+    columns: Cell<u32>,
     pub widget: gtk::Box,
     live: Live,
     folder: RefCell<gio::File>,
@@ -125,6 +127,7 @@ impl Pane {
         widget.append(&trail);
         widget.append(&over);
         let me = Rc::new(Self {
+            columns: Cell::new(4),
             widget,
             live: live.clone(),
             folder: RefCell::new(gio::File::for_path(glib::home_dir())),
@@ -443,14 +446,23 @@ impl Pane {
         // In columns, only the name has room.
         for (n, c) in (0..).map_while(|n| Some((n, self.details.columns().item(n)?))) {
             if let Some(c) = c.downcast_ref::<gtk::ColumnViewColumn>() {
-                c.set_visible(n == 0 || view != FilesView::Columns);
+                c.set_visible(n == 0 || view != FilesView::Columns && n < self.columns.get());
             }
         }
         self.fill_trail();
     }
 
+    /// How many columns the details show. The name stays, whatever happens.
+    pub fn show_columns(self: &Rc<Self>, n: u32) {
+        if self.columns.replace(n) != n {
+            self.show_as(self.view.get());
+        }
+    }
+
     /// The column view shows the folders above, each with its own list.
     fn fill_trail(self: &Rc<Self>) {
+        // The folders above need room beside the names.
+        self.trail.set_visible(self.columns.get() >= 4);
         while let Some(c) = self.trail.first_child() {
             self.trail.remove(&c);
         }

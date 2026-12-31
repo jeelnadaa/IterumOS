@@ -57,7 +57,7 @@ pub enum Value {
     Records(Vec<Record>),
 }
 
-/// One to four colours, and the direction they run in.
+/// One to four colours, and the direction they run in. `accent` stands for the accent colour.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Gradient {
     pub colors: Vec<String>,
@@ -441,6 +441,9 @@ impl Setting {
                 wrong(&format!("a number from {min} to {max}"), format!("{f}{unit} is outside that."))
             }
             (Kind::Float { min, max, .. }, _) => wrong(&format!("a number from {min} to {max}"), String::new()),
+            (Kind::Text { kind: TextKind::Color, suggest }, Value::Text(t)) if suggest.split('|').any(|s| s == t) && !t.is_empty() => {
+                Ok(Value::Text(t))
+            }
             (Kind::Text { kind: TextKind::Color, .. }, Value::Text(t)) => match parse_color(&t) {
                 Some(_) => Ok(Value::Text(t)),
                 None => wrong("a colour", format!("\"{t}\" isn't one. Write it like \"#F2B01E\".")),
@@ -455,7 +458,7 @@ impl Setting {
                 if g.colors.is_empty() || g.colors.len() > 4 {
                     return wrong("one to four colours", String::new());
                 }
-                if let Some(bad) = g.colors.iter().find(|c| parse_color(c).is_none()) {
+                if let Some(bad) = g.colors.iter().find(|c| *c != "accent" && parse_color(c).is_none()) {
                     return wrong("colours", format!("\"{bad}\" isn't one. Write it like \"#F2B01E\"."));
                 }
                 if !(0..=360).contains(&g.angle) {

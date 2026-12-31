@@ -59,18 +59,33 @@ fn app_button(a: &DesktopAppInfo, size: i32, done: &Rc<dyn Fn()>) -> gtk::Button
     b
 }
 
-fn app_row(a: &DesktopAppInfo) -> gtk::ListBoxRow {
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-    let image = gtk::Image::builder().pixel_size(24).build();
+fn app_row(a: &DesktopAppInfo, size: i32) -> gtk::ListBoxRow {
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, size / 2);
+    let image = gtk::Image::builder().pixel_size(size).build();
     match a.icon() {
         Some(i) => image.set_from_gicon(&i),
         None => image.set_icon_name(Some("application-x-executable")),
     }
     line.append(&image);
-    line.append(&gtk::Label::builder().label(a.name()).xalign(0.0).ellipsize(pango::EllipsizeMode::End).build());
+    line.append(&gtk::Label::builder().label(a.name()).xalign(0.0).hexpand(true).ellipsize(pango::EllipsizeMode::End).build());
     let row = gtk::ListBoxRow::builder().child(&line).build();
     row.update_property(&[Property::Label(&a.name())]);
     row
+}
+
+fn quiet_heading(text: &str) -> gtk::Label {
+    let l = gtk::Label::builder().label(text).xalign(0.0).margin_start(8).margin_top(10).build();
+    l.add_css_class("muted");
+    l
+}
+
+/// Files opened last that are still there, the newest first.
+fn lately(most: usize) -> Vec<gtk::RecentInfo> {
+    let mut all: Vec<gtk::RecentInfo> =
+        gtk::RecentManager::default().items().into_iter().filter(|i| i.is_local() && !i.is_private_hint() && i.exists()).collect();
+    all.sort_by_key(|i| std::cmp::Reverse(i.visited().to_unix()));
+    all.truncate(most);
+    all
 }
 
 fn flow(columns: u32) -> gtk::FlowBox {
@@ -162,8 +177,13 @@ impl Start {
         let s = shell();
         let set = s.live.get::<StartMenu>();
         clear(&self.sheet);
-        self.sheet.set_size_request(set.width as i32, set.height as i32);
-        let entry = gtk::SearchEntry::builder().placeholder_text(tr("Search for programs, settings and files")).build();
+        let index = set.style == StartStyle::Index;
+        crate::panel::mark(&self.sheet, "index-sheet", index);
+        // The index is as high as the screen; the window decides.
+        self.sheet.set_size_request(set.width as i32, if index { -1 } else { set.height as i32 });
+        let entry = gtk::SearchEntry::builder()
+            .placeholder_text(if index { tr("Open or find") } else { tr("Search for programs, settings and files") })
+            .build();
         entry.add_css_class("find");
         entry.update_property(&[Property::Label(&tr("Search"))]);
         self.sheet.append(&entry);
@@ -174,7 +194,11 @@ impl Start {
         stack.add_named(&results.widget, Some("search"));
         let done = self.done();
         let apps = s.apps.all();
-        let home = if set.style == StartStyle::List { self.list(&apps, &done) } else { self.home(&apps, &set, &done, &stack) };
+        let home = match set.style {
+            StartStyle::List => self.list(&apps, &done, 24),
+            StartStyle::Index => self.index(&apps, &set, &done),
+            _ => self.home(&apps, &set, &done, &stack),
+        };
         stack.add_named(&home, Some("home"));
         stack.set_visible_child_name("home");
         self.sheet.append(&stack);
@@ -269,7 +293,7 @@ impl Start {
         back.add_css_class("flat");
         head.append(&back);
         page.append(&head);
-        page.append(&self.list(apps, done));
+        page.append(&self.list(apps, done, 24));
         stack.add_named(&page, Some("all"));
         let st = stack.clone();
         more.connect_clicked(move |_| st.set_visible_child_name("all"));
@@ -278,27 +302,84 @@ impl Start {
         column.upcast()
     }
 
-    fn list(&self, apps: &[DesktopAppInfo], done: &Rc<dyn Fn()>) -> gtk::Widget {
+    /// Every program by name in large letters. Beside them what was used lately, and what plays.
+    fn index(&self, apps: &[DesktopAppInfo], set: &StartMenu, done: &Rc<dyn Fn()>) -> gtk::Widget {
+        let line = gtk::Box::new(gtk::Orientation::Horizontal, 26);
+        let list = self.list(apps, done, 38);
+        list.add_css_class("index");
+        list.set_hexpand(true);
+        line.append(&list);
+        let side = gtk::Box::new(gtk::Orientation::Vertical, 6);
+        side.add_css_class("lately");
+        side.set_width_request((set.width as i32 * 2 / 5).clamp(180, 320));
+        side.set_margin_top(8);
+        if set.recent {
+            let files = lately(5);
+            if !files.is_empty() {
+                side.append(&quiet_heading(&tr("Lately")));
+            }
+            for f in files {
+                let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+                let image = match f.gicon() {
+                    Some(i) => gtk::Image::from_gicon(&i),
+                    None => gtk::Image::from_icon_name("text-x-generic"),
+                };
+                image.set_pixel_size(22);
+                row.append(&image);
+                row.append(
+                    &gtk::Label::builder()
+                        .label(f.display_name())
+                        .xalign(0.0)
+                        .hexpand(true)
+                        .ellipsize(pango::EllipsizeMode::Middle)
+                        .build(),
+                );
+                let b = gtk::Button::builder().child(&row).build();
+                b.update_property(&[Property::Label(&f.display_name())]);
+                let (d, uri) = (done.clone(), f.uri());
+                b.connect_clicked(move |_| {
+                    d();
+                    if let Err(e) = gio::AppInfo::launch_default_for_uri(&uri, gio::AppLaunchContext::NONE) {
+                        eprintln!("{uri}: {e}");
+                    }
+                });
+                side.append(&b);
+            }
+        }
+        if let Some(m) = shell().status.now().music {
+            side.append(&quiet_heading(&tr("Playing")));
+            side.append(&crate::quick::music(&m.title, &m.artist, m.playing));
+        }
+        // Without anything to show, the programs get the whole width.
+        side.set_visible(side.first_child().is_some());
+        line.append(&side);
+        line.upcast()
+    }
+
+    fn list(&self, apps: &[DesktopAppInfo], done: &Rc<dyn Fn()>, size: i32) -> gtk::Widget {
         let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::Browse).activate_on_single_click(true).build();
         list.update_property(&[Property::Label(&tr("All programs"))]);
         for a in apps {
-            list.append(&app_row(a));
+            list.append(&app_row(a, size));
         }
         let names: Vec<String> = apps.iter().map(|a| a.name().to_uppercase()).collect();
-        list.set_header_func(move |row, before| {
-            let letter = |r: &gtk::ListBoxRow| {
-                names.get(r.index() as usize).and_then(|n| n.chars().next()).map(|c| if c.is_alphabetic() { c } else { '#' })
-            };
-            if before.is_none_or(|b| letter(b) != letter(row)) {
-                let l = heading(&letter(row).map(String::from).unwrap_or_default());
-                l.add_css_class("muted");
-                l.set_margin_start(10);
-                l.set_margin_top(6);
-                row.set_header(Some(&l));
-            } else {
-                row.set_header(gtk::Widget::NONE);
-            }
-        });
+        // Large names are easy to find without letters between them.
+        if size < 30 {
+            list.set_header_func(move |row, before| {
+                let letter = |r: &gtk::ListBoxRow| {
+                    names.get(r.index() as usize).and_then(|n| n.chars().next()).map(|c| if c.is_alphabetic() { c } else { '#' })
+                };
+                if before.is_none_or(|b| letter(b) != letter(row)) {
+                    let l = heading(&letter(row).map(String::from).unwrap_or_default());
+                    l.add_css_class("muted");
+                    l.set_margin_start(10);
+                    l.set_margin_top(6);
+                    row.set_header(Some(&l));
+                } else {
+                    row.set_header(gtk::Widget::NONE);
+                }
+            });
+        }
         let (all, d) = (apps.to_vec(), done.clone());
         list.connect_row_activated(move |_, r| {
             if let Some(a) = all.get(r.index() as usize) {

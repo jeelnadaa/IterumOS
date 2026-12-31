@@ -36,8 +36,8 @@ const KEYS: [(&str, &[&str]); 19] = [
 ];
 
 const CSS: &str = "
-notebook.term, notebook.term > stack { background: transparent; }
-notebook.term > header { background: @it_surface; padding: 5px 6px 0 6px; border: none; box-shadow: none; }
+notebook.term, notebook.term > stack, notebook.term vte-terminal { background: transparent; }
+notebook.term > header { background: transparent; padding-top: 5px; padding-bottom: 0; border: none; box-shadow: none; }
 notebook.term > header > tabs > tab { padding: 5px 6px 5px 12px; min-width: 90px; min-height: 0; border-radius: 8px 8px 0 0; color: @it_muted; background: transparent; border: none; box-shadow: none; margin: 0 1px; }
 notebook.term > header > tabs > tab:hover { background: alpha(@it_text, 0.06); }
 notebook.term > header > tabs > tab:checked { background: alpha(@it_text, 0.12); color: @it_text; }
@@ -56,6 +56,17 @@ pub fn prepare(app: &gtk::Application) {
     for (action, keys) in KEYS {
         app.set_accels_for_action(action, keys);
     }
+}
+
+thread_local! {
+    /// The colour behind the text. It depends on the settings, so it can't be in the style sheet above.
+    static GROUND: gtk::CssProvider = {
+        let p = gtk::CssProvider::new();
+        if let Some(d) = gdk::Display::default() {
+            gtk::style_context_add_provider_for_display(&d, &p, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
+        }
+        p
+    };
 }
 
 struct Window {
@@ -106,10 +117,44 @@ fn menu() -> gio::Menu {
     m
 }
 
+/// The empty part of the row with the tabs moves the window, for designs without a title bar.
+fn drag_by_tabs(tabs: &gtk::Notebook) {
+    let free = |t: &gtk::Notebook, x: f64, y: f64| {
+        // The first child of a notebook is the row with the tabs.
+        let hit = t.pick(x, y, gtk::PickFlags::DEFAULT);
+        let row = t.first_child();
+        row.as_ref().is_some_and(|r| r.compute_bounds(t).is_some_and(|b| y < f64::from(b.y() + b.height())))
+            && hit.is_none_or(|h| {
+                h.ancestor(gtk::Button::static_type()).is_none()
+                    && h.css_name() != "tab"
+                    && h.parent().is_none_or(|p| p.css_name() != "tab")
+                    && !h.is::<gtk::Label>()
+            })
+    };
+    let drag = gtk::GestureDrag::new();
+    drag.set_propagation_phase(gtk::PropagationPhase::Capture);
+    let t = tabs.downgrade();
+    drag.connect_drag_update(move |g, dx, dy| {
+        let (Some(t), Some((x, y)), Some(device), Some(event)) = (t.upgrade(), g.start_point(), g.device(), g.last_event(None)) else {
+            return;
+        };
+        if dx.hypot(dy) < 6.0 || !free(&t, x, y) {
+            return;
+        }
+        if let Some(top) = t.root().and_downcast::<gtk::Window>().and_then(|w| w.surface()).and_downcast::<gtk::gdk::Toplevel>() {
+            g.set_state(gtk::EventSequenceState::Claimed);
+            top.begin_move(&device, g.current_button() as i32, x, y, event.time());
+        }
+    });
+    tabs.add_controller(drag);
+}
+
 impl Window {
     fn new(app: &gtk::Application, live: &Live, fixed_title: Option<String>) -> Rc<Self> {
         let tabs = gtk::Notebook::builder().scrollable(true).show_border(false).build();
         tabs.add_css_class("term");
+        // Its tabs are the top row, so they leave room for the buttons of the window.
+        tabs.add_css_class("top-row");
         let end = gtk::Box::new(gtk::Orientation::Horizontal, 2);
         let new = iterum_ui::controls::icon_button("list-add-symbolic", &tr("New tab"));
         new.set_action_name(Some("win.new-tab"));
@@ -118,6 +163,8 @@ impl Window {
         more.update_property(&[Property::Label(&tr("Menu"))]);
         end.append(&more);
         tabs.set_action_widget(&end, gtk::PackType::End);
+
+        drag_by_tabs(&tabs);
 
         let find_text = gtk::SearchEntry::builder().placeholder_text(tr("Find")).width_chars(24).build();
         find_text.update_property(&[Property::Label(&tr("Find in the terminal"))]);
@@ -234,6 +281,7 @@ impl Window {
         } else {
             self.window.remove_css_class("see-through")
         }
+        GROUND.with(|g| g.load_from_string(&format!("notebook.term > stack {{ background: {}; }}", tab::ground(&self.live))));
         for t in self.all() {
             tab::style(&t, &self.live, self.zoom.get());
         }

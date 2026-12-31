@@ -55,7 +55,9 @@ impl Switcher {
         column.add_css_class("switcher");
         column.append(&sheet);
         column.append(&title);
-        window.set_child(Some(&column));
+        let around = gtk::Grid::new();
+        around.attach(&column, 1, 1, 1, 1);
+        window.set_child(Some(&around));
         let page = gtk::Box::new(gtk::Orientation::Vertical, 0);
         page.add_css_class("overview");
         let all = Menu::new(app, "overview", Place::Full, &page);
@@ -90,10 +92,24 @@ impl Switcher {
         let me = self.clone();
         glib::timeout_add_local_once(std::time::Duration::from_millis(u64::from(set.delay)), move || {
             if me.open.get() && me.round.get() == round {
+                me.place(&set);
                 me.window.set_monitor(panel::monitor(&shell().desk.active_screen()).as_ref());
                 me.window.present();
             }
         });
+    }
+
+    /// In the middle of the screen, or as a piece of the frame at its lower edge.
+    fn place(&self, set: &Settings) {
+        let frame = crate::style::frame_of(&shell().live);
+        self.window.set_anchor(gtk4_layer_shell::Edge::Bottom, set.at_edge);
+        self.window.set_exclusive_zone(if set.at_edge { -1 } else { 0 });
+        let Some(around) = self.window.child().and_downcast::<gtk::Grid>() else { return };
+        let Some(sheet) = around.child_at(1, 1) else { return };
+        match frame.filter(|_| set.at_edge) {
+            Some((frame, bar)) => panel::grow_from(&around, &sheet, Side::Bottom, frame.size as i32, bar),
+            None => panel::flat(&around, &sheet),
+        }
     }
 
     fn hide(&self) {

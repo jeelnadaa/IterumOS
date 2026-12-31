@@ -233,9 +233,7 @@ impl Wizard {
         }
         self.check();
         if let Some(p) = self.stack.visible_child() {
-            glib::idle_add_local_once(move || {
-                p.child_focus(gtk::DirectionType::TabForward);
-            });
+            start_at_the_top(p);
         }
     }
 
@@ -758,15 +756,24 @@ impl Wizard {
         b.append(&row);
         self.stack.add_named(&w, Some("end"));
         self.stack.set_visible_child_name("end");
-        glib::idle_add_local_once(move || {
-            w.child_focus(gtk::DirectionType::TabForward);
-        });
+        start_at_the_top(w.upcast());
     }
 }
 
 thread_local! {
     /// Why there is no plan.
     static PROBLEM: RefCell<String> = const { RefCell::new(String::new()) };
+}
+
+/// Puts the focus on the first field of a page that was just opened.
+fn start_at_the_top(page: gtk::Widget) {
+    glib::idle_add_local_once(move || {
+        // GTK may already have moved the focus into this page, and then it would go one field further.
+        if let Some(root) = page.root() {
+            root.set_focus(None::<&gtk::Widget>);
+        }
+        page.child_focus(gtk::DirectionType::TabForward);
+    });
 }
 
 /// A list that can be searched by typing.

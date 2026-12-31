@@ -78,8 +78,8 @@ actions! {
     Focus Windows "left, right, up, down, next, previous, last, urgent",
     /// Moves the window. Tiled windows change places. Uses `amount` in pixels when floating.
     Move Windows "left, right, up, down",
-    /// Makes the window larger or smaller on one side. Uses `amount` in pixels.
-    Resize Windows "left, right, up, down",
+    /// Makes the window larger or smaller on one side. Uses `amount` in pixels. A size such as 800x600 works for floating windows.
+    Resize Windows "left, right, up, down, 800x600",
     /// Swaps the window with another one.
     Swap Windows "left, right, up, down, next, previous",
     /// Moves the window with the mouse while the button is held. For mouse shortcuts.

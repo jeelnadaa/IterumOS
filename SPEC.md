@@ -37,7 +37,7 @@
 
 ## 1. What we are making
 
-IterumOS is a complete desktop operating system. It uses the Linux kernel and Linux packages, with a new desktop written in Rust. At first start it asks where you are coming from, Windows or Mac, and sets itself up to look and work the way you already know. From there, every part can be changed visually or in code.
+IterumOS is a complete desktop operating system. It uses the Linux kernel and Linux packages, with a new desktop written in Rust. At first start it offers three complete designs, one like Windows, one like a Mac and its own, and works the way you already know. From there, every part can be changed visually or in code.
 
 **Who it is for**
 
@@ -136,16 +136,19 @@ There is no separate config service. Every program reads the files through the s
 
 ## 4. Desktop and default experience
 
-### First start: "Where are you coming from?"
+### First start: "How should your desktop feel?"
 
-The first screen after choosing a language asks one question, with a live picture of each answer:
+The first screen after choosing a language asks one question, with a picture of each answer:
 
 | Answer | What is set up |
 |---|---|
 | **Windows** | Windows-style theme and shortcuts |
 | **Mac** | Mac-style theme and shortcuts |
+| **IterumOS** | IterumOS theme and shortcuts |
 | *I already use Linux* (small link) | Tiling theme, with Hyprland import |
 | *Skip* | Windows-style |
+
+Below them, the **shortcuts** can be chosen separately: those of the desktop, or Windows, macOS or IterumOS shortcuts with any desktop.
 
 The choice sets the layout, shortcuts, window buttons, gestures and the wording of the guide. It can be changed at any time in Settings, and switching keeps the user's own changes. The live USB asks the same question, so people can try both before installing.
 
@@ -207,6 +210,21 @@ Taskbar, Start menu with search, Dock, menu bar, system tray, quick settings, no
 
 **The `Cmd` key.** On a PC keyboard, `Cmd` is the key next to the space bar (`Alt`), so fingers land where they do on a Mac. The user can choose the `Win` key instead. Linux apps expect `Ctrl+C`, so the compositor translates `Cmd+C`, `Cmd+V` and similar for each app. In the terminal, `Cmd+C` copies and `Ctrl+C` still stops a program.
 
+### IterumOS shortcuts
+
+One key for one thing, and `Super` for everything of the system. The usual `Alt+Tab` and `Alt+F4` work too.
+
+| Shortcut | Action | Shortcut | Action |
+|---|---|---|---|
+| `Super` | Programs | `Super+↑` | All windows and desktops |
+| `Super+Space` | Search | `Super+↓` | Show the desktop |
+| `Super+Enter` | Terminal | `Super+←/→` | Snap left or right |
+| `Super+E` | Files | `Super+T` | Free windows, or the next layout |
+| `Super+C` | Controls | `Super+Q` | Close window |
+| `Super+N` | Notifications | `Super+F` | Fullscreen |
+| `Super+Tab` | Switch windows | `Super+1…9` | Go to a desktop, with `Shift` take the window along |
+| `Super+Esc` | Lock | `Super+B` | Clipboard history |
+
 Every shortcut in every theme can be changed. The editor warns about conflicts before saving.
 
 ### All themes
@@ -215,12 +233,13 @@ Every shortcut in every theme can be changed. The editor warns about conflicts b
 |---|---|
 | **Windows-style** | People coming from Windows |
 | **Mac-style** | People coming from macOS |
+| **IterumOS** | Everyone who wants something of its own (see "Three designs") |
 | **Tiling** | Hyprland users: automatic tiling, keyboard-first, gaps and animations |
 | **Light** | Older PCs: no blur, no animations. It is a *look*, so it works on top of any theme above. |
 
-In the Windows-style and Mac-style themes, **windows overlap and keep their own size**, however many are open. Automatic layouts are an option that can be switched on for one desktop or all.
+In the Windows-style, Mac-style and IterumOS themes, **windows overlap and keep their own size**, however many are open. Automatic layouts are an option that can be switched on for one desktop or all.
 
-Each theme has its own movement. Windows-style windows open quickly and shrink into their taskbar button. Mac-style windows open with a light bounce, are drawn into the Dock, and desktops glide.
+Each theme has its own movement. Windows-style windows open quickly and shrink into their taskbar button. Mac-style windows open with a light bounce, are drawn into the Dock, and desktops glide. IterumOS windows are pulled open from the left, where the bar is, and desktops move up and down like the pieces of the thin bar.
 
 A theme is only a set of config files, in [`themes/`](themes). Switching keeps your own changes and can be undone.
 

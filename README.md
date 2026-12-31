@@ -11,7 +11,7 @@
 
 ## The idea
 
-- **Feels like home.** At first start it asks if you are coming from Windows or Mac, then sets up the layout and shortcuts you already know.
+- **Feels like home.** At first start you choose a desktop: like Windows, like a Mac, or IterumOS's own. Shortcuts are a separate choice, so your fingers keep what they know.
 - **Change anything, two ways.** Use the visual editor or edit the config file. Both change the same settings, so nobody is left out. The goal is the same level of control as Hyprland.
 - **Real Linux underneath.** Linux kernel, drivers and packages, with a new desktop written in Rust.
 - **Change packages too.** Edit a package, rebuild it, and keep your changes through updates.

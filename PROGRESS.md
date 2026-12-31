@@ -51,8 +51,8 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 
 | ID | Task | Status | Tests and notes |
 |---|---|---|---|
-| 4.1 | Installer | In progress | The command `iterum-install` is written; its disk planning is tested with 20,000 random disks. Installing in virtual machines is being tested. The window is missing. |
-| 4.2 | Updates and rollback | In progress | Snapshots before every change and going back by itself are written; the test in a virtual machine is written |
+| 4.1 | Installer | In progress | Command and window are written. Disk planning is tested with 20,000 random disks. In virtual machines, whole disk (27 checks), chosen partition (22), next to Windows (23) and an old PC (17) pass. The window test found a fault in the first field, which is fixed but not tested in a virtual machine again. |
+| 4.2 | Updates and rollback | In progress | A broken update goes back by itself after two failed starts, tested in a virtual machine (17 of 19 checks; the other two looked before the disk was there, which is corrected and has to run again) |
 | 4.3 | Security | Not started | – |
 | 4.4 | Drivers | Not started | – |
 | 4.5 | Move-in tools | Not started | – |
@@ -68,12 +68,13 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 | 5.5 | Public beta | Not started | – |
 | 5.6 | Version 1.0 | Not started | – |
 | 5.7 | Three complete designs | Done | In `design/prototype/`, checked by `design/check/`. Approved by the owner on 2026-12-31. |
-| 5.8 | Build the approved designs | In progress | Unfinished, on the branch `wip-designs`: the nine wallpapers as files, colours taken from the wallpaper, and the glass, flat and plain look for every program. Unit tests pass; the tests with windows were not run on it. Open: everything else in SPEC "Three designs". |
+| 5.8 | Build the approved designs | In progress | All three designs are in the OS: glass for Windows-style and Mac-style; frame, thick and thin bar, panels that grow out of the frame and logo buttons for IterumOS; nine wallpapers with their colours; an animated change between looks; shortcuts chosen separately; programs that fit from 380 × 260. `tests/desktop/test_designs.py` checks this, with every text measured. Open: comparing pictures with the prototype, speed budgets, widgets with weather, drop of light on the Windows taskbar, tests for the new lock screens. |
 
 ## Log
 
 Newest first.
 
+- **2026-12-31:** Built the approved designs into the OS (5.8). An install next to Windows that seemed to hang now and then was the test's own helper giving up; the system itself had started each time.
 - **2026-12-31:** Plan change: low-end PCs get speed budgets of their own (SPEC section 9), tested in a deliberately weak virtual machine. Effects adapt to the PC.
 - **2026-12-31:** Plan change: three complete designs (Windows-style, Mac-style, and one of our own) are drawn and approved by the owner before they are built, tasks 5.7 and 5.8. Shortcuts become a separate choice.
 - **2026-12-31:** Plan change: the IterumOS design is built from the logo, with flat colours from the wallpaper instead of glow and glass. Changing the look is animated, differently in each design. Nine own wallpapers, cool, warm and instruments. Text must fit at every window size, and a check measures it.

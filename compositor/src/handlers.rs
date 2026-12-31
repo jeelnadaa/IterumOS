@@ -122,6 +122,9 @@ impl CompositorHandler for State {
                     add_blocker(surface, blocker);
                 }
             }
+            if new.1 {
+                state.panel_closes(surface);
+            }
             if new.1
                 && let Some(id) = state.win_of(surface).filter(|w| w.mapped).map(|w| w.id)
             {
@@ -254,6 +257,9 @@ impl State {
         let shown = has_picture(root);
         if l.user_data().get::<Shown>().is_some_and(|s| s.0.replace(shown) == shown) {
             return;
+        }
+        if shown {
+            self.panel_opens(root);
         }
         let state = l.cached_state();
         let menu = state.keyboard_interactivity == KeyboardInteractivity::OnDemand
@@ -562,6 +568,7 @@ impl WlrLayerShellHandler for State {
     }
 
     fn layer_destroyed(&mut self, surface: WlrLayerSurface) {
+        self.panel_closes(surface.wl_surface());
         for s in &self.screens {
             let mut map = layer_map_for_output(&s.output);
             let hit = map.layers().find(|l| l.layer_surface() == &surface).cloned();

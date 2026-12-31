@@ -57,20 +57,15 @@ impl Bar {
             window.set_anchor(e, true);
         }
         let margin = set.margin as i32;
-        if margin > 0 {
-            for e in along.into_iter().chain([panel::edge(set.position)]) {
-                window.set_margin(e, margin);
-            }
-        }
         if set.autohide == Hiding::Never {
             window.set_exclusive_zone(size + margin);
         } else {
             window.set_exclusive_zone(0);
         }
         if upright {
-            window.set_default_size(size, -1)
+            window.set_default_size(size + margin, -1)
         } else {
-            window.set_default_size(-1, size)
+            window.set_default_size(-1, size + margin)
         }
 
         let way = if upright { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal };
@@ -87,6 +82,23 @@ impl Bar {
         }
         if margin > 0 {
             bar.add_css_class("afloat");
+            // The space around it belongs to the bar too: the edge of the screen is easy to hit, so
+            // a click there counts for the button beside it.
+            for (side, set_margin) in [
+                (Side::Top, gtk::prelude::WidgetExt::set_margin_top as fn(&gtk::CenterBox, i32)),
+                (Side::Bottom, gtk::prelude::WidgetExt::set_margin_bottom),
+                (Side::Left, gtk::prelude::WidgetExt::set_margin_start),
+                (Side::Right, gtk::prelude::WidgetExt::set_margin_end),
+            ] {
+                let inner = matches!(
+                    (set.position, side),
+                    (Side::Bottom, Side::Top) | (Side::Top, Side::Bottom) | (Side::Left, Side::Right) | (Side::Right, Side::Left)
+                );
+                if !inner {
+                    set_margin(&bar, margin);
+                }
+            }
+            clicks_at_the_edge(&window, &bar);
         }
         if upright {
             bar.set_size_request(size, -1)
@@ -163,6 +175,29 @@ impl Bar {
         }
         Self { window, _guards: guards, _hider: hider }
     }
+}
+
+fn clicks_at_the_edge(window: &gtk::Window, bar: &gtk::CenterBox) {
+    let click = gtk::GestureClick::new();
+    let bar = bar.downgrade();
+    click.connect_released(move |g, _, x, y| {
+        let (Some(bar), Some(w)) = (bar.upgrade(), g.widget()) else { return };
+        let Some(b) = bar.compute_bounds(&w) else { return };
+        let (left, top, right, bottom) = (f64::from(b.x()), f64::from(b.y()), f64::from(b.x() + b.width()), f64::from(b.y() + b.height()));
+        if (left..right).contains(&x) && (top..bottom).contains(&y) {
+            return;
+        }
+        // The nearest button further inside. Between the edge of the bar and its buttons is some space.
+        let button = (1..16).map(f64::from).find_map(|inside| {
+            let at = (x.clamp(left + inside, right - inside) - left, y.clamp(top + inside, bottom - inside) - top);
+            let hit = bar.pick(at.0, at.1, gtk::PickFlags::DEFAULT)?;
+            hit.clone().downcast::<gtk::Button>().ok().or_else(|| hit.ancestor(gtk::Button::static_type()).and_downcast())
+        });
+        if let Some(b) = button {
+            b.emit_clicked();
+        }
+    });
+    window.add_controller(click);
 }
 
 fn h_side() -> Side {
@@ -245,6 +280,7 @@ pub fn item(i: BarItem, set: &Taskbar, screen: &str, upright: bool, window: &gtk
         BarItem::Start => {
             let b = button(&tr("Start"), &icon("iterum-start-symbolic", set.icon_size as i32));
             b.add_css_class("start");
+            panel::light(&b, "start");
             act(&b, "start-menu");
             let click = gtk::GestureClick::builder().button(3).build();
             click.connect_pressed(|_, _, _, _| shell().act(&iterum_ipc::Do { action: "system-menu".into(), ..Default::default() }));
@@ -253,6 +289,7 @@ pub fn item(i: BarItem, set: &Taskbar, screen: &str, upright: bool, window: &gtk
         }
         BarItem::Search => {
             let b = button(&tr("Search"), &icon("system-search-symbolic", small));
+            panel::light(&b, "search");
             act(&b, "search");
             b.upcast()
         }
@@ -261,6 +298,7 @@ pub fn item(i: BarItem, set: &Taskbar, screen: &str, upright: bool, window: &gtk
             act(&b, "overview");
             b.upcast()
         }
+        BarItem::Layout => layout(small, screen, guards),
         BarItem::Notifications => {
             let badge = gtk::Label::builder().halign(gtk::Align::End).valign(gtk::Align::Start).visible(false).build();
             badge.add_css_class("badge");
@@ -268,6 +306,7 @@ pub fn item(i: BarItem, set: &Taskbar, screen: &str, upright: bool, window: &gtk
             let over = gtk::Overlay::builder().child(&image).build();
             over.add_overlay(&badge);
             let b = button(&tr("Notifications"), &over);
+            panel::light(&b, "center");
             act(&b, "notification-center");
             let weak = b.downgrade();
             shell().notes.follow(move |count, quiet| {
@@ -286,7 +325,7 @@ pub fn item(i: BarItem, set: &Taskbar, screen: &str, upright: bool, window: &gtk
             b.connect_clicked(|_| shell().desk.do_to("show-desktop", ""));
             b.upcast()
         }
-        BarItem::Clock => clock(&set.clock, &set.date, upright),
+        BarItem::Clock => clock(&set.clock, &set.date, upright, !set.items.contains(&BarItem::Notifications)),
         BarItem::Status => status(small, upright),
         BarItem::Keyboard => keyboard(guards),
         BarItem::Desktops => desktops(screen, upright, guards),
@@ -302,10 +341,26 @@ fn time(format: &str) -> String {
     glib::DateTime::now_local().and_then(|t| t.format(format)).map(Into::into).unwrap_or_default()
 }
 
-pub fn clock(format: &str, date: &str, upright: bool) -> gtk::Widget {
+/// `news` puts a dot on it while there are notifications, for a bar without a bell.
+pub fn clock(format: &str, date: &str, upright: bool, news: bool) -> gtk::Widget {
     let lines = gtk::Label::builder().justify(gtk::Justification::Center).build();
     lines.add_css_class("clock");
-    let b = button(&tr("Time and calendar"), &lines);
+    let over = gtk::Overlay::builder().child(&lines).build();
+    let b = button(&tr("Time and calendar"), &over);
+    panel::light(&b, "center");
+    let waiting: Rc<RefCell<String>> = Rc::default();
+    if news {
+        let dot = gtk::Box::builder().halign(gtk::Align::End).valign(gtk::Align::Start).visible(false).build();
+        dot.add_css_class("news");
+        over.add_overlay(&dot);
+        let (weak, waiting) = (dot.downgrade(), waiting.clone());
+        shell().notes.follow(move |count, _| {
+            let Some(d) = weak.upgrade() else { return false };
+            d.set_visible(count > 0);
+            *waiting.borrow_mut() = if count > 0 { format!(", {count} {}", tr("notifications")) } else { String::new() };
+            true
+        });
+    }
     b.connect_clicked(|_| shell().notes.toggle_center());
     // An upright bar is too narrow for a date.
     let text = if date.is_empty() || upright { format.to_string() } else { format!("{format}\n{date}") };
@@ -315,7 +370,12 @@ pub fn clock(format: &str, date: &str, upright: bool) -> gtk::Widget {
         let now = time(&text);
         if lines.label() != now {
             lines.set_label(&now);
-            b.update_property(&[Property::Label(&format!("{}, {}", now.replace('\n', ", "), tr("open the calendar")))]);
+            b.update_property(&[Property::Label(&format!(
+                "{}{}, {}",
+                now.replace('\n', if upright { ":" } else { ", " }),
+                waiting.borrow(),
+                tr("open the calendar")
+            ))]);
             b.set_tooltip_text(Some(&time("%A, %d %B %Y")));
         }
         true
@@ -344,6 +404,7 @@ pub fn status(size: i32, upright: bool) -> gtk::Widget {
     row.append(&bat);
     let b = button(&tr("Network, sound and battery"), &row);
     b.connect_clicked(|_| shell().quick.toggle());
+    panel::light(&b, "quick");
     // Turning the wheel here changes the volume, as many people try.
     let wheel = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::VERTICAL | gtk::EventControllerScrollFlags::DISCRETE);
     wheel.connect_scroll(|_, _, dy| {
@@ -419,6 +480,26 @@ fn desktops(screen: &str, upright: bool, guards: &mut Vec<Guard>) -> gtk::Widget
     update(&shell().desk.state());
     guards.push(shell().desk.on_state(update));
     out.upcast()
+}
+
+/// Lets the windows of the current desktop arrange themselves, or lie free.
+fn layout(size: i32, screen: &str, guards: &mut Vec<Guard>) -> gtk::Widget {
+    let b = button(&tr("Arrange windows by themselves"), &icon("view-dual-symbolic", size));
+    b.connect_clicked(|b| shell().desk.do_to("layout", if b.has_css_class("on") { "floating" } else { "dwindle" }));
+    let (shown, screen) = (b.clone(), screen.to_string());
+    let update = move |s: &State| {
+        let on = s.desktops.iter().any(|d| d.shown_on.contains(&screen) && d.layout != "floating");
+        mark(&shown, "on", on);
+        shown.set_tooltip_text(Some(&if on { tr("Let windows lie free") } else { tr("Arrange windows by themselves") }));
+        shown.update_state(&[gtk::accessible::State::Pressed(if on {
+            gtk::AccessibleTristate::True
+        } else {
+            gtk::AccessibleTristate::False
+        })]);
+    };
+    update(&shell().desk.state());
+    guards.push(shell().desk.on_state(update));
+    b.upcast()
 }
 
 fn title(guards: &mut Vec<Guard>) -> gtk::Widget {
@@ -575,7 +656,13 @@ fn task(id: &str, set: &Taskbar, upright: bool) -> (gtk::Widget, TaskParts) {
     if let Some(l) = &title {
         line.append(l);
     }
-    let mark = gtk::Box::builder().halign(gtk::Align::Center).valign(gtk::Align::End).build();
+    // What runs gets a sign on the side of the bar that is at the edge of the screen.
+    let (across, up) = match h_side() {
+        Side::Left => (gtk::Align::Start, gtk::Align::Center),
+        Side::Right => (gtk::Align::End, gtk::Align::Center),
+        _ => (gtk::Align::Center, gtk::Align::End),
+    };
+    let mark = gtk::Box::builder().halign(across).valign(up).build();
     mark.add_css_class("mark");
     let over = gtk::Overlay::builder().child(&line).build();
     over.add_overlay(&mark);

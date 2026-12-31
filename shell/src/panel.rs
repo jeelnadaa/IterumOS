@@ -67,9 +67,90 @@ pub enum Place {
 
 type Filler = Box<dyn Fn()>;
 
+thread_local! {
+    /// Buttons that show whether their menu is open, by the name of the menu.
+    static LIT: RefCell<Vec<(&'static str, glib::WeakRef<gtk::Button>)>> = RefCell::default();
+}
+
+/// Makes a button on a bar light up while a menu is open.
+pub fn light(b: &gtk::Button, menu: &'static str) {
+    LIT.with_borrow_mut(|l| {
+        l.retain(|(_, b)| b.upgrade().is_some());
+        l.push((menu, b.downgrade()));
+    });
+}
+
+fn lit(menu: &str, on: bool) {
+    LIT.with_borrow(|l| {
+        for b in l.iter().filter(|(m, _)| *m == menu).filter_map(|(_, b)| b.upgrade()) {
+            mark(&b, "lit", on);
+        }
+    });
+}
+
+/// How a panel lies in the frame: the edge it grows from, and which of its other sides touch the frame too.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Grown {
+    from: Side,
+    also: [Option<Side>; 2],
+}
+
+const SIDES: [Side; 4] = [Side::Left, Side::Right, Side::Top, Side::Bottom];
+
+fn opposite(s: Side) -> Side {
+    match s {
+        Side::Left => Side::Right,
+        Side::Right => Side::Left,
+        Side::Top => Side::Bottom,
+        Side::Bottom => Side::Top,
+    }
+}
+
+impl Grown {
+    fn touches(&self, s: Side) -> bool {
+        self.from == s || self.also.contains(&Some(s))
+    }
+
+    /// The inner corners between the panel and the frame, which are round so that both look like one
+    /// piece: on which side of the panel each lies, and which edge of the frame it touches.
+    fn notches(&self) -> Vec<(Side, Side)> {
+        let mut out = Vec::new();
+        for side in SIDES.into_iter().filter(|s| !self.touches(*s)) {
+            let across = !matches!(
+                (side, self.from),
+                (Side::Left | Side::Right, Side::Left | Side::Right) | (Side::Top | Side::Bottom, Side::Top | Side::Bottom)
+            );
+            if across {
+                out.push((side, self.from));
+            }
+            for a in self.also.into_iter().flatten().filter(|a| *a != opposite(side)) {
+                out.push((side, a));
+            }
+        }
+        out
+    }
+
+    /// The class for a corner piece: where the middle of its circle is.
+    fn shape(side: Side, edge: Side) -> &'static str {
+        let away = opposite(edge);
+        let has = |s| side == s || away == s;
+        match (has(Side::Top), has(Side::Left)) {
+            (true, true) => "tl",
+            (true, false) => "tr",
+            (false, true) => "bl",
+            (false, false) => "br",
+        }
+    }
+}
+
 pub struct Menu {
     pub window: gtk::Window,
+    name: String,
     place: Place,
+    /// Holds the content in the middle, and the corner pieces around it.
+    around: gtk::Grid,
+    content: gtk::Widget,
+    grown: Cell<Option<(Grown, i32, i32)>>,
     /// When it closed because something else was clicked.
     closed: Cell<Option<Instant>>,
     on_open: RefCell<Option<Filler>>,
@@ -81,11 +162,26 @@ impl Menu {
     pub fn new(app: &gtk::Application, name: &str, place: Place, child: &impl IsA<gtk::Widget>) -> Rc<Self> {
         let window = surface(app, &format!("menu-{name}"), Layer::Top);
         window.set_keyboard_mode(KeyboardMode::OnDemand);
-        window.set_child(Some(child));
+        let around = gtk::Grid::new();
+        child.as_ref().set_hexpand(true);
+        child.as_ref().set_vexpand(true);
+        around.attach(child, 1, 1, 1, 1);
+        window.set_child(Some(&around));
         if place == Place::Full {
             stretch(&window);
         }
-        let me = Rc::new(Self { window, place, closed: Cell::new(None), on_open: RefCell::default(), sticky: Cell::new(false) });
+        let content = child.as_ref().clone();
+        let me = Rc::new(Self {
+            window,
+            name: name.into(),
+            place,
+            around,
+            content,
+            grown: Cell::new(None),
+            closed: Cell::new(None),
+            on_open: RefCell::default(),
+            sticky: Cell::new(false),
+        });
         let keys = gtk::EventControllerKey::new();
         // After the content, so a text box or list can use Esc first.
         keys.set_propagation_phase(gtk::PropagationPhase::Bubble);
@@ -142,12 +238,23 @@ impl Menu {
         }
         self.arrange();
         self.window.present();
+        lit(&self.name, true);
     }
 
     pub fn close(&self) {
         if self.window.is_visible() {
             self.window.set_visible(false);
         }
+        lit(&self.name, false);
+    }
+
+    /// Makes the panel a piece of the frame, or a sheet of its own again.
+    fn grow(&self, how: Option<Grown>, bar: Option<(Side, i32)>, size: i32) {
+        let key = how.map(|g| (g, size, bar.map_or(-1, |(_, b)| b)));
+        if self.grown.replace(key) == key {
+            return;
+        }
+        grow(&self.around, &self.content, how, bar, size);
     }
 
     fn arrange(&self) {
@@ -170,6 +277,11 @@ impl Menu {
             Side::Bottom
         };
         let upright = matches!(side, Side::Left | Side::Right);
+        if let Some((frame, bar_at)) = crate::style::frame_of(&s.live).filter(|_| self.place != Place::Full) {
+            self.arrange_in_frame(side, bar_at, frame.size as i32);
+            return;
+        }
+        self.grow(None, None, 0);
         match self.place {
             Place::Start => {
                 w.set_anchor(edge(side), true);
@@ -193,6 +305,119 @@ impl Menu {
                     w.set_margin(e, 0);
                 }
                 w.set_exclusive_zone(-1);
+            }
+        }
+    }
+}
+
+impl Menu {
+    /// Where a panel goes when it is a piece of the frame around the desktop.
+    fn arrange_in_frame(&self, side: Side, bar: Option<(Side, i32)>, size: i32) {
+        let w = &self.window;
+        let upright = matches!(side, Side::Left | Side::Right);
+        let (first, last) = if upright { (Side::Top, Side::Bottom) } else { (Side::Left, Side::Right) };
+        let start: iterum_components::StartMenu = shell().live.get();
+        let how = match self.place {
+            Place::Start if self.name == "start" && start.style == iterum_components::StartStyle::Index && upright => {
+                Some(Grown { from: side, also: [Some(first), Some(last)] })
+            }
+            Place::Start => Some(Grown { from: side, also: [Some(first), None] }),
+            Place::End => Some(Grown { from: side, also: [Some(last), None] }),
+            Place::Upper if self.name != "search" || shell().live.get::<iterum_components::Search>().at_edge => {
+                Some(Grown { from: Side::Top, also: [None, None] })
+            }
+            _ => None,
+        };
+        self.grow(how, bar, size);
+        // Between two edges the compositor says how long it is.
+        w.set_resizable(how.is_some_and(|g| g.touches(first) && g.touches(last)));
+        w.set_exclusive_zone(-1);
+        for e in SIDES {
+            w.set_margin(edge(e), 0);
+        }
+        let Some(g) = how else {
+            if self.place == Place::Upper {
+                w.set_anchor(Edge::Top, true);
+                let height = monitor(&shell().desk.active_screen()).map_or(800, |m| m.geometry().height());
+                w.set_margin(Edge::Top, height / 5);
+            }
+            return;
+        };
+        for e in SIDES.into_iter().filter(|e| g.touches(*e)) {
+            w.set_anchor(edge(e), true);
+            // It starts where the bar ends. Along the other sides it covers the frame.
+            if let Some((_, b)) = bar.filter(|(s, _)| *s == e) {
+                w.set_margin(edge(e), b);
+            }
+        }
+    }
+}
+
+/// Puts the round corner pieces around a panel, and cuts the corners that stand free.
+pub fn grow_from(around: &gtk::Grid, content: &gtk::Widget, from: Side, frame: i32, bar: Option<(Side, i32)>) {
+    grow(around, content, Some(Grown { from, also: [None, None] }), bar, frame);
+}
+
+/// A sheet of its own again.
+pub fn flat(around: &gtk::Grid, content: &gtk::Widget) {
+    grow(around, content, None, None, 0);
+}
+
+fn grow(around: &gtk::Grid, content: &gtk::Widget, how: Option<Grown>, bar: Option<(Side, i32)>, size: i32) {
+    let mut child = around.first_child();
+    while let Some(c) = child {
+        child = c.next_sibling();
+        if c != *content {
+            around.remove(&c);
+        }
+    }
+    let corners = [
+        ("round-tl", Side::Top, Side::Left),
+        ("round-tr", Side::Top, Side::Right),
+        ("round-bl", Side::Bottom, Side::Left),
+        ("round-br", Side::Bottom, Side::Right),
+    ];
+    for (class, a, b) in corners {
+        mark(content, class, how.is_some_and(|g| !g.touches(a) && !g.touches(b)));
+    }
+    // One in the middle of the screen is a flat sheet with four round corners.
+    mark(content, "grown", how.is_some() || size > 0);
+    if how.is_none() && size > 0 {
+        for (class, ..) in corners {
+            mark(content, class, true);
+        }
+    }
+    let Some(g) = how else { return };
+    for (side, edge) in g.notches() {
+        let n = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        n.add_css_class("notch");
+        n.add_css_class(Grown::shape(side, edge));
+        n.set_can_target(false);
+        // The bar is where the panel starts, but the rest of the frame reaches a little further in.
+        let off = if bar.is_some_and(|(s, _)| s == edge) { 0 } else { size };
+        match edge {
+            Side::Left => (n.set_halign(gtk::Align::Start), n.set_margin_start(off)),
+            Side::Right => (n.set_halign(gtk::Align::End), n.set_margin_end(off)),
+            Side::Top => (n.set_valign(gtk::Align::Start), n.set_margin_top(off)),
+            Side::Bottom => (n.set_valign(gtk::Align::End), n.set_margin_bottom(off)),
+        };
+        let (column, row) = match side {
+            Side::Left => (0, 1),
+            Side::Right => (2, 1),
+            Side::Top => (1, 0),
+            Side::Bottom => (1, 2),
+        };
+        // Two in one place, such as at the top and the bottom of a high panel, share it.
+        match around.child_at(column, row).and_downcast::<gtk::Overlay>() {
+            Some(o) => o.add_overlay(&n),
+            None => {
+                let o = gtk::Overlay::new();
+                o.set_can_target(false);
+                let width = gtk::Box::new(gtk::Orientation::Vertical, 0);
+                width.add_css_class("notch");
+                o.set_child(Some(&width));
+                o.add_overlay(&n);
+                around.attach(&o, column, row, 1, 1);
             }
         }
     }
@@ -337,4 +562,29 @@ impl<V: Clone> Kept<V> {
 /// Adds or removes a style class.
 pub fn mark(w: &impl IsA<gtk::Widget>, class: &str, on: bool) {
     if on { w.as_ref().add_css_class(class) } else { w.as_ref().remove_css_class(class) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn corner_pieces_join_a_panel_to_the_frame() {
+        let shapes = |g: Grown| {
+            let mut v: Vec<_> = g.notches().into_iter().map(|(s, e)| (s, Grown::shape(s, e))).collect();
+            v.sort_by_key(|(s, n)| (format!("{s:?}"), *n));
+            v
+        };
+        // As high as the screen, beside a bar on the left.
+        let start = Grown { from: Side::Left, also: [Some(Side::Top), Some(Side::Bottom)] };
+        assert_eq!(shapes(start), [(Side::Right, "br"), (Side::Right, "tr")]);
+        // In the lower corner.
+        let end = Grown { from: Side::Left, also: [Some(Side::Bottom), None] };
+        assert_eq!(shapes(end), [(Side::Right, "tr"), (Side::Top, "tr")]);
+        // In the middle of the upper edge.
+        let search = Grown { from: Side::Top, also: [None, None] };
+        assert_eq!(shapes(search), [(Side::Left, "bl"), (Side::Right, "br")]);
+        let switcher = Grown { from: Side::Bottom, also: [None, None] };
+        assert_eq!(shapes(switcher), [(Side::Left, "tl"), (Side::Right, "tr")]);
+    }
 }

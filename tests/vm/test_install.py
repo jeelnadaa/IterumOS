@@ -33,7 +33,8 @@ class Bench:
         subprocess.run(["truncate", "-s", size, self.disk], check=True)
 
     def start(self, from_usb):
-        return VM(iso=self.iso if from_usb else None, disk=f"{self.disk},format=raw", uefi=self.uefi, memory=2560, firmware_vars=self.dir / "vars.fd" if self.uefi else None)
+        return VM(iso=self.iso if from_usb else None, disk=f"{self.disk},format=raw", uefi=self.uefi, memory=2560, firmware_vars=self.dir / "vars.fd" if self.uefi else None,
+                  picture=self.out / f"failed-{self.name}.png")
 
     def close(self):
         subprocess.run(["rm", "-rf", self.dir], check=True)
@@ -277,13 +278,17 @@ def with_the_window(check, iso, out):
             vm.screenshot(out / "installer-4.png")
             check(vm.run("sfdisk -d /dev/vda", check=False)[0] != 0, "until the last page the disk is still empty")
             d.keys("alt+i")
-            check(wait(lambda: vm.run("test -e /var/log/iterum-install.log", check=False)[0] == 0, 15), "it starts to install")
+            started = wait(lambda: vm.run("test -e /var/log/iterum-install.log", check=False)[0] == 0, 15)
+            check(started, "it starts to install")
+            if not started:
+                raise RuntimeError("nothing was installed, so there is nothing more to test")
             time.sleep(12)
             vm.screenshot(out / "installer-5.png")
             check(wait(lambda: vm.run("pgrep -x iterum-install", check=False)[0] != 0, 400, 1), "and finishes")
             time.sleep(2)
             vm.screenshot(out / "installer-6.png")
-            d.keys("space")
+            # The key comes first, so that a screen reader reads it. "I wrote it down" is next.
+            d.keys("Tab", "space")
             time.sleep(0.5)
             d.keys("alt+r")
             try:

@@ -16,7 +16,7 @@ python -m http.server --directory design/prototype 8000     # then open http://l
 
 Changing the look is animated, differently in each design. There are nine wallpapers: cool, warm and instruments.
 
-**Nothing here is part of the OS yet.** The content is made up. All drawings, icons and wallpapers are our own and drawn by code.
+The owner approved them on 2026-12-31. The OS follows them from task 5.8 on; where the two differ, the prototype shows what was meant. Its content is made up. All drawings, icons and wallpapers are our own and drawn by code.
 
 | File | What it holds |
 |---|---|

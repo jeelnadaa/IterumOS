@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use iterum_components::{Action, Bind, Dock, Event, Shortcuts, Taskbar, Theme, TitleBar, all};
+use iterum_components::{Action, Bind, Dock, Event, Keyboard, Shortcuts, Taskbar, Theme, TitleBar, all};
 use iterum_config::{Config, Paths};
 use iterum_schema::{Choice, Kind, Setting, Value, parse_color};
 
@@ -108,7 +108,7 @@ fn load(base: &str, look: &str) -> (Config, PathBuf) {
 
 #[test]
 fn every_theme_is_free_of_mistakes() {
-    for base in ["windows", "mac", "tiling"] {
+    for base in ["iterum", "windows", "mac", "tiling"] {
         for look in ["", "light-pc"] {
             let (c, dir) = load(base, look);
             let problems: Vec<_> = c.problems().iter().map(ToString::to_string).collect();
@@ -133,7 +133,11 @@ fn check_bind(theme: &str, b: &Bind) {
     }
     let free = ["name", "number", "keys", "1"].iter().any(|w| needs.contains(w));
     if !b.to.is_empty() && !free {
-        assert!(needs.split(", ").any(|t| t == b.to), "{what}: {} is not one of {needs}", b.to);
+        assert!(
+            needs.split(", ").any(|t| t == b.to) || b.to.contains('x') && needs.contains("800x600"),
+            "{what}: {} is not one of {needs}",
+            b.to
+        );
     }
 }
 
@@ -151,6 +155,30 @@ fn themes_differ_where_people_expect_it() {
     assert_eq!(find(&win, Action::Close), ["Alt+F4"]);
     assert_eq!(find(&mac, Action::Close), ["Super+W"]);
     std::fs::remove_dir_all(d1).unwrap();
+    std::fs::remove_dir_all(d2).unwrap();
+}
+
+/// SPEC section 4: Windows, macOS or IterumOS shortcuts work with any design.
+#[test]
+fn shortcuts_can_come_from_another_design() {
+    let (mut c, dir) = load("windows", "");
+    let (mac, d2) = load("mac", "");
+    let theme = dir.join("user/theme.kdl");
+    std::fs::write(&theme, "theme {\n    base \"windows\"\n    shortcuts \"mac\"\n}\n").unwrap();
+    assert!(c.reload().contains(&"shortcuts"));
+    assert_eq!(c.get::<Shortcuts>(), mac.get::<Shortcuts>());
+    assert_eq!(c.get::<Keyboard>().cmd_key, mac.get::<Keyboard>().cmd_key);
+    assert!(c.get::<Taskbar>().enabled && !c.get::<Dock>().enabled, "the rest stays as it was");
+    // One of your own still counts.
+    std::fs::write(&theme, "theme {\n    shortcuts \"mac\"\n}\nbind \"Super+W\" action=\"overview\"\n").unwrap();
+    c.reload();
+    let own = c.get::<Shortcuts>().binds.into_iter().find(|b| b.keys == "Super+W").unwrap();
+    assert_eq!(own.action, Action::Overview);
+    std::fs::write(&theme, "theme {\n    shortcuts \"nothing\"\n}\n").unwrap();
+    c.reload();
+    assert!(c.problems().iter().any(|p| p.to_string().contains("nothing")), "{:?}", c.problems());
+    assert!(!c.get::<Shortcuts>().binds.is_empty(), "the shortcuts of the design are used until then");
+    std::fs::remove_dir_all(dir).unwrap();
     std::fs::remove_dir_all(d2).unwrap();
 }
 

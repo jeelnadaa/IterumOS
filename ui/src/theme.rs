@@ -3,8 +3,9 @@
 
 use std::cell::RefCell;
 
-use gtk::{gdk, glib};
-use iterum_components::{Pointer, Scheme, Theme};
+use gtk::{gdk, gdk_pixbuf, glib};
+use iterum_components::palette::{self, Palette};
+use iterum_components::{Material, Pointer, Scheme, Theme, TitleBar, Wallpaper};
 use iterum_schema::parse_color;
 
 use crate::Live;
@@ -20,6 +21,13 @@ const COLORS: [(&str, &str, &str); 8] = [
     ("bad", "#B3261E", "#FF8A80"),
     ("good", "#1B6E3C", "#7BD69A"),
 ];
+
+/// Behind glass lies the wallpaper, whatever it shows. The compositor keeps it below (or for light
+/// colours above) this brightness, and with this much tint text on it can always be read.
+pub const LEAST_GLASS: f64 = 0.55;
+
+/// The colour glass is tinted with. `(light, dark)`
+const TINT: (&str, &str) = ("#FAFBFD", "#12161C");
 
 fn luminance(c: [f32; 4]) -> f32 {
     let f = |v: f32| if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) };
@@ -67,15 +75,87 @@ pub fn is_dark(theme: &Theme) -> bool {
     }
 }
 
-/// The style sheet for a theme. Separate from GTK so it can be tested.
-pub fn css(theme: &Theme) -> String {
-    let dark = is_dark(theme);
+/// The theme with all its colours known.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Look {
+    pub theme: Theme,
+    pub palette: Palette,
+    pub dark: bool,
+}
+
+thread_local! {
+    /// Looking at a photo takes a moment, so the answer is kept.
+    static KNOWN: RefCell<Option<(Wallpaper, bool, Palette)>> = const { RefCell::new(None) };
+}
+
+fn pixels(file: &std::path::Path) -> Option<Vec<[u8; 3]>> {
+    let p = gdk_pixbuf::Pixbuf::from_file_at_size(file, 96, 96)
+        .inspect_err(|e| eprintln!("The colours of the wallpaper aren't known: {e}"))
+        .ok()?;
+    let (n, row, w) = (p.n_channels() as usize, p.rowstride() as usize, p.width() as usize);
+    let bytes = p.read_pixel_bytes();
+    Some(
+        bytes.chunks(row).flat_map(|r| r[..(w * n).min(r.len())].chunks_exact(n).map(|c| [c[0], c[1], c[2]]).collect::<Vec<_>>()).collect(),
+    )
+}
+
+/// How everything looks now. The accent is a real colour here, also when it comes from the wallpaper.
+pub fn look(live: &Live) -> Look {
+    let (theme, wallpaper) = (live.get::<Theme>(), live.get::<Wallpaper>());
+    let dark = is_dark(&theme);
+    let known = KNOWN.with_borrow(|k| k.as_ref().filter(|(w, d, _)| *w == wallpaper && *d == dark).map(|(.., p)| p.clone()));
+    let palette = known.unwrap_or_else(|| {
+        let p = palette::palette(&wallpaper, dark, pixels);
+        KNOWN.set(Some((wallpaper, dark, p.clone())));
+        p
+    });
+    Look { theme: theme.with(&palette), palette, dark }
+}
+
+fn blend(a: &str, b: &str, share: f32) -> String {
+    let (Some(a), Some(b)) = (parse_color(a), parse_color(b)) else { return a.into() };
+    hex(std::array::from_fn(|i| a[i] + (b[i] - a[i]) * share))
+}
+
+/// Dark enough to read coloured text of a terminal on it.
+pub fn darker(c: &str) -> String {
+    let mut c = c.to_string();
+    while parse_color(&c).is_some_and(|c| luminance(c) > 0.018) {
+        c = blend(&c, "#000000", 0.12);
+    }
+    c
+}
+
+/// The style sheet for a look. Separate from GTK so it can be tested.
+pub fn css(look: &Look) -> String {
+    let (theme, dark) = (&look.theme, look.dark);
     let mut colors: Vec<(&str, String)> = COLORS.iter().map(|(n, l, d)| (*n, (if dark { d } else { l }).to_string())).collect();
+    let flat = theme.material == Material::Flat;
+    if flat {
+        // Everything is one colour of the picture, a little lighter or darker.
+        let (base, ink) = (&look.palette.surface, if dark { "#F6F6F8" } else { "#10191C" });
+        let lifted = blend(base, ink, if dark { 0.06 } else { 0.035 });
+        for (n, c) in &mut colors {
+            match *n {
+                "bg" => c.clone_from(base),
+                "surface" => c.clone_from(&lifted),
+                "raised" => *c = blend(base, ink, if dark { 0.11 } else { 0.07 }),
+                "text" => *c = ink.into(),
+                "muted" => *c = readable(&blend(base, ink, 0.62), &blend(base, ink, if dark { 0.11 } else { 0.07 }), 4.6),
+                "line" => *c = blend(base, ink, 0.16),
+                "bad" | "good" => *c = readable(c, &lifted, 4.6),
+                _ => {}
+            }
+        }
+    }
     if theme.high_contrast {
         for (n, c) in &mut colors {
             match *n {
                 "bg" | "surface" | "raised" => *c = if dark { "#000000" } else { "#FFFFFF" }.into(),
                 "text" | "muted" | "line" => *c = if dark { "#FFFFFF" } else { "#000000" }.into(),
+                "bad" | "good" => {
+                    *c = COLORS.iter().find(|(k, ..)| k == n).map(|(_, l, d)| if dark { d } else { l }).unwrap_or(&"#808080").to_string()
+                }
                 _ => {}
             }
         }
@@ -87,6 +167,29 @@ pub fn css(theme: &Theme) -> String {
     colors.push(("accent_text", readable(&theme.accent, &surface, needed)));
     // Shapes such as sliders need less contrast than text.
     colors.push(("accent_shape", readable(&theme.accent, &surface, 3.0)));
+    // The frame around the desktop, and panels that grow out of it.
+    let (frame, frame_text) = if theme.high_contrast {
+        (colors[0].1.clone(), colors[3].1.clone())
+    } else if flat {
+        (look.palette.frame.clone(), look.palette.frame_text.clone())
+    } else {
+        (surface.clone(), colors[3].1.clone())
+    };
+    colors.push(("frame_muted", readable(&blend(&frame, &frame_text, 0.66), &frame, needed)));
+    let frame_accent = readable(&theme.accent, &frame, 3.0);
+    colors.push(("on_frame_accent", text_on(&frame_accent).into()));
+    colors.push(("frame_accent", frame_accent));
+    colors.push(("frame", frame));
+    colors.push(("frame_text", frame_text));
+    let glass = theme.material == Material::Glass && !theme.high_contrast;
+    let tint = if glass { if dark { TINT.1 } else { TINT.0 } } else { surface.as_str() }.to_string();
+    colors.push(("glass_muted", blend(&colors[3].1, &tint, 0.1)));
+    colors.push(("tint", tint));
+    // Letters right on the wallpaper. Ours are quiet and dark, or light, where they are.
+    colors.push(("on_picture", if dark { "#F6F6F8" } else { "#10191C" }.into()));
+    for (n, c) in ["icon1", "icon2", "icon3", "icon4"].into_iter().zip(&look.palette.icons) {
+        colors.push((n, c.clone()));
+    }
     let mut out = String::new();
     for (name, color) in &colors {
         out.push_str(&format!("@define-color it_{name} {color};\n"));
@@ -138,6 +241,8 @@ button:focus-visible, row:focus-visible, entry:focus-within, switch:focus-visibl
 
 entry, spinbutton, textview, dropdown > button {{ background: @it_surface; color: @it_text; border: 1px solid @it_line; border-radius: {small}px; box-shadow: none; }}
 entry {{ padding: 4px 8px; min-height: 26px; }}
+spinbutton button {{ padding: 4px 7px; }}
+button.image-button, menubutton > button.image-button {{ padding: 5px 8px; }}
 entry selection, textview selection, label selection {{ background: @it_accent; color: @it_on_accent; }}
 placeholder {{ color: @it_muted; }}
 switch {{ background: @it_line; border-radius: 99px; border: 1px solid @it_muted; min-width: 40px; min-height: 20px; }}
@@ -164,13 +269,30 @@ scrollbar slider {{ background: alpha(@it_text, 0.3); border-radius: 99px; min-w
 scrollbar slider:hover {{ background: alpha(@it_text, 0.5); }}
 
 headerbar {{ background: @it_bg; color: @it_text; border: none; box-shadow: none; min-height: 40px; padding: 0 6px; }}
+columnview > header > button {{ background: transparent; border: none; border-radius: 0; border-bottom: 1px solid alpha(@it_text, 0.1); font-weight: 500; color: @it_muted; }}
+columnview > header > button:hover {{ background: {hover}; }}
 list, listview, gridview, columnview, iconview {{ background: transparent; color: @it_text; }}
 row {{ border-radius: {small}px; }}
 row:hover {{ background: {hover}; }}
 row:selected {{ background: alpha(@it_accent, 0.22); color: @it_text; }}
-.sidebar {{ background: @it_bg; padding: 6px; }}
-.sidebar row {{ padding: 7px 10px; margin: 1px 0; }}
-.sidebar row:selected {{ box-shadow: inset 3px 0 @it_accent_shape; }}
+.paper {{ border-radius: {small}px; }}
+.paper-choice {{ padding: 6px; }}
+.paper-choice:checked {{ background: transparent; box-shadow: inset 0 0 0 2px @it_accent_shape; }}
+.paper-choice:checked label {{ font-weight: 700; }}
+.head {{ padding: 6px 12px; }}
+notebook.top-row > header {{ padding-left: 6px; padding-right: 6px; }}
+.head .title {{ font-size: 1.4em; font-weight: 600; letter-spacing: -0.01em; }}
+.side {{ border-right: 1px solid alpha(@it_line, 0.7); }}
+.narrow .side label {{ font-size: 0; }}
+.narrow .side .sidebar {{ padding: 6px 4px; }}
+.narrow .side .sidebar row {{ padding: 9px; }}
+.head button.flat {{ padding: 5px 9px; }}
+.tiny .card > row {{ padding: 10px; }}
+.narrow .head {{ padding-left: 8px; }}
+.tiny .head .title {{ font-size: 1.1em; }}
+.sidebar {{ background: transparent; padding: 6px 8px; }}
+.sidebar row {{ padding: 8px 10px; margin: 1px 0; border-radius: {small}px; transition: background 140ms; }}
+.sidebar row:selected {{ background: {press}; font-weight: 600; box-shadow: inset 3px 0 @it_accent_shape; }}
 .card {{ background: @it_surface; border: 1px solid @it_line; border-radius: {radius}px; }}
 .card > row {{ border-radius: 0; padding: 10px 14px; border-bottom: 1px solid @it_line; }}
 .card > row:hover {{ background: transparent; }}
@@ -178,9 +300,32 @@ row:selected {{ background: alpha(@it_accent, 0.22); color: @it_text; }}
 .card > row:last-child {{ border-radius: 0 0 {radius}px {radius}px; border-bottom: none; }}
 .code {{ background: @it_bg; border: 1px solid @it_line; border-radius: {small}px; padding: 8px 10px; font-family: "{code}"; font-size: 0.92em; }}
 
+{material}
 .panel {{ background: alpha(@it_surface, {opacity}); color: @it_text; border: 1px solid alpha(@it_line, 0.8); border-radius: {radius}px; }}
 "#,
         code = theme.code_font.replace('"', ""),
+        material = if glass {
+            // Our own windows let the wallpaper through. What is read or typed lies on a calmer ground.
+            "columnview > header > button { background: transparent; border: none; border-bottom: 1px solid alpha(@it_text, 0.1); }\n\
+             window.background:not(.bare):not(.lock) { background: alpha(@it_tint, 0.72); }\n\
+             .card, .code { background: alpha(@it_text, 0.055); border-color: alpha(@it_text, 0.08); }\n\
+             .card > row { border-bottom-color: alpha(@it_text, 0.09); }\n\
+             .muted { color: @it_glass_muted; }\n\
+             button, entry, spinbutton, dropdown > button { background: alpha(@it_text, 0.08); border-color: alpha(@it_text, 0.09); }\n\
+             button:hover { background: alpha(@it_text, 0.14); }\n\
+             button:active, button:checked { background: alpha(@it_text, 0.2); }\n"
+        } else if flat {
+            ".side { background: alpha(black, 0.12); border-right: none; }\n\
+             .sidebar row:selected { background: @it_accent; color: @it_on_accent; box-shadow: none; }\n\
+             .sidebar row:selected .muted { color: @it_on_accent; }\n\
+             button, entry, spinbutton, dropdown > button { border-color: transparent; }\n\
+             .card { border-color: transparent; }\n\
+             switch, switch > slider { border-radius: 6px; }\n\
+             scale > trough > slider { border-radius: 3px; min-width: 6px; min-height: 18px; }\n\
+             .head .title { font-size: 1.55em; font-weight: 700; }\n"
+        } else {
+            ""
+        },
     ));
     out
 }
@@ -198,16 +343,16 @@ pub fn install(live: &Live) {
     let provider = gtk::CssProvider::new();
     // Above the built-in theme, below a style sheet the user writes in ~/.config/gtk-4.0.
     gtk::style_context_add_provider_for_display(&display, &provider, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
-    let shown: RefCell<Option<(Theme, Pointer, bool)>> = RefCell::new(None);
+    let shown: RefCell<Option<(Look, Pointer, TitleBar)>> = RefCell::new(None);
     let update = {
         let live = live.clone();
         move || {
-            let now = (live.get::<Theme>(), live.get::<Pointer>(), is_dark(&live.get()));
+            let now = (look(&live), live.get::<Pointer>(), live.get::<TitleBar>());
             if shown.borrow().as_ref() == Some(&now) {
                 return;
             }
-            let (theme, pointer, dark) = &now;
-            provider.load_from_string(&css(theme));
+            let (Look { theme, dark, .. }, pointer) = (&now.0, &now.1);
+            provider.load_from_string(&(css(&now.0) + &crate::head::css(&now.2)));
             if let Some(s) = gtk::Settings::default() {
                 s.set_gtk_interface_color_scheme(if *dark { gtk::InterfaceColorScheme::Dark } else { gtk::InterfaceColorScheme::Light });
                 s.set_gtk_font_name(Some(&format!("{} {}", theme.font, theme.font_size)));
@@ -240,32 +385,66 @@ mod tests {
         parse_color(css[start..].split(';').next().unwrap()).unwrap()
     }
 
-    /// Whatever accent someone picks, text must stay readable.
-    #[test]
-    fn text_is_readable_with_any_accent() {
+    fn looks() -> Vec<(String, Look)> {
+        let mut all = vec![];
+        let wall = |p: &str| Wallpaper { picture: p.into(), ..Wallpaper::default() };
         for scheme in [Scheme::Light, Scheme::Dark] {
             for high_contrast in [false, true] {
-                for accent in ["#F2B01E", "#000000", "#FFFFFF", "#0000FF", "#FFFF00", "#808080", "#FF0000", "#00FF00", "#946B0E"] {
-                    let css = css(&Theme { scheme, accent: accent.into(), high_contrast, ..Theme::default() });
-                    let need = if high_contrast { 7.0 } else { 4.5 };
-                    let what = format!("{accent} {scheme:?} {high_contrast}");
-                    for (text, back) in [
-                        ("text", "bg"),
-                        ("text", "surface"),
-                        ("text", "raised"),
-                        ("muted", "bg"),
-                        ("muted", "surface"),
-                        ("accent_text", "surface"),
-                    ] {
-                        let c = contrast(color(&css, text), color(&css, back));
-                        assert!(c >= need, "{text} on {back} with {what}: {c}");
+                for material in [Material::Glass, Material::Flat, Material::Plain] {
+                    let theme = |accent: &str| Theme { scheme, accent: accent.into(), high_contrast, material, ..Theme::default() };
+                    let dark = scheme == Scheme::Dark;
+                    let what = |x: &str| format!("{x} {scheme:?} {material:?} contrast {high_contrast}");
+                    let silk = palette::palette(&wall("silk"), dark, |_| None);
+                    for a in ["#F2B01E", "#000000", "#FFFFFF", "#0000FF", "#FFFF00", "#808080", "#FF0000", "#00FF00", "#946B0E"] {
+                        all.push((what(a), Look { theme: theme(a), palette: silk.clone(), dark }));
                     }
-                    for (text, back, need) in
-                        [("on_accent", "accent", 4.5), ("bad", "surface", 4.5), ("good", "surface", 4.5), ("accent_shape", "surface", 3.0)]
-                    {
-                        let c = contrast(color(&css, text), color(&css, back));
-                        assert!(c >= need, "{text} on {back} with {what}: {c}");
+                    for name in palette::names() {
+                        let palette = palette::palette(&wall(name), dark, |_| None);
+                        all.push((what(name), Look { theme: theme("wallpaper").with(&palette), palette, dark }));
                     }
+                    // Any photo, from any direction of the colour circle.
+                    for c in [[255, 0, 0], [255, 255, 0], [0, 255, 0], [0, 255, 255], [0, 0, 255], [255, 0, 255], [90, 90, 90]] {
+                        let palette = palette::from_pixels(std::iter::repeat_n(c, 20), dark);
+                        all.push((what(&format!("{c:?}")), Look { theme: theme("wallpaper").with(&palette), palette, dark }));
+                    }
+                }
+            }
+        }
+        all
+    }
+
+    /// Whatever accent or picture someone picks, text must stay readable.
+    #[test]
+    fn text_is_readable_with_any_accent_and_picture() {
+        for (what, look) in looks() {
+            let css = css(&look);
+            let need = if look.theme.high_contrast { 7.0 } else { 4.5 };
+            for (text, back, need) in [
+                ("text", "bg", need),
+                ("text", "surface", need),
+                ("text", "raised", need),
+                ("muted", "bg", need),
+                ("muted", "surface", need),
+                ("accent_text", "surface", need),
+                ("frame_text", "frame", need),
+                ("frame_muted", "frame", need),
+                ("on_accent", "accent", 4.5),
+                ("bad", "surface", 4.5),
+                ("good", "surface", 4.5),
+                ("accent_shape", "surface", 3.0),
+                ("frame_accent", "frame", 3.0),
+                ("on_frame_accent", "frame_accent", 4.5),
+            ] {
+                let c = contrast(color(&css, text), color(&css, back));
+                assert!(c >= need, "{text} on {back} with {what}: {c}");
+            }
+            if look.theme.material == Material::Glass && !look.theme.high_contrast {
+                // The most difficult picture that can lie behind glass.
+                let behind = if look.dark { "#BFBFBF" } else { "#404040" };
+                let glass = parse_color(&blend(behind, &hex(color(&css, "tint")), LEAST_GLASS as f32)).unwrap();
+                for text in ["text", "glass_muted"] {
+                    let c = contrast(color(&css, text), glass);
+                    assert!(c >= 4.5, "{text} on glass with {what}: {c}");
                 }
             }
         }

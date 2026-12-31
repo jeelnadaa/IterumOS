@@ -3,13 +3,14 @@
 
 mod cursor;
 mod elements;
+mod looks;
 mod text;
 mod wallpaper;
 
 use std::collections::HashMap;
 use std::time::Duration;
 
-use iterum_components::{AnimationStyle, ButtonStyle, Moment};
+use iterum_components::{AnimationStyle, Material, Moment};
 use iterum_schema::parse_color;
 use smithay::backend::allocator::Fourcc;
 use smithay::backend::renderer::element::memory::MemoryRenderBuffer;
@@ -17,7 +18,7 @@ use smithay::backend::renderer::element::surface::{WaylandSurfaceRenderElement, 
 use smithay::backend::renderer::element::{Id, Kind};
 use smithay::backend::renderer::gles::{GlesRenderer, GlesTexture};
 use smithay::backend::renderer::{Bind, Color32F, Offscreen};
-use smithay::desktop::{PopupManager, layer_map_for_output};
+use smithay::desktop::{LayerSurface, PopupManager, layer_map_for_output};
 use smithay::output::Output;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::utils::{Buffer, Logical, Physical, Point, Rectangle, Scale, Size, Transform};
@@ -26,6 +27,7 @@ use tracing::warn;
 
 use elements::{Clipped, Picture, Programs, Shape, ShapeKind};
 pub use elements::{Elem, Part as WinElem};
+pub use text::local_hour;
 
 use crate::anim::{Tween, mix, play};
 use crate::geometry::{Rect, Snap, Zone, rect};
@@ -61,19 +63,22 @@ pub struct Drawing {
     cursors: cursor::Cursors,
     wallpaper: wallpaper::Wallpapers,
     ghosts: Vec<Ghost>,
+    pub looks: looks::Looks,
     frame: u64,
 }
 
 impl Drawing {
     pub fn settings_changed(&mut self, old: &Settings, new: &Settings) {
-        if old.theme != new.theme || old.title != new.title || old.tabs != new.tabs {
+        if old.theme != new.theme || old.palette != new.palette || old.dark != new.dark || old.title != new.title || old.tabs != new.tabs {
             self.texts.clear();
             self.shapes.clear();
+            self.looks.clear();
         }
         if old.pointer != new.pointer {
             self.cursors.clear();
         }
         if old.wallpaper != new.wallpaper
+            || old.dark != new.dark
             || old.windows.blur != new.windows.blur
             || old.windows.blur_passes != new.windows.blur_passes
             || old.windows.blur_size != new.windows.blur_size
@@ -101,6 +106,10 @@ impl View {
     fn length(&self, v: i32) -> f32 {
         (f64::from(v) * self.scale.x).round() as f32
     }
+    /// Part of a distance, in pixels.
+    fn length_of(&self, (x, y): (i32, i32), share: f64) -> Point<i32, Physical> {
+        Point::from((f64::from(x) * share * self.scale.x, f64::from(y) * share * self.scale.y)).to_i32_round()
+    }
     fn point(&self, p: Point<i32, Logical>) -> Point<i32, Physical> {
         (p - self.origin).to_physical_precise_round(self.scale)
     }
@@ -117,6 +126,14 @@ pub fn color(text: &str) -> [f32; 4] {
     premultiplied(parse_color(text).unwrap_or([0.0, 0.0, 0.0, 1.0]))
 }
 
+/// Black or white, whichever can be read on a colour.
+fn text_on(background: &str) -> &'static str {
+    let c = parse_color(background).unwrap_or([1.0; 4]);
+    let bright = |v: f32| if v <= 0.040_45 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) };
+    let l = 0.2126 * bright(c[0]) + 0.7152 * bright(c[1]) + 0.0722 * bright(c[2]);
+    if l > 0.179 { "#000000" } else { "#FFFFFF" }
+}
+
 /// What the scene is made for.
 #[derive(Clone, Copy, PartialEq)]
 pub enum For {
@@ -125,6 +142,8 @@ pub enum For {
     Capture {
         pointer: bool,
     },
+    /// Kept as the old look while a new one takes its place. Shown only on this PC's own screens.
+    Turn,
 }
 
 impl State {
@@ -141,7 +160,7 @@ impl State {
         }
         let now = self.now();
         let mut out: Vec<Elem> = Vec::new();
-        if what != (For::Capture { pointer: false }) {
+        if !matches!(what, For::Capture { pointer: false } | For::Turn) {
             self.draw_pointer(renderer, view, area, &mut out);
         }
         if self.lock.active {
@@ -151,11 +170,19 @@ impl State {
             // Never anything else, even when the lock program shows nothing.
             return (out, Color32F::from([0.02, 0.02, 0.03, 1.0]));
         }
+        // Others who look from outside get the new look at once: the old picture may hold something private.
+        if what == For::Screen {
+            self.draw_turn(screen, area, view, now, &mut out);
+        }
         let hide = matches!(what, For::Capture { .. });
         let full = self.fullscreen_on(screen).map(|w| w.id);
         self.draw_layer(renderer, &output, Layer::Overlay, view, hide, &mut out);
         if full.is_none() {
             self.draw_layer(renderer, &output, Layer::Top, view, hide, &mut out);
+        }
+        if full.is_none() {
+            self.draw_leaving(view, screen, now, &mut out);
+            self.draw_frame(renderer, view, screen, area, &mut out);
         }
         self.draw_ghosts(view, screen, now, &mut out);
         self.draw_snap_place(view, screen, &mut out);
@@ -206,8 +233,12 @@ impl State {
     fn draw_layer(&mut self, renderer: &mut GlesRenderer, output: &Output, layer: Layer, view: View, hide: bool, out: &mut Vec<Elem>) {
         let list: Vec<_> = {
             let map = layer_map_for_output(output);
-            map.layers_on(layer).rev().filter_map(|l| Some((l.clone(), map.layer_geometry(l)?))).collect()
+            let mut all: Vec<_> = map.layers_on(layer).rev().filter_map(|l| Some((l.clone(), map.layer_geometry(l)?))).collect();
+            // Bars lie over the menus, which come out from behind them.
+            all.sort_by_key(|(l, _)| l.namespace() != "iterum-taskbar");
+            all
         };
+        let now = self.now();
         for (l, g) in list {
             let rule = crate::rules::panel(&self.set.rules.panels, l.namespace());
             if hide && rule.hide_from_sharing == Some(true) {
@@ -215,23 +246,52 @@ impl State {
             }
             let origin = view.origin + g.loc;
             self.draw_popups(renderer, l.wl_surface(), origin, view, out);
-            self.draw_tree(renderer, l.wl_surface(), view.point(origin), view.scale, 1.0, out);
+            let area = rect(origin.x, origin.y, g.size.w, g.size.h);
+            let whole = self.screens.iter().find(|s| s.output == *output).map_or(area, |s| s.rect);
+            let entering = self.entering(l.wl_surface().id_number(), now);
+            let mut parts = Vec::new();
+            self.panel_parts(renderer, &l, area, whole, view, entering.map_or(1.0, |(_, a)| a), &mut parts);
+            match entering {
+                Some((t, _)) => self.move_panel(&l, area, whole, view, now, &t, parts, out),
+                None => out.extend(parts),
+            }
+        }
+    }
+
+    /// A panel at its place: its picture, shadow and what shines through.
+    #[allow(clippy::too_many_arguments)]
+    fn panel_parts(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        l: &LayerSurface,
+        area: Rect,
+        whole: Rect,
+        view: View,
+        alpha: f32,
+        out: &mut Vec<Elem>,
+    ) {
+        let rule = crate::rules::panel(&self.set.rules.panels, l.namespace());
+        let g = area;
+        self.draw_tree(renderer, l.wl_surface(), view.point(area.loc), view.scale, alpha, out);
+        {
             // Our own panels say how round they are in the theme. Others can ask for blur with a rule.
             let ours = l.namespace().starts_with("iterum-");
             if !crate::handlers::has_picture(l.wl_surface()) || g.size.w < 2 || g.size.h < 2 {
-                continue;
+                return;
             }
-            let area = rect(origin.x, origin.y, g.size.w, g.size.h);
-            let whole = self.screens.iter().find(|s| s.output == *output).map_or(area, |s| s.rect);
             // A bar against the edge of the screen has square corners.
-            let attached = g.size.w >= whole.size.w || g.size.h >= whole.size.h;
-            let radius = if attached { 0 } else { self.set.theme.corners as i32 };
+            let afloat = l.namespace() == "iterum-taskbar" && self.set.bar_margin > 0;
+            let area = if afloat { afloat_in(area, self.set.bar, self.set.bar_margin) } else { area };
+            let attached = !afloat && (g.size.w >= whole.size.w || g.size.h >= whole.size.h);
+            // Parts of the frame lie flat, and draw their own corners.
+            let flat = self.set.frame.enabled;
+            let radius = if attached || flat { 0 } else { self.set.theme.corners as i32 };
             let key = l.wl_surface().id_number();
-            if ours && !attached && self.set.windows.shadow {
-                self.shadow(key, view, area, radius, color(&self.set.windows.shadow_color), 1.0, None, out);
+            if ours && !attached && !flat && self.set.windows.shadow {
+                self.shadow(key, view, area, radius, color(&self.set.windows.shadow_color), alpha, None, out);
             }
             if rule.blur.unwrap_or(ours && self.set.windows.blur && self.set.theme.opacity < 1.0) {
-                self.backdrop(renderer, key, view, area, whole, [radius; 4], 1.0, out);
+                self.backdrop(renderer, key, view, area, whole, [radius; 4], alpha, out);
             }
             if let Some(d) = rule.dim_behind {
                 self.solid(key, ShapeKind::Dim, view, whole, [0.0, 0.0, 0.0, d as f32], out);
@@ -402,7 +462,7 @@ impl State {
                 AnimationStyle::Default | AnimationStyle::Grow => size = mix(p.from, 1.0, t.progress(now)),
                 AnimationStyle::Slide | AnimationStyle::SlideVertical => slide.1 = ((1.0 - t.progress(now)) * 60.0) as i32,
                 AnimationStyle::SlideHorizontal => slide.0 = ((1.0 - t.progress(now)) * 60.0) as i32,
-                AnimationStyle::Fade | AnimationStyle::None | AnimationStyle::ToIcon | AnimationStyle::Genie => {}
+                _ => {}
             }
         }
         let popups_at = w.rect.loc - w.window.geometry().loc + Point::from(slide);
@@ -493,7 +553,9 @@ impl State {
                 out.push(Elem::Plain(WinElem::Shape(e)));
             }
         }
-        if style.blur && a < 1.0 {
+        // Glass: the title bar and our own programs let the picture shine through.
+        let glass = self.set.glass() && (head > 0 || self.win(id).is_some_and(|w| crate::windows::is_ours(&w.app)));
+        if style.blur && a < 1.0 || glass {
             self.backdrop(renderer, id, view, outer, screen, [style.radius; 4], alpha as f32, out);
         }
         if let Some(c) = style.shadow.map(premultiplied).filter(|_| has_frame) {
@@ -506,6 +568,17 @@ impl State {
 
     fn title_color(&self, focused: bool) -> [f32; 4] {
         let dark = self.dark();
+        if self.set.theme.material == Material::Flat && !self.set.theme.high_contrast {
+            return color(&self.set.palette.surface);
+        }
+        if self.set.glass() {
+            return color(match (dark, focused) {
+                (true, true) => "#12161CA6",
+                (true, false) => "#12161CC4",
+                (false, true) => "#FAFBFDA6",
+                (false, false) => "#FAFBFDC4",
+            });
+        }
         color(match (dark, focused, self.set.theme.high_contrast) {
             (true, _, true) => "#000000",
             (false, _, true) => "#FFFFFF",
@@ -517,21 +590,14 @@ impl State {
     }
 
     pub fn dark(&self) -> bool {
-        use iterum_components::Scheme;
-        match self.set.theme.scheme {
-            Scheme::Dark => true,
-            Scheme::Light => false,
-            Scheme::Auto => {
-                let hour = text::local_hour();
-                !(7..19).contains(&hour)
-            }
-        }
+        self.set.dark
     }
 
     /// Title, buttons and tabs.
     fn draw_title(&mut self, renderer: &mut GlesRenderer, id: u64, view: View, alpha: f32, out: &mut Vec<Elem>) {
         let Some(w) = self.win(id) else { return };
         let (bar, focused, title, app, tabs) = (title_bar(w), self.active == Some(id), w.title.clone(), w.app.clone(), self.tab_places(w));
+        let over = w.style.over > 0;
         let set = self.set.title.clone();
         let dark = self.dark();
         let ink = match (dark, focused) {
@@ -550,6 +616,7 @@ impl State {
             let over_any = matches!(hover, Some(Part::Button(_)));
             let maximized = w_maximized(self.win(id));
             let places = title_buttons(&set, bar);
+            let inks = text::Inks { accent: self.set.theme.accent.clone(), back: self.set.palette.surface.clone() };
             for (b, r) in &places {
                 let px = view.px(*r);
                 let on = hover == Some(Part::Button(*b));
@@ -561,15 +628,15 @@ impl State {
                     focused,
                     dark,
                     maximized,
-                    circle: set.button_style == ButtonStyle::Circles,
+                    style: set.button_style,
                 };
-                made.push((texts.button(look, (px.size.w, px.size.h), view.scale.x), px.loc));
+                made.push((texts.button(look, &inks, (px.size.w, px.size.h), view.scale.x), px.loc));
             }
             let used: i32 = places.iter().map(|(_, r)| r.size.w).sum();
             let name = if title.is_empty() { app } else { title };
             let pad = 12;
             let room = (bar.size.w - used - 2 * pad).max(0);
-            if room > 24 {
+            if room > 24 && !over {
                 let left = if set.buttons_side == iterum_components::Side::Left { bar.loc.x + used + pad } else { bar.loc.x + pad };
                 if let Some((buffer, width)) =
                     texts.line(&name, &font, size, ink, (view.length(room) as i32, view.length(bar.size.h) as i32), view.scale.x)
@@ -667,6 +734,18 @@ impl State {
             let p = if g.back { 1.0 - t } else { t };
             if let Some(icon) = g.icon {
                 g.draw_to_icon(view, icon, p, play.style == AnimationStyle::Genie, out);
+                continue;
+            }
+            if play.style == AnimationStyle::Unfold {
+                // Uncovered from the left while it slides into its place.
+                let shown = 1.0 - p;
+                let by = -(p * if g.back { 170.0 } else { 90.0 }) as i32;
+                let width = (f64::from(g.area.size.w) * shown).round() as i32;
+                if width > 0 {
+                    let area = view.px(rect(g.area.loc.x + by, g.area.loc.y, width, g.area.size.h));
+                    let share = f64::from(width) / f64::from(g.area.size.w);
+                    out.push(Elem::Plain(WinElem::Picture(Picture::columns(g.id.clone(), g.texture.clone(), share, area))));
+                }
                 continue;
             }
             let shrink = match (g.moment, play.style) {
@@ -789,6 +868,7 @@ impl State {
             moving |= s.slide.is_some() || s.hidden_slide.is_some();
         }
         moving |= self.drawing.ghosts.iter().any(|g| g.screen == screen);
+        moving |= self.step_looks(screen);
         self.drawing.frame += 1;
         // Shapes of windows that are long gone.
         let oldest = self.drawing.frame.saturating_sub(600);
@@ -859,6 +939,22 @@ impl State {
             return false;
         }
         self.snapshot(id, Moment::WindowMinimize);
+        match self.drawing.ghosts.last_mut().filter(|g| g.window == id) {
+            Some(g) => {
+                g.back = true;
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Lets a new window be pulled open. False when the settings ask for another movement.
+    pub fn unfold(&mut self, id: u64) -> bool {
+        let style = play(Moment::WindowOpen, &self.set.animations, self.set.theme.reduce_motion).map(|p| p.style);
+        if style != Some(AnimationStyle::Unfold) {
+            return false;
+        }
+        self.snapshot(id, Moment::WindowOpen);
         match self.drawing.ghosts.last_mut().filter(|g| g.window == id) {
             Some(g) => {
                 g.back = true;
@@ -947,6 +1043,21 @@ fn ghost_id(w: &Win) -> Id {
     Id::from_wayland_resource(w.surface()).namespaced(7)
 }
 
+/// Where a floating bar is seen inside of the space it takes at the edge of the screen.
+fn afloat_in(r: Rect, side: Option<iterum_components::Edge>, m: i32) -> Rect {
+    use iterum_components::Edge;
+    let (top, bottom) = (if side == Some(Edge::Bottom) { 0 } else { m }, if side == Some(Edge::Top) { 0 } else { m });
+    let (left, right) = (if side == Some(Edge::Right) { 0 } else { m }, if side == Some(Edge::Left) { 0 } else { m });
+    rect(r.loc.x + left, r.loc.y + top, (r.size.w - left - right).max(1), (r.size.h - top - bottom).max(1))
+}
+
+fn number_of(name: &str) -> u64 {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let mut h = DefaultHasher::new();
+    name.hash(&mut h);
+    h.finish() | (1 << 63)
+}
+
 trait SurfaceNumber {
     fn id_number(&self) -> u64;
 }
@@ -975,6 +1086,20 @@ pub fn render_to_texture(
     Ok(texture)
 }
 
+/// A picture without holes, for one that covers the whole screen.
+fn render_to_opaque(
+    renderer: &mut GlesRenderer,
+    elements: &[Elem],
+    size: Size<i32, Physical>,
+    scale: f64,
+    back: Color32F,
+) -> Result<GlesTexture, RenderError> {
+    let buffer: Size<i32, Buffer> = (size.w.max(1), size.h.max(1)).into();
+    let mut texture: GlesTexture = renderer.create_buffer(Fourcc::Abgr8888, buffer)?;
+    render_into(renderer, &mut texture, elements, size, scale, back)?;
+    Ok(texture)
+}
+
 pub fn render_into<T>(
     renderer: &mut GlesRenderer,
     target: &mut T,
@@ -991,4 +1116,19 @@ where
     let mut tracker = OutputDamageTracker::new(size, scale, Transform::Normal);
     tracker.render_output(renderer, &mut frame, 0, elements, back)?.sync.wait()?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use iterum_components::Edge;
+
+    use super::*;
+
+    #[test]
+    fn a_floating_bar_has_space_on_three_sides() {
+        let r = rect(0, 734, 1280, 66);
+        assert_eq!(afloat_in(r, Some(Edge::Bottom), 10), rect(10, 734, 1260, 56));
+        assert_eq!(afloat_in(rect(0, 0, 66, 800), Some(Edge::Left), 10), rect(10, 10, 56, 780));
+        assert_eq!(afloat_in(rect(1214, 0, 66, 800), Some(Edge::Right), 10), rect(1214, 10, 56, 780));
+    }
 }

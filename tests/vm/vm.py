@@ -25,6 +25,9 @@ Description=Test helper, only present when a test adds it
 DefaultDependencies=no
 After=systemd-udevd.service systemd-remount-fs.service
 IgnoreOnIsolate=yes
+# It is also started before the disk is there, where there is no bash. With the usual limit of five
+# tries it would sometimes have given up before the system began.
+StartLimitIntervalSec=0
 [Service]
 ExecStart=/bin/bash -c 'until [ -e /dev/virtio-ports/iterum.test ]; do sleep 0.1; done; exec 3<>/dev/virtio-ports/iterum.test; while true; do echo __READY__ >&3; exec bash --norc --noprofile <&3 >&3 2>&3; done'
 Restart=always
@@ -41,7 +44,7 @@ class VMError(Exception):
 
 
 class VM:
-    def __init__(self, iso=None, disk=None, uefi=True, memory=2048, cpus=4, units=None, log=None,
+    def __init__(self, iso=None, disk=None, uefi=True, memory=2048, cpus=4, units=None, picture=None,
                  size=(1280, 800), share=None, extra=(), firmware_vars=None, cmdline_agent=True):
         self.dir = Path(tempfile.mkdtemp(prefix="iterum-vm-"))
         self.size = size
@@ -85,7 +88,7 @@ class VM:
         self.agent = self._connect("agent")
         self.buffer = b""
         self.agent_ready = False
-        self.serial = log
+        self.picture = picture  # where the screen is saved when a test ends with an error
 
     def _connect(self, name):
         end = time.monotonic() + 15
@@ -103,8 +106,11 @@ class VM:
 
     # -- machine control
     def qmp(self, command, **arguments):
-        self.qmp_file.write(json.dumps({"execute": command, "arguments": arguments}) + "\n")
-        self.qmp_file.flush()
+        try:
+            self.qmp_file.write(json.dumps({"execute": command, "arguments": arguments}) + "\n")
+            self.qmp_file.flush()
+        except OSError:
+            raise VMError("the virtual machine stopped") from None
         while True:
             line = self.qmp_file.readline()
             if not line:
@@ -189,6 +195,11 @@ class VM:
             self._read_until(b"__READY__\n", timeout)
             self.agent_ready = True
 
+    def wait_started(self, timeout=90):
+        """Waits until the disks are there and services run. The helper itself answers long before."""
+        self.wait_ready(timeout)
+        self.wait("systemctl is-active -q basic.target && systemctl is-active -q local-fs.target", timeout)
+
     def run(self, command, timeout=30, check=True, user=None):
         """Runs a shell command as root, or as a user, and returns its output."""
         self.wait_ready()
@@ -238,6 +249,11 @@ class VM:
         return self
 
     def __exit__(self, kind, *_):
+        if kind and self.picture and self.process.poll() is None:
+            try:
+                self.screenshot(self.picture)
+            except (VMError, OSError):
+                pass  # the machine is gone, and the first error is the one to report
         self.close(keep=bool(os.environ.get("KEEP_VM")))
 
 

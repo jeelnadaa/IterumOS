@@ -70,18 +70,26 @@ pub struct Config {
     paths: Paths,
     all: Vec<&'static ComponentInfo>,
     layers: Vec<(Origin, Vec<Loaded>)>,
+    /// The theme whose shortcuts are used instead of those of the chosen theme.
+    keys: Option<Vec<Loaded>>,
     resolved: Resolved,
     problems: Vec<Diagnostic>,
     changed: std::collections::BTreeSet<&'static str>,
 }
 
-/// The component and settings that say which theme and look are in use.
-const THEME: (&str, &str, &str) = ("theme", "base", "look");
+/// The component and settings that say which theme and look are in use, and whose shortcuts.
+const THEME: (&str, &str, &str, &str) = ("theme", "base", "look", "shortcuts");
+
+/// What belongs to the shortcuts people know. The rest of a theme stays with the theme.
+fn is_shortcut(component: &str, key: &str) -> bool {
+    component == "shortcuts" || (component, key) == ("keyboard", "cmd-key")
+}
 
 impl Config {
     /// Never fails: whatever can't be read is reported and replaced by something that works.
     pub fn load(paths: Paths, all: Vec<&'static ComponentInfo>) -> Self {
-        let mut config = Self { paths, all, layers: vec![], resolved: Resolved::new(), problems: vec![], changed: Default::default() };
+        let mut config =
+            Self { paths, all, layers: vec![], keys: None, resolved: Resolved::new(), problems: vec![], changed: Default::default() };
         config.reload();
         config.changed.clear();
         config
@@ -136,16 +144,20 @@ impl Config {
             }
         };
         let (theme, look) = (chosen(THEME.1), chosen(THEME.2));
+        let keys = chosen(THEME.3).filter(|k| Some(k) != theme.as_ref());
         let mut missing = Vec::new();
         let mut layers = Vec::new();
-        for (origin, name) in [(Origin::Theme, theme), (Origin::Look, look)] {
+        let mut own_keys = None;
+        for (origin, name, word) in [(Some(Origin::Theme), theme, "theme"), (Some(Origin::Look), look, "look"), (None, keys, "theme")] {
             let Some(name) = name else { continue };
             let safe = !name.contains(['/', '\\']) && !name.starts_with('.');
             let folder = self.paths.themes.iter().rev().map(|t| t.join(&name)).find(|f| safe && f.is_dir());
             match folder {
-                Some(f) => layers.push((origin, self.read_folder(&f, &[], false))),
+                Some(f) => match origin {
+                    Some(o) => layers.push((o, self.read_folder(&f, &[], false))),
+                    None => own_keys = Some(self.read_folder(&f, &[], false)),
+                },
                 None if self.paths.themes.iter().any(|t| t.is_dir()) => {
-                    let word = if origin == Origin::Theme { "theme" } else { "look" };
                     missing.push(Diagnostic {
                         file: self.paths.user.join("theme.kdl"),
                         line: 1,
@@ -159,6 +171,7 @@ impl Config {
         }
         layers.push((Origin::User, user));
         self.layers = layers;
+        self.keys = own_keys;
         self.problems = self.layers.iter().flat_map(|(_, l)| l.iter().flat_map(|f| f.problems.clone())).chain(missing).collect();
 
         let new = self.resolve();
@@ -236,7 +249,12 @@ impl Config {
         let mut values: Values = info.settings.iter().map(|s| (s.key, s.default.clone())).collect();
         let mut origins = BTreeMap::new();
         for (origin, files) in self.layers.iter().filter(|(o, _)| *o <= top) {
-            for (key, value) in layer_values(info, files, &mut vec![]) {
+            let mut found = layer_values(info, files, &mut vec![]);
+            if let (Origin::Theme, Some(keys)) = (origin, &self.keys) {
+                found.retain(|key, _| !is_shortcut(info.name, key));
+                found.extend(layer_values(info, keys, &mut vec![]).into_iter().filter(|(key, _)| is_shortcut(info.name, key)));
+            }
+            for (key, value) in found {
                 let setting = info.setting(key).expect("known");
                 let merged = match (&setting.kind, value, values.remove(key)) {
                     (Kind::Records { settings, merge: true }, Value::Records(new), Some(Value::Records(old))) => {

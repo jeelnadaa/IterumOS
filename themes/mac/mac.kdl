@@ -11,11 +11,15 @@ menu-bar {
 dock {
     enabled #true
 }
+wallpaper {
+    picture "evening"
+}
 start-menu {
     style "grid"
 }
 title-bar {
-    height 28
+    height 32
+    merged #true
     buttons-side "left"
     button-style "circles"
     center-title #true
@@ -24,9 +28,18 @@ title-bar {
     button "minimize"
     button "maximize"
 }
+theme {
+    corners 24
+    opacity 0.45
+}
+lock-screen {
+    style "top-and-bottom"
+}
 windows {
-    corner-radius 10
+    corner-radius 20
     border-width 1
+    border-active "#FFFFFF40"
+    border-inactive "#FFFFFF26"
     shadow-size 40
     shadow-y 12
 }
@@ -65,6 +78,9 @@ animations {
     animation "window-minimize" style="genie" duration=520 curve="mac-glide"
     animation "window-move" duration=320 curve="mac-glide"
     animation "desktop" style="slide-horizontal" duration=560 curve="mac-glide"
+    animation "panel" style="grow" duration=380 curve="mac-open" from=0.7
+    animation "look" style="drop" duration=820 curve="mac-look"
+    curve "mac-look" x1=0.45 y1=0.05 x2=0.2 y2=1.0
     curve "mac-open" x1=0.2 y1=1.15 x2=0.4 y2=1.0
     curve "mac-glide" x1=0.3 y1=0.0 x2=0.1 y2=1.0
 }

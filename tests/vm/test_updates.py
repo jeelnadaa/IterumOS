@@ -26,10 +26,13 @@ def start_until_it_works(b, check, out, tries=4):
     for n in range(1, tries + 1):
         vm = b.start(False)
         try:
-            vm.wait_ready(70)
+            vm.wait_started(70)
             return n, vm
         except VMError:
-            vm.process.poll() is None and vm.screenshot(out / f"broken-start-{n}.png")
+            try:
+                vm.screenshot(out / f"broken-start-{n}.png")
+            except VMError:
+                pass  # it restarted by itself, which ends the virtual machine
             vm.close()
     check(False, "the PC starts again", f"not after {tries} tries")
     raise RuntimeError("it never started")
@@ -44,7 +47,7 @@ def main(iso, out):
             install(vm, check, f"where=whole-disk disk=/dev/vda encrypt=#false auto-login=#true {WHO}")
             off(vm)
         with b.start(False) as vm:
-            vm.wait_ready(90)
+            vm.wait_started()
             entries = lambda: vm.run("ls /boot/loader/entries").split()  # noqa: E731
             vm.wait("systemctl is-system-running --wait; true", 60)
             check(entries() == ["iterum.conf"], "one system in the start menu", entries())
@@ -60,7 +63,7 @@ def main(iso, out):
             check("stays" in vm.run("iter remove --yes linux", check=False)[1], "the kernel can't be removed by accident")
             off(vm)
         with b.start(False) as vm:
-            vm.wait_ready(90)
+            vm.wait_started()
             vm.wait("ls /boot/loader/entries/iterum.conf", 90)
             check(True, "a start that works makes it permanent")
             check(vm.run("iter started") == "system", "the newest system runs", vm.run("iter started"))
@@ -78,7 +81,7 @@ def main(iso, out):
             vm.run("iter rollback", timeout=120)
             off(vm)
         with b.start(False) as vm:
-            vm.wait_ready(90)
+            vm.wait_started()
             check(vm.run("iter started") == "system", "making it permanent works", vm.run("iter started"))
             check(vm.run("tree --version", check=False)[0] == 0, "with the program that was installed before")
             vm.wait("ls /boot/loader/entries/iterum.conf", 90)
@@ -87,7 +90,7 @@ def main(iso, out):
             vm.run(f"iter rollback {number}", timeout=120)
             off(vm)
         with b.start(False) as vm:
-            vm.wait_ready(90)
+            vm.wait_started()
             check(vm.run("tree --version", check=False)[0] != 0, "going back further undoes the installation")
             check(vm.run("cat /home/ada/letter.txt") == "mine", "own files are still there")
             check(vm.run("systemctl --failed --plain --no-legend") == "", "no service failed", vm.run("systemctl --failed --plain --no-legend"))

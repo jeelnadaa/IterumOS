@@ -369,6 +369,13 @@ impl State {
         if let Some(f) = front.filter(|f| join && self.win(*f).is_some_and(|w| w.tabs.is_some())) {
             self.join_tabs(id, f);
         }
+        if animate
+            && self.unfold(id)
+            && let Some(w) = self.win_mut(id)
+        {
+            w.emerging = true;
+            w.opening = None;
+        }
         self.happened(Event::WindowOpen, Some(id));
         self.redraw_all();
     }
@@ -457,8 +464,13 @@ impl State {
         let alone = w.tiled()
             && self.set.windows.smart_gaps
             && self.arrangements.get(&(w.desktop, w.screen.clone())).is_some_and(|a| a.windows().len() == 1);
-        let situation =
-            Situation { focused, fullscreen: w.fullscreen, fills: w.place == Place::Maximized || alone, own_title: w.own_title };
+        let situation = Situation {
+            focused,
+            fullscreen: w.fullscreen,
+            fills: w.place == Place::Maximized || alone,
+            own_title: w.own_title,
+            ours: is_ours(&w.app),
+        };
         let new = style(&self.set.windows, &self.set.title, &self.desktop_rule(w.desktop), &rule, situation);
         let old_opacity = w.style.opacity;
         let now = self.now();
@@ -924,6 +936,18 @@ impl State {
         }
     }
 
+    /// Gives a floating window this size, with its title and border, as far as the program allows it.
+    /// The upper left corner stays.
+    pub fn resize_exactly(&mut self, id: u64, (width, height): (i32, i32)) {
+        let Some(w) = self.win(id).filter(|w| w.place == Place::Free) else { return };
+        let (min, max) = w.limits();
+        let outer = w.outer(self.tab_height());
+        let (width, height) = (width - (outer.size.w - w.rect.size.w), height - (outer.size.h - w.rect.size.h));
+        let size = (width.clamp(min.w.max(80), max.w), height.clamp(min.h.max(40), max.h)).into();
+        let r = Rect { size, ..w.rect };
+        self.set_rect(id, r, true);
+    }
+
     pub fn minimize(&mut self, id: u64) {
         let Some(w) = self.win(id) else { return };
         if w.minimized {
@@ -1205,6 +1229,11 @@ impl Win {
         let origin = self.rect.loc - self.window.geometry().loc;
         self.window.surface_under(p - origin.to_f64(), WindowSurfaceType::ALL).map(|(s, l)| (s, (l + origin).to_f64()))
     }
+}
+
+/// Programs that come with the system.
+pub fn is_ours(app: &str) -> bool {
+    app.starts_with("org.iterum.")
 }
 
 pub fn dir_name(d: Dir) -> &'static str {

@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use gtk::{gdk, gio, glib, pango, prelude::*};
-use iterum_components::{CursorShape, Terminal, Theme};
+use iterum_components::{CursorShape, Material, Terminal};
 use iterum_ui::Live;
 use vte::prelude::*;
 
@@ -25,13 +25,39 @@ fn color(text: &str) -> gdk::RGBA {
     gdk::RGBA::parse(text).unwrap_or(gdk::RGBA::BLACK)
 }
 
-pub fn style(t: &vte::Terminal, live: &Live, zoom: f64) {
-    let (set, theme): (Terminal, Theme) = (live.get(), live.get());
-    let dark = iterum_ui::theme::is_dark(&theme);
+/// What lies behind the text, also in the space around it.
+pub fn ground(live: &Live) -> gdk::RGBA {
+    let set: Terminal = live.get();
+    let iterum_ui::theme::Look { theme, palette: from_picture, dark } = iterum_ui::theme::look(live);
     let or = |own: &str, usual: &str| if gdk::RGBA::parse(own).is_ok() { color(own) } else { color(usual) };
-    let mut back = or(&set.background, if dark { "#14171B" } else { "#FBFBFC" });
+    // In the flat look a terminal is a darker piece of the frame, also in the light one.
+    let flat = theme.material == Material::Flat;
+    let frame = iterum_ui::theme::darker(&from_picture.frame);
+    let mut back = or(
+        &set.background,
+        if flat {
+            &frame
+        } else if dark {
+            "#14171B"
+        } else {
+            "#FBFBFC"
+        },
+    );
+    // The window below is glass already, so half of it is enough to calm the text.
+    let glass = theme.material == Material::Glass && !theme.high_contrast && set.background.is_empty();
+    back.set_alpha(set.opacity as f32 * if glass { 0.5 } else { 1.0 });
+    back
+}
+
+pub fn style(t: &vte::Terminal, live: &Live, zoom: f64) {
+    let set: Terminal = live.get();
+    let iterum_ui::theme::Look { theme, dark, .. } = iterum_ui::theme::look(live);
+    let or = |own: &str, usual: &str| if gdk::RGBA::parse(own).is_ok() { color(own) } else { color(usual) };
+    let dark = dark || theme.material == Material::Flat;
     let front = or(&set.foreground, if dark { "#E3E7EC" } else { "#1C1F24" });
-    back.set_alpha(set.opacity as f32);
+    let back = ground(live);
+    // `ground` is painted by the page around it, so the space at the edges has the same colour.
+    t.set_clear_background(false);
     let palette: Vec<gdk::RGBA> = if dark { DARK } else { LIGHT }.iter().map(|c| color(c)).collect();
     t.set_colors(Some(&front), Some(&back), &palette.iter().collect::<Vec<_>>());
     t.set_color_cursor(Some(&color(&theme.accent)));

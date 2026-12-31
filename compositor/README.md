@@ -27,9 +27,14 @@ iterumctl events                  # one line for everything that happens, for sc
 | `actions.rs` | What every action does |
 | `rules.rs` | Window, panel and desktop rules |
 | `render/`, `anim.rs` | Drawing: shadows, corners, blur, wallpaper, animations |
+| `render/looks.rs` | What the designs add: the frame around the desktop, panels that move when they open and close, and one look turning into another |
 | `backend/screen.rs` | Real screens. A second graphics card is supported by copying the picture to it. |
 | `backend/window.rs` | Running inside a window, for development and tests |
 | `ipc.rs` | The control socket that `iterumctl` and the shell use |
+
+**Changing the look.** Before new settings apply, each screen keeps a picture of the old look and shows it on top. Once the wallpaper has been read and the programs had 0.26 s to change their colours, that picture is uncovered by a formula on the graphics card (`shaders/turn.frag`): slanted panes, a drop, or the repeat sign. Windows, keys and mouse work all the time. The most it waits is 1.5 s. Programs that record the screen never get the old picture, because it may show a window that is hidden from them.
+
+**Glass** is one blurred copy of the wallpaper, made once and drawn behind panels, title bars and our own programs. The copy is kept darker than 75 % (or lighter than 25 % in light colours), so text on it can be read over any picture.
 
 It draws only when something changes. An idle desktop uses no processor time, and a test checks that.
 

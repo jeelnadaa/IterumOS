@@ -9,6 +9,7 @@ use gtk::{gdk, gio, glib, pango, prelude::*};
 use iterum_components::{FileManager, FilesView};
 use iterum_schema::{Choice, Value};
 use iterum_ui::controls::icon_button;
+use iterum_ui::fold::{Fold, Room};
 use iterum_ui::{Live, tr};
 
 use crate::ops::{self, Job, Report, Taken, Undo};
@@ -103,6 +104,7 @@ pub struct Window {
     trash_bar: gtk::Box,
     jobs: jobs::Jobs,
     space: Cell<u32>,
+    room: Cell<Room>,
 }
 
 pub fn open(app: &gtk::Application, live: &Live, folder: &gio::File, choose: Vec<gio::File>) {
@@ -122,20 +124,27 @@ fn section(m: &gio::Menu, items: &[(&str, &str)]) {
     m.append_section(None, &s);
 }
 
+/// Without places at the side, the top row is where a Mac's buttons lie.
+fn mark_first(top: &gtk::WindowHandle, first: bool) {
+    if first { top.add_css_class("first") } else { top.remove_css_class("first") }
+}
+
 impl Window {
     fn new(app: &gtk::Application, live: &Live) -> Rc<Self> {
         let set: FileManager = live.get();
-        let bar = gtk::Box::builder().spacing(4).margin_top(8).margin_bottom(8).margin_start(10).margin_end(10).build();
-        for (icon, name, action) in [
+        let bar = gtk::Box::builder().spacing(4).build();
+        let [_, forward, up] = [
             ("go-previous-symbolic", tr("Back"), "win.back"),
             ("go-next-symbolic", tr("Forward"), "win.forward"),
             ("go-up-symbolic", tr("Folder above"), "win.up"),
-        ] {
+        ]
+        .map(|(icon, name, action)| {
             let b = icon_button(icon, &name);
             b.add_css_class("flat");
             b.set_action_name(Some(action));
             bar.append(&b);
-        }
+            b
+        });
         let path = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         path.add_css_class("pathbar");
         path.update_property(&[Property::Label(&tr("Where you are"))]);
@@ -156,6 +165,12 @@ impl Window {
         let search = gtk::SearchEntry::builder().placeholder_text(tr("Search here")).width_chars(16).max_width_chars(22).build();
         search.update_property(&[Property::Label(&tr("Search in this folder"))]);
         bar.append(&search);
+        // With little room the box makes way for its sign.
+        let look = icon_button("system-search-symbolic", &tr("Search in this folder"));
+        look.add_css_class("flat");
+        look.set_action_name(Some("win.search"));
+        look.set_visible(false);
+        bar.append(&look);
         let views = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         views.add_css_class("linked");
         for (icon, name, view) in [
@@ -175,6 +190,7 @@ impl Window {
             &menu,
             &[("New folder", "new-folder"), ("New text file", "new-file"), ("New tab", "new-tab"), ("New window", "new-window")],
         );
+        section(&menu, &[("List", "view::details"), ("Icons", "view::icons"), ("Columns", "view::columns")]);
         section(&menu, &[("Paste", "paste"), ("Select all", "select-all"), ("Undo", "undo")]);
         section(
             &menu,
@@ -187,7 +203,9 @@ impl Window {
         bar.append(&more);
 
         let tabs = gtk::Notebook::builder().scrollable(true).show_border(false).show_tabs(false).hexpand(true).build();
-        let side = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        let side = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        side.add_css_class("side");
+        side.append(&iterum_ui::head::side_top());
         side.set_visible(set.sidebar);
         let panel = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
@@ -228,7 +246,9 @@ impl Window {
         middle.append(&tabs);
         middle.append(&preview_box);
         let right = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        right.append(&bar);
+        let top = iterum_ui::head::row(&bar);
+        mark_first(&top, !set.sidebar);
+        right.append(&top);
         right.append(&trash_bar);
         right.append(&middle);
         right.append(&jobs.widget);
@@ -236,7 +256,7 @@ impl Window {
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         row.append(&side);
         row.append(&right);
-        let window = gtk::ApplicationWindow::builder().application(app).default_width(980).default_height(620).child(&row).build();
+        let window = gtk::ApplicationWindow::builder().application(app).default_width(980).default_height(620).build();
         let me = Rc::new(Self {
             window,
             live: live.clone(),
@@ -254,6 +274,7 @@ impl Window {
             trash_bar,
             jobs,
             space: Cell::new(0),
+            room: Cell::new(Room::Plenty),
         });
         OPEN.with(|o| {
             o.borrow_mut().retain(|w| w.strong_count() > 0);
@@ -262,7 +283,35 @@ impl Window {
         me.make_places();
         me.actions();
         me.wire();
+        let weak = Rc::downgrade(&me);
+        me.window.set_child(Some(&Fold::new(&row, move |room| {
+            let Some(m) = weak.upgrade() else { return };
+            m.room.set(room);
+            views.set_visible(room == Room::Plenty);
+            for b in [&forward, &up] {
+                b.set_visible(room > Room::Little);
+            }
+            if let Some(p) = &*m.places.borrow() {
+                p.only_signs(room < Room::Plenty);
+            }
+            m.search.set_visible(room > Room::Little);
+            look.set_visible(room == Room::Little);
+            m.side.set_width_request(if room == Room::Plenty { 190 } else { 46 });
+            m.preview_box.set_visible(room == Room::Plenty);
+            m.show_columns();
+        })));
         me
+    }
+
+    fn show_columns(&self) {
+        let n = match self.room.get() {
+            Room::Plenty => 4,
+            Room::Some => 2,
+            Room::Little => 1,
+        };
+        for t in self.all.borrow().iter() {
+            t.pane.show_columns(n);
+        }
     }
 
     fn make_places(self: &Rc<Self>) {
@@ -380,6 +429,7 @@ impl Window {
         self.search.connect_stop_search(move |e| {
             e.set_text("");
             if let Some(m) = weak.upgrade() {
+                m.search.set_visible(m.room.get() > Room::Little);
                 m.focus();
             }
         });
@@ -464,6 +514,7 @@ impl Window {
                 m.close_tab(&p);
             }
         });
+        self.show_columns();
         self.show_folder(&tab, folder);
         self.focus();
     }
@@ -995,6 +1046,8 @@ impl Window {
         });
         add("path", |m| m.type_path());
         add("search", |m| {
+            // It stays until it is left empty.
+            m.search.set_visible(true);
             m.search.grab_focus();
         });
         add("new-tab", |m| m.add_tab(&m.here()));
