@@ -705,6 +705,40 @@ fn list(setting: &'static Setting, choices: &'static [ChoiceInfo], kind: TextKin
     Editor { widget: outer.upcast(), refresh, wide: true }
 }
 
+/// A row with a name, a line of help and anything that changes or says it.
+pub fn fact(title: &str, help: &str, end: &impl IsA<gtk::Widget>) -> gtk::ListBoxRow {
+    let words = gtk::Box::builder().orientation(gtk::Orientation::Vertical).hexpand(true).valign(gtk::Align::Center).build();
+    let l = gtk::Label::builder().label(title).xalign(0.0).wrap(true).build();
+    l.add_css_class("what");
+    words.append(&l);
+    if !help.is_empty() {
+        let h = gtk::Label::builder().label(help).xalign(0.0).wrap(true).build();
+        h.add_css_class("muted");
+        h.add_css_class("help");
+        words.append(&h);
+    }
+    gtk::ListBoxRow::builder().child(&crate::fold::beside(&words, end, 20, 170)).activatable(false).focusable(false).build()
+}
+
+thread_local! {
+    /// Whether the rows show the code of each setting, and the buttons that belong to it.
+    static CODE: Cell<bool> = const { Cell::new(false) };
+    static CODES: RefCell<Vec<gtk::glib::WeakRef<gtk::Box>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Shows or hides the code and "back to the theme's value" beside every setting.
+pub fn show_code(on: bool) {
+    CODE.set(on);
+    CODES.with_borrow_mut(|all| {
+        all.retain(|w| {
+            w.upgrade().is_some_and(|b| {
+                b.set_visible(on);
+                true
+            })
+        });
+    });
+}
+
 /// A full row for Settings: title, help, control, and a menu with the code.
 pub fn row(live: &Live, info: &'static ComponentInfo, setting: &'static Setting) -> gtk::ListBoxRow {
     let error = gtk::Label::builder().xalign(0.0).wrap(true).visible(false).build();
@@ -729,13 +763,15 @@ pub fn row(live: &Live, info: &'static ComponentInfo, setting: &'static Setting)
         _ => editor(setting, get, set.clone()),
     };
 
-    let words = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    let words = gtk::Box::new(gtk::Orientation::Vertical, 0);
     words.set_hexpand(true);
     words.set_valign(gtk::Align::Center);
-    words.append(&gtk::Label::builder().label(tr(setting.title)).xalign(0.0).wrap(true).build());
+    let what = gtk::Label::builder().label(tr(setting.title)).xalign(0.0).wrap(true).build();
+    what.add_css_class("what");
+    words.append(&what);
     let help = gtk::Label::builder().label(tr(setting.help)).xalign(0.0).wrap(true).build();
     help.add_css_class("muted");
-    help.add_css_class("small");
+    help.add_css_class("help");
     words.append(&help);
 
     let reset = icon_button("edit-undo-symbolic", &format!("{}: {}", tr("Back to the theme's value"), tr(setting.title)));
@@ -757,8 +793,11 @@ pub fn row(live: &Live, info: &'static ComponentInfo, setting: &'static Setting)
     let place = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     place.set_width_request(34);
     place.append(&reset);
-    top.append(&place);
-    top.append(&code);
+    let extra = gtk::Box::builder().visible(CODE.get()).valign(gtk::Align::Center).build();
+    extra.append(&place);
+    extra.append(&code);
+    CODES.with_borrow_mut(|c| c.push(extra.downgrade()));
+    top.append(&extra);
     let all = gtk::Box::new(gtk::Orientation::Vertical, 8);
     all.append(&top);
     if editor.wide {

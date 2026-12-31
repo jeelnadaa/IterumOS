@@ -16,6 +16,8 @@ use crate::shell;
 pub struct Hit {
     title: String,
     detail: String,
+    /// Shown at the end of the line: what it is.
+    kind: String,
     icon: gio::Icon,
     /// Higher is better.
     score: u32,
@@ -231,7 +233,7 @@ impl Results {
         hits.sort_by_key(|h| std::cmp::Reverse(h.score));
         hits.truncate(set.results as usize);
         self.show(hits);
-        if set.sources.contains(&SearchSource::Files) && text.trim().chars().count() >= 3 {
+        if set.sources.contains(&SearchSource::Files) && text.trim().chars().count() >= 2 {
             let (me, text, most) = (self.clone(), text.trim().to_string(), set.results as usize);
             glib::spawn_future_local(async move {
                 let t = text.clone();
@@ -245,7 +247,9 @@ impl Results {
                     let kind = gio::content_type_guess(Some(&p), None::<&[u8]>).0;
                     let icon = if p.is_dir() { themed("folder") } else { gio::content_type_get_icon(&kind) };
                     let uri = gio::File::for_path(&p).uri();
+                    let folder = p.parent().and_then(|d| d.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
                     Hit {
+                        kind: format!("{} {} {folder}", if p.is_dir() { tr("Folder") } else { tr("File") }, tr("in")),
                         title: p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
                         detail: p
                             .parent()
@@ -267,20 +271,17 @@ impl Results {
     fn show(&self, hits: Vec<Hit>) {
         self.list.remove_all();
         for h in &hits {
-            let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-            line.append(&gtk::Image::builder().gicon(&h.icon).pixel_size(28).build());
-            let words = gtk::Box::new(gtk::Orientation::Vertical, 1);
-            words.set_valign(gtk::Align::Center);
-            words.append(&gtk::Label::builder().label(&h.title).xalign(0.0).ellipsize(pango::EllipsizeMode::End).build());
-            if !h.detail.is_empty() {
-                let d = gtk::Label::builder().label(&h.detail).xalign(0.0).ellipsize(pango::EllipsizeMode::End).build();
-                d.add_css_class("muted");
-                d.add_css_class("small");
-                words.append(&d);
-            }
-            line.append(&words);
+            let line = gtk::Box::new(gtk::Orientation::Horizontal, 14);
+            line.append(&gtk::Image::builder().gicon(&h.icon).pixel_size(34).build());
+            let title = gtk::Label::builder().label(&h.title).xalign(0.0).hexpand(true).ellipsize(pango::EllipsizeMode::End).build();
+            title.add_css_class("hit");
+            line.append(&title);
+            let kind = gtk::Label::builder().label(&h.kind).xalign(1.0).ellipsize(pango::EllipsizeMode::Start).max_width_chars(34).build();
+            kind.add_css_class("muted");
+            kind.add_css_class("small");
+            line.append(&kind);
             let row = gtk::ListBoxRow::builder().child(&line).build();
-            row.update_property(&[Property::Label(&format!("{}. {}", h.title, h.detail))]);
+            row.update_property(&[Property::Label(&format!("{}. {}. {}", h.title, h.kind, h.detail))]);
             self.list.append(&row);
         }
         if hits.is_empty() {
@@ -310,9 +311,11 @@ fn now(source: SearchSource, text: &str) -> Vec<Hit> {
                     let used = a.id().map_or(0, |i| s.apps.uses(&i)).min(8);
                     Hit {
                         title: a.name().into(),
+                        kind: tr("Program"),
                         detail: a.description().map(Into::into).unwrap_or_default(),
                         icon: a.icon().unwrap_or_else(|| themed("application-x-executable")),
-                        score: best + used,
+                        // What people look for most often is a program.
+                        score: best + used + 25,
                         open: Rc::new(move || shell().apps.start(&a)),
                     }
                 })
@@ -328,11 +331,13 @@ fn now(source: SearchSource, text: &str) -> Vec<Hit> {
                 .filter_map(|(title, help, page, key)| {
                     let own = score(title, text);
                     let all = format!("{title} {help} {key}").to_lowercase();
-                    let fit = words.iter().filter(|w| all.contains(**w)).count();
+                    // Two letters are in the help text of almost everything.
+                    let fit = words.iter().filter(|w| w.chars().count() > 2 && all.contains(**w)).count();
                     let score = own.saturating_sub(12).max(if !words.is_empty() && fit == words.len() { 45 } else { 0 });
                     let target = if key.is_empty() { page.clone() } else { format!("{page}.{key}") };
                     (score > 0).then(|| Hit {
                         title: title.clone(),
+                        kind: tr("Setting"),
                         detail: help.clone(),
                         icon: themed("org.iterum.Settings"),
                         score: score + if key.is_empty() { 6 } else { 0 },
@@ -349,6 +354,7 @@ fn now(source: SearchSource, text: &str) -> Vec<Hit> {
                 let v = show_number(v);
                 Hit {
                     title: format!("= {v}"),
+                    kind: tr("Press Enter to copy"),
                     detail: tr("Press Enter to copy the result"),
                     icon: themed("accessories-calculator"),
                     score: 120,
@@ -367,6 +373,7 @@ fn now(source: SearchSource, text: &str) -> Vec<Hit> {
                 let id = w.id;
                 (n >= 50).then(|| Hit {
                     title: w.title.clone(),
+                    kind: tr("Open window"),
                     detail: format!("{} · {}", tr("Open window"), s.apps.name(&w.app)),
                     icon: s.apps.icon(&w.app),
                     score: n.saturating_sub(5),
@@ -381,6 +388,7 @@ fn now(source: SearchSource, text: &str) -> Vec<Hit> {
             found
                 .then(|| Hit {
                     title: line.clone(),
+                    kind: tr("Command"),
                     detail: tr("Run this command"),
                     icon: themed("utilities-terminal"),
                     score: 30,

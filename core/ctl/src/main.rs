@@ -3,6 +3,7 @@
 
 use std::process::ExitCode;
 
+mod about;
 mod desktop;
 mod settings;
 mod sound;
@@ -29,10 +30,12 @@ Windows and desktops
   do ACTION [TO] [NAME=VALUE] do anything a shortcut can do
   actions                     every action, with an explanation
   devices, panels             names to use in your config files
+  speed                       how fast the desktop draws and opens menus
   events                      print everything that happens, for scripts
   screenshot FILE [screen=NAME | window=NUMBER | area=X,Y,W,H]
 
 System
+  about                       what this PC is and runs, with the logo
   load                        how busy the PC is
   processes                   what runs, busiest first
   end NUMBER [--force]        end a program
@@ -82,6 +85,7 @@ fn main() -> ExitCode {
         [command, rest @ ..] => settings::run(command, rest, json)
             .or_else(|| desktop::run(command, rest, json))
             .or_else(|| system::run(command, rest, json))
+            .or_else(|| (*command == "about").then(|| about::run(json)))
             .or_else(|| (*command == "sound").then(|| sound::run(rest, json))?)
             .unwrap_or_else(|| Err(format!("There is no command \"{command}\". See: iterumctl help"))),
     };

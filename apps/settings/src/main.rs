@@ -3,7 +3,12 @@
 //!
 //!     iterum-settings [PAGE | PAGE.SETTING]
 
-use std::cell::RefCell;
+mod look;
+mod pages;
+mod pc;
+mod sound;
+
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gtk::accessible::Property;
@@ -11,6 +16,7 @@ use gtk::{gio, glib, pango, prelude::*};
 use iterum_schema::{ComponentInfo, Setting};
 use iterum_ui::fold::Room;
 use iterum_ui::{Live, controls, theme, tr};
+use pages::PAGES;
 
 const APP: &str = "org.iterum.Settings";
 
@@ -21,8 +27,13 @@ struct Window {
     search: gtk::SearchEntry,
     title: gtk::Label,
     content: gtk::ScrolledWindow,
+    /// The order of the parts, for searching.
     order: Vec<&'static ComponentInfo>,
     message: gtk::Label,
+    steps: gtk::Box,
+    code: gtk::Label,
+    page: Cell<usize>,
+    searching: Cell<bool>,
 }
 
 fn main() -> glib::ExitCode {
@@ -32,6 +43,11 @@ fn main() -> glib::ExitCode {
     app.connect_startup(move |app| {
         let live = iterum_ui::start(APP);
         theme::install(&live);
+        let p = gtk::CssProvider::new();
+        p.load_from_string(CSS);
+        if let Some(d) = gtk::gdk::Display::default() {
+            gtk::style_context_add_provider_for_display(&d, &p, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
+        }
         *slot.borrow_mut() = Some(Window::new(app, live));
     });
     app.connect_command_line(move |_, line| {
@@ -44,160 +60,232 @@ fn main() -> glib::ExitCode {
     app.run()
 }
 
-/// Settings sorted by their group, in the order the groups first appear.
-fn order(live: &Live) -> Vec<&'static ComponentInfo> {
-    let all: Vec<&'static ComponentInfo> = live.with(|c| c.components().to_vec());
-    let mut groups: Vec<&str> = Vec::new();
-    for i in &all {
-        if !groups.contains(&i.group) {
-            groups.push(i.group);
-        }
-    }
-    let mut sorted = all;
-    sorted.sort_by_key(|i| groups.iter().position(|g| *g == i.group));
-    sorted
-}
-
-/// The picture beside a page's name.
-fn sign(page: &str) -> &'static str {
-    match page {
-        "theme" => "applications-graphics-symbolic",
-        "wallpaper" => "image-x-generic-symbolic",
-        "taskbar" | "desktop-strip" => "view-list-symbolic",
-        "dock" | "menu-bar" => "view-app-grid-symbolic",
-        "desktop-frame" | "windows" | "title-bar" => "window-new-symbolic",
-        "desktop-clock" => "preferences-system-time-symbolic",
-        "start-menu" => "view-grid-symbolic",
-        "search" => "system-search-symbolic",
-        "window-switcher" | "switcher" | "overview" | "desktops" => "view-paged-symbolic",
-        "notifications" => "notification-symbolic",
-        "quick-settings" => "emblem-system-symbolic",
-        "lock-screen" => "system-lock-screen-symbolic",
-        "boot-animation" => "media-playback-start-symbolic",
-        "snapping" | "tiling" | "dwindle" | "master" | "scrolling" | "tabs" => "view-dual-symbolic",
-        "animations" => "media-seek-forward-symbolic",
-        "shortcuts" | "keyboard" => "input-keyboard-symbolic",
-        "gestures" | "touchpad" => "input-touchpad-symbolic",
-        "mouse" | "pointer" | "hot-corners" => "input-mouse-symbolic",
-        "screens" => "video-display-symbolic",
-        "power" => "battery-symbolic",
-        "file-manager" => "folder-symbolic",
-        "terminal" => "utilities-terminal-symbolic",
-        "task-manager" => "utilities-system-monitor-symbolic",
-        "screenshots" => "camera-photo-symbolic",
-        _ => "preferences-other-symbolic",
-    }
-}
+const CSS: &str = "
+.page { padding: 2px 16px 18px; }
+.page > .title { font-size: 16px; font-weight: 600; margin: 8px 2px 0; }
+.what { font-weight: 500; }
+.help { font-size: 12px; }
+.style { padding: 7px; background: @it_lift; font-weight: 400; }
+.style:hover { background: @it_lift2; }
+.style:checked { background: @it_lift; box-shadow: inset 0 0 0 2px @it_accent; }
+.swatches button { padding: 0; min-width: 34px; min-height: 34px; background: none; border: none; box-shadow: none; border-radius: 99px; transition: transform 350ms cubic-bezier(0.2, 1.3, 0.4, 1); }
+.swatches button:hover { transform: scale(1.16); }
+.swatches colorbutton { min-width: 0; }
+.swatches colorbutton > button { min-width: 24px; min-height: 24px; margin: 5px 0 5px 8px; border-radius: 99px; }
+.swatches colorswatch { border-radius: 99px; min-width: 20px; min-height: 20px; }
+.section { background: @it_lift; }
+.section > button { background: none; padding: 12px 16px; font-weight: 400; }
+.section > button:hover { background: @it_lift; }
+.section .arrow { transition: transform 200ms; }
+.section.open .arrow { transform: rotate(90deg); }
+.section .card { background: none; }
+.coded { margin: 10px 14px 14px; padding: 18px; background: #0D1116; color: #CFD8DF; border-radius: 13px; }
+.coded .code-text { font-size: 12.5px; }
+.pill { font-size: 13px; }
+.pill:checked { background: @it_accent; color: @it_on_accent; }
+";
 
 impl Window {
     fn new(app: &gtk::Application, live: Live) -> Rc<Self> {
-        let order = order(&live);
-        let pages = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::Browse).build();
-        pages.add_css_class("sidebar");
-        pages.update_property(&[Property::Label(&tr("Pages"))]);
-        for info in &order {
-            let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-            line.append(&gtk::Image::builder().icon_name(sign(info.name)).pixel_size(16).build());
-            line.append(&gtk::Label::builder().label(tr(info.title)).xalign(0.0).ellipsize(pango::EllipsizeMode::End).build());
+        let order: Vec<_> = {
+            let all = live.with(|c| c.components().to_vec());
+            (0..PAGES.len()).flat_map(|n| pages::parts(n, &all)).collect()
+        };
+        let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::Browse).build();
+        list.add_css_class("sidebar");
+        list.update_property(&[Property::Label(&tr("Pages"))]);
+        for p in &PAGES {
+            let line = gtk::Box::new(gtk::Orientation::Horizontal, 11);
+            line.append(&gtk::Image::builder().icon_name(p.icon).pixel_size(18).build());
+            line.append(&gtk::Label::builder().label(tr(p.title)).xalign(0.0).ellipsize(pango::EllipsizeMode::End).build());
             let row = gtk::ListBoxRow::builder().child(&line).build();
-            row.update_property(&[Property::Label(&tr(info.title))]);
-            pages.append(&row);
+            row.update_property(&[Property::Label(&tr(p.title))]);
+            list.append(&row);
         }
-        {
-            let order = order.clone();
-            pages.set_header_func(move |row, before| {
-                let group = |r: &gtk::ListBoxRow| order[r.index() as usize].group;
-                if before.is_none_or(|b| group(b) != group(row)) {
-                    let h =
-                        gtk::Label::builder().label(tr(group(row))).xalign(0.0).margin_top(12).margin_bottom(4).margin_start(10).build();
-                    h.add_css_class("muted");
-                    h.add_css_class("small");
-                    h.add_css_class("heading");
-                    row.set_header(Some(&h));
-                } else {
-                    row.set_header(gtk::Widget::NONE);
-                }
-            });
-        }
-        let search =
-            gtk::SearchEntry::builder().placeholder_text(tr("Find a setting")).margin_start(8).margin_end(8).margin_top(10).build();
+        list.set_header_func(|row, before| {
+            let group = |r: &gtk::ListBoxRow| PAGES.get(r.index() as usize).map_or("", |p| p.group);
+            if !group(row).is_empty() && before.is_none_or(|b| group(b) != group(row)) {
+                let h = gtk::Label::builder().label(tr(group(row))).xalign(0.0).margin_top(14).margin_bottom(5).margin_start(10).build();
+                h.add_css_class("muted");
+                h.add_css_class("small");
+                h.add_css_class("heading");
+                row.set_header(Some(&h));
+            } else {
+                row.set_header(gtk::Widget::NONE);
+            }
+        });
+        let search = gtk::SearchEntry::builder()
+            .placeholder_text(tr("Find a setting"))
+            .width_chars(6)
+            .max_width_chars(17)
+            .valign(gtk::Align::Center)
+            .build();
         search.update_property(&[Property::Label(&tr("Find a setting"))]);
         let undo = controls::icon_button("edit-undo-symbolic", &tr("Undo"));
         undo.set_tooltip_text(Some(&tr("Take back the last change (Ctrl+Z)")));
         let redo = controls::icon_button("edit-redo-symbolic", &tr("Redo"));
         redo.set_tooltip_text(Some(&tr("Make it again (Ctrl+Shift+Z)")));
-        let steps = gtk::Box::builder().spacing(2).build();
+        // They come up with the first change.
+        let steps = gtk::Box::builder().spacing(2).margin_start(10).margin_end(10).margin_bottom(8).visible(false).build();
         for b in [&undo, &redo] {
             b.add_css_class("flat");
             steps.append(b);
         }
-        let message = gtk::Label::builder().xalign(0.0).wrap(true).margin_start(10).margin_end(10).margin_bottom(8).build();
+        let message = gtk::Label::builder().xalign(0.0).hexpand(true).ellipsize(pango::EllipsizeMode::End).margin_start(6).build();
         message.add_css_class("small");
         message.add_css_class("muted");
         message.set_accessible_role(gtk::AccessibleRole::Status);
+        steps.append(&message);
 
-        let side = gtk::Box::new(gtk::Orientation::Vertical, 6);
+        let side = gtk::Box::new(gtk::Orientation::Vertical, 0);
         side.set_hexpand(false);
         side.add_css_class("side");
         side.append(&iterum_ui::head::side_top());
-        side.append(&search);
-        let scroll = gtk::ScrolledWindow::builder().child(&pages).vexpand(true).hscrollbar_policy(gtk::PolicyType::Never).build();
-        side.append(&scroll);
-        side.append(&message);
-        let content = gtk::ScrolledWindow::builder().hexpand(true).hscrollbar_policy(gtk::PolicyType::Never).build();
+        side.append(
+            &gtk::ScrolledWindow::builder()
+                .child(&list)
+                .vexpand(true)
+                .hscrollbar_policy(gtk::PolicyType::Never)
+                .vscrollbar_policy(gtk::PolicyType::External)
+                .build(),
+        );
+        side.append(&steps);
+        let content = gtk::ScrolledWindow::builder().hexpand(true).vexpand(true).hscrollbar_policy(gtk::PolicyType::Never).build();
         let both = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         both.append(&side);
         let title = iterum_ui::head::title(&tr("Settings"));
         let right = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        let top = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        right.add_css_class("main");
+        let top = gtk::Box::builder().spacing(12).build();
         top.append(&title);
-        top.append(&steps);
+        top.append(&search);
+        // With little room the box makes way for its sign, and the title makes way for the box.
+        let find = controls::icon_button("system-search-symbolic", &tr("Find a setting"));
+        find.add_css_class("flat");
+        find.set_visible(false);
+        top.append(&find);
+        let little = Rc::new(Cell::new(false));
+        let (s, t, f) = (search.clone(), title.clone(), find.clone());
+        find.connect_clicked(move |_| {
+            t.set_visible(false);
+            f.set_visible(false);
+            s.set_visible(true);
+            s.set_hexpand(true);
+            s.grab_focus();
+        });
+        let (t, f, l) = (title.clone(), find.clone(), little.clone());
+        search.connect_stop_search(move |s| {
+            s.set_text("");
+            if l.get() {
+                s.set_visible(false);
+                t.set_visible(true);
+                f.set_visible(true);
+            }
+        });
+        let words = gtk::Box::builder().spacing(7).build();
+        words.append(&gtk::Image::builder().icon_name("iterum-code-symbolic").pixel_size(15).build());
+        words.append(&gtk::Label::new(Some(&tr("Show code"))));
+        let show = gtk::ToggleButton::builder().child(&words).valign(gtk::Align::Center).build();
+        show.add_css_class("pill");
+        show.update_property(&[Property::Label(&tr("Show code"))]);
+        top.append(&show);
         right.append(&iterum_ui::head::row(&top));
-        content.set_vexpand(true);
-        right.append(&content);
+        // The same settings as lines in a file, beside the controls.
+        let code = gtk::Label::builder().xalign(0.0).yalign(0.0).selectable(true).build();
+        code.add_css_class("code-text");
+        code.add_css_class("mono");
+        let coded = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(12).width_request(270).build();
+        coded.add_css_class("coded");
+        coded.append(&gtk::ScrolledWindow::builder().child(&code).vexpand(true).build());
+        let panel = gtk::Revealer::builder()
+            .child(&coded)
+            .transition_type(gtk::RevealerTransitionType::SlideLeft)
+            .transition_duration(260)
+            .halign(gtk::Align::End)
+            .build();
+        let under = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        under.append(&content);
+        under.append(&panel);
+        right.append(&under);
         both.append(&right);
+        let p = panel.clone();
+        show.connect_toggled(move |b| {
+            p.set_reveal_child(b.is_active());
+            controls::show_code(b.is_active());
+        });
+        let (width, height) = iterum_ui::head::size(&live.get(), 900, 580);
         let window = gtk::ApplicationWindow::builder()
             .application(app)
             .title(tr("Settings"))
-            .default_width(980)
-            .default_height(680)
+            .default_width(width)
+            .default_height(height)
             .child(&{
-                // With little room the search moves over the page, and the pages show only their signs.
-                let (side, right, search, message, pages) = (side.clone(), right.clone(), search.clone(), message.clone(), pages.clone());
+                let (list, show, panel, search, title) = (list.clone(), show.clone(), panel.clone(), search.clone(), title.clone());
                 iterum_ui::fold::Fold::new(&both, move |room| {
-                    let narrow = room < Room::Plenty;
-                    side.set_width_request(if narrow { 46 } else { 230 });
-                    message.set_visible(!narrow);
-                    iterum_ui::fold::only_signs(&pages, narrow);
-                    let home = if narrow { &right } else { &side };
-                    if search.parent().as_ref() != Some(home.upcast_ref()) {
-                        search.unparent();
-                        home.insert_child_after(&search, home.first_child().as_ref());
+                    iterum_ui::fold::only_signs(&list, room < Room::Plenty);
+                    // Its panel only has room beside the page in a wide window.
+                    show.set_visible(room == Room::Plenty);
+                    let small = room == Room::Little;
+                    if little.replace(small) != small {
+                        search.set_visible(!small || !search.text().is_empty());
+                        search.set_hexpand(false);
+                        title.set_visible(true);
+                        find.set_visible(small);
                     }
+                    panel.set_visible(room == Room::Plenty);
                 })
             })
             .build();
+        let pages = list;
 
-        let me = Rc::new(Self { live, window, pages, search, title, content, order, message });
+        let me = Rc::new(Self {
+            live,
+            window,
+            pages,
+            search,
+            title,
+            content,
+            order,
+            message,
+            steps,
+            code,
+            page: Cell::new(0),
+            searching: Cell::new(false),
+        });
         me.connect(&undo, &redo);
+        let weak = Rc::downgrade(&me);
+        me.live.follow(&me.window, move |changed| {
+            if let Some(m) = weak.upgrade() {
+                if !changed.is_empty() {
+                    m.steps.set_visible(true);
+                }
+                m.write_code();
+            }
+        });
         me
     }
 
     fn connect(self: &Rc<Self>, undo: &gtk::Button, redo: &gtk::Button) {
         let me = self.clone();
         self.pages.connect_row_selected(move |_, row| {
-            if let Some(r) = row {
-                me.page(me.order[r.index() as usize], None);
+            // The list says it again when it gets the focus. That must not close what was opened.
+            if let Some(r) = row.filter(|r| me.page.get() != r.index() as usize || me.content.child().is_none()) {
+                me.page(r.index() as usize, None, None);
             }
         });
         let me = self.clone();
         self.search.connect_search_changed(move |s| {
             let wanted = s.text().trim().to_lowercase();
             if wanted.is_empty() {
+                // Emptying a box that was empty is no reason to build the page again.
+                if !me.searching.replace(false) {
+                    return;
+                }
                 if let Some(r) = me.pages.selected_row() {
-                    me.page(me.order[r.index() as usize], None);
+                    me.page(r.index() as usize, None, None);
                 }
             } else {
+                me.searching.set(true);
                 me.found(&wanted);
             }
         });
@@ -225,7 +313,11 @@ impl Window {
         keys.add_shortcut(gtk::Shortcut::new(
             gtk::ShortcutTrigger::parse_string("<Control>f"),
             Some(gtk::CallbackAction::new(move |_, _| {
-                me.search.grab_focus();
+                if me.search.is_visible() {
+                    me.search.grab_focus();
+                } else if let Some(b) = me.search.next_sibling().and_downcast::<gtk::Button>() {
+                    b.emit_clicked();
+                }
                 glib::Propagation::Stop
             })),
         ));
@@ -243,51 +335,72 @@ impl Window {
     }
 
     fn show(self: &Rc<Self>, wanted: Option<&str>) {
-        let (page, setting) = wanted.map_or(("theme", None), |w| w.split_once('.').map_or((w, None), |(p, s)| (p, Some(s))));
+        let (part, setting) = wanted.map_or(("look", None), |w| w.split_once('.').map_or((w, None), |(p, s)| (p, Some(s))));
         if wanted.is_some() || self.pages.selected_row().is_none() {
-            let i = self.order.iter().position(|i| i.name == page).unwrap_or(0);
+            let i = pages::find(part).unwrap_or(PAGES.len() - 1);
+            self.searching.set(false);
             self.search.set_text("");
             self.pages.select_row(self.pages.row_at_index(i as i32).as_ref());
-            if setting.is_some() {
-                self.page(self.order[i], setting);
+            // A part of a page opens its section there.
+            if self.order.iter().any(|i| i.name == part) {
+                self.page(i, Some(part), setting);
             }
         }
         self.window.present();
     }
 
     fn column() -> gtk::Box {
-        gtk::Box::builder()
-            .orientation(gtk::Orientation::Vertical)
-            .spacing(12)
-            .margin_top(6)
-            .margin_bottom(28)
-            .margin_start(12)
-            .margin_end(16)
-            .build()
+        let b = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(12).build();
+        b.add_css_class("page");
+        b
     }
 
-    fn page(&self, info: &'static ComponentInfo, focus: Option<&str>) {
+    /// Shows a page. `part` opens its section, and `focus` goes to one setting in it.
+    fn page(&self, n: usize, part: Option<&str>, focus: Option<&str>) {
+        let page = &PAGES[n];
+        self.page.set(n);
         let column = Self::column();
-        self.title.set_label(&tr(info.title));
-        let help = gtk::Label::builder().label(tr(info.help)).xalign(0.0).wrap(true).build();
-        help.add_css_class("muted");
-        column.append(&help);
-        self.problems(&column, info);
-        let (simple, advanced): (Vec<_>, Vec<_>) = info.settings.iter().partition(|s| !s.advanced);
-        let mut target = None;
-        if !simple.is_empty() {
-            column.append(&self.card(info, &simple, focus, &mut target));
+        self.title.set_label(&tr(page.title));
+        match page.id {
+            "look" => look::top(&self.live).iter().for_each(|w| column.append(w)),
+            "shortcuts" => column.append(&look::card([controls::fact(
+                &tr("Set"),
+                &tr("Works with any design"),
+                &iterum_ui::mini::shortcuts(&self.live),
+            )])),
+            "sound" => column.append(&sound::page(&self.live)),
+            "network" => column.append(&pc::network()),
+            "power" => column.append(&pc::power()),
+            "security" => column.append(&pc::security()),
+            "about" => column.append(&pc::about()),
+            _ => {}
         }
-        if !advanced.is_empty() {
-            let e = gtk::Expander::builder().label(tr("Advanced")).margin_top(6).build();
-            let card = self.card(info, &advanced, focus, &mut target);
-            card.set_margin_top(10);
-            e.set_child(Some(&card));
-            e.set_expanded(focus.is_some_and(|f| advanced.iter().any(|s| s.key == f)));
-            column.append(&e);
+        let all = pages::parts(n, &self.order);
+        let mut target = None;
+        for list in page.top {
+            let l = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).build();
+            l.add_css_class("card");
+            for s in *list {
+                let found = s.split_once('.').and_then(|(part, key)| {
+                    let info = *all.iter().find(|i| i.name == part)?;
+                    Some(controls::row(&self.live, info, info.settings.iter().find(|s| s.key == key)?))
+                });
+                if let Some(r) = found {
+                    l.append(&r);
+                }
+            }
+            column.append(&l);
+        }
+        // A page with one part and nothing above it shows it at once.
+        let single = all.len() == 1 && page.top.is_empty();
+        for info in &all {
+            self.problems(&column, info);
+            let open = single || part == Some(info.name);
+            self.section(&column, info, single, open, focus, &mut target);
         }
         self.content.set_child(Some(&column));
         self.content.vadjustment().set_value(0.0);
+        self.write_code();
         if let Some(row) = target {
             glib::idle_add_local_once(move || {
                 row.child_focus(gtk::DirectionType::TabForward);
@@ -295,23 +408,127 @@ impl Window {
         }
     }
 
-    fn card(
+    /// Everything one part has. It is only made when it is opened, so a page is there at once.
+    fn section(
         &self,
+        column: &gtk::Box,
         info: &'static ComponentInfo,
-        settings: &[&'static Setting],
+        bare: bool,
+        open: bool,
         focus: Option<&str>,
         target: &mut Option<gtk::ListBoxRow>,
-    ) -> gtk::ListBox {
-        let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).build();
-        list.add_css_class("card");
-        for s in settings {
-            let row = controls::row(&self.live, info, s);
-            if focus == Some(s.key) {
-                *target = Some(row.clone());
+    ) {
+        let (simple, advanced): (Vec<&'static Setting>, Vec<_>) = info.settings.iter().partition(|s| !s.advanced);
+        let fill = |to: &gtk::Box, live: &Live, focus: Option<&str>, target: &mut Option<gtk::ListBoxRow>| {
+            if !simple.is_empty() {
+                to.append(&card(live, info, &simple, focus, target));
             }
-            list.append(&row);
+            if !advanced.is_empty() {
+                let e = gtk::Expander::builder().label(tr("Advanced")).margin_top(6).margin_start(16).margin_bottom(12).build();
+                e.set_child(Some(&card(live, info, &advanced, focus, target)));
+                e.set_expanded(focus.is_some_and(|f| advanced.iter().any(|s| s.key == f)));
+                to.append(&e);
+            }
+        };
+        if bare {
+            let to = gtk::Box::new(gtk::Orientation::Vertical, 6);
+            fill(&to, &self.live, focus, target);
+            column.append(&to);
+            return;
         }
-        list
+        let all = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        all.add_css_class("card");
+        all.add_css_class("section");
+        let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        let words = gtk::Box::builder().orientation(gtk::Orientation::Vertical).hexpand(true).build();
+        let name = if info.name == "theme" { tr("Fonts, icons and more") } else { tr(info.title) };
+        for (t, class) in [(name.clone(), "what"), (tr(info.help), "help")] {
+            let l = gtk::Label::builder().label(&t).xalign(0.0).wrap(true).build();
+            l.add_css_class(class);
+            words.append(&l);
+        }
+        if let Some(l) = words.last_child() {
+            l.add_css_class("muted");
+        }
+        line.append(&words);
+        let arrow = gtk::Image::builder().icon_name("go-next-symbolic").pixel_size(16).build();
+        arrow.add_css_class("arrow");
+        line.append(&arrow);
+        let head = gtk::ToggleButton::builder().child(&line).build();
+        head.update_property(&[Property::Label(&name)]);
+        all.append(&head);
+        let inside = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        let slide = gtk::Revealer::builder().child(&inside).transition_duration(200).build();
+        all.append(&slide);
+        if open {
+            fill(&inside, &self.live, focus, target);
+            slide.set_reveal_child(true);
+            head.set_active(true);
+            all.add_css_class("open");
+        }
+        let (simple, advanced, live) = (simple.clone(), advanced.clone(), self.live.clone());
+        let whole = all.downgrade();
+        head.connect_toggled(move |b| {
+            if b.is_active() && inside.first_child().is_none() {
+                if !simple.is_empty() {
+                    inside.append(&card(&live, info, &simple, None, &mut None));
+                }
+                if !advanced.is_empty() {
+                    let e = gtk::Expander::builder().label(tr("Advanced")).margin_top(6).margin_start(16).margin_bottom(12).build();
+                    e.set_child(Some(&card(&live, info, &advanced, None, &mut None)));
+                    inside.append(&e);
+                }
+            }
+            slide.set_reveal_child(b.is_active());
+            if let Some(w) = whole.upgrade() {
+                if b.is_active() { w.add_css_class("open") } else { w.remove_css_class("open") }
+            }
+        });
+        column.append(&all);
+        if open && focus.is_none() && !PAGES[self.page.get()].parts.first().is_some_and(|p| *p == info.name) {
+            // Far down on the page, so it is brought into view.
+            let view = self.content.clone();
+            glib::timeout_add_local_once(std::time::Duration::from_millis(60), move || {
+                if let (Some(p), Some(b)) = (view.child(), view.child().and_then(|c| all.compute_bounds(&c))) {
+                    let _ = p;
+                    view.vadjustment().set_value(f64::from(b.y()) - 8.0);
+                }
+            });
+        }
+    }
+
+    /// The settings of the page as they stand in the files.
+    fn write_code(&self) {
+        let dye = |c: &str, t: &str| format!("<span foreground=\"{c}\">{}</span>", glib::markup_escape_text(t));
+        let mut out = String::new();
+        for info in pages::parts(self.page.get(), &self.order) {
+            // What you set yourself, or the main settings while there is nothing yet.
+            let own: Vec<_> =
+                info.settings.iter().filter(|s| self.live.with(|c| c.origin(info.name, s.key)) == iterum_config::Origin::User).collect();
+            let first = PAGES[self.page.get()].parts.first() == Some(&info.name);
+            let list = if own.is_empty() && first { info.settings.iter().filter(|s| !s.advanced).take(9).collect() } else { own };
+            if list.is_empty() {
+                continue;
+            }
+            out.push_str(&dye("#74818B", &format!("// {}.kdl\n", info.file)));
+            let bare = ComponentInfo { bare: true, ..info.clone() };
+            if !info.bare {
+                out.push_str(&format!("{} {{\n", dye("#FF9E64", info.name)));
+            }
+            for s in list {
+                for l in iterum_config::snippet(&bare, s, &self.live.value(info.name, s.key)).trim_end().lines() {
+                    let indent = if info.bare { "" } else { "    " };
+                    let (key, rest) = l.split_once(' ').unwrap_or((l, ""));
+                    let tint = if rest.starts_with('"') { "#A8E08F" } else { "#F2B01E" };
+                    out.push_str(&format!("{indent}{} {}\n", dye("#8ECBFF", key), dye(tint, rest)));
+                }
+            }
+            out.push_str(if info.bare { "\n" } else { "}\n\n" });
+        }
+        if out.is_empty() {
+            out = dye("#74818B", &tr("// Nothing on this page is in a file."));
+        }
+        self.code.set_markup(out.trim_end());
     }
 
     /// Mistakes in the files, on the page they belong to.
@@ -368,8 +585,27 @@ impl Window {
             place.add_css_class("muted");
             place.add_css_class("small");
             column.append(&place);
-            column.append(&self.card(info, &[s], None, &mut None));
+            column.append(&card(&self.live, info, &[s], None, &mut None));
         }
         self.content.set_child(Some(&column));
     }
+}
+
+fn card(
+    live: &Live,
+    info: &'static ComponentInfo,
+    settings: &[&'static Setting],
+    focus: Option<&str>,
+    target: &mut Option<gtk::ListBoxRow>,
+) -> gtk::ListBox {
+    let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).build();
+    list.add_css_class("card");
+    for s in settings {
+        let row = controls::row(live, info, s);
+        if focus == Some(s.key) {
+            *target = Some(row.clone());
+        }
+        list.append(&row);
+    }
+    list
 }

@@ -45,7 +45,7 @@ class VMError(Exception):
 
 class VM:
     def __init__(self, iso=None, disk=None, uefi=True, memory=2048, cpus=4, units=None, picture=None,
-                 size=(1280, 800), share=None, extra=(), firmware_vars=None, cmdline_agent=True):
+                 size=(1280, 800), share=None, extra=(), firmware_vars=None, wrap=()):
         self.dir = Path(tempfile.mkdtemp(prefix="iterum-vm-"))
         self.size = size
         self.started = time.monotonic()
@@ -80,7 +80,7 @@ class VM:
         for name, text in creds.items():
             args += ["-smbios", f"type=11,value=io.systemd.credential.binary:{name}={base64.b64encode(text.encode()).decode()}"]
         self.errors = open(self.dir / "qemu.log", "w")
-        self.process = subprocess.Popen([*args, *extra], stdout=self.errors, stderr=subprocess.STDOUT, cwd=self.dir)
+        self.process = subprocess.Popen([*wrap, *args, *extra], stdout=self.errors, stderr=subprocess.STDOUT, cwd=self.dir)
         self.qmp_socket = self._connect("qmp")
         self.qmp_file = self.qmp_socket.makefile("rw")
         self.qmp_file.readline()

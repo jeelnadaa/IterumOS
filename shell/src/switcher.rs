@@ -8,7 +8,7 @@ use gtk::accessible::Property;
 use gtk::{glib, pango, prelude::*};
 use gtk4_layer_shell::{KeyboardMode, Layer, LayerShell};
 use iterum_components::{Edge as Side, Overview, Switcher as Settings, SwitcherStyle};
-use iterum_ipc::{Request, State, Target, Window};
+use iterum_ipc::{Reply, Request, State, Target, Window};
 use iterum_ui::tr;
 
 use crate::panel::{self, Menu, Place, clear};
@@ -42,6 +42,37 @@ fn fitted(w: &Window, height: f64, widest: f64) -> (i32, i32) {
     (width.round() as i32, (width / shape).min(height).round() as i32)
 }
 
+/// The part of the screen the windows are spread over.
+#[derive(Clone, Copy)]
+struct Space {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+
+/// The middle and the scale for each window, in rows. The last row is in the middle.
+fn spread(sizes: &[(f64, f64)], free: Space, gap: f64) -> Vec<(f64, f64, f64)> {
+    let count = sizes.len();
+    if count == 0 {
+        return vec![];
+    }
+    let columns = (count as f64).sqrt().ceil() as usize;
+    let rows = count.div_ceil(columns);
+    let (cw, ch) = (free.width / columns as f64, free.height / rows as f64);
+    let last = count - columns * (rows - 1);
+    sizes
+        .iter()
+        .enumerate()
+        .map(|(i, (w, h))| {
+            let (row, column) = (i / columns, i % columns);
+            let k = ((cw - gap) / w.max(1.0)).min((ch - gap) / h.max(1.0)).clamp(0.05, 0.8);
+            let missing = if row == rows - 1 { columns - last } else { 0 };
+            (free.x + cw * (column as f64 + 0.5 + missing as f64 / 2.0), free.y + ch * (row as f64 + 0.5), k)
+        })
+        .collect()
+}
+
 impl Switcher {
     pub fn new(app: &gtk::Application) -> Rc<Self> {
         let window = panel::surface(app, "switcher", Layer::Overlay);
@@ -62,6 +93,29 @@ impl Switcher {
         page.add_css_class("overview");
         let all = Menu::new(app, "overview", Place::Full, &page);
         all.window.update_property(&[Property::Label(&tr("All windows and desktops"))]);
+        // The bar and the Dock stay in use beside it.
+        all.window.connect_map(|w| {
+            let w = w.downgrade();
+            glib::idle_add_local_once(move || {
+                let Some(w) = w.upgrade() else { return };
+                let Some(Reply::Panels(panels)) = shell().desk.ask(&Request::Panels) else { return };
+                let state = shell().desk.fresh();
+                let Some(screen) = state.screens.iter().find(|x| x.focused).or(state.screens.first()) else { return };
+                let region = gtk::cairo::Region::create_rectangle(&gtk::cairo::RectangleInt::new(0, 0, screen.width, screen.height));
+                for p in panels
+                    .iter()
+                    .filter(|p| p.screen == screen.name && matches!(p.name.as_str(), "iterum-taskbar" | "iterum-dock" | "iterum-menubar"))
+                {
+                    let bar = gtk::cairo::RectangleInt::new(p.x - screen.x, p.y - screen.y, p.width, p.height);
+                    let _ = region.subtract_rectangle(&bar);
+                }
+                if let Some(s) = w.surface() {
+                    s.set_input_region(Some(&region));
+                }
+            });
+        });
+        // However it closes, the windows go back to where they were.
+        all.window.connect_hide(|_| drop(shell().desk.ask(&Request::Spread { windows: vec![], dim: 0.0, blur: false })));
         let me = Rc::new(Self { window, sheet, title, items: RefCell::default(), round: Cell::new(0), open: Cell::new(false), all, page });
         let weak = Rc::downgrade(&me);
         glib::idle_add_local_once(move || {
@@ -145,18 +199,27 @@ impl Switcher {
             column.add_css_class("item");
             match set.style {
                 SwitcherStyle::Thumbnails => {
-                    column.append(&head(w, 22));
-                    let (width, height) = fitted(w, size, f64::from(screen) * 0.3);
-                    let picture = gtk::Picture::builder()
-                        .content_fit(gtk::ContentFit::Contain)
-                        .width_request(width)
-                        .height_request(height)
-                        .valign(gtk::Align::Center)
-                        .vexpand(true)
-                        .build();
+                    let name = gtk::Box::builder().spacing(9).halign(gtk::Align::Center).build();
+                    name.append(&gtk::Image::builder().gicon(&s.apps.icon(&w.app)).pixel_size(25).build());
+                    // The title says which one when a program has several windows.
+                    let several = windows.iter().filter(|i| state.windows.iter().any(|o| o.id == **i && o.app == w.app)).count() > 1;
+                    let title = if several && !w.title.is_empty() { w.title.clone() } else { s.apps.name(&w.app) };
+                    let label = gtk::Label::builder().label(&title).ellipsize(pango::EllipsizeMode::End).max_width_chars(18).build();
+                    label.add_css_class("hit");
+                    name.append(&label);
+                    column.append(&name);
+                    // Every card is as wide, so the row is calm.
+                    let widest = size * 23.0 / 15.0;
+                    column.set_width_request(widest as i32);
+                    let (width, height) = fitted(w, size, widest);
+                    let picture = gtk::Picture::builder().content_fit(gtk::ContentFit::Contain).overflow(gtk::Overflow::Hidden).build();
+                    // The picture has twice the points, for sharp screens. Its size here is that of the box.
+                    let room = gtk::Overlay::builder().halign(gtk::Align::Center).valign(gtk::Align::Center).vexpand(true).build();
+                    room.set_child(Some(&gtk::Box::builder().width_request(width).height_request(height).build()));
+                    room.add_overlay(&picture);
                     picture.set_paintable(s.desk.picture(Target::Window(*id), width as u32 * 2, height as u32 * 2).as_ref());
-                    column.append(&picture);
-                    row_width += f64::from(width) + 30.0;
+                    column.append(&room);
+                    row_width += widest + 34.0;
                 }
                 SwitcherStyle::Icons => {
                     column.append(&gtk::Image::builder().gicon(&s.apps.icon(&w.app)).pixel_size(set.size as i32).build());
@@ -200,95 +263,104 @@ impl Switcher {
         clear(&self.page);
         let s = shell();
         let set = s.live.get::<Overview>();
-        let state: State = s.desk.state().clone();
+        let state: State = s.desk.fresh();
         let Some(screen) = state.screens.iter().find(|x| x.focused).or(state.screens.first()).cloned() else { return };
         let app = state.windows.iter().find(|w| Some(w.id) == state.focused).map(|w| w.app.clone());
-        let windows: Vec<&Window> = state
+        let mut windows: Vec<&Window> = state
             .windows
             .iter()
             .filter(|w| {
-                w.hidden_desktop.is_none() && (w.desktop == screen.desktop || w.all_desktops || one_program) && w.screen == screen.name
+                w.hidden_desktop.is_none() && !w.minimized && (w.desktop == screen.desktop || w.all_desktops) && w.screen == screen.name
             })
             .filter(|w| !one_program || app.as_ref() == Some(&w.app))
             .collect();
-        let desks = self.desks(&state, &screen);
-        let top = matches!(set.desktops_position, Side::Top | Side::Left);
-        if set.desktops && top {
-            self.page.append(&desks);
-        }
-        if set.search {
-            let hint = gtk::Label::builder().label(tr("Type to search")).margin_top(14).build();
-            hint.add_css_class("muted");
-            self.page.append(&hint);
-        }
-        // Windows are as large as the space allows.
-        let count = windows.len().max(1) as f64;
-        let columns = (count.sqrt() * 1.25).ceil().max(1.0);
-        let rows = (count / columns).ceil().max(1.0);
-        let gap = f64::from(set.gap);
-        let width = ((f64::from(screen.width) - 80.0) / columns - gap - 24.0).max(120.0);
-        let height = ((f64::from(screen.height) - 260.0) / rows - gap - 50.0).max(90.0);
-        let grid = gtk::FlowBox::builder()
-            .max_children_per_line(columns as u32)
-            .min_children_per_line(columns as u32)
-            .selection_mode(gtk::SelectionMode::None)
-            .halign(gtk::Align::Center)
-            .valign(gtk::Align::Center)
-            .vexpand(true)
-            .column_spacing(set.gap)
-            .row_spacing(set.gap)
-            .build();
-        for w in windows {
-            let column = gtk::Box::new(gtk::Orientation::Vertical, 6);
-            let top = head(w, 26);
-            top.set_hexpand(true);
-            let close = iterum_ui::controls::icon_button("window-close-symbolic", &format!("{} {}", tr("Close"), w.title));
-            let bar = gtk::Box::new(gtk::Orientation::Horizontal, 4);
-            bar.append(&top);
-            bar.append(&close);
-            column.append(&bar);
-            let (pw, ph) = fitted(w, height, width);
-            let picture = gtk::Picture::builder().content_fit(gtk::ContentFit::Contain).width_request(pw).height_request(ph).build();
-            picture.set_paintable(s.desk.picture(Target::Window(w.id), pw as u32 * 2, ph as u32 * 2).as_ref());
-            column.append(&picture);
-            let b = gtk::Button::builder().child(&column).build();
+        // Always at the same place, whichever was used last.
+        windows.sort_by_key(|w| w.id);
+        let free = Space { x: 70.0, y: 190.0, width: f64::from(screen.width) - 140.0, height: f64::from(screen.height) - 260.0 };
+        let sizes: Vec<(f64, f64)> = windows.iter().map(|w| (f64::from(w.width), f64::from(w.height))).collect();
+        let places = spread(&sizes, free, f64::from(set.gap));
+
+        // The compositor shows the windows themselves. Here is only what can be pressed.
+        let ground = gtk::Fixed::new();
+        ground.set_hexpand(true);
+        ground.set_vexpand(true);
+        let mut all = Vec::new();
+        for (w, p) in windows.iter().zip(&places) {
+            let (cx, cy, k) = *p;
+            all.push(iterum_ipc::Place { window: w.id, x: f64::from(screen.x) + cx, y: f64::from(screen.y) + cy, scale: k });
+            let over = gtk::Overlay::new();
+            let b = gtk::Button::new();
             b.add_css_class("item");
+            b.set_size_request((f64::from(w.width) * k) as i32, (f64::from(w.height) * k) as i32);
             b.update_property(&[Property::Label(&format!("{}: {}", s.apps.name(&w.app), w.title))]);
             // Dragging a window onto a desktop moves it there.
             let drag = gtk::DragSource::new();
             drag.set_content(Some(&gtk::gdk::ContentProvider::for_value(&w.id.to_value())));
             b.add_controller(drag);
-            let (id, all) = (w.id, Rc::downgrade(&self.all));
+            let (id, menu) = (w.id, Rc::downgrade(&self.all));
             b.connect_clicked(move |_| {
-                if let Some(a) = all.upgrade() {
+                if let Some(a) = menu.upgrade() {
                     a.close();
                 }
                 shell().desk.do_on("focus", id);
             });
-            let (g, child) = (grid.downgrade(), b.downgrade());
+            over.set_child(Some(&b));
+            // Its name and the button to close it come up under the pointer.
+            let top = head(w, 26);
+            top.add_css_class("name");
+            top.set_halign(gtk::Align::Center);
+            top.set_valign(gtk::Align::End);
+            top.set_can_target(false);
+            over.add_overlay(&top);
+            let close = iterum_ui::controls::icon_button("window-close-symbolic", &format!("{} {}", tr("Close"), w.title));
+            close.add_css_class("shut");
+            close.set_halign(gtk::Align::End);
+            close.set_valign(gtk::Align::Start);
+            let me = Rc::downgrade(self);
             close.connect_clicked(move |_| {
                 shell().desk.do_on("close", id);
-                if let (Some(g), Some(c)) = (g.upgrade(), child.upgrade().and_then(|c| c.parent())) {
-                    g.remove(&c);
-                }
+                let me = me.clone();
+                glib::timeout_add_local_once(std::time::Duration::from_millis(300), move || {
+                    if let Some(m) = me.upgrade().filter(|m| m.all.is_open()) {
+                        m.fill_overview(one_program);
+                    }
+                });
             });
-            grid.insert(&b, -1);
+            over.add_overlay(&close);
+            over.add_css_class("spread");
+            ground.put(&over, cx - f64::from(w.width) * k / 2.0, cy - f64::from(w.height) * k / 2.0);
         }
-        if count < 2.0 && state.windows.is_empty() {
-            let l = gtk::Label::builder().label(tr("No windows are open")).vexpand(true).build();
+        if windows.is_empty() {
+            // Without a window there is still a darker desktop to choose another one on.
+            all.push(iterum_ipc::Place { window: 0, x: 0.0, y: 0.0, scale: 1.0 });
+            let l = gtk::Label::builder().label(tr("No windows are open")).build();
             l.add_css_class("title");
-            self.page.append(&l);
-        } else {
-            self.page.append(&grid);
+            ground.put(&l, f64::from(screen.width) / 2.0 - 90.0, f64::from(screen.height) / 2.0);
         }
-        if set.desktops && !top {
-            self.page.append(&desks);
+        s.desk.ask(&Request::Spread { windows: all, dim: f64::from(set.dim) / 100.0, blur: set.blur });
+        let page = gtk::Overlay::new();
+        page.set_child(Some(&ground));
+        if set.desktops {
+            let desks = self.desks(&state, &screen);
+            let (h, v) = match set.desktops_position {
+                Side::Top => (gtk::Align::Center, gtk::Align::Start),
+                Side::Bottom => (gtk::Align::Center, gtk::Align::End),
+                Side::Left => (gtk::Align::Start, gtk::Align::Center),
+                Side::Right => (gtk::Align::End, gtk::Align::Center),
+            };
+            desks.set_halign(h);
+            desks.set_valign(v);
+            // Clear of a menu bar, a taskbar or a Dock.
+            desks.set_margin_top(if v == gtk::Align::Start { 22 } else { 0 });
+            desks.set_margin_bottom(if v == gtk::Align::End { 78 } else { 0 });
+            page.add_overlay(&desks);
         }
-        self.wire(&grid, set.search);
+        self.page.append(&page);
+        self.wire(&ground, set.search);
     }
 
     /// Clicking beside a window closes the overview, and typing starts a search.
-    fn wire(self: &Rc<Self>, grid: &gtk::FlowBox, search: bool) {
+    fn wire(self: &Rc<Self>, grid: &gtk::Fixed, search: bool) {
         let click = gtk::GestureClick::new();
         let all = Rc::downgrade(&self.all);
         click.connect_released(move |g, _, x, y| {
@@ -392,6 +464,28 @@ impl Switcher {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn windows_are_spread_without_touching() {
+        let free = Space { x: 70.0, y: 190.0, width: 1300.0, height: 640.0 };
+        assert!(spread(&[], free, 40.0).is_empty());
+        let one = spread(&[(860.0, 540.0)], free, 40.0);
+        assert_eq!(one, [(720.0, 510.0, 0.8)], "a single window is in the middle, a little smaller");
+        for count in 1..=30 {
+            let sizes: Vec<_> = (0..count).map(|i| (300.0 + 90.0 * f64::from(i % 13), 900.0 - 60.0 * f64::from(i % 11))).collect();
+            let places = spread(&sizes, free, 40.0);
+            let r: Vec<_> = sizes.iter().zip(&places).map(|((w, h), (x, y, k))| (x - w * k / 2.0, y - h * k / 2.0, w * k, h * k)).collect();
+            for (i, a) in r.iter().enumerate() {
+                assert!(
+                    a.0 >= free.x && a.1 >= free.y && a.0 + a.2 <= free.x + free.width && a.1 + a.3 <= free.y + free.height,
+                    "{count}: {a:?}"
+                );
+                for b in &r[i + 1..] {
+                    assert!(a.0 + a.2 <= b.0 || b.0 + b.2 <= a.0 || a.1 + a.3 <= b.1 || b.1 + b.3 <= a.1, "{count}: {a:?} {b:?}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn previews_keep_the_shape_of_the_window() {

@@ -18,7 +18,7 @@
 3. [Architecture](#3-architecture)
 4. [Desktop and default experience](#4-desktop-and-default-experience)
 5. [Customization system](#5-customization-system)
-6. [Customizing other apps](#6-customizing-other-apps)
+6. [Every app in the design](#6-every-app-in-the-design)
 7. [Built-in guide](#7-built-in-guide)
 8. [Packages and custom builds](#8-packages-and-custom-builds)
 9. [Performance](#9-performance)
@@ -261,6 +261,7 @@ The owner asked for three complete designs. They are drawn first and shown to th
   - *Window buttons* are the shapes of the logo: thin bar, square, circle. The usual signs appear inside when the pointer is near.
   - *Letters* are Atkinson Hyperlegible Next, the typeface of the brand.
   - Without blur and transparency it is also the fastest design to draw. It works from the first minute, with the mouse too, and needs no config file. Windows overlap by default and tiling is one click away.
+- **The prototype is the measure.** The approved designs in `design/prototype/` are built 1:1: the same places, sizes, colours, letters, icons and movements. Every screen of the OS is photographed beside its twin in the prototype at 1440 × 900, and each difference is either removed or listed in DECISIONS.md with the reason why it can't be the same. Only the made-up content may differ.
 - **Shortcuts are a separate choice:** Windows, macOS or IterumOS shortcuts work with any design.
 - Each design covers everything a fresh install shows: first start, lock screen, taskbar or Dock, Start menu, search, quick settings, notifications, window switcher, overview, window frames and every system app.
 - The system apps get new layouts and text sizes. The first versions work, but the owner finds them poorly laid out.
@@ -524,14 +525,73 @@ startup "nextcloud --background"
 
 In the visual editor these controls sit under **Advanced** on each page, so they are there for everyone without getting in the way.
 
-## 6. Customizing other apps
+## 6. Every app in the design
+
+### 6.1 One look for all programs
+
+**Any program you install gets the current design by itself, as far as it allows.** Nobody has to set anything up, and it happens again when the design, the colours or the wallpaper change. An open program follows at once where its toolkit allows it: GTK 3, GTK 4 and Qt do. libadwaita reads its colours only when a program starts, so there only light and dark change at once, and the rest with the next start. This is true for every part of the design, not only for glass.
+
+| Part of the design | How other programs get it | Works with |
+|---|---|---|
+| Window frame: title bar, buttons and their side, border, corners, shadow, opening and closing | The compositor draws it, as for our own programs | Every program. One that draws its own title bar keeps it, with our button order |
+| Glass behind the window | The compositor puts live glass behind everything a program leaves see-through | Every program that has see-through parts |
+| Glass inside the window | We give GTK and Qt a style with see-through backgrounds, in the same strengths as our programs | GTK 3, GTK 4, libadwaita, Qt 5 and Qt 6 |
+| Accent, light or dark, all other colours | The same style, and the settings portal for programs that only ask for "dark" and the accent | GTK, Qt, Firefox, Chromium, Electron and Flatpaks |
+| Round corners, sizes and spacing of buttons, fields and lists | The same style | GTK and Qt |
+| Icons, fonts, pointer | System settings and the icon theme. A program without an icon in our set keeps its own | All that use system icons |
+| Movements inside the program | "Reduce motion" is passed on | GTK, Qt and browsers |
+| Notifications, tray, file dialogs, sharing the screen | Drawn by our own shell and portal | Every program |
+
+**Ready-made parts, not ready-made programs.** Most programs don't draw their buttons, switches, lists and menus. They ask a toolkit for one. So we replace the parts at the toolkit, and every program that asks for them gets ours:
+
+1. **GTK and Qt programs** get our parts by themselves, through the styles above.
+2. **New programs made for IterumOS** use our own parts directly. They are in `kit/`, under a free licence that also allows closed programs, with the same names and settings as in our programs.
+3. **Browsers and Electron programs** draw web pages, but take dark mode, accent, fonts and window buttons from us. More needs an adapter (6.3).
+4. **Programs that paint every point themselves**, such as games, never ask for a part. They get the window frame.
+
+**Every part is replaced, not only coloured.** Buttons, fields to type in, number fields, switches, ticks and circles, sliders, progress bars, drop-down lists, menus, tabs, lists and trees, side bars, cards, tooltips, scroll bars, title rows and dialogs. Each gets the shape, the size, the colours, the spacing and the movement it has in our own programs. All of it is worked out from the theme, so changing the design, the corners, the accent or the glass in Settings changes the parts of every program. Nothing is a fixed picture. A test keeps the list: a part that still looks like the toolkit's own fails it.
+
+**Where glass ends.** A program that paints its own solid background, such as a game, a video or a web page, stays solid. Making the whole window see-through would also fade its text and pictures, so that is never done by itself. It can be switched on for one program with a window rule. Text on glass keeps the contrast rules of section 13 in other programs too.
+
+**Rules**
+
+- A new program needs no list and no update from us. What works depends on what it is built with, never on its name.
+- The flat IterumOS design gives other programs its flat colours in the same way. No glass appears there.
+- What the user wrote in their own GTK or Qt style files stays and wins. Our part is in files of its own.
+- One switch turns it off for all other programs (`theme.other-programs`). A window rule with `blur #false` gives a single program a solid background instead of glass.
+- It costs nothing while nothing changes, and stays inside the budgets of section 9. The Light look uses solid colours.
+- Tests start real GTK 3, GTK 4, libadwaita and Qt programs that we did not write, and measure their colours, glass and corners in every design.
+
+### 6.2 Where a change applies
+
+Every setting of the look can be changed for as much or as little as the user wants. The narrowest choice wins, and what isn't chosen there comes from the next wider one.
+
+| Applies to | Example | In the files |
+|---|---|---|
+| Everything | The accent is green | `theme.kdl` |
+| One design | Mac-style uses another font than Windows-style | `designs/mac.kdl` |
+| One program | Files is light and has large text, everything else is dark | `apps/org.iterum.Files.kdl` |
+| One part in one program | Only the buttons of the browser are round | The same file, with `parts { }` |
+| One window | The chat window is see-through | A window rule |
+
+- **Same words everywhere.** A file for one program holds the same settings as the file for everything. Nobody has to learn a second way.
+- **In Settings** every page of the look has "Applies to" at its top: Everything, this design, or a program from a list. A mark shows what differs there, and one click takes it back.
+- **By command:** `iterumctl set theme.accent "#18B7A6" --app firefox`, and `--design mac`.
+- **From the program itself:** a right click on its title bar or its button on the bar offers "Change the look of this program".
+- **Parts** are the ones of 6.1: buttons, fields, switches, lists, menus, tabs, sliders, scroll bars, title rows, cards, tooltips. For each part: colour, corners, size, spacing, border, font and movement.
+- **What works** depends on the program as in 6.1. Settings shows for each program what it takes, and hides what it can't.
+- Programs that take their look only once, when they start, say so, and offer to start again.
+
+**Fonts are a part of the theme.** Each design brings its own: one for text, one for headings and large numbers, and one for code. All programs get them, not only ours. We ship every font ourselves, only ones with a free licence, and never those of Microsoft or Apple. The user can choose any other font for all of these scopes.
+
+### 6.3 Adapters
 
 We add other apps over time through **adapters**. An adapter describes an app's settings using the same schema, so the app gets visual controls like everything else.
 
 | Level | What is possible | Works with |
 |---|---|---|
 | 1. Window | Size, position, desktop, opacity, border, shortcuts | Every app |
-| 2. Theme | Colours, fonts, dark mode | Apps that follow GTK, Qt or portal settings |
+| 2. Design | Glass, colours, corners, icons, fonts, dark mode (6.1) | Apps built with GTK or Qt, and apps that follow the portal |
 | 3. Adapter | The app's own settings, layout and extensions | Apps with an adapter |
 | 4. Source | Anything | Open-source apps, through `iter edit` (section 8) |
 
@@ -905,6 +965,8 @@ Daily work without a terminal.
 | 3.4 | App adapters | Firefox and VS Code can be customized visually |
 | 3.5 | Add-ons and gallery | An add-on can't use anything it wasn't allowed to |
 | 3.6 | Hyprland import | A sample set of real configs converts, with a list of what didn't |
+| 3.7 | Every app in the design | GTK 3, GTK 4, libadwaita and Qt programs that nobody prepared have the glass, colours, corners, icons and fonts of the design in all three designs, follow a change while they are open, and stay readable |
+| 3.8 | Change one program, one part | The look can be changed for everything, one design, one program, one part or one window, in Settings, in files and by command; the narrowest wins; tests do it with GTK 3, GTK 4, libadwaita and Qt programs |
 
 ### Phase 4: Install and protect
 

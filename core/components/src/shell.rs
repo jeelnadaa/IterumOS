@@ -71,6 +71,8 @@ pub enum BarItem {
     Tray,
     /// Network, sound and battery.
     Status,
+    /// Opens the control centre.
+    Controls,
     /// The keyboard layout, when you use more than one.
     Keyboard,
     /// Processor and memory use.
@@ -196,6 +198,8 @@ pub enum StartStyle {
     List,
     /// Every program on the whole screen.
     Grid,
+    /// Every program as a large icon on one sheet in the middle.
+    Board,
     /// Programs by name in large letters, with what you used lately beside them. As high as the screen.
     Index,
 }
@@ -287,7 +291,7 @@ pub struct Switcher {
     #[setting(default = Scope::Desktop)]
     pub scope: Scope,
     /// Height of the pictures or icons.
-    #[setting(default = 160u32, range = 32..=400, unit = "px")]
+    #[setting(default = 150u32, range = 32..=400, unit = "px")]
     pub size: u32,
     /// Waits this long before showing, so a quick press switches without a flash.
     #[setting(default = 80u32, range = 0..=1000, unit = "ms", advanced)]
@@ -308,11 +312,17 @@ pub struct Overview {
     #[setting(default = true)]
     pub desktops: bool,
     /// Where the row of desktops is.
-    #[setting(default = Edge::Bottom)]
+    #[setting(default = Edge::Top)]
     pub desktops_position: Edge,
     /// Space between windows.
-    #[setting(default = 32u32, range = 0..=200, unit = "px")]
+    #[setting(default = 40u32, range = 0..=200, unit = "px")]
     pub gap: u32,
+    /// How much darker the wallpaper gets.
+    #[setting(default = 30u32, range = 0..=100, unit = "%")]
+    pub dim: u32,
+    /// Makes the wallpaper soft behind the windows.
+    #[setting(default = true)]
+    pub blur: bool,
     /// Lets you type to search.
     #[setting(default = true)]
     pub search: bool,
@@ -396,11 +406,14 @@ pub struct QuickSettings {
     /// Buttons in one row.
     #[setting(default = 3u32, range = 1..=6)]
     pub columns: u32,
+    /// Puts the sign of each button in a circle with the name beside it.
+    #[setting(default = false, title = "Round signs")]
+    pub round: bool,
     /// Shows volume and brightness as upright sliders, like a mixing desk, with the switches beside them.
     #[setting(default = false)]
     pub mixer: bool,
     /// Buttons, in order.
-    #[setting(node = "tile", default = vec![Tile::Wifi, Tile::Bluetooth, Tile::AirplaneMode, Tile::DoNotDisturb, Tile::DarkMode, Tile::Tiling])]
+    #[setting(node = "tile", default = vec![Tile::Wifi, Tile::Bluetooth, Tile::DarkMode, Tile::Tiling, Tile::DoNotDisturb, Tile::Screenshot])]
     pub tiles: Vec<Tile>,
 }
 
@@ -430,10 +443,10 @@ pub struct DesktopClock {
     #[setting(default = "%H:%M", suggest = "%H:%M|%I:%M %p", title = "Time format")]
     pub time: String,
     /// The line under it. Empty hides it.
-    #[setting(default = "%A, %d %B", suggest = "%A, %d %B|%Y-%m-%d", title = "Date format")]
+    #[setting(default = "%A %-d %B", suggest = "%A %-d %B|%Y-%m-%d", title = "Date format")]
     pub date: String,
     /// Height of the letters.
-    #[setting(default = 150u32, range = 24..=400, unit = "px")]
+    #[setting(default = 196u32, range = 24..=400, unit = "px")]
     pub size: u32,
 }
 
@@ -463,10 +476,10 @@ pub struct LockScreen {
     #[setting(default = "%H:%M", suggest = "%H:%M|%I:%M %p")]
     pub clock: String,
     /// The date under the clock.
-    #[setting(default = "%A, %d %B", suggest = "%A, %d %B|%Y-%m-%d")]
+    #[setting(default = "%A %-d %B", suggest = "%A %-d %B|%Y-%m-%d")]
     pub date: String,
     /// Darkens the picture so text is easy to read.
-    #[setting(default = 0.35, range = 0.0..=1.0)]
+    #[setting(default = 0.0, range = 0.0..=1.0)]
     pub dim: f64,
     /// Shows your name.
     #[setting(default = true)]

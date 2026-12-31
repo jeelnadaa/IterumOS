@@ -1,0 +1,19 @@
+[Icon Theme]
+Name=Iterum-horn
+Comment=Flat, in the colours of a wallpaper
+Inherits=Iterum,Papirus-Dark,Papirus,hicolor
+Directories=apps/scalable,places/scalable
+
+[apps/scalable]
+Size=64
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Applications
+
+[places/scalable]
+Size=96
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Places

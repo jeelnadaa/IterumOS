@@ -107,8 +107,8 @@ impl Places {
                 let l = gtk::Label::builder()
                     .label(tr(group(row).unwrap_or("")))
                     .xalign(0.0)
-                    .margin_top(12)
-                    .margin_bottom(4)
+                    .margin_top(14)
+                    .margin_bottom(5)
                     .margin_start(10)
                     .build();
                 for c in ["muted", "small", "heading"] {
@@ -143,15 +143,15 @@ impl Places {
         let mut rows = Vec::new();
         let home = gio::File::for_path(glib::home_dir());
         let mut add = |group, name: String, icon: gio::Icon, target, mount| rows.push(Row { group, name, icon, target, mount });
-        add("", tr("Home"), themed("user-home"), Target::Folder(home.clone()), None);
+        add("", tr("Home"), themed("user-home-symbolic"), Target::Folder(home.clone()), None);
         use glib::UserDirectory as U;
         for (d, icon) in [
-            (U::Desktop, "user-desktop"),
-            (U::Documents, "folder-documents"),
-            (U::Downloads, "folder-download"),
-            (U::Pictures, "folder-pictures"),
-            (U::Music, "folder-music"),
-            (U::Videos, "folder-videos"),
+            (U::Desktop, "computer-symbolic"),
+            (U::Documents, "folder-documents-symbolic"),
+            (U::Downloads, "folder-download-symbolic"),
+            (U::Pictures, "folder-pictures-symbolic"),
+            (U::Music, "folder-music-symbolic"),
+            (U::Videos, "folder-videos-symbolic"),
         ] {
             // Where a folder is missing, the system names the home folder instead.
             if let Some(p) = glib::user_special_dir(d).filter(|p| p.is_dir() && *p != glib::home_dir()) {
@@ -160,9 +160,9 @@ impl Places {
             }
         }
         for (f, name) in bookmarks() {
-            add("Marked", name, themed("folder"), Target::Folder(f), None);
+            add("Marked", name, themed("folder-symbolic"), Target::Folder(f), None);
         }
-        add("Drives", tr("This PC"), themed("drive-harddisk"), Target::Folder(gio::File::for_path("/")), None);
+        add("Drives", tr("This PC"), themed("drive-harddisk-symbolic"), Target::Folder(gio::File::for_path("/")), None);
         let mut shown: Vec<gio::File> = Vec::new();
         for v in self.monitor.volumes() {
             let mount = v.get_mount();
@@ -173,17 +173,17 @@ impl Places {
                 }
                 None => Target::Volume(v.clone()),
             };
-            add("Drives", v.name().into(), v.icon(), target, mount);
+            add("Drives", v.name().into(), v.symbolic_icon(), target, mount);
         }
         for m in self.monitor.mounts() {
             // Folders that programs use among themselves look like drives, but aren't.
             let inner = m.root().path().is_some_and(|p| p.starts_with(glib::user_runtime_dir()));
             if m.volume().is_none() && !m.is_shadowed() && !inner && !shown.iter().any(|s| s.equal(&m.root())) {
-                add("Drives", m.name().into(), m.icon(), Target::Folder(m.root()), Some(m.clone()));
+                add("Drives", m.name().into(), m.symbolic_icon(), Target::Folder(m.root()), Some(m.clone()));
             }
         }
-        add("Drives", tr("Network"), themed("network-workgroup"), Target::Folder(gio::File::for_uri("network:///")), None);
-        add(" ", tr("Trash"), themed("user-trash"), Target::Folder(gio::File::for_uri("trash:///")), None);
+        add("Drives", tr("Network"), themed("network-workgroup-symbolic"), Target::Folder(gio::File::for_uri("network:///")), None);
+        add("Drives", tr("Trash"), themed("user-trash-symbolic"), Target::Folder(gio::File::for_uri("trash:///")), None);
         *self.rows.borrow_mut() = rows.clone();
         self.list.remove_all();
         for r in &rows {
@@ -193,7 +193,7 @@ impl Places {
     }
 
     fn row(self: &Rc<Self>, r: &Row) -> gtk::ListBoxRow {
-        let line = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+        let line = gtk::Box::new(gtk::Orientation::Horizontal, 11);
         line.append(&gtk::Image::builder().gicon(&r.icon).pixel_size(18).build());
         line.append(&gtk::Label::builder().label(&r.name).xalign(0.0).hexpand(true).ellipsize(pango::EllipsizeMode::End).build());
         if let Some(m) = r.mount.clone().filter(|m| m.can_unmount() || m.can_eject()) {

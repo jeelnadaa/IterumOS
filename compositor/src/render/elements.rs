@@ -65,6 +65,8 @@ pub struct Programs {
     pub frame: GlesPixelProgram,
     pub shadow: GlesPixelProgram,
     pub turn: GlesTexProgram,
+    pub soft: GlesTexProgram,
+    pub light: GlesPixelProgram,
 }
 
 impl Programs {
@@ -91,6 +93,8 @@ impl Programs {
                     n("angle", _1f),
                 ],
             )?,
+            light: r.compile_custom_pixel_shader(include_str!("shaders/light.frag"), &[n("at", _2f), n("reach", _1f), n("radius", _1f)])?,
+            soft: r.compile_custom_texture_shader(include_str!("shaders/soft.frag"), &[n("step_by", _2f), n("finish", _1f)])?,
             turn: r.compile_custom_texture_shader(
                 include_str!("shaders/turn.frag"),
                 &[n("kind", _1f), n("share", _1f), n("screen", _2f), n("at", _2f)],
@@ -112,6 +116,12 @@ pub enum ShapeKind {
     Around,
     Tab,
     Backdrop,
+    /// A solid colour behind a window that would be see-through.
+    Ground,
+    /// Light under the pointer, on glass.
+    Light,
+    /// Where the pointer pressed. Several can still be fading.
+    Ring(u8),
     /// One side of the frame around the desktop.
     Edge(u8),
 }
@@ -189,6 +199,12 @@ impl Shape {
             ("colors", count.into()),
             ("angle", angle.into()),
         ];
+        self.element(p, area, alpha, values, numbers)
+    }
+
+    pub fn light(&mut self, p: &GlesPixelProgram, area: Px, at: [f32; 2], reach: f32, radius: f32, alpha: f32) -> ShapeElement {
+        let numbers = vec![at[0], at[1], reach, radius];
+        let values = vec![("at", at.into()), ("reach", reach.into()), ("radius", radius.into())];
         self.element(p, area, alpha, values, numbers)
     }
 
@@ -381,6 +397,8 @@ pub struct Picture {
     area: Px,
     alpha: f32,
     clip: Option<(GlesTexProgram, [f32; 4])>,
+    /// What really lies behind, once it has been drawn. Until then the wallpaper is shown.
+    live: Option<super::glass::Slot>,
 }
 
 impl Picture {
@@ -388,7 +406,7 @@ impl Picture {
         let s = texture.size().to_f64();
         // Its transparency changes each frame, so it's always drawn again.
         let commit = CommitCounter::from((alpha * 10000.0) as usize);
-        Self { id, commit, texture, src: Rectangle::from_size(s), area, alpha, clip: None }
+        Self { id, commit, texture, src: Rectangle::from_size(s), area, alpha, clip: None, live: None }
     }
 
     /// Some rows of a picture, given as shares of its height.
@@ -417,7 +435,19 @@ impl Picture {
             (f64::from(area.size.w) * kx, f64::from(area.size.h) * ky).into(),
         );
         let commit = CommitCounter::from((alpha * 10000.0) as usize + radius[0] as usize);
-        Self { id, commit, texture, src, area, alpha, clip: Some((program, radius)) }
+        Self { id, commit, texture, src, area, alpha, clip: Some((program, radius)), live: None }
+    }
+}
+
+impl Picture {
+    pub fn with_live(mut self, slot: super::glass::Slot) -> Self {
+        self.live = Some(slot);
+        self
+    }
+
+    fn now(&self) -> (GlesTexture, Rectangle<f64, Buffer>) {
+        let live = self.live.as_ref().and_then(|s| s.borrow().texture.clone());
+        live.map_or_else(|| (self.texture.clone(), self.src), |t| (t, super::glass::Glass::part(self.area.size)))
     }
 }
 
@@ -426,10 +456,13 @@ impl Element for Picture {
         &self.id
     }
     fn current_commit(&self) -> CommitCounter {
-        self.commit
+        match &self.live {
+            Some(s) => CommitCounter::from(s.borrow().count * 20_011 + (self.alpha * 10_000.0) as usize + 1),
+            None => self.commit,
+        }
     }
     fn src(&self) -> Rectangle<f64, Buffer> {
-        self.src
+        self.now().1
     }
     fn geometry(&self, _: Scale<f64>) -> Px {
         self.area
@@ -449,11 +482,12 @@ impl RenderElement<GlesRenderer> for Picture {
         opaque: &[Px],
         _: Option<&UserDataMap>,
     ) -> Result<(), GlesError> {
+        let (texture, part) = self.now();
         if let Some((program, radius)) = &self.clip {
-            let s = self.texture.size().to_f64();
-            frame.override_default_tex_program(program.clone(), clip_uniforms(self.src, (s.w, s.h), self.area, self.area, *radius));
+            let s = texture.size().to_f64();
+            frame.override_default_tex_program(program.clone(), clip_uniforms(part, (s.w, s.h), self.area, self.area, *radius));
         }
-        let result = frame.render_texture_from_to(&self.texture, src, dst, damage, opaque, Transform::Normal, self.alpha, None, &[]);
+        let result = frame.render_texture_from_to(&texture, src, dst, damage, opaque, Transform::Normal, self.alpha, None, &[]);
         if self.clip.is_some() {
             frame.clear_tex_program_override();
         }

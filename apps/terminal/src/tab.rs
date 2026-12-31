@@ -38,14 +38,14 @@ pub fn ground(live: &Live) -> gdk::RGBA {
         if flat {
             &frame
         } else if dark {
-            "#14171B"
+            "#080B0E"
         } else {
-            "#FBFBFC"
+            "#14191F"
         },
     );
     // The window below is glass already, so half of it is enough to calm the text.
     let glass = theme.material == Material::Glass && !theme.high_contrast && set.background.is_empty();
-    back.set_alpha(set.opacity as f32 * if glass { 0.5 } else { 1.0 });
+    back.set_alpha(set.opacity as f32 * if glass { if dark { 0.72 } else { 0.85 } } else { 1.0 });
     back
 }
 
@@ -53,8 +53,9 @@ pub fn style(t: &vte::Terminal, live: &Live, zoom: f64) {
     let set: Terminal = live.get();
     let iterum_ui::theme::Look { theme, dark, .. } = iterum_ui::theme::look(live);
     let or = |own: &str, usual: &str| if gdk::RGBA::parse(own).is_ok() { color(own) } else { color(usual) };
-    let dark = dark || theme.material == Material::Flat;
-    let front = or(&set.foreground, if dark { "#E3E7EC" } else { "#1C1F24" });
+    // A terminal is dark in every design, also in the light ones. Contrast and an own colour win.
+    let dark = dark || !theme.high_contrast && set.background.is_empty() && theme.material != Material::Plain;
+    let front = or(&set.foreground, if dark { "#E6EDF2" } else { "#1C1F24" });
     let back = ground(live);
     // `ground` is painted by the page around it, so the space at the edges has the same colour.
     t.set_clear_background(false);
@@ -66,6 +67,7 @@ pub fn style(t: &vte::Terminal, live: &Live, zoom: f64) {
     font.set_size(set.font_size as i32 * pango::SCALE);
     t.set_font_desc(Some(&font));
     t.set_font_scale(zoom);
+    t.set_cell_height_scale(1.22);
     t.set_cursor_shape(match set.cursor {
         CursorShape::Block => vte::CursorShape::Block,
         CursorShape::Bar => vte::CursorShape::Ibeam,
@@ -75,6 +77,25 @@ pub fn style(t: &vte::Terminal, live: &Live, zoom: f64) {
     t.set_scrollback_lines(i64::from(set.scrollback));
     for m in [WidgetExt::set_margin_top, WidgetExt::set_margin_start, WidgetExt::set_margin_end, WidgetExt::set_margin_bottom] {
         m(t, set.padding as i32);
+    }
+}
+
+/// Tells the prompt the colours of the design. See `packages/files/shell/bashrc`.
+pub fn tell_prompt(live: &Live) {
+    let accent = iterum_ui::theme::look(live).theme.accent;
+    let part = |kind: u32, c: gdk::RGBA| {
+        let v = |x: f32| (x * 255.0).round() as u8;
+        format!("{kind};2;{};{};{}", v(c.red()), v(c.green()), v(c.blue()))
+    };
+    let text = format!("{} {}\n", part(48, color(&accent)), part(38, color(iterum_ui::theme::text_on(&accent))));
+    let file = glib::user_runtime_dir().join("iterum-prompt");
+    if std::fs::read_to_string(&file).is_ok_and(|t| t == text) {
+        return;
+    }
+    // Whole or not at all, because a prompt may be reading it now.
+    let new = glib::user_runtime_dir().join(format!("iterum-prompt.{}", std::process::id()));
+    if let Err(e) = std::fs::write(&new, text).and_then(|()| std::fs::rename(&new, &file)) {
+        eprintln!("The prompt keeps its colours: {e}");
     }
 }
 
@@ -94,6 +115,20 @@ pub fn new(live: &Live) -> vte::Terminal {
         }
     });
     t
+}
+
+/// Shells say `user@computer:folder`. The folder is what tells two tabs apart.
+pub fn place(title: &str) -> Option<&str> {
+    let (who, folder) = title.split_once(':')?;
+    if !who.contains('@') || who.contains(' ') {
+        return None;
+    }
+    let folder = folder.trim();
+    let home = glib::home_dir();
+    if Some(folder) == home.to_str() {
+        return Some("~");
+    }
+    Some(folder.trim_end_matches('/').rsplit('/').next().filter(|n| !n.is_empty()).unwrap_or("/"))
 }
 
 /// The link under the pointer.
@@ -148,6 +183,12 @@ pub fn run(t: &vte::Terminal, live: &Live, folder: Option<&std::path::Path>, com
     } else {
         vec![std::env::var("SHELL").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| "/bin/bash".into())]
     };
+    let mut line = line;
+    // Our prompt, for the shell nobody changed. See `packages/files/shell/bashrc`.
+    let ours = std::env::var("ITERUM_BASHRC").unwrap_or_else(|_| "/usr/share/iterum/bashrc".into());
+    if command.is_empty() && line.len() == 1 && line[0].ends_with("/bash") && std::path::Path::new(&ours).is_file() {
+        line.extend(["--rcfile".into(), ours]);
+    }
     let folder = folder.filter(|f| f.is_dir()).map_or_else(glib::home_dir, std::path::Path::to_path_buf);
     let args: Vec<&str> = line.iter().map(String::as_str).collect();
     let env = ["TERM_PROGRAM=iterum-terminal", "COLORTERM=truecolor"];
@@ -183,6 +224,16 @@ mod tests {
         assert_eq!(foreground("812 (ba) sh (x)) S 800 812 812 34817 901 4194304"), Some(901));
         assert_eq!(foreground("812 (bash) S 800 812 812 0 -1 4194304"), None);
         assert_eq!(foreground("rubbish"), None);
+    }
+
+    #[test]
+    fn a_tab_is_named_after_its_folder() {
+        assert_eq!(place("ada@reprise:~"), Some("~"));
+        assert_eq!(place("ada@reprise:~/Documents/notes"), Some("notes"));
+        assert_eq!(place("ada@reprise:/"), Some("/"));
+        assert_eq!(place("vim: notes"), None);
+        assert_eq!(place("ssh ada@reprise: hello"), None);
+        assert_eq!(place("Terminal"), None);
     }
 
     #[test]

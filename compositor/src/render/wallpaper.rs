@@ -79,6 +79,9 @@ pub fn fit(photo: Option<&DynamicImage>, set: &Wallpaper, (w, h): (u32, u32)) ->
     out
 }
 
+/// The brightest that glass lets through behind light text. See `shaders/soft.frag`.
+const LIMIT: f64 = 158.0;
+
 /// A small, soft copy. It is stretched when drawn, which nobody can see.
 ///
 /// It is a little darker than the picture, or lighter for light colours, so that text on glass can
@@ -91,9 +94,11 @@ pub fn blur(picture: &RgbaImage, passes: u32, size: f64, noise: f64, saturation:
         let grey = 0.2126 * f64::from(p[0]) + 0.7152 * f64::from(p[1]) + 0.0722 * f64::from(p[2]);
         seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
         let grain = (f64::from(seed >> 24) / 255.0 - 0.5) * noise * 255.0;
+        let shine = (grey * 1.06).min(255.0);
         for c in 0..3 {
             let v = (grey + (f64::from(p[c]) - grey) * saturation + grain).clamp(0.0, 255.0);
-            p[c] = if dark { v * 0.75 } else { 255.0 - (255.0 - v) * 0.75 }.round() as u8;
+            let v = (v * 1.06).min(255.0);
+            p[c] = if dark { v * LIMIT / shine.max(LIMIT) } else { 255.0 - (255.0 - v) * LIMIT / (255.0 - shine).max(LIMIT) }.round() as u8;
         }
     }
     soft
@@ -114,7 +119,8 @@ impl Wallpapers {
     pub fn clear(&mut self) {
         // The old picture stays until the new one is ready, so the screen doesn't flash.
         self.asked.clear();
-        self.waiting = self.pictures.len();
+        // Counted when they are asked for. A size that no screen has any more is never asked for.
+        self.waiting = 0;
         self.round += 1;
     }
 
@@ -139,6 +145,10 @@ impl Wallpapers {
                 self.blurred = Some(t);
             }
         }
+        if self.waiting == 0 && !self.asked.is_empty() {
+            // Pictures for screens that are gone would only fill the memory.
+            self.pictures.retain(|size, _| self.asked.contains(size));
+        }
     }
 
     pub fn element(
@@ -152,6 +162,7 @@ impl Wallpapers {
         self.take_new(renderer);
         if !self.asked.contains(&size) {
             self.asked.push(size);
+            self.waiting += 1;
             self.ask(set, size, handle);
         }
         let (id, texture) = self.pictures.get(&size)?;
@@ -210,6 +221,22 @@ mod tests {
     }
 
     #[test]
+    fn only_pictures_that_were_asked_for_are_waited_for() {
+        let made = |round, size| Made { round, size, picture: RgbaImage::new(1, 1), blurred: RgbaImage::new(1, 1), colors: None };
+        let mut w = Wallpapers::default();
+        w.clear();
+        assert!(w.complete(), "nobody asked for one yet");
+        w.asked.extend([(10, 10), (20, 20)]);
+        w.waiting = 2;
+        w.arrived(made(w.round, (10, 10)));
+        assert!(!w.complete());
+        w.arrived(made(w.round - 1, (20, 20)));
+        assert!(!w.complete(), "one of the look before doesn't count");
+        w.arrived(made(w.round, (20, 20)));
+        assert!(w.complete());
+    }
+
+    #[test]
     fn every_fit_gives_the_size_of_the_screen() {
         for kind in [Fit::Fill, Fit::Fit, Fit::Stretch, Fit::Center, Fit::Tile] {
             for size in [(100, 100), (1, 1), (33, 7), (10, 200)] {
@@ -237,7 +264,7 @@ mod tests {
         // Text on glass has to stay readable over any picture.
         for (white, dark) in [(255, true), (0, false)] {
             let b = blur(&RgbaImage::from_pixel(60, 60, Rgba([white, white, white, 255])), 3, 4.0, 0.5, 1.5, dark);
-            assert!(b.pixels().all(|p| if dark { p[0] <= 191 } else { p[0] >= 64 }), "{:?}", b.get_pixel(3, 3));
+            assert!(b.pixels().all(|p| if dark { p[0] <= 160 } else { p[0] >= 95 }), "{:?}", b.get_pixel(3, 3));
         }
     }
 }

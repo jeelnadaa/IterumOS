@@ -5,7 +5,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gtk::accessible::Property;
-use gtk::{gdk, gio, glib, pango, prelude::*};
+use gtk::{gdk, gio, glib, prelude::*};
 use iterum_components as parts;
 use iterum_ui::{Live, tr};
 use vte::prelude::*;
@@ -36,13 +36,14 @@ const KEYS: [(&str, &[&str]); 19] = [
 ];
 
 const CSS: &str = "
-notebook.term, notebook.term > stack, notebook.term vte-terminal { background: transparent; }
-notebook.term > header { background: transparent; padding-top: 5px; padding-bottom: 0; border: none; box-shadow: none; }
-notebook.term > header > tabs > tab { padding: 5px 6px 5px 12px; min-width: 90px; min-height: 0; border-radius: 8px 8px 0 0; color: @it_muted; background: transparent; border: none; box-shadow: none; margin: 0 1px; }
-notebook.term > header > tabs > tab:hover { background: alpha(@it_text, 0.06); }
-notebook.term > header > tabs > tab:checked { background: alpha(@it_text, 0.12); color: @it_text; }
-notebook.term > header button { min-width: 0; min-height: 0; padding: 4px; border: none; background: transparent; }
-notebook.term > header button:hover { background: alpha(@it_text, 0.12); }
+notebook.term > stack, notebook.term vte-terminal { background: transparent; }
+notebook.term > header { background: none; padding-top: 0; padding-bottom: 0; border: none; box-shadow: none; color: #E6EDF2; }
+notebook.term > header > tabs > tab { padding: 0 8px 0 14px; min-width: 0; min-height: 30px; border-radius: 8px; color: alpha(#E6EDF2, 0.66); font-size: 13px; background: transparent; border: none; box-shadow: none; }
+notebook.term > header > tabs > tab:hover { background: alpha(white, 0.05); }
+notebook.term > header > tabs > tab:checked { background: alpha(white, 0.09); color: white; }
+notebook.term > header button, button.add { min-width: 20px; min-height: 20px; padding: 0; border: none; border-radius: 6px; background: transparent; color: inherit; }
+button.add { min-width: 32px; min-height: 30px; border-radius: 8px; color: #E6EDF2; }
+notebook.term > header button:hover, button.add:hover { background: alpha(white, 0.12); }
 .findbar { background: @it_surface; border: 1px solid @it_line; border-radius: 8px; padding: 6px; margin: 8px; }
 window.see-through { background: transparent; }
 ";
@@ -155,15 +156,9 @@ impl Window {
         tabs.add_css_class("term");
         // Its tabs are the top row, so they leave room for the buttons of the window.
         tabs.add_css_class("top-row");
-        let end = gtk::Box::new(gtk::Orientation::Horizontal, 2);
         let new = iterum_ui::controls::icon_button("list-add-symbolic", &tr("New tab"));
         new.set_action_name(Some("win.new-tab"));
-        end.append(&new);
-        let more = gtk::MenuButton::builder().icon_name("open-menu-symbolic").menu_model(&menu()).tooltip_text(tr("Menu")).build();
-        more.update_property(&[Property::Label(&tr("Menu"))]);
-        end.append(&more);
-        tabs.set_action_widget(&end, gtk::PackType::End);
-
+        new.add_css_class("add");
         drag_by_tabs(&tabs);
 
         let find_text = gtk::SearchEntry::builder().placeholder_text(tr("Find")).width_chars(24).build();
@@ -182,11 +177,26 @@ impl Window {
         find.set_visible(false);
         let over = gtk::Overlay::builder().child(&tabs).build();
         over.add_overlay(&find);
+        // The button for a new tab follows the last one.
+        over.add_overlay(&new);
+        let (book, plus) = (tabs.clone(), new.clone());
+        over.connect_get_child_position(move |o, w| {
+            if *w != plus {
+                return None;
+            }
+            let last = book.nth_page(Some(book.n_pages().checked_sub(1)?)).and_then(|p| book.tab_label(&p))?.parent()?;
+            let b = last.compute_bounds(o)?;
+            let x = (b.x() + b.width()) as i32 + 4;
+            // Many tabs scroll below it. The buttons of the window have their own room.
+            let most = o.width() - 32 - o.width().min(130);
+            Some(gdk::Rectangle::new(x.min(most.max(0)), b.y() as i32 + (b.height() as i32 - 30) / 2, 32, 30))
+        });
+        let (width, height) = iterum_ui::head::size(&live.get(), 640, 400);
         let window = gtk::ApplicationWindow::builder()
             .application(app)
             .title(tr("Terminal"))
-            .default_width(860)
-            .default_height(540)
+            .default_width(width)
+            .default_height(height)
             .child(&over)
             .build();
 
@@ -281,7 +291,8 @@ impl Window {
         } else {
             self.window.remove_css_class("see-through")
         }
-        GROUND.with(|g| g.load_from_string(&format!("notebook.term > stack {{ background: {}; }}", tab::ground(&self.live))));
+        tab::tell_prompt(&self.live);
+        GROUND.with(|g| g.load_from_string(&format!("notebook.term {{ background: {}; }}", tab::ground(&self.live))));
         for t in self.all() {
             tab::style(&t, &self.live, self.zoom.get());
         }
@@ -292,14 +303,7 @@ impl Window {
         t.set_font_scale(self.zoom.get());
         t.update_property(&[Property::Label(&tr("Terminal"))]);
         let scroll = gtk::ScrolledWindow::builder().child(&t).hscrollbar_policy(gtk::PolicyType::Never).build();
-        let label = gtk::Label::builder()
-            .label(tr("Terminal"))
-            .ellipsize(pango::EllipsizeMode::Middle)
-            .width_chars(14)
-            .max_width_chars(22)
-            .hexpand(true)
-            .xalign(0.0)
-            .build();
+        let label = gtk::Label::builder().label(tr("Terminal")).build();
         let head = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         head.append(&label);
         let close = iterum_ui::controls::icon_button("window-close-symbolic", &tr("Close tab"));
@@ -318,7 +322,10 @@ impl Window {
         let (weak, l) = (Rc::downgrade(self), label);
         t.connect_window_title_changed(move |t| {
             let title = t.window_title().filter(|t| !t.is_empty()).map_or_else(|| tr("Terminal"), Into::into);
-            l.set_label(&title);
+            // As wide as the name, and never wider than a few words.
+            let name = tab::place(&title).unwrap_or(&title);
+            let short: String = name.chars().take(24).collect();
+            l.set_label(&if short == name { short } else { format!("{short}…") });
             l.set_tooltip_text(Some(&title));
             if let Some(m) = weak.upgrade() {
                 m.title(None);
@@ -392,7 +399,8 @@ impl Window {
     fn title(&self, page: Option<u32>) {
         let at = page.or(self.tabs.current_page()).unwrap_or(0) as usize;
         let own = self.all().get(at).and_then(vte::Terminal::window_title).filter(|t| !t.is_empty());
-        let title = self.fixed_title.clone().or(own.map(Into::into)).unwrap_or_else(|| tr("Terminal"));
+        let title =
+            self.fixed_title.clone().or(own.map(String::from).filter(|t| tab::place(t).is_none())).unwrap_or_else(|| tr("Terminal"));
         self.window.set_title(Some(&title));
     }
 

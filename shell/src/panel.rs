@@ -146,7 +146,7 @@ impl Grown {
 pub struct Menu {
     pub window: gtk::Window,
     name: String,
-    place: Place,
+    place: Cell<Place>,
     /// Holds the content in the middle, and the corner pieces around it.
     around: gtk::Grid,
     content: gtk::Widget,
@@ -174,7 +174,7 @@ impl Menu {
         let me = Rc::new(Self {
             window,
             name: name.into(),
-            place,
+            place: Cell::new(place),
             around,
             content,
             grown: Cell::new(None),
@@ -212,6 +212,10 @@ impl Menu {
             }
         });
         me
+    }
+
+    pub fn set_place(&self, p: Place) {
+        self.place.set(p);
     }
 
     pub fn on_open(&self, f: impl Fn() + 'static) {
@@ -277,12 +281,12 @@ impl Menu {
             Side::Bottom
         };
         let upright = matches!(side, Side::Left | Side::Right);
-        if let Some((frame, bar_at)) = crate::style::frame_of(&s.live).filter(|_| self.place != Place::Full) {
+        if let Some((frame, bar_at)) = crate::style::frame_of(&s.live).filter(|_| self.place.get() != Place::Full) {
             self.arrange_in_frame(side, bar_at, frame.size as i32);
             return;
         }
         self.grow(None, None, 0);
-        match self.place {
+        match self.place.get() {
             Place::Start => {
                 w.set_anchor(edge(side), true);
                 if bar.align == iterum_components::Align::Start || !bar.enabled {
@@ -296,7 +300,7 @@ impl Menu {
             Place::Upper => {
                 w.set_anchor(Edge::Top, true);
                 let height = monitor(&s.desk.active_screen()).map_or(800, |m| m.geometry().height());
-                w.set_margin(Edge::Top, height / 5);
+                w.set_margin(Edge::Top, height * 19 / 90);
             }
             Place::Middle => {}
             Place::Full => {
@@ -317,7 +321,7 @@ impl Menu {
         let upright = matches!(side, Side::Left | Side::Right);
         let (first, last) = if upright { (Side::Top, Side::Bottom) } else { (Side::Left, Side::Right) };
         let start: iterum_components::StartMenu = shell().live.get();
-        let how = match self.place {
+        let how = match self.place.get() {
             Place::Start if self.name == "start" && start.style == iterum_components::StartStyle::Index && upright => {
                 Some(Grown { from: side, also: [Some(first), Some(last)] })
             }
@@ -336,10 +340,10 @@ impl Menu {
             w.set_margin(edge(e), 0);
         }
         let Some(g) = how else {
-            if self.place == Place::Upper {
+            if self.place.get() == Place::Upper {
                 w.set_anchor(Edge::Top, true);
                 let height = monitor(&shell().desk.active_screen()).map_or(800, |m| m.geometry().height());
-                w.set_margin(Edge::Top, height / 5);
+                w.set_margin(Edge::Top, height * 19 / 90);
             }
             return;
         };

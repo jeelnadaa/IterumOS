@@ -24,16 +24,18 @@ const CSS: &str = r#"
 .bar button.lit { background: alpha(currentColor, 0.16); }
 .bar.upright button { padding: 6px 0; margin: 2px 3px; }
 .bar.upright .clock { font-size: 0.8em; }
-.bar button.task { padding: 0 9px; }
+.bar button.task { padding: 0 8px; }
+.bar:not(.upright) button { border-radius: 13px; margin: 6px 1.5px; }
+.bar:not(.upright) button.start, .bar:not(.upright) button.task { min-width: 30px; }
 .bar button image { transition: 320ms cubic-bezier(0.2, 1.3, 0.4, 1); }
 .bar button.task:hover image { -gtk-icon-transform: scale(1.12); }
 .bar button.task:active image, .bar button.start:active image { -gtk-icon-transform: scale(0.84); }
 .bar button.task.active { background: alpha(currentColor, 0.13); }
 .bar button.task.urgent { background: alpha(@it_accent, 0.35); }
-.bar .mark { min-width: 5px; min-height: 3px; border-radius: 2px; background: transparent; margin-bottom: 1px; transition: 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+.bar .mark { min-width: 6px; min-height: 3px; border-radius: 2px; background: transparent; margin-bottom: 1px; transition: 260ms cubic-bezier(0.16, 1, 0.3, 1); }
 .bar .mark.running { background: alpha(currentColor, 0.6); }
 .bar .mark.active { background: @it_accent_shape; min-width: 18px; }
-.bar .clock { font-size: 0.92em; font-feature-settings: "tnum"; }
+.bar .clock { font-size: 14px; line-height: 1.25; font-feature-settings: "tnum"; }
 .bar .desktops button { min-width: 22px; padding: 0 6px; font-size: 0.92em; color: @it_muted; }
 .bar .desktops button.here { background: @it_accent; color: @it_on_accent; font-weight: 600; }
 .bar .desktops button.full { color: @it_text; }
@@ -41,21 +43,53 @@ const CSS: &str = r#"
 .bar .badge { background: @it_accent; color: @it_on_accent; border-radius: 99px; min-width: 15px; min-height: 15px; font-size: 0.72em; font-weight: 700; padding: 0 2px; }
 .bar .news { background: @it_accent_shape; border-radius: 99px; min-width: 9px; min-height: 9px; }
 
-.menubar { background: alpha(@it_tint, it_opacity); color: @it_text; }
-.menubar button { margin: 3px 1px; padding: 0 9px; }
-.menubar .program { font-weight: 700; }
+.menubar { background: linear-gradient(alpha(it_shade, 0.2), alpha(it_shade, 0)); color: @it_text; font-size: 13.5px; font-weight: 500; padding: 0 10px; }
+.menubar button { margin: 3px 1px; padding: 0 9px; border-radius: 8px; font-weight: 500; }
+.menubar .program label { font-weight: 700; }
 
-.dock { background: alpha(@it_tint, it_opacity); border: 1px solid alpha(@it_line, 0.8); border-radius: it_cornerspx; padding: 6px 10px; }
+.dock { background: alpha(@it_tint, 0.26); border: 1px solid alpha(@it_line, 0.8); border-radius: it_cornerspx; padding: 11px 11px; }
 .dock button { background: transparent; border: none; padding: 0; margin: 0; }
 .dock button:active image { filter: brightness(0.7); }
-.dock .mark { min-width: 4px; min-height: 4px; border-radius: 4px; background: transparent; }
+.dock .mark { min-width: 5px; min-height: 5px; border-radius: 5px; background: transparent; margin-bottom: -8px; }
 .dock .mark.running { background: currentColor; }
 
 /* Menus */
 window.bare .sheet { background: alpha(@it_tint, it_opacity); color: @it_text; border: 1px solid alpha(@it_line, 0.8); border-radius: it_cornerspx; padding: 18px; }
-.sheet .tile { background: alpha(currentColor, 0.07); border: 1px solid transparent; border-radius: it_smallpx; padding: 10px 8px; transition: background 160ms; }
-.sheet .tile:hover { background: alpha(currentColor, 0.13); }
+.sheet .tile { background: alpha(currentColor, 0.08); border: none; border-radius: 13px; padding: 12px; min-height: 64px; transition: background 200ms; }
+.sheet .tile:hover { background: alpha(currentColor, 0.15); }
+.sheet .tile:active { background: alpha(currentColor, 0.2); }
 .sheet .tile.on { background: @it_accent; color: @it_on_accent; }
+.sheet .tile.round { border-radius: 26px; padding: 9px 11px; min-height: 34px; }
+.sheet .tile.round.on { background: alpha(currentColor, 0.15); color: inherit; }
+.sheet .tile.round .sign-of { background: alpha(currentColor, 0.15); border-radius: 99px; min-width: 34px; min-height: 34px; }
+.sheet .tile.round.on .sign-of { background: @it_accent; color: @it_on_accent; }
+.tile-name { font-size: 13px; font-weight: 600; }
+.tile-state { font-size: 11.5px; opacity: 0.72; }
+.slide scale { padding: 0; min-height: 44px; }
+.slide scale > trough { min-height: 44px; border-radius: 13px; background: alpha(@it_field, 0.24); }
+.slide scale > trough > highlight { min-height: 44px; border-radius: 13px 0 0 13px; background: alpha(white, 0.91); }
+.slide scale > trough > slider { min-width: 4px; min-height: 44px; margin: 0; opacity: 0; border: none; box-shadow: none; }
+.sheet .slide button { margin: 0 5px; color: #15181C; background: transparent; border: none; }
+.sheet .slide button.more, .sheet .slide.low button { color: @it_text; }
+.now { background: alpha(currentColor, 0.08); border-radius: 13px; padding: 9px; }
+.now .cover { border-radius: 10px; }
+.now button { border-radius: 99px; padding: 7px; }
+.sheet.round-sheet .now, .sheet.board .now { border-radius: 24px; }
+.hit { font-weight: 500; }
+.face { background: @it_accent; color: @it_on_accent; border-radius: 99px; min-width: 26px; min-height: 26px; font-size: 12px; font-weight: 700; }
+.recent .sign { color: @it_accent_text; }
+.sheet button.recent { padding: 9px 10px; }
+.month { padding: 12px 6px 4px; }
+.month .weekday { font-size: 12.5px; padding: 5px 0; }
+.month .day { font-size: 12.5px; min-width: 31px; min-height: 31px; font-feature-settings: "tnum"; }
+.month .today { background: @it_accent; color: @it_on_accent; border-radius: 99px; font-weight: 700; }
+.center .title { font-size: 16px; font-weight: 600; }
+.center .note { background: alpha(currentColor, 0.08); border: none; box-shadow: none; border-radius: 13px; padding: 12px; }
+.center .note:hover { background: alpha(currentColor, 0.14); }
+.note-text { font-size: 13px; }
+.sheet button.clear { padding: 2px 8px; min-height: 0; font-size: 12.5px; opacity: 0.75; }
+.sheet button.clear:hover { opacity: 1; }
+.note .away { padding: 3px; min-width: 0; min-height: 0; border-radius: 99px; }
 .sheet .zone { min-width: 0; min-height: 0; padding: 0; border-radius: 4px; background: alpha(currentColor, 0.14); }
 .sheet .zone:hover, .sheet .zone:focus-visible { background: @it_accent; }
 .sheet .tile.on:hover { background: mix(@it_accent, white, 0.1); }
@@ -65,49 +99,78 @@ window.bare .sheet { background: alpha(@it_tint, it_opacity); color: @it_text; b
 .sheet button.app image, .grid button.app image { transition: 320ms cubic-bezier(0.2, 1.3, 0.4, 1); }
 .sheet button.app:hover image, .grid button.app:hover image { -gtk-icon-transform: scale(1.08); }
 .sheet button.app:active image, .grid button.app:active image { -gtk-icon-transform: scale(0.88); }
-.sheet button.app label { font-size: 0.92em; }
+.sheet button.app label { font-size: 12.5px; }
+.sheet button.recent label.hit { font-size: 14px; }
+.sheet .heading { font-size: 14px; font-weight: 600; margin: 4px 6px; }
 .sheet flowboxchild { padding: 0; background: transparent; border-radius: it_smallpx; }
 .sheet row { padding: 6px 10px; }
-.sheet entry.find { min-height: 38px; font-size: 1.05em; border-radius: it_smallpx; padding: 0 14px; background: alpha(@it_bg, 0.5); }
-.sheet .foot { border-top: 1px solid alpha(currentColor, 0.12); padding-top: 10px; }
+.sheet entry.find { min-height: 44px; font-size: 16px; border-radius: it_smallpx; padding: 0 16px; background: alpha(@it_field, 0.24); border: none; }
+.sheet entry image { -gtk-icon-size: 21px; margin-right: 6px; }
+.sheet.board entry.find { border-radius: 17px; }
+.sheet .foot { margin: 3px -18px -18px; padding: 11px 18px; background: alpha(@it_field, 0.13); border-radius: 0 0 it_cornerspx it_cornerspx; }
+.sheet .foot button { padding: 8px 10px; border: none; background: transparent; }
+.sheet .foot button:hover { background: alpha(currentColor, 0.08); }
 .grid { background: alpha(@it_bg, 0.82); padding: 48px; }
 .grid button.app { background: transparent; border: none; padding: 16px 8px; }
 .grid button.app:hover { background: alpha(currentColor, 0.09); }
 
-.search-sheet { padding: 10px; }
-.search-sheet entry { min-height: 44px; font-size: 1.3em; background: transparent; border: none; padding: 0 10px; }
+.search-sheet { padding: 9px; }
+.search-sheet entry { min-height: 48px; font-size: 20px; background: transparent; border: none; padding: 0 10px; }
 .search-sheet entry:focus-within { outline: none; }
-.search-sheet row { padding: 8px 12px; }
+.search-sheet row { padding: 9px 12px; border-radius: 11px; }
+.search-sheet .hit { font-size: 15px; }
 .search-sheet row:selected { background: @it_accent; color: @it_on_accent; }
 .search-sheet row:selected .muted { color: @it_on_accent; }
 
 .switcher { padding: 14px; }
-.switcher .item { border-radius: it_cornerspx; padding: 10px; border: 2px solid transparent; transition: background 120ms, border-color 120ms; }
-.switcher .item.here { border-color: @it_accent_shape; background: alpha(currentColor, 0.1); }
-.switcher picture { border-radius: it_smallpx; }
+.switcher .item { border-radius: it_cornerspx; padding: 12px; border: 2px solid transparent; transition: background 120ms, border-color 120ms; }
+.switcher .item.here { border-color: @it_accent; background: alpha(@it_accent, 0.3); }
+.switcher picture { border-radius: 10px; }
+.grown.switcher picture { border-radius: 6px; }
 
-.overview { background: alpha(@it_bg, 0.86); padding: 0 32px; }
-.overview .item { border-radius: it_cornerspx; padding: 8px; border: 2px solid transparent; background: transparent; }
-.overview .item:hover, .overview .item:focus-visible { border-color: @it_accent_shape; background: alpha(currentColor, 0.07); }
+.overview { background: transparent; }
+.overview button.item { border-radius: it_cornerspx; padding: 0; border: 3px solid transparent; background: transparent; box-shadow: none; }
+.overview button.item:hover, .overview button.item:focus-visible { border-color: @it_accent_shape; background: transparent; }
+.overview .name, .overview .shut { opacity: 0; transition: opacity 160ms; }
+.overview .name { margin: 12px; padding: 7px 14px; border-radius: 99px; background: alpha(black, 0.62); color: white; }
+.overview .shut { margin: 10px; padding: 6px; border-radius: 99px; background: alpha(black, 0.62); color: white; border: none; }
+.overview .spread:hover .name, .overview .spread:hover .shut, .overview .shut:focus-visible { opacity: 1; }
 .overview .desk { min-width: 150px; min-height: 84px; background: alpha(currentColor, 0.08); border: 2px solid transparent; border-radius: it_cornerspx; }
 .overview .desk.here { border-color: @it_accent_shape; }
 
 .note { background: alpha(@it_tint, it_note); color: @it_text; border: 1px solid alpha(@it_line, 0.9); border-radius: it_cornerspx; padding: 12px; }
 .note.critical { border-color: @it_bad; }
-.note .title, .center .title { font-size: 1em; font-weight: 600; }
 .level { padding: 12px 18px; }
 .level progressbar > trough { min-height: 5px; min-width: 180px; }
 
 calendar { background: transparent; border: none; color: inherit; }
 calendar label.today { background: @it_accent; color: @it_on_accent; border-radius: 99px; }
 
-.choice { background: alpha(currentColor, 0.06); border: 2px solid transparent; border-radius: it_cornerspx; padding: 14px; transition: background 200ms, border-color 200ms; }
-.choice:hover, .choice:focus-visible { border-color: @it_accent_shape; background: alpha(currentColor, 0.1); }
+/* The first start: three cards on the softened desktop. */
+.first { background: alpha(#0A0D10, 0.77); color: white; }
+.first .question { font-size: 36px; font-weight: 600; letter-spacing: -0.02em; }
+.first .words { font-size: 17px; color: alpha(white, 0.69); }
+.first .near { font-size: 14px; color: alpha(white, 0.75); }
+.first button.card-of-three { padding: 14px 14px 18px; border: none; border-radius: 28px; background: alpha(white, 0.07); color: white; box-shadow: none; transition: transform 500ms cubic-bezier(0.2, 1.3, 0.4, 1), background 300ms, box-shadow 300ms; animation: rise 700ms cubic-bezier(0.2, 1.2, 0.4, 1) backwards; }
+.first button.nr0 { animation-delay: 150ms; }
+.first button.nr1 { animation-delay: 230ms; }
+.first button.nr2 { animation-delay: 310ms; }
+.first button.card-of-three:hover, .first button.card-of-three:focus-visible { background: alpha(white, 0.13); box-shadow: 0 40px 70px -20px alpha(black, 0.7), inset 0 0 0 2px @it_accent; outline: none; }
+.first button.card-of-three:hover { transform: translateY(-10px) scale(1.02); }
+.first button.card-of-three:active { transform: scale(0.98); }
+.first .card-name { font-size: 19px; font-weight: 700; }
+.first .card-help { font-size: 14px; color: alpha(white, 0.69); }
+.first .seg { background: alpha(white, 0.11); }
+.first .seg button { color: alpha(white, 0.75); }
+.first .seg button:checked { background: alpha(white, 0.19); color: white; }
+.first button.flat { background: none; border: none; }
+.first button.flat:hover { background: alpha(white, 0.08); }
+@keyframes rise { from { opacity: 0; transform: translateY(26px) scale(0.97); } }
 .shot-screen { background: transparent; }
 .shot-bar { padding: 8px; }
 
 /* The programs by name, in large letters. */
-.index row { padding: 9px 12px; border-radius: it_smallpx; font-size: 1.75em; font-weight: 600; letter-spacing: -0.01em; transition: background 120ms; }
+.index row { padding: 13px 12px; border-radius: it_smallpx; font-size: 1.75em; font-weight: 600; letter-spacing: -0.01em; transition: background 120ms; }
 .index row:hover, .index row:selected { background: @it_accent; color: @it_on_accent; }
 .lately button { background: transparent; border: none; padding: 9px 8px; }
 .lately button:hover { background: alpha(currentColor, 0.1); }
@@ -130,7 +193,7 @@ calendar label.today { background: @it_accent; color: @it_on_accent; border-radi
 .strip.wide button:hover { background: mix(@it_frame, @it_frame_text, 0.2); }
 .strip.wide button.here { background: @it_frame_accent; }
 
-.desktop-clock { color: @it_on_picture; transition: opacity 260ms; }
+.desktop-clock { color: @it_frame_text; transition: opacity 260ms; }
 .desktop-clock.away { opacity: 0; }
 .desktop-clock .time { font-weight: 800; letter-spacing: -0.055em; font-feature-settings: "tnum"; }
 .desktop-clock .date { font-size: 1.7em; font-weight: 600; }
@@ -147,13 +210,15 @@ const GLASS: &str = r#"
 /// The bar and the panels are pieces of the frame, so they have no edge of their own.
 const FRAME: &str = r#"
 .bar, .bar.edge-left, .bar.edge-right, .bar.edge-top, .bar.edge-bottom, .menubar { background: @it_frame; color: @it_frame_text; border: none; }
-.bar.upright button { min-width: 48px; min-height: 34px; margin: 2px 8px; border-radius: 9px; }
-.bar.upright button.task { min-height: 42px; padding: 2px 0; }
+.bar.upright { padding: 12px 0 14px; }
+.bar.upright button { min-width: 48px; min-height: 46px; padding: 0; margin: 2px 8px; border-radius: 9px; }
+.bar.upright button.task { margin: 0 8px 3px; }
+.bar.upright .programs { margin-top: 12px; }
 .bar.upright button.task:hover image { -gtk-icon-transform: translateX(5px); }
 .bar.upright button.task:active image { -gtk-icon-transform: translateX(5px) scale(0.9); }
 .bar button.task.active { background: transparent; }
 .bar button.lit, .bar button.on { background: @it_frame_accent; color: @it_on_frame_accent; }
-.bar.upright .clock { font-size: 1.45em; font-weight: 700; line-height: 0.95; }
+.bar.upright .clock { font-size: 21px; font-weight: 700; line-height: 1; letter-spacing: 0.01em; margin: 8px 0; }
 .bar.upright .mark { min-width: 4px; min-height: 0; margin: 0; border-radius: 0 2px 2px 0; }
 .bar.upright .mark.running { min-height: 7px; background: @it_frame_muted; }
 .bar.upright .mark.active { min-width: 4px; min-height: 26px; background: @it_frame_accent; }
@@ -185,11 +250,25 @@ window.bare .sheet.grown.round-br { border-bottom-right-radius: it_framepx; }
 .grown .index row:hover, .grown .index row:selected, .grown.search-sheet row:selected { background: @it_frame_accent; color: @it_on_frame_accent; }
 .grown.search-sheet row:selected .muted { color: @it_on_frame_accent; }
 .grown .foot { border-top: 2px solid alpha(currentColor, 0.14); }
-.grown .title, .grown .heading { font-size: 1.15em; font-weight: 700; }
 .grown.switcher { padding: 18px 18px 24px; }
 .grown.switcher .item { border: none; padding: 12px; border-radius: 10px; }
 .grown.switcher .item.here { background: @it_frame_accent; color: @it_on_frame_accent; }
-.grown .note { background: transparent; color: inherit; border: none; border-top: 1px solid alpha(currentColor, 0.14); border-radius: 0; padding: 13px 4px; }
+.grown .note, .grown.center .note, .grown.center .note:hover { background: transparent; color: inherit; border: none; border-top: 1px solid alpha(currentColor, 0.14); border-radius: 0; padding: 13px 4px; }
+.grown .title, .grown.center .title { font-size: 22px; font-weight: 700; letter-spacing: -0.015em; }
+.grown .face { border-radius: 7px; min-width: 30px; min-height: 30px; background: @it_frame_accent; color: @it_on_frame_accent; }
+.grown .foot { margin: 0; padding: 10px 0 0; background: none; border-radius: 0; }
+.grown .month { border-top: 1px solid alpha(currentColor, 0.14); padding: 16px 4px 0; }
+.grown .month .today { border-radius: 7px; background: @it_frame_accent; color: @it_on_frame_accent; }
+.grown .month .day, .grown .month .weekday { font-size: 14px; }
+.grown .note-text { font-size: 14px; }
+.grown button.recent { padding: 8px 8px; }
+.grown .switches button { min-height: 38px; }
+.grown .fader scale > trough { background: alpha(black, 0.24); }
+.grown .recent .sign { color: @it_frame_muted; }
+.grown .now { background: transparent; padding: 6px 8px; }
+.grown .now .cover { border-radius: 6px; }
+.grown .hit { font-size: 15px; }
+.grown.search-sheet .hit { font-size: 17px; }
 .grown scale > trough > slider { background: @it_frame_accent; border: none; border-radius: 3px; min-width: 10px; min-height: 22px; box-shadow: none; }
 .grown scale > trough > highlight { background: currentColor; }
 .grown .fader scale > trough > slider { min-width: 46px; min-height: 10px; }
@@ -230,6 +309,8 @@ pub fn install(live: &Live) {
             let round = frame.radius;
             for (name, value) in [
                 ("it_opacity", opacity.to_string()),
+                ("it_field", if dark { "black" } else { "white" }.into()),
+                ("it_shade", if dark { "black" } else { "white" }.into()),
                 ("it_note", (opacity + 0.12).min(1.0).to_string()),
                 ("it_cornerspx", format!("{}px", t.corners)),
                 ("it_smallpx", format!("{}px", t.corners / 2)),

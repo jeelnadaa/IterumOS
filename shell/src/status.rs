@@ -29,6 +29,8 @@ pub struct Now {
     pub has_wifi: bool,
     pub bluetooth_on: bool,
     pub has_bluetooth: bool,
+    /// How many devices are connected.
+    pub bluetooth_devices: u32,
     pub battery: Option<Battery>,
     pub saver: Option<bool>,
     pub music: Option<Music>,
@@ -56,6 +58,8 @@ pub struct Music {
     pub title: String,
     pub artist: String,
     pub playing: bool,
+    /// Where the picture of the album is.
+    pub cover: Option<String>,
     player: String,
 }
 
@@ -175,6 +179,7 @@ impl Now {
         };
         let bt = property(&bus, "org.bluez", "/org/bluez/hci0", "org.bluez.Adapter1", "Powered").and_then(|v| v.get::<bool>());
         (n.has_bluetooth, n.bluetooth_on) = (bt.is_some(), bt == Some(true));
+        n.bluetooth_devices = if n.bluetooth_on { bluetooth_devices() } else { 0 };
         let up = |k: &str| {
             property(&bus, "org.freedesktop.UPower", "/org/freedesktop/UPower/devices/DisplayDevice", "org.freedesktop.UPower.Device", k)
         };
@@ -240,6 +245,34 @@ fn session() -> Option<gio::DBusConnection> {
     gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE).ok()
 }
 
+/// How many Bluetooth devices are connected now.
+fn bluetooth_devices() -> u32 {
+    let count = || {
+        let bus = gio::bus_get_sync(gio::BusType::System, gio::Cancellable::NONE).ok()?;
+        let all = bus
+            .call_sync(
+                Some("org.bluez"),
+                "/",
+                "org.freedesktop.DBus.ObjectManager",
+                "GetManagedObjects",
+                None,
+                None,
+                gio::DBusCallFlags::NO_AUTO_START,
+                400,
+                gio::Cancellable::NONE,
+            )
+            .ok()?;
+        let on = all.child_value(0).iter().filter(|o| {
+            o.child_value(1).iter().any(|i| {
+                i.child_value(0).str() == Some("org.bluez.Device1")
+                    && glib::VariantDict::new(Some(&i.child_value(1))).lookup::<bool>("Connected").ok().flatten() == Some(true)
+            })
+        });
+        Some(on.count() as u32)
+    };
+    count().unwrap_or(0)
+}
+
 fn music() -> Option<Music> {
     let bus = session()?;
     let names = bus
@@ -263,7 +296,8 @@ fn music() -> Option<Music> {
         let artist = meta.lookup_value("xesam:artist", None).and_then(|v| v.get::<Vec<String>>()).unwrap_or_default().join(", ");
         let title = meta.lookup::<String>("xesam:title").ok().flatten().filter(|t| !t.is_empty())?;
         let playing = get("PlaybackStatus").and_then(|v| v.get::<String>()).is_some_and(|s| s == "Playing");
-        Some(Music { title, artist, playing, player: player.clone() })
+        let cover = meta.lookup::<String>("mpris:artUrl").ok().flatten().filter(|u| u.starts_with("file://"));
+        Some(Music { title, artist, playing, cover, player: player.clone() })
     };
     let all: Vec<Music> = players.filter_map(read).collect();
     all.iter().find(|m| m.playing).or(all.first()).cloned()

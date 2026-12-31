@@ -60,12 +60,21 @@ columnview.files > listview > row { padding: 0; border-radius: 6px; }
 columnview.files cell { padding: 5px 8px; }
 scrolledwindow:focus-visible { outline: none; }
 listview.files > row { padding: 5px 10px; border-radius: 6px; margin: 1px 6px; }
-gridview.icons { padding: 10px; }
-gridview.icons > child { padding: 10px 6px; border-radius: 8px; margin: 2px; }
-.pathbar button { padding: 4px 8px; border: none; background: transparent; }
-.pathbar button:hover { background: alpha(@it_text, 0.08); }
-.pathbar button:last-child { font-weight: 600; }
-.status { border-top: 1px solid alpha(@it_line, 0.7); padding: 5px 14px; }
+gridview.icons { padding: 3px 11px 11px; }
+gridview.icons > child { padding: 12px 8px 10px; margin: 3px; border-radius: 11px; transition: background 200ms; }
+gridview.icons > child:hover { background: @it_lift; }
+gridview.icons > child:selected { background: alpha(@it_accent, 0.26); }
+gridview.icons image { transition: -gtk-icon-transform 400ms cubic-bezier(0.2, 1.3, 0.4, 1); }
+gridview.icons > child:hover image { -gtk-icon-transform: translateY(-4px) scale(1.05); }
+gridview.icons > child:active image { -gtk-icon-transform: scale(0.95); }
+.tile-name { font-size: 13px; font-weight: 500; }
+.tile-below { font-size: 12px; }
+.info { padding: 4px 16px 14px 6px; }
+.info .shot { padding: 0 16px; }
+.info .name { font-size: 16px; font-weight: 600; }
+.info .facts { font-size: 12.5px; }
+.info .paper-text { font-size: 8.5px; padding: 14px 0; }
+.info menubutton label, .info button label { font-size: 13px; }
 ";
 
 pub fn prepare(app: &gtk::Application) {
@@ -101,6 +110,10 @@ pub struct Window {
     preview: gtk::Box,
     preview_box: gtk::Revealer,
     status: gtk::Label,
+    /// What is chosen, how full the drive is, and what is free.
+    picked: gtk::Label,
+    full: gtk::ProgressBar,
+    free: gtk::Label,
     trash_bar: gtk::Box,
     jobs: jobs::Jobs,
     space: Cell<u32>,
@@ -132,20 +145,20 @@ fn mark_first(top: &gtk::WindowHandle, first: bool) {
 impl Window {
     fn new(app: &gtk::Application, live: &Live) -> Rc<Self> {
         let set: FileManager = live.get();
-        let bar = gtk::Box::builder().spacing(4).build();
-        let [_, forward, up] = [
-            ("go-previous-symbolic", tr("Back"), "win.back"),
-            ("go-next-symbolic", tr("Forward"), "win.forward"),
-            ("go-up-symbolic", tr("Folder above"), "win.up"),
-        ]
-        .map(|(icon, name, action)| {
-            let b = icon_button(icon, &name);
-            b.add_css_class("flat");
-            b.set_action_name(Some(action));
-            bar.append(&b);
-            b
-        });
-        let path = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        let bar = gtk::Box::builder().spacing(12).valign(gtk::Align::Center).build();
+        let pair = gtk::Box::builder().valign(gtk::Align::Center).build();
+        pair.add_css_class("pair");
+        bar.append(&pair);
+        let [_, forward] = [("go-previous-symbolic", tr("Back"), "win.back"), ("go-next-symbolic", tr("Forward"), "win.forward")].map(
+            |(icon, name, action)| {
+                let b = icon_button(icon, &name);
+                b.add_css_class("flat");
+                b.set_action_name(Some(action));
+                pair.append(&b);
+                b
+            },
+        );
+        let path = gtk::Box::builder().spacing(6).valign(gtk::Align::Center).build();
         path.add_css_class("pathbar");
         path.update_property(&[Property::Label(&tr("Where you are"))]);
         let path_scroll = gtk::ScrolledWindow::builder()
@@ -153,6 +166,7 @@ impl Window {
             .vscrollbar_policy(gtk::PolicyType::Never)
             .hscrollbar_policy(gtk::PolicyType::External)
             .hexpand(true)
+            .propagate_natural_width(true)
             .build();
         // The end of the path matters most.
         path_scroll.hadjustment().connect_changed(|a| a.set_value(a.upper()));
@@ -162,7 +176,12 @@ impl Window {
         path_stack.add_named(&path_scroll, Some("buttons"));
         path_stack.add_named(&path_text, Some("text"));
         bar.append(&path_stack);
-        let search = gtk::SearchEntry::builder().placeholder_text(tr("Search here")).width_chars(16).max_width_chars(22).build();
+        let search = gtk::SearchEntry::builder()
+            .placeholder_text(tr("Search"))
+            .width_chars(5)
+            .max_width_chars(17)
+            .valign(gtk::Align::Center)
+            .build();
         search.update_property(&[Property::Label(&tr("Search in this folder"))]);
         bar.append(&search);
         // With little room the box makes way for its sign.
@@ -172,13 +191,15 @@ impl Window {
         look.set_visible(false);
         bar.append(&look);
         let views = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        views.add_css_class("linked");
+        views.add_css_class("seg");
+        views.set_valign(gtk::Align::Center);
         for (icon, name, view) in [
             ("view-list-symbolic", tr("List"), "details"),
             ("view-grid-symbolic", tr("Icons"), "icons"),
             ("view-column-symbolic", tr("Columns"), "columns"),
         ] {
             let b = gtk::ToggleButton::builder().icon_name(icon).tooltip_text(&name).build();
+            b.add_css_class("sign");
             b.update_property(&[Property::Label(&name)]);
             b.set_action_name(Some("win.view"));
             b.set_action_target_value(Some(&view.to_variant()));
@@ -200,26 +221,21 @@ impl Window {
         let more = gtk::MenuButton::builder().icon_name("open-menu-symbolic").menu_model(&menu).tooltip_text(tr("Menu")).build();
         more.update_property(&[Property::Label(&tr("Menu"))]);
         more.add_css_class("flat");
-        bar.append(&more);
+        more.set_direction(gtk::ArrowType::Up);
 
         let tabs = gtk::Notebook::builder().scrollable(true).show_border(false).show_tabs(false).hexpand(true).build();
         let side = gtk::Box::new(gtk::Orientation::Vertical, 0);
         side.add_css_class("side");
         side.append(&iterum_ui::head::side_top());
         side.set_visible(set.sidebar);
-        let panel = gtk::Box::builder()
-            .orientation(gtk::Orientation::Vertical)
-            .spacing(10)
-            .margin_top(14)
-            .margin_bottom(14)
-            .margin_start(14)
-            .margin_end(14)
-            .width_request(set.preview_width as i32 - 28)
-            .build();
+        let panel = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(10).width_request(set.preview_width as i32).build();
         panel.set_hexpand(false);
-        let holder = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        holder.append(&gtk::Separator::new(gtk::Orientation::Vertical));
-        holder.append(&panel);
+        panel.add_css_class("info");
+        let holder = gtk::ScrolledWindow::builder()
+            .child(&panel)
+            .hscrollbar_policy(gtk::PolicyType::Never)
+            .vscrollbar_policy(gtk::PolicyType::External)
+            .build();
         let preview_box = gtk::Revealer::builder()
             .child(&holder)
             .transition_type(gtk::RevealerTransitionType::SlideLeft)
@@ -237,9 +253,16 @@ impl Window {
         let empty = gtk::Button::builder().label(tr("Empty the trash")).action_name("win.empty-trash").build();
         trash_bar.append(&empty);
         let status = gtk::Label::builder().xalign(0.0).ellipsize(pango::EllipsizeMode::End).build();
-        status.add_css_class("status");
-        status.add_css_class("muted");
-        status.add_css_class("small");
+        let picked = gtk::Label::builder().xalign(0.0).hexpand(true).ellipsize(pango::EllipsizeMode::End).build();
+        let full = gtk::ProgressBar::builder().valign(gtk::Align::Center).visible(false).build();
+        full.add_css_class("room");
+        full.update_property(&[Property::Label(&tr("How full the drive is"))]);
+        let free = gtk::Label::new(None);
+        let foot = gtk::Box::builder().spacing(18).build();
+        foot.add_css_class("foot");
+        for w in [status.upcast_ref::<gtk::Widget>(), picked.upcast_ref(), full.upcast_ref(), free.upcast_ref(), more.upcast_ref()] {
+            foot.append(w);
+        }
         let jobs = jobs::Jobs::new();
         let middle = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         middle.set_vexpand(true);
@@ -252,11 +275,13 @@ impl Window {
         right.append(&trash_bar);
         right.append(&middle);
         right.append(&jobs.widget);
-        right.append(&status);
+        right.append(&foot);
+        right.add_css_class("main");
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         row.append(&side);
         row.append(&right);
-        let window = gtk::ApplicationWindow::builder().application(app).default_width(980).default_height(620).build();
+        let (width, height) = iterum_ui::head::size(&live.get(), 860, 540);
+        let window = gtk::ApplicationWindow::builder().application(app).default_width(width).default_height(height).build();
         let me = Rc::new(Self {
             window,
             live: live.clone(),
@@ -271,6 +296,9 @@ impl Window {
             preview: panel,
             preview_box,
             status,
+            picked,
+            full,
+            free,
             trash_bar,
             jobs,
             space: Cell::new(0),
@@ -288,15 +316,13 @@ impl Window {
             let Some(m) = weak.upgrade() else { return };
             m.room.set(room);
             views.set_visible(room == Room::Plenty);
-            for b in [&forward, &up] {
-                b.set_visible(room > Room::Little);
-            }
+            forward.set_visible(room > Room::Little);
+            m.full.set_opacity(if room > Room::Little { 1.0 } else { 0.0 });
             if let Some(p) = &*m.places.borrow() {
                 p.only_signs(room < Room::Plenty);
             }
             m.search.set_visible(room > Room::Little);
             look.set_visible(room == Room::Little);
-            m.side.set_width_request(if room == Room::Plenty { 190 } else { 46 });
             m.preview_box.set_visible(room == Room::Plenty);
             m.show_columns();
         })));
@@ -335,7 +361,6 @@ impl Window {
             }),
         );
         self.side.append(&p.widget);
-        self.side.append(&gtk::Separator::new(gtk::Orientation::Vertical));
         self.places.replace(Some(p));
     }
 
@@ -452,7 +477,7 @@ impl Window {
                 let s: FileManager = m.live.get();
                 m.side.set_visible(s.sidebar);
                 m.preview_box.set_reveal_child(s.preview);
-                m.preview.set_width_request(s.preview_width as i32 - 28);
+                m.preview.set_width_request(s.preview_width as i32);
                 m.show_state();
                 m.chosen();
             }
@@ -616,14 +641,17 @@ impl Window {
         let (weak, f) = (Rc::downgrade(self), here.clone());
         glib::spawn_future_local(async move {
             let free = gio::spawn_blocking(move || {
-                f.query_filesystem_info("filesystem::free", gio::Cancellable::NONE).map(|i| i.attribute_uint64("filesystem::free"))
+                f.query_filesystem_info("filesystem::free,filesystem::size", gio::Cancellable::NONE)
+                    .map(|i| (i.attribute_uint64("filesystem::free"), i.attribute_uint64("filesystem::size")))
             });
-            if let (Ok(Ok(free)), Some(m)) = (free.await, weak.upgrade())
+            if let (Ok(r), Some(m)) = (free.await, weak.upgrade())
                 && m.space.get() == round
-                && free > 0
             {
-                m.status.set_tooltip_text(Some(&format!("{} {}", item::size(free), tr("free"))));
-                m.chosen();
+                // The trash and the network have no size of their own.
+                let (free, all) = r.unwrap_or_default();
+                m.free.set_label(&if free > 0 { format!("{} {}", item::size(free), tr("free")) } else { String::new() });
+                m.full.set_visible(all > 0);
+                m.full.set_fraction(if all > 0 { 1.0 - (free as f64 / all as f64).clamp(0.0, 1.0) } else { 0.0 });
             }
         });
     }
@@ -666,7 +694,7 @@ impl Window {
         on("back", !t.back.borrow().is_empty());
         on("forward", !t.forward.borrow().is_empty());
         on("up", here.parent().is_some());
-        for a in ["copy", "properties", "open"] {
+        for a in ["copy", "copy-path", "mail", "properties", "open"] {
             on(a, n > 0);
         }
         for a in ["cut", "trash", "rename", "compress"] {
@@ -741,6 +769,27 @@ impl Window {
                 me.run("Moving", "Not everything could be moved", move || Job::Move { from: files, to, taken: answer });
             } else {
                 me.run("Copying", "Not everything could be copied", move || Job::Copy { from: files, to, taken: answer });
+            }
+        });
+    }
+
+    /// Starts a letter with the chosen files in it.
+    fn mail(self: &Rc<Self>) {
+        let mut c = std::process::Command::new("xdg-email");
+        for i in self.files().iter().filter(|i| !item::is_folder(i)) {
+            if let Some(p) = item::file(i).path() {
+                c.arg("--attach").arg(p);
+            }
+        }
+        let me = self.clone();
+        glib::spawn_future_local(async move {
+            let sent = gio::spawn_blocking(move || c.stdin(std::process::Stdio::null()).status()).await;
+            if !matches!(sent, Ok(Ok(s)) if s.success()) {
+                ask::tell(
+                    &me.window,
+                    &tr("No letter could be started"),
+                    &tr("Install and set up a program for e-mail first, such as Thunderbird."),
+                );
             }
         });
     }
@@ -1076,6 +1125,11 @@ impl Window {
             }
         });
         add("rename", |m| m.rename());
+        add("mail", |m| m.mail());
+        add("copy-path", |m| {
+            let paths: Vec<String> = m.files().iter().filter_map(|i| Some(item::file(i).path()?.to_string_lossy().into_owned())).collect();
+            m.window.clipboard().set_text(&paths.join("\n"));
+        });
         add("trash", |m| m.throw_away(false));
         add("delete", |m| m.throw_away(true));
         add("restore", |m| m.restore());
@@ -1293,20 +1347,13 @@ impl Host for Window {
         self.show_state();
         let files = self.files();
         let count = self.tab().map_or(0, |t| t.pane.count());
-        let mut words = vec![format!("{count} {}", if count == 1 { tr("thing") } else { tr("things") })];
-        if !files.is_empty() {
-            let bytes: u64 = files.iter().filter(|i| !item::is_folder(i)).map(|i| i.size().max(0) as u64).sum();
-            words.push(format!(
-                "{} {}{}",
-                files.len(),
-                tr("chosen"),
-                if bytes > 0 { format!(", {}", item::size(bytes)) } else { String::new() }
-            ));
-        }
-        if let Some(free) = self.status.tooltip_text() {
-            words.push(free.into());
-        }
-        self.status.set_label(&words.join("  ·  "));
+        self.status.set_label(&item::things(count));
+        let bytes: u64 = files.iter().filter(|i| !item::is_folder(i)).map(|i| i.size().max(0) as u64).sum();
+        self.picked.set_label(&match (files.len(), bytes) {
+            (0, _) => String::new(),
+            (n, 0) => format!("{n} {}", tr("chosen")),
+            (n, b) => format!("{n} {}, {}", tr("chosen"), item::size(b)),
+        });
         if self.preview_box.reveals_child() {
             preview::fill(&self.preview, if files.len() == 1 { files.first() } else { None });
         }

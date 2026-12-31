@@ -28,8 +28,23 @@ pub enum Request {
     Icon { app: String, screen: String, x: i32, y: i32, width: i32, height: i32 },
     /// The window switcher: choose this window, or end it.
     Switcher { select: Option<u64>, done: bool },
+    /// The overview: every window goes to its place over the darker wallpaper. Without windows they go back.
+    Spread { windows: Vec<Place>, dim: f64, blur: bool },
+    /// How fast the desktop was since the last time this was asked.
+    Speed,
     /// Tells the compositor what the pointer would hit. For tests and tools.
     Under { x: f64, y: f64 },
+}
+
+/// Where a window is shown in the overview.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Place {
+    pub window: u64,
+    /// The middle, in desktop coordinates.
+    pub x: f64,
+    pub y: f64,
+    /// 1 is as large as it is.
+    pub scale: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -68,6 +83,7 @@ pub enum Reply {
     State(State),
     Devices(Vec<Device>),
     Panels(Vec<Panel>),
+    Speed(Speed),
     Picture {
         width: u32,
         height: u32,
@@ -94,6 +110,22 @@ pub enum Reply {
         desktop: String,
         screen: String,
     },
+}
+
+/// Measured while the desktop is used.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Speed {
+    /// How many pictures were drawn. An idle desktop draws none.
+    pub frames: u64,
+    /// How many took longer than the screen could wait.
+    pub late: u64,
+    /// Time to draw one, on average and at worst.
+    pub draw_ms: f64,
+    pub worst_ms: f64,
+    /// The last menu that a shortcut or command opened, and the time until it was on the screen.
+    pub menu: Option<String>,
+    pub menu_ms: Option<f64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

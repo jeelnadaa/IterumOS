@@ -21,7 +21,13 @@ install -Dm644 -t "$to/usr/share/libalpm/hooks" "$files"/hooks/*.hook
 install -Dm644 -t "$to/usr/lib/systemd/system" "$files"/systemd/*
 install -Dm644 -t "$to/usr/lib/systemd/system-preset" "$files"/presets/*.preset
 install -Dm644 -t "$to/usr/share/dbus-1/services" "$files"/dbus/*.service
-install -Dm644 -t "$to/usr/share/icons/hicolor/scalable/apps" "$files"/icons/*.svg
+# Our icon theme, and its programs for desktops with another one.
+mkdir -p "$to/usr/share/icons" && cp -r --no-preserve=mode,ownership "$repo"/brand/icons/* "$to/usr/share/icons/"
+install -Dm644 -t "$to/usr/share/icons/hicolor/scalable/apps" "$repo"/brand/icons/Iterum/apps/scalable/org.iterum.*.svg "$files"/icons/*.svg
+install -Dm644 -t "$to/usr/share/xdg-desktop-portal" "$files"/portal/*.conf
+install -Dm644 "$files/flatpak/global" "$to/usr/share/iterum/flatpak/global"
+install -Dm644 -t "$to/usr/lib/tmpfiles.d" "$files/flatpak/iterum-flatpak.conf"
+install -Dm644 "$files/shell/bashrc" "$to/usr/share/iterum/bashrc"
 install -Dm644 -t "$to/etc/pam.d" "$files"/pam/*
 install -Dm644 "$files/iterum.desktop" "$to/usr/share/wayland-sessions/iterum.desktop"
 install -Dm644 -t "$to/usr/share/iterum/wallpapers" "$repo"/brand/wallpapers/*.jpg

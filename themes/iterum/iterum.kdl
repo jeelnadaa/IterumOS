@@ -23,7 +23,7 @@ taskbar {
     position "left"
     height 64
     align "start"
-    icon-size 36
+    icon-size 38
     clock "%H\n%M"
     date ""
     item "start"
@@ -87,7 +87,9 @@ windows {
     blur #false
 }
 overview {
-    desktops-position "left"
+    desktops-position "top"
+    dim 40
+    blur #false
 }
 snapping {
     gap 10

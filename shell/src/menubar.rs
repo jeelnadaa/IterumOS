@@ -65,7 +65,7 @@ impl MenuBarWindow {
         actions(&window);
 
         let start = gtk::MenuButton::builder()
-            .icon_name("iterum-start-symbolic")
+            .child(&bar::logo(17))
             .tooltip_text(tr("System"))
             .menu_model(&{
                 let m = gio::Menu::new();
@@ -114,12 +114,47 @@ impl MenuBarWindow {
 }
 
 fn add(to: &gtk::Box, name: &str, m: &impl IsA<gio::MenuModel>, bold: bool) {
-    let b = gtk::MenuButton::builder().label(name).menu_model(m).build();
+    // Without an arrow, as in every menu bar.
+    let b = gtk::MenuButton::builder().child(&gtk::Label::new(Some(name))).menu_model(m).build();
     b.update_property(&[Property::Label(name)]);
     if bold {
         b.add_css_class("program");
     }
     to.append(&b);
+}
+
+/// A menu with its parts. Each line has a name and the keys it presses.
+type Usual = (&'static str, Vec<&'static [(&'static str, &'static str)]>);
+
+/// Menus every program has. They press the shortcuts that nearly all programs know, so they work
+/// also for programs that share no menus of their own. A terminal has other ones for the same.
+fn usual(terminal: bool) -> [Usual; 4] {
+    if terminal {
+        return [
+            ("File", vec![&[("New tab", "Ctrl+Shift+T"), ("New window", "Ctrl+Shift+N")], &[("Close tab", "Ctrl+Shift+W")]]),
+            ("Edit", vec![&[("Copy", "Ctrl+Shift+C"), ("Paste", "Ctrl+Shift+V")], &[("Find…", "Ctrl+Shift+F")]]),
+            ("View", vec![&[("Larger", "Ctrl+Plus"), ("Smaller", "Ctrl+Minus"), ("Normal size", "Ctrl+0")]]),
+            ("Go", vec![&[("Next tab", "Ctrl+Page_Down"), ("Previous tab", "Ctrl+Page_Up")]]),
+        ];
+    }
+    [
+        ("File", vec![&[("New", "Ctrl+N"), ("Open…", "Ctrl+O")], &[("Save", "Ctrl+S"), ("Print…", "Ctrl+P")], &[("Close tab", "Ctrl+W")]]),
+        (
+            "Edit",
+            vec![
+                &[("Undo", "Ctrl+Z"), ("Redo", "Ctrl+Shift+Z")],
+                &[("Cut", "Ctrl+X"), ("Copy", "Ctrl+C"), ("Paste", "Ctrl+V"), ("Select all", "Ctrl+A")],
+                &[("Find…", "Ctrl+F")],
+            ],
+        ),
+        ("View", vec![&[("Larger", "Ctrl+Plus"), ("Smaller", "Ctrl+Minus"), ("Normal size", "Ctrl+0")], &[("Reload", "F5")]]),
+        ("Go", vec![&[("Back", "Alt+Left"), ("Forward", "Alt+Right"), ("Up", "Alt+Up"), ("Home", "Alt+Home")]]),
+    ]
+}
+
+fn is_terminal(app: &str) -> bool {
+    let a = app.to_lowercase();
+    ["terminal", "foot", "alacritty", "kitty", "konsole", "wezterm", "ghostty", "xterm", "ptyxis", "console"].iter().any(|t| a.contains(t))
 }
 
 fn program_menus(to: &gtk::Box, window: &gtk::Window, app: &str) {
@@ -137,16 +172,32 @@ fn program_menus(to: &gtk::Box, window: &gtk::Window, app: &str) {
     own.append_section(None, &menu(&[("Quit", "quit")]));
     add(to, &name, &own, true);
 
-    // GTK programs put their menus at a path made from their name.
+    let place = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    to.append(&place);
+    for (title, parts) in usual(is_terminal(app)) {
+        let m = gio::Menu::new();
+        for part in parts {
+            let section = gio::Menu::new();
+            for (name, keys) in part {
+                let item = gio::MenuItem::new(Some(&tr(name)), None);
+                item.set_action_and_target_value(Some("bar.press"), Some(&keys.to_variant()));
+                section.append_item(&item);
+            }
+            m.append_section(None, &section);
+        }
+        add(&place, &tr(title), &m, false);
+    }
+    // GTK programs put their menus at a path made from their name. Then those are shown instead.
     if app.contains('.')
         && let Ok(bus) = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE)
     {
         let path = format!("/{}", app.replace('.', "/").replace('-', "_"));
-        let place = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        to.append(&place);
         let model = gio::DBusMenuModel::get(&bus, Some(app), &format!("{path}/menus/menubar"));
         window.insert_action_group("app", Some(&gio::DBusActionGroup::get(&bus, Some(app), &path)));
         let fill = move |m: &gio::MenuModel| {
+            if m.n_items() == 0 {
+                return;
+            }
             clear(&place);
             for i in 0..m.n_items() {
                 let label = m
@@ -213,5 +264,12 @@ fn actions(window: &gtk::Window) {
     add("center", || shell().desk.do_to("center", ""));
     add("close", || shell().desk.do_to("close", ""));
     add("guide", || shell().apps.launch("org.iterum.Guide"));
+    let press = gio::SimpleAction::new("press", Some(gtk::glib::VariantTy::STRING));
+    press.connect_activate(|_, v| {
+        let Some(keys) = v.and_then(|v| v.get::<String>()) else { return };
+        // The compositor waits until the menu is closed, so the keys arrive in the window.
+        shell().desk.do_to("send-keys", &keys);
+    });
+    group.add_action(&press);
     window.insert_action_group("bar", Some(&group));
 }

@@ -81,32 +81,74 @@ pub fn fill(panel: &gtk::Box, i: Option<&gio::FileInfo>) {
         panel.append(&l);
         return;
     };
-    let image = gtk::Image::builder().pixel_size(200).build();
     let kind = i.content_type().unwrap_or_default();
     let path = item::file(i).path();
+    let shot = gtk::Box::builder().height_request(140).build();
+    shot.add_css_class("well");
+    shot.add_css_class("shot");
     if gio::content_type_is_a(&kind, "text/plain")
         && let Some(t) = path.as_deref().and_then(text)
     {
-        let l = gtk::Label::builder().label(&t).xalign(0.0).yalign(0.0).selectable(true).build();
-        l.add_css_class("code");
-        let s = gtk::ScrolledWindow::builder().child(&l).min_content_height(260).vexpand(true).build();
+        let l = gtk::Label::builder().label(&t).xalign(0.0).yalign(0.0).build();
+        l.add_css_class("paper-text");
+        let s = gtk::ScrolledWindow::builder().child(&l).hexpand(true).build();
         s.update_property(&[Property::Label(&tr("Start of the file"))]);
-        panel.append(&s);
+        shot.append(&s);
     } else {
-        item::show_icon(&image, i, 200);
-        panel.append(&image);
+        let image = gtk::Image::builder().hexpand(true).build();
+        item::show_icon(&image, i, 152);
+        shot.append(&image);
     }
-    let n = gtk::Label::builder()
-        .label(i.display_name())
-        .wrap(true)
-        .wrap_mode(pango::WrapMode::WordChar)
-        .justify(gtk::Justification::Center)
-        .build();
-    n.add_css_class("heading");
+    panel.append(&shot);
+    let n = gtk::Label::builder().label(i.display_name()).xalign(0.0).wrap(true).wrap_mode(pango::WrapMode::WordChar).build();
+    n.add_css_class("name");
     panel.append(&n);
-    for (a, b) in facts(i) {
-        panel.append(&line(&a, &b));
+    let grid = gtk::Grid::builder().column_spacing(12).row_spacing(5).build();
+    let below = gtk::Label::new(None);
+    item::show_below(&below, i);
+    for (row, (name, value)) in [
+        (if item::is_folder(i) { tr("Holds") } else { tr("Size") }, below),
+        (tr("Changed"), gtk::Label::new(Some(&item::date(i)))),
+        (tr("Kind"), gtk::Label::new(Some(&item::kind(i)))),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let l = gtk::Label::builder().label(&name).xalign(0.0).yalign(0.0).build();
+        l.add_css_class("muted");
+        value.set_xalign(0.0);
+        value.set_wrap(true);
+        value.set_hexpand(true);
+        grid.attach(&l, 0, row as i32, 1, 1);
+        grid.attach(&value, 1, row as i32, 1, 1);
     }
+    grid.add_css_class("facts");
+    panel.append(&grid);
+    let open = gtk::Button::builder().label(tr("Open")).action_name("win.open").build();
+    open.add_css_class("suggested-action");
+    panel.append(&open);
+    let two = gtk::Box::builder().spacing(8).homogeneous(true).build();
+    let with = |icon: &str, word: String| {
+        let l = gtk::Box::builder().spacing(7).halign(gtk::Align::Center).build();
+        l.append(&gtk::Image::builder().icon_name(icon).pixel_size(15).build());
+        l.append(&gtk::Label::new(Some(&word)));
+        (l, word)
+    };
+    let (child, word) = with("emblem-shared-symbolic", tr("Share"));
+    let menu = gio::Menu::new();
+    for (name, action) in
+        [("Send by e-mail", "win.mail"), ("Copy", "win.copy"), ("Copy where it is", "win.copy-path"), ("Compress", "win.compress")]
+    {
+        menu.append(Some(&tr(name)), Some(action));
+    }
+    let share = gtk::MenuButton::builder().child(&child).menu_model(&menu).build();
+    share.update_property(&[Property::Label(&word)]);
+    two.append(&share);
+    let (child, word) = with("user-trash-symbolic", tr("Trash"));
+    let trash = gtk::Button::builder().child(&child).action_name("win.trash").tooltip_text(tr("Move to the trash")).build();
+    trash.update_property(&[Property::Label(&word)]);
+    two.append(&trash);
+    panel.append(&two);
 }
 
 /// Counts what is in a folder, without following links.

@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What the IterumOS terminal starts bash with. Your own ~/.bashrc is read as always, and a prompt
+# you set there stays. Only the plain one that every Arch Linux has is replaced.
+[ -r /etc/bash.bashrc ] && . /etc/bash.bashrc
+[ -r ~/.bashrc ] && . ~/.bashrc
+
+__iterum_prompt() {
+    local at=$? ground='43' on='30' bad=''
+    # The terminal writes the colours of the design here whenever they change.
+    [ -r "$XDG_RUNTIME_DIR/iterum-prompt" ] && read -r ground on < "$XDG_RUNTIME_DIR/iterum-prompt"
+    [ "$at" -ne 0 ] && bad="\[\e[31m\]$at\[\e[0m\] "
+    PS1="\[\e[${ground};${on};1m\] \u \[\e[0m\]\[\e[48;2;44;50;55m\] \W \[\e[0m\] $bad"
+    # Tabs are named after the folder, and a new tab opens in the same one.
+    printf '\e]0;%s@%s:%s\a\e]7;file://%s%s\a' "$USER" "$HOSTNAME" "${PWD/#"$HOME"/\~}" "$HOSTNAME" "${PWD// /%20}"
+}
+case $PS1 in
+    '[\u@\h \W]\$ ' | '\s-\v\$ ') PROMPT_COMMAND=__iterum_prompt ;;
+esac
+command -v fetch > /dev/null || alias fetch='iterumctl about'

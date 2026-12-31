@@ -231,7 +231,7 @@ def file_manager(check):
 
         # Views and the preview.
         d.keys("ctrl+2")
-        check(wait(lambda: 'view "icons"' in d.settings("files")), "Ctrl+2 shows icons, and the settings file says so")
+        check(wait(lambda: '"icons"' in d.run("iterumctl", "get", "file-manager.view").stdout), "Ctrl+2 shows icons, and it is saved")
         time.sleep(0.8)
         im = d.picture(OUT / "files-icons.png")
         reds = sum(1 for p in im.resize((320, 200)).get_flattened_data() if p[0] > 170 and p[1] < 70 and p[2] < 70)
@@ -240,9 +240,15 @@ def file_manager(check):
         time.sleep(0.8)
         d.picture(OUT / "files-columns.png")
         check(wait(lambda: e.all("list", "Things") or "Things" in e.names("list item")), "Ctrl+3 shows the folder above beside it", e.names("list"))
-        d.keys("ctrl+1", "F9")
+        # The panel is there from the start. F9 takes it away and brings it back.
+        d.keys("ctrl+1")
         time.sleep(1.4)
         d.xdo("type", "alpha")
+        shown = lambda: e.all("button", "Share") + e.all("toggle button", "Share")  # noqa: E731
+        check(wait(shown), "the panel beside the files belongs to the chosen one")
+        d.keys("F9")
+        check(wait(lambda: "preview #false" in d.settings("files")), "F9 takes it away")
+        d.keys("F9")
         check(wait(lambda: any("first line of alpha" in (x["name"] + x["text"]) for x in e.all("label"))), "the preview shows the text of a file")
         d.picture(OUT / "files-preview.png")
 

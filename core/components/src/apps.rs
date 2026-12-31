@@ -38,7 +38,7 @@ pub enum Clicks {
 #[component(group = "Programs", file = "files", title = "Files")]
 pub struct FileManager {
     /// How folders are shown.
-    #[setting(default = FilesView::Details)]
+    #[setting(default = FilesView::Icons)]
     pub view: FilesView,
     /// Order of files.
     #[setting(default = SortBy::Name)]
@@ -53,13 +53,13 @@ pub struct FileManager {
     #[setting(default = true)]
     pub extensions: bool,
     /// Size of icons in the icon view.
-    #[setting(default = 64u32, range = 24..=256, unit = "px")]
+    #[setting(default = 82u32, range = 24..=256, unit = "px")]
     pub icon_size: u32,
     /// Shows the preview panel.
-    #[setting(default = false)]
+    #[setting(default = true)]
     pub preview: bool,
     /// Width of the preview panel.
-    #[setting(default = 320u32, range = 160..=800, unit = "px")]
+    #[setting(default = 206u32, range = 160..=800, unit = "px")]
     pub preview_width: u32,
     /// Shows the places on the left.
     #[setting(default = true)]
@@ -87,7 +87,7 @@ pub enum CursorShape {
 #[component(group = "Programs")]
 pub struct Terminal {
     /// Text size.
-    #[setting(default = 11u32, range = 6..=48, unit = "pt")]
+    #[setting(default = 10u32, range = 6..=48, unit = "pt")]
     pub font_size: u32,
     /// Font. Empty uses the code font from the theme.
     #[setting(default = "", kind = "Font")]
@@ -105,7 +105,7 @@ pub struct Terminal {
     #[setting(default = 1.0, range = 0.1..=1.0)]
     pub opacity: f64,
     /// Space around the text.
-    #[setting(default = 8u32, range = 0..=64, unit = "px")]
+    #[setting(default = 16u32, range = 0..=64, unit = "px")]
     pub padding: u32,
     /// Background colour. Empty follows the theme.
     #[setting(default = "")]

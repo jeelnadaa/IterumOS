@@ -191,6 +191,7 @@ impl State {
                     })
                     .collect(),
             ),
+            Request::Speed => Reply::Speed(self.speeds.take()),
             Request::Panels => Reply::Panels(
                 self.screens
                     .iter()
@@ -230,6 +231,10 @@ impl State {
                 if done {
                     self.finish_switch(true);
                 }
+                Reply::Ok
+            }
+            Request::Spread { windows, dim, blur } => {
+                self.spread_windows(windows, dim, blur);
                 Reply::Ok
             }
             Request::Under { x, y } => {

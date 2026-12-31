@@ -10,8 +10,12 @@ pub mod controls;
 mod fit;
 pub mod fold;
 pub mod head;
+pub mod kvantum;
 pub mod live;
+pub mod mini;
+pub mod others;
 mod pictures;
+mod program;
 pub mod records;
 pub mod theme;
 

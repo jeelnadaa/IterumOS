@@ -23,6 +23,16 @@ pub enum Material {
     Plain,
 }
 
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Effects {
+    /// Everything the graphics chip can do easily.
+    Auto,
+    /// Glass always shows what lies behind it, windows too.
+    Full,
+    /// Glass shows only the wallpaper. For weak PCs and longer battery.
+    Light,
+}
+
 /// The overall look: which desktop you start from, colours and text.
 #[derive(Component, Clone, Debug, PartialEq)]
 #[component(group = "Look")]
@@ -45,6 +55,9 @@ pub struct Theme {
     /// What panels and windows are made of.
     #[setting(default = Material::Glass)]
     pub material: Material,
+    /// How much work the look may make.
+    #[setting(default = Effects::Auto)]
+    pub effects: Effects,
     /// The font for menus and windows.
     #[setting(default = "Inter", kind = "Font")]
     pub font: String,
@@ -54,8 +67,8 @@ pub struct Theme {
     /// Size of normal text.
     #[setting(default = 11u32, range = 6..=32, unit = "pt", title = "Text size")]
     pub font_size: u32,
-    /// Icon set.
-    #[setting(default = "Papirus", title = "Icons", suggest = "Papirus|Adwaita")]
+    /// Icon set. "Iterum" is ours; in the flat material it takes the colours of the wallpaper.
+    #[setting(default = "Iterum", title = "Icons", suggest = "Iterum|Papirus|Adwaita")]
     pub icons: String,
     /// How round the corners of buttons and panels are.
     #[setting(default = 8u32, range = 0..=32, unit = "px", title = "Panel corners")]
@@ -69,6 +82,9 @@ pub struct Theme {
     /// Turns off movement that isn't needed.
     #[setting(default = false)]
     pub reduce_motion: bool,
+    /// Gives programs from elsewhere this look too: glass, colours, corners, icons and fonts, as far as they allow it.
+    #[setting(default = true, title = "Other programs too")]
+    pub other_programs: bool,
 }
 
 #[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
@@ -163,6 +179,10 @@ pub enum Moment {
     Desktop,
     /// A hidden desktop slides in.
     HiddenDesktop,
+    /// The overview opens or closes.
+    Overview,
+    /// A button of the mouse is pressed.
+    Press,
     /// A menu or panel opens or closes.
     Panel,
     /// The design, the colours or the wallpaper change.

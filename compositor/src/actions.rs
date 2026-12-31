@@ -97,6 +97,7 @@ impl State {
             self.keep_keys_for_menu();
         }
         let window = d.window.or(self.active);
+        self.speeds.asked();
         self.ipc.tell_all(&Reply::Shell(Do {
             action: d.action.as_str().into(),
             to: d.to.clone(),

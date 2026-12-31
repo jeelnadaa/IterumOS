@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use smithay::backend::renderer::buffer_has_alpha;
 use smithay::backend::renderer::utils::{on_commit_buffer_handler, with_renderer_surface_state};
 use smithay::delegate_dispatch2;
 use smithay::desktop::{
@@ -72,6 +73,25 @@ delegate_dispatch2!(State);
 
 pub fn has_picture(surface: &WlSurface) -> bool {
     with_renderer_surface_state(surface, |s| s.buffer().is_some()).unwrap_or(false)
+}
+
+/// Whether something behind the window can be seen through it. `window` is its part of the surface.
+pub fn see_through(surface: &WlSurface, window: Rectangle<i32, Logical>) -> bool {
+    with_renderer_surface_state(surface, |s| {
+        let Some(b) = s.buffer() else { return false };
+        if buffer_has_alpha(b) == Some(false) {
+            return false;
+        }
+        let solid = s.opaque_regions().map(|r| r.iter().filter_map(|r| r.intersection(window)).collect::<Vec<_>>()).unwrap_or_default();
+        !covers(&solid, window)
+    })
+    .unwrap_or(false)
+}
+
+/// Round corners are always a little see-through, so nearly everything is enough.
+fn covers(solid: &[Rectangle<i32, Logical>], window: Rectangle<i32, Logical>) -> bool {
+    let size = |r: &Rectangle<i32, Logical>| i64::from(r.size.w) * i64::from(r.size.h);
+    solid.iter().map(size).sum::<i64>() * 100 >= size(&window) * 95
 }
 
 fn root_of(surface: &WlSurface) -> WlSurface {
@@ -927,5 +947,20 @@ impl SessionLockHandler for State {
         let Some(output) = Output::from_resource(&output) else { return };
         self.lock.surfaces.insert(output.name(), surface);
         self.resize_lock_surfaces();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn round_corners_alone_are_not_see_through() {
+        let r = |x, y, w, h| Rectangle::new((x, y).into(), (w, h).into());
+        let window = r(0, 0, 800, 600);
+        assert!(covers(&[window], window));
+        assert!(covers(&[r(0, 15, 800, 570), r(15, 0, 770, 15), r(15, 585, 770, 15)], window));
+        assert!(!covers(&[], window));
+        assert!(!covers(&[r(200, 0, 600, 600)], window), "a see-through side bar");
     }
 }

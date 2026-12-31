@@ -46,11 +46,12 @@ impl DockWindow {
         window.set_monitor(Some(monitor));
         let upright = matches!(set.position, Side::Left | Side::Right);
         window.set_anchor(panel::edge(set.position), true);
-        window.set_margin(panel::edge(set.position), 6);
-        let thick = set.icon_size as i32 + 12 + 8;
-        window.set_exclusive_zone(if set.autohide == Hiding::Never { thick + 6 } else { 0 });
+        window.set_margin(panel::edge(set.position), 9);
+        // 12 above and below the icons, as in the design.
+        let thick = set.icon_size as i32 + 24;
+        window.set_exclusive_zone(if set.autohide == Hiding::Never { thick + 9 } else { 0 });
         let way = if upright { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal };
-        let row = gtk::Box::new(way, 6);
+        let row = gtk::Box::new(way, 8);
         row.add_css_class("dock");
         row.update_property(&[Property::Label(&tr("Dock"))]);
         window.set_child(Some(&row));
@@ -107,7 +108,7 @@ impl DockWindow {
             magnify(&row, images, set, upright);
         }
         window.present();
-        let hider = (set.autohide != Hiding::Never).then(|| Hider::new(&window, set.position, thick + 6));
+        let hider = (set.autohide != Hiding::Never).then(|| Hider::new(&window, set.position, thick + 9));
         if let Some(h) = &hider {
             h.show(false);
         }
@@ -143,9 +144,11 @@ fn one(id: &str, set: &Dock, upright: bool) -> (gtk::Widget, Option<Parts>) {
     let image = gtk::Image::builder().gicon(&s.apps.icon(id)).pixel_size(set.icon_size as i32).build();
     let mark = gtk::Box::builder().halign(gtk::Align::Center).valign(gtk::Align::Center).build();
     mark.add_css_class("mark");
-    let column = gtk::Box::new(if upright { gtk::Orientation::Horizontal } else { gtk::Orientation::Vertical }, 3);
-    column.append(&image);
-    column.append(&mark);
+    // The dot lies in the space below the icon and takes no room of its own.
+    let column = gtk::Overlay::builder().child(&image).build();
+    mark.set_valign(if upright { gtk::Align::Center } else { gtk::Align::End });
+    mark.set_halign(if upright { gtk::Align::Start } else { gtk::Align::Center });
+    column.add_overlay(&mark);
     let b = bar::button(&s.apps.name(id), &column);
     b.set_valign(gtk::Align::End);
     b.set_widget_name(id);
@@ -182,7 +185,7 @@ fn magnify(row: &gtk::Box, images: Rc<RefCell<Vec<gtk::Image>>>, set: &Dock, upr
             let Some(row) = row.upgrade() else { return };
             let images = images.borrow();
             // Places as they are without growing, or icons would run away from the pointer.
-            let step = small + 6.0;
+            let step = small + 8.0;
             let whole = step * images.len() as f64;
             let length = f64::from(if upright { row.height() } else { row.width() });
             for (i, image) in images.iter().enumerate() {

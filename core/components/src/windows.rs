@@ -88,7 +88,7 @@ pub struct Windows {
     #[setting(default = 0.02, range = 0.0..=0.5, step = 0.01, advanced)]
     pub blur_noise: f64,
     /// Colour strength of the blur.
-    #[setting(default = 1.1, range = 0.0..=3.0, advanced)]
+    #[setting(default = 1.9, range = 0.0..=3.0, advanced)]
     pub blur_saturation: f64,
     /// Whether windows need a click to get the focus.
     #[setting(default = FocusMouse::Click, title = "Focus follows")]
@@ -189,7 +189,7 @@ pub struct TitleBar {
 #[component(group = "Windows")]
 pub struct Snapping {
     /// Snaps a window when you drag it to an edge.
-    #[setting(default = true)]
+    #[setting(default = true, title = "Snap to the edges")]
     pub enabled: bool,
     /// How close to the edge the pointer must be.
     #[setting(default = 12u32, range = 1..=100, unit = "px")]
@@ -201,7 +201,7 @@ pub struct Snapping {
     #[setting(default = true)]
     pub suggest: bool,
     /// Space around snapped windows.
-    #[setting(default = 0u32, range = 0..=50, unit = "px")]
+    #[setting(default = 0u32, range = 0..=50, unit = "px", title = "Gap between snapped windows")]
     pub gap: u32,
     /// Makes floating windows stick to other windows while you move them.
     #[setting(default = false, advanced)]
@@ -393,4 +393,14 @@ pub struct Tabs {
     /// Closes a tab with a middle click.
     #[setting(default = true, advanced)]
     pub middle_click_close: bool,
+}
+
+impl TitleBar {
+    /// How high the top row of a program is when the buttons lie on it.
+    pub fn merged_height(&self) -> u32 {
+        match self.button_style {
+            ButtonStyle::Shapes => 56,
+            _ => 54,
+        }
+    }
 }

@@ -21,6 +21,7 @@ mod layout;
 mod render;
 mod rules;
 mod screens;
+mod speed;
 mod state;
 mod windows;
 mod x11;

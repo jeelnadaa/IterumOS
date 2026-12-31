@@ -127,7 +127,7 @@ def iterum(check):
         now = d.window(w["id"])
         im = d.picture(OUT / "iterum-files.png")
         # The circle is the last of the three shapes.
-        x, y = now["x"] + now["width"] - 10 - 16, now["y"] + 22
+        x, y = now["x"] + now["width"] - 10 - 16, now["y"] + 28
         check(close(im.getpixel((x, y)), rgb("#FF7A5A"), 30), "the window has the circle of the logo", im.getpixel((x, y)))
         d.click(x - 64, y)
         check(wait(lambda: d.window(w["id"])["minimized"], 3), "the thin bar of the logo minimizes")
@@ -177,11 +177,11 @@ def new_look(check):
     with Design("windows", more="") as d:
         d.configure('theme { base "windows"; reduce-motion #true; }\n')
         time.sleep(0.5)
-        d.configure('theme { base "windows"; reduce-motion #true; scheme "light"; }\n')
-        time.sleep(1.2)
-        a = d.picture()
-        time.sleep(0.5)
-        check(a.tobytes() == d.picture().tobytes(), "with less motion it is over at once")
+        # Loading the light picture takes its time. What counts is how long something moves.
+        film = d.film(3.5, 20, lambda: d.configure('theme { base "windows"; reduce-motion #true; scheme "light"; }\n'))
+        steps = [n for n in range(1, len(film)) if film[n].tobytes() != film[n - 1].tobytes()]
+        check(steps and sum(film[-1].getpixel((W // 2, 40))) != sum(film[0].getpixel((W // 2, 40))), "the light look is there", len(steps))
+        check(steps and (steps[-1] - steps[0]) / 20 <= 0.35, "with less motion it is over at once", [n / 20 for n in steps])
 
 
 def fits(check, name, scheme):

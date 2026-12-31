@@ -163,6 +163,20 @@ pub fn palette(set: &Wallpaper, dark: bool, read: impl FnOnce(&Path) -> Option<V
     from_pixels(pixels.into_iter(), dark)
 }
 
+/// The icon theme whose flat icons have these colours. `brand/build_icons.py` makes one for each.
+pub fn icon_theme(p: &Palette) -> &'static str {
+    let is = |set: &[&str; 4]| p.icons.iter().zip(set).all(|(a, b)| a.eq_ignore_ascii_case(b));
+    if is(&COOL) {
+        return "Iterum-cool";
+    }
+    match BUILT.iter().find(|b| is(&b.icons)).map(|b| b.name) {
+        Some("cello") => "Iterum-cello",
+        Some("piano") => "Iterum-piano",
+        Some("horn") => "Iterum-horn",
+        _ => "Iterum-warm",
+    }
+}
+
 impl Theme {
     /// With a real colour in `accent`.
     pub fn with(mut self, p: &Palette) -> Self {
@@ -228,6 +242,18 @@ mod tests {
         assert_eq!(from_pixels(std::iter::empty(), false).accent, "#F2B01E");
         let set = Wallpaper { picture: "/nowhere.png".into(), color: "#204080".into(), ..Wallpaper::default() };
         assert!((hue(&palette(&set, true, |_| None).accent) - 220.0).abs() < 3.0);
+    }
+
+    #[test]
+    fn every_palette_has_icons_in_its_colours() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../brand/icons");
+        for name in names() {
+            let p = palette(&Wallpaper { picture: name.into(), ..Wallpaper::default() }, true, |_| None);
+            let file = folder.join(icon_theme(&p)).join("apps/scalable/firefox.svg");
+            let svg = std::fs::read_to_string(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+            assert!(svg.to_uppercase().contains(&p.icons[0].to_uppercase()), "{name} wants {:?}, {} has others", p.icons, file.display());
+        }
+        assert_eq!(icon_theme(&from_pixels(std::iter::repeat_n([200, 40, 30], 9), true)), "Iterum-warm");
     }
 
     #[test]

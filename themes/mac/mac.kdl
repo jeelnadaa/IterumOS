@@ -7,15 +7,35 @@ taskbar {
 }
 menu-bar {
     enabled #true
+    height 32
+    clock "%a %d %b  %H:%M"
+    item "tray"
+    item "keyboard"
+    item "status"
+    item "search"
+    item "controls"
+    item "clock"
 }
 dock {
     enabled #true
+    icon-size 52
+    magnified-size 79
 }
 wallpaper {
     picture "evening"
 }
 start-menu {
-    style "grid"
+    style "board"
+    width 660
+    columns 7
+}
+quick-settings {
+    width 336
+    columns 2
+    round #true
+}
+search {
+    width 640
 }
 title-bar {
     height 32
@@ -29,8 +49,8 @@ title-bar {
     button "maximize"
 }
 theme {
-    corners 24
-    opacity 0.45
+    corners 27
+    opacity 0.51
 }
 lock-screen {
     style "top-and-bottom"
@@ -52,14 +72,14 @@ desktops {
 }
 overview {
     desktops-position "top"
+    dim 25
+    blur #false
 }
 notifications {
     position "top-right"
 }
 switcher {
-    style "icons"
     scope "all-desktops"
-    size 96
 }
 keyboard {
     cmd-key "alt"
@@ -68,7 +88,7 @@ mouse {
     natural-scroll #true
 }
 file-manager {
-    view "columns"
+    view "icons"
 }
 // Softer and longer: windows open with a light bounce, are drawn into the Dock
 // when minimized, and desktops glide.

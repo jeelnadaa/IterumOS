@@ -73,6 +73,61 @@ fn app_row(a: &DesktopAppInfo, size: i32) -> gtk::ListBoxRow {
     row
 }
 
+/// A file with its sign, its name and when it was open.
+fn recent(f: &gtk::RecentInfo, done: &Rc<dyn Fn()>) -> gtk::Button {
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    let kind = f.mime_type();
+    let sign = match kind.split('/').next().unwrap_or("") {
+        "image" => "image-x-generic-symbolic",
+        "audio" => "audio-x-generic-symbolic",
+        "video" => "video-x-generic-symbolic",
+        _ => "text-x-generic-symbolic",
+    };
+    let image = gtk::Image::builder().icon_name(sign).pixel_size(21).build();
+    image.add_css_class("sign");
+    row.append(&image);
+    let name = f.display_name();
+    let short = name.rsplit_once('.').filter(|_| !kind.starts_with("image/")).map_or(name.as_str(), |(n, _)| n);
+    let title = gtk::Label::builder().label(short).xalign(0.0).hexpand(true).ellipsize(pango::EllipsizeMode::End).build();
+    title.add_css_class("hit");
+    row.append(&title);
+    let when = gtk::Label::new(Some(&ago(f.visited().to_unix())));
+    when.add_css_class("muted");
+    when.add_css_class("small");
+    row.append(&when);
+    let b = gtk::Button::builder().child(&row).build();
+    b.add_css_class("app");
+    b.add_css_class("recent");
+    b.set_hexpand(false);
+    b.update_property(&[Property::Label(&f.display_name())]);
+    let (d, uri) = (done.clone(), f.uri());
+    b.connect_clicked(move |_| {
+        d();
+        if let Err(e) = gio::AppInfo::launch_default_for_uri(&uri, gio::AppLaunchContext::NONE) {
+            eprintln!("{uri}: {e}");
+        }
+    });
+    b
+}
+
+/// How long ago, in few words.
+pub fn ago(when: i64) -> String {
+    let now = glib::DateTime::now_local();
+    let then = glib::DateTime::from_unix_local(when);
+    let (Ok(now), Ok(then)) = (now, then) else { return String::new() };
+    let minutes = (now.to_unix() - when).max(0) / 60;
+    let days = i64::from(now.day_of_year() - then.day_of_year()) + 365 * i64::from(now.year() - then.year());
+    let day = |f: &str| then.format(f).map(String::from).unwrap_or_default();
+    match (minutes, days) {
+        (0, _) => tr("now"),
+        (1..60, _) => format!("{minutes} {}", tr("min ago")),
+        (_, 0) => format!("{} {}", minutes / 60, tr("h ago")),
+        (_, 1) => tr("Yesterday"),
+        (_, 2..7) => day("%A"),
+        _ => day("%d %b"),
+    }
+}
+
 fn quiet_heading(text: &str) -> gtk::Label {
     let l = gtk::Label::builder().label(text).xalign(0.0).margin_start(8).margin_top(10).build();
     l.add_css_class("muted");
@@ -180,7 +235,16 @@ impl Start {
         let index = set.style == StartStyle::Index;
         crate::panel::mark(&self.sheet, "index-sheet", index);
         // The index is as high as the screen; the window decides.
-        self.sheet.set_size_request(set.width as i32, if index { -1 } else { set.height as i32 });
+        self.sheet.set_size_request(
+            set.width as i32,
+            match set.style {
+                // As high as what is in it.
+                StartStyle::Panel | StartStyle::Board | StartStyle::Index => -1,
+                _ => set.height as i32,
+            },
+        );
+        self.menu.set_place(if set.style == StartStyle::Board { Place::Upper } else { Place::Start });
+        crate::panel::mark(&self.sheet, "board", set.style == StartStyle::Board);
         let entry = gtk::SearchEntry::builder()
             .placeholder_text(if index { tr("Open or find") } else { tr("Search for programs, settings and files") })
             .build();
@@ -197,12 +261,15 @@ impl Start {
         let home = match set.style {
             StartStyle::List => self.list(&apps, &done, 24),
             StartStyle::Index => self.index(&apps, &set, &done),
+            StartStyle::Board => self.board(&apps, &set, &done),
             _ => self.home(&apps, &set, &done, &stack),
         };
         stack.add_named(&home, Some("home"));
         stack.set_visible_child_name("home");
         self.sheet.append(&stack);
-        self.sheet.append(&self.foot(&done));
+        if set.style != StartStyle::Board {
+            self.sheet.append(&self.foot(&done));
+        }
 
         let (st, r) = (stack.clone(), results.clone());
         entry.connect_search_changed(move |e| {
@@ -227,6 +294,21 @@ impl Start {
         *self.entry.borrow_mut() = Some(entry);
     }
 
+    /// Every program as a large icon on one sheet.
+    fn board(&self, apps: &[DesktopAppInfo], set: &StartMenu, done: &Rc<dyn Fn()>) -> gtk::Widget {
+        let grid = flow(set.columns);
+        for a in apps {
+            grid.insert(&app_button(a, 54, done), -1);
+        }
+        gtk::ScrolledWindow::builder()
+            .child(&grid)
+            .propagate_natural_height(true)
+            .max_content_height(set.height as i32)
+            .hscrollbar_policy(gtk::PolicyType::Never)
+            .build()
+            .upcast()
+    }
+
     fn home(&self, apps: &[DesktopAppInfo], set: &StartMenu, done: &Rc<dyn Fn()>, stack: &gtk::Stack) -> gtk::Widget {
         let s = shell();
         let column = gtk::Box::new(gtk::Orientation::Vertical, 10);
@@ -234,7 +316,16 @@ impl Start {
         let title = heading(&tr("Pinned"));
         title.set_hexpand(true);
         head.append(&title);
-        let more = gtk::Button::with_label(&tr("All programs"));
+        let more = gtk::Button::builder()
+            .child(&{
+                let l = gtk::Box::new(gtk::Orientation::Horizontal, 2);
+                l.append(&gtk::Label::new(Some(&tr("All programs"))));
+                l.append(&gtk::Image::builder().icon_name("go-next-symbolic").pixel_size(17).build());
+                l
+            })
+            .build();
+        more.update_property(&[Property::Label(&tr("All programs"))]);
+        more.add_css_class("muted");
         more.add_css_class("flat");
         head.append(&more);
         column.append(&head);
@@ -251,34 +342,23 @@ impl Start {
         }
         let grid = flow(set.columns);
         for a in &shown {
-            grid.insert(&app_button(a, 40, done), -1);
+            grid.insert(&app_button(a, 46, done), -1);
         }
-        let scroll = gtk::ScrolledWindow::builder().child(&grid).vexpand(true).hscrollbar_policy(gtk::PolicyType::Never).build();
+        let scroll = gtk::ScrolledWindow::builder()
+            .child(&grid)
+            .propagate_natural_height(true)
+            .max_content_height(set.height as i32 - 300)
+            .hscrollbar_policy(gtk::PolicyType::Never)
+            .build();
         column.append(&scroll);
         if set.recent {
-            let mut used: Vec<&DesktopAppInfo> = apps.iter().filter(|a| a.id().is_some_and(|i| s.apps.uses(&i) > 0)).collect();
-            used.sort_by_key(|a| std::cmp::Reverse(a.id().map_or(0, |i| s.apps.uses(&i))));
-            if !used.is_empty() {
-                column.append(&heading(&tr("Used most")));
+            let files = lately(4);
+            if !files.is_empty() {
+                column.append(&heading(&tr("Recent")));
                 let list = flow(2);
-                for a in used.into_iter().take(4) {
-                    let line = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-                    line.append(
-                        &gtk::Image::builder()
-                            .gicon(&a.icon().unwrap_or_else(|| gio::ThemedIcon::new("application-x-executable").upcast()))
-                            .pixel_size(28)
-                            .build(),
-                    );
-                    line.append(&gtk::Label::builder().label(a.name()).xalign(0.0).ellipsize(pango::EllipsizeMode::End).build());
-                    let b = gtk::Button::builder().child(&line).build();
-                    b.add_css_class("app");
-                    b.update_property(&[Property::Label(&a.name())]);
-                    let (a, d) = (a.clone(), done.clone());
-                    b.connect_clicked(move |_| {
-                        d();
-                        shell().apps.start(&a);
-                    });
-                    list.insert(&b, -1);
+                list.set_column_spacing(2);
+                for f in &files {
+                    list.insert(&recent(f, done), -1);
                 }
                 column.append(&list);
             }
@@ -305,45 +385,23 @@ impl Start {
     /// Every program by name in large letters. Beside them what was used lately, and what plays.
     fn index(&self, apps: &[DesktopAppInfo], set: &StartMenu, done: &Rc<dyn Fn()>) -> gtk::Widget {
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 26);
-        let list = self.list(apps, done, 38);
+        let list = self.list(apps, done, 40);
         list.add_css_class("index");
         list.set_hexpand(true);
         line.append(&list);
         let side = gtk::Box::new(gtk::Orientation::Vertical, 6);
         side.add_css_class("lately");
         side.set_width_request((set.width as i32 * 2 / 5).clamp(180, 320));
+        // Long names of files are cut, so the names of programs have room.
+        side.set_hexpand(false);
         side.set_margin_top(8);
         if set.recent {
-            let files = lately(5);
+            let files = lately(4);
             if !files.is_empty() {
                 side.append(&quiet_heading(&tr("Lately")));
             }
-            for f in files {
-                let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-                let image = match f.gicon() {
-                    Some(i) => gtk::Image::from_gicon(&i),
-                    None => gtk::Image::from_icon_name("text-x-generic"),
-                };
-                image.set_pixel_size(22);
-                row.append(&image);
-                row.append(
-                    &gtk::Label::builder()
-                        .label(f.display_name())
-                        .xalign(0.0)
-                        .hexpand(true)
-                        .ellipsize(pango::EllipsizeMode::Middle)
-                        .build(),
-                );
-                let b = gtk::Button::builder().child(&row).build();
-                b.update_property(&[Property::Label(&f.display_name())]);
-                let (d, uri) = (done.clone(), f.uri());
-                b.connect_clicked(move |_| {
-                    d();
-                    if let Err(e) = gio::AppInfo::launch_default_for_uri(&uri, gio::AppLaunchContext::NONE) {
-                        eprintln!("{uri}: {e}");
-                    }
-                });
-                side.append(&b);
+            for f in &files {
+                side.append(&recent(f, done));
             }
         }
         if let Some(m) = shell().status.now().music {
@@ -393,17 +451,31 @@ impl Start {
     fn foot(&self, done: &Rc<dyn Fn()>) -> gtk::Widget {
         let foot = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         foot.add_css_class("foot");
-        let user = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-        user.append(&gtk::Image::builder().icon_name("avatar-default-symbolic").pixel_size(22).build());
+        let user = gtk::Box::new(gtk::Orientation::Horizontal, 9);
         let name = glib::real_name().to_string_lossy().into_owned();
         let name = if name.is_empty() || name == "Unknown" { glib::user_name().to_string_lossy().into_owned() } else { name };
+        let first: String = name.chars().next().map(|c| c.to_uppercase().collect()).unwrap_or_default();
+        let face =
+            gtk::Label::builder().label(&first).valign(gtk::Align::Center).accessible_role(gtk::AccessibleRole::Presentation).build();
+        face.add_css_class("face");
+        user.append(&face);
         user.append(&gtk::Label::new(Some(&name)));
         user.set_hexpand(true);
         foot.append(&user);
-        for (icon, words, action) in
-            [("emblem-system-symbolic", tr("Settings"), "settings"), ("system-shutdown-symbolic", tr("Power"), "power-menu")]
-        {
+        let index = shell().live.get::<StartMenu>().style == StartStyle::Index;
+        for (icon, words, action) in [
+            ("system-lock-screen-symbolic", tr("Lock"), "lock"),
+            ("system-shutdown-symbolic", if index { tr("Off") } else { tr("Power") }, "power-menu"),
+        ] {
             let b = iterum_ui::controls::icon_button(icon, &words);
+            b.add_css_class("flat");
+            if index {
+                // With room for it, the word is there too.
+                let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+                line.append(&gtk::Image::builder().icon_name(icon).pixel_size(18).build());
+                line.append(&gtk::Label::new(Some(&words)));
+                b.set_child(Some(&line));
+            }
             let d = done.clone();
             b.connect_clicked(move |_| {
                 d();

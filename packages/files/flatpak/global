@@ -1,0 +1,3 @@
+# Lets programs from Flathub read the look of the desktop. They still can't read anything else.
+[Context]
+filesystems=xdg-config/gtk-4.0:ro;xdg-config/gtk-3.0:ro;xdg-data/themes:ro;xdg-data/icons:ro;xdg-config/qt6ct:ro;xdg-config/Kvantum:ro

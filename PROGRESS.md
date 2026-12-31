@@ -1,6 +1,6 @@
 # Progress
 
-**5 of 33 tasks done** · Current phase: 1 · Updated: 2026-12-31
+**5 of 35 tasks done** · Current phase: 1 · Updated: 2026-12-31
 
 The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finished, tested and documented, as [AGENTS.md](AGENTS.md) requires.
 
@@ -46,6 +46,8 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 | 3.4 | App adapters | Not started | – |
 | 3.5 | Add-ons and gallery | Not started | – |
 | 3.6 | Hyprland import | Not started | – |
+| 3.7 | Every app in the design | In progress | GTK 3, GTK 4, libadwaita and Qt 6 programs have the glass, accent, icons, fonts, corners and window buttons of all three designs. Every part of the toolkits is being replaced by ours. |
+| 3.8 | Change one program, one part | Not started | – |
 
 ### Phase 4: Install and protect
 
@@ -68,13 +70,17 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 | 5.5 | Public beta | Not started | – |
 | 5.6 | Version 1.0 | Not started | – |
 | 5.7 | Three complete designs | Done | In `design/prototype/`, checked by `design/check/`. Approved by the owner on 2026-12-31. |
-| 5.8 | Build the approved designs | In progress | All three designs are in the OS: glass for Windows-style and Mac-style; frame, thick and thin bar, panels that grow out of the frame and logo buttons for IterumOS; nine wallpapers with their colours; an animated change between looks; shortcuts chosen separately; programs that fit from 380 × 260. `tests/desktop/test_designs.py` checks this, with every text measured. Open: comparing pictures with the prototype, speed budgets, widgets with weather, drop of light on the Windows taskbar, tests for the new lock screens. |
+| 5.8 | Build the approved designs | In progress | Every screen stands beside its twin in the prototype in all three designs: bars, panels, overview, the four programs, lock screens and first start. Open: weather, and more programs on the bars. See [design/DIFFERENCES.md](design/DIFFERENCES.md). A test that compares the pictures by itself is still missing. |
 
 ## Log
 
 Newest first.
 
-- **2026-12-31:** Built the approved designs into the OS (5.8). An install next to Windows that seemed to hang now and then was the test's own helper giving up; the system itself had started each time.
+- **2026-12-31:** Rebuilt the panels and the four programs after the prototype. Found on the way: every change of the look waited 0.65 s too long, for a picture in a size that no screen had any more.
+- **2026-12-31:** Plan change: every change of the look says where it applies: everywhere, one design, one program, one part or one window. Fonts are a part of the theme. New task 3.8 and SPEC section 6.2.
+- **2026-12-31:** Plan change: every program, also one installed later, gets the current design by itself wherever it can: glass, colours, corners, icons and fonts. New task 3.7 and SPEC section 6.1.
+- **2026-12-31:** The owner found that the OS doesn't look like the approved designs. Side by side, 22 parts differ. They are now listed, and the rule is 1:1.
+- **2026-12-31:** Built the base of the approved designs into the OS (5.8). An install next to Windows that seemed to hang now and then was the test's own helper giving up; the system itself had started each time.
 - **2026-12-31:** Plan change: low-end PCs get speed budgets of their own (SPEC section 9), tested in a deliberately weak virtual machine. Effects adapt to the PC.
 - **2026-12-31:** Plan change: three complete designs (Windows-style, Mac-style, and one of our own) are drawn and approved by the owner before they are built, tasks 5.7 and 5.8. Shortcuts become a separate choice.
 - **2026-12-31:** Plan change: the IterumOS design is built from the logo, with flat colours from the wallpaper instead of glow and glass. Changing the look is animated, differently in each design. Nine own wallpapers, cool, warm and instruments. Text must fit at every window size, and a check measures it.

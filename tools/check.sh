@@ -15,6 +15,7 @@ if [ "${1:-}" != --quick ]; then
   step "Windows, with keys and mouse" python3 tests/desktop/test_windows.py
   step "The parts around the windows" python3 tests/desktop/test_shell.py
   step "The three designs" python3 tests/desktop/test_designs.py
+  step "Other programs in the design" python3 tests/desktop/test_others.py
   step "The programs" python3 tests/desktop/test_apps.py
   step "Speakers and microphones" python3 tests/system/test_sound.py "${CARGO_TARGET_DIR:-target}/debug"
   step "Settings as a screen reader uses it" python3 tests/ui/test_settings.py "${CARGO_TARGET_DIR:-target}/debug"

@@ -26,7 +26,12 @@ pub struct Listening(u64, Weak<Inner>);
 impl Drop for Listening {
     fn drop(&mut self) {
         if let Some(inner) = self.1.upgrade() {
-            inner.listeners.borrow_mut().retain(|(id, _)| *id != self.0);
+            // What it holds can be a widget with listeners of its own, so it is let go after the list.
+            let gone = {
+                let mut all = inner.listeners.borrow_mut();
+                all.iter().position(|(id, _)| *id == self.0).map(|i| all.remove(i))
+            };
+            drop(gone);
         }
     }
 }

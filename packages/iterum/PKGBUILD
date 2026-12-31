@@ -9,13 +9,15 @@ url="https://github.com/jeelnadaa/IterumOS"
 license=(GPL-3.0-or-later)
 depends=(
   gtk4 gtk4-layer-shell vte4 libinput seatd libxkbcommon libdisplay-info mesa pango cairo
-  dbus systemd pam xcursor-themes adwaita-cursors papirus-icon-theme inter-font ttf-dejavu
+  dbus systemd pam xcursor-themes adw-gtk-theme qt6ct kvantum gsettings-desktop-schemas dconf adwaita-cursors papirus-icon-theme inter-font ttf-dejavu
   xwayland-satellite xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr
   pipewire pipewire-pulse libpulse wireplumber networkmanager polkit upower libnotify wl-clipboard gvfs libarchive
-  arch-install-scripts curl flatpak bubblewrap git btrfs-progs
+  arch-install-scripts curl flatpak xdg-utils bubblewrap git btrfs-progs
 )
 backup=(etc/pam.d/iterum-lock)
-optdepends=("plymouth: the boot animation")
+optdepends=("plymouth: the boot animation"
+            "kvantum-qt5: the design in older Qt programs"
+            "qt5ct: colours and icons in older Qt programs")
 options=(!strip !debug)
 
 package() {

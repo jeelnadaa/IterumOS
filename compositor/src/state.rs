@@ -297,8 +297,11 @@ pub struct State {
     /// Programs that asked us to draw their title bar.
     pub no_own_title: Vec<WlSurface>,
     pub zoom: f64,
+    /// The overview is open, or closing.
+    pub spread: Option<crate::render::Spread>,
 
     pub drawing: Drawing,
+    pub speeds: crate::speed::Speeds,
     pub ipc: Ipc,
     pub captures: Captures,
     pub x11: Option<X11>,
@@ -457,7 +460,9 @@ impl State {
             inhibitors: vec![],
             no_own_title: vec![],
             zoom: 1.0,
+            spread: None,
             drawing: Drawing::default(),
+            speeds: Default::default(),
             ipc,
             captures: Captures::default(),
             x11: None,
@@ -519,7 +524,9 @@ impl State {
             .env("XCURSOR_THEME", &self.set.pointer.theme)
             .env("XCURSOR_SIZE", self.set.pointer.size.to_string())
             .env("MOZ_ENABLE_WAYLAND", "1")
-            .env("QT_QPA_PLATFORM", "wayland;xcb");
+            .env("QT_QPA_PLATFORM", "wayland;xcb")
+            // Qt 5 knows it by this name, and Qt 6 answers to it too. See `shell/src/dress.rs`.
+            .env("QT_QPA_PLATFORMTHEME", "qt5ct");
         if crate::backend::screen::NO_GPU.load(std::sync::atomic::Ordering::Relaxed) {
             // Imitating a graphics chip for every program costs each a lot of memory.
             c.env("GSK_RENDERER", "cairo");

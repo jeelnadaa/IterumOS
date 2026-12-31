@@ -56,6 +56,7 @@ pub fn all() -> Vec<&'static ComponentInfo> {
         Shortcuts::info(),
         Gestures::info(),
         HotCorners::info(),
+        Sound::info(),
         Keyboard::info(),
         Mouse::info(),
         Touchpad::info(),

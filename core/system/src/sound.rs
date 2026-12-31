@@ -16,6 +16,8 @@ type Done<T = ()> = Result<T, String>;
 pub const LOUDEST: u32 = 150;
 /// The name of the output that plays on several others.
 const TOGETHER: &str = "iterum-together";
+/// The microphone without noise, and the output that belongs to it and that nobody needs.
+const CLEAN: &str = "iterum-clean";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -152,6 +154,7 @@ fn devices(raw: Vec<Raw>, way: Way, standard: &str) -> Vec<Device> {
     raw.into_iter()
         // What a speaker plays can also be recorded. That isn't a microphone.
         .filter(|r| way == Way::Output || (r.property("device.class") != "monitor" && !r.name.ends_with(".monitor")))
+        .filter(|r| r.name == CLEAN || !r.name.starts_with(CLEAN))
         .map(|r| Device {
             standard: r.name == standard,
             label: if r.description.is_empty() || r.description == "(null)" { r.name.clone() } else { r.description.clone() },
@@ -176,7 +179,9 @@ fn streams(raw: Vec<Raw>, way: Way, devices: &[Device], own: &[String]) -> Vec<S
     raw.into_iter()
         // Volume meters listen too, but nobody means them.
         .filter(|r| r.property("media.name") != "Peak detect" && r.property("node.name") != "iterum-level")
-        .filter(|r| !r.property("node.name").contains(TOGETHER) && !r.property("media.name").contains(TOGETHER))
+        .filter(|r| {
+            ![TOGETHER, CLEAN, "echo-cancel"].iter().any(|n| r.property("node.name").contains(n) || r.property("media.name").contains(n))
+        })
         .filter_map(|r| {
             let to = r.sink.or(r.source)?;
             let first = |keys: &[&str]| keys.iter().map(|k| r.property(k)).find(|v| !v.is_empty()).unwrap_or("").to_string();
@@ -369,6 +374,83 @@ pub fn together(devices: &[&Device]) -> Done {
     Err("The devices can't play together.".into())
 }
 
+/// Takes steady noise such as fans and hum out of a microphone. A second microphone appears that has
+/// only the voice, and becomes the standard one. `None` turns it off and goes back to the first.
+///
+/// PipeWire does the work with WebRTC, the same way browsers clean up calls.
+pub fn clean(microphone: Option<&Device>) -> Done {
+    let mut before = None;
+    for line in tool("pactl", &["list", "short", "modules"])?.lines().filter(|l| l.contains(CLEAN)) {
+        before = line.split("source_master=").nth(1).and_then(|m| m.split_whitespace().next()).map(String::from);
+        tool("pactl", &["unload-module", line.split_whitespace().next().unwrap_or("")])?;
+    }
+    let Some(m) = microphone else {
+        // Else the sound system chooses any microphone.
+        return match before {
+            Some(b) => tool("pactl", &["set-default-source", &b]).map(drop),
+            None => Ok(()),
+        };
+    };
+    if m.way == Way::Output || m.name == CLEAN {
+        return Err("Only a microphone can be cleaned of noise.".into());
+    }
+    let label = m.label.replace(['"', '\'', '\\'], "");
+    tool(
+        "pactl",
+        &[
+            "load-module",
+            "module-echo-cancel",
+            "aec_method=webrtc",
+            "aec_args=\"webrtc.noise_suppression=true webrtc.high_pass_filter=true webrtc.gain_control=false\"",
+            &format!("source_name={CLEAN}"),
+            &format!("sink_name={CLEAN}-out"),
+            &format!("source_master={}", m.name),
+            &format!("source_properties='device.description=\"{label} ({})\"'", "without noise"),
+        ],
+    )?;
+    for _ in 0..40 {
+        if let Some(d) = Sound::devices()?.iter().find(|d| d.name == CLEAN) {
+            return d.choose();
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    Err("The noise can't be removed from this microphone.".into())
+}
+
+/// Whether a microphone is the one without noise.
+pub fn is_clean(d: &Device) -> bool {
+    d.name == CLEAN
+}
+
+/// Listens to a microphone and tells how loud it is, from 0 to 1, ten times a second.
+/// Ends when `tell` says `false`. Nothing is kept.
+pub fn listen(name: &str, mut tell: impl FnMut(f64) -> bool) -> Done {
+    use std::io::Read;
+    let mut c = Command::new("pacat")
+        .args(["--record", "--raw", "--format=s16le", "--rate=8000", "--channels=1", "--latency-msec=50", "--client-name=iterum-level"])
+        .args(["--property=node.name=iterum-level", &format!("--device={name}")])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("pacat: {e}"))?;
+    let mut out = c.stdout.take().ok_or("pacat gives no sound")?;
+    let mut part = [0u8; 1600];
+    while out.read_exact(&mut part).is_ok() {
+        let most = part.as_chunks::<2>().0.iter().map(|b| i16::from_le_bytes(*b).unsigned_abs()).max().unwrap_or(0);
+        if !tell(level(most)) {
+            break;
+        }
+    }
+    let _ = c.kill();
+    let _ = c.wait();
+    Ok(())
+}
+
+/// Ears hear in steps, so quiet speech already moves the bar.
+fn level(most: u16) -> f64 {
+    if most == 0 { 0.0 } else { ((20.0 * (f64::from(most) / 32768.0).log10() + 60.0) / 60.0).clamp(0.0, 1.0) }
+}
+
 /// Two soft notes, one on each side. 16 bit, two sides, 48 000 a second.
 fn tone() -> Vec<u8> {
     let long = 48_000 * 2 / 5;
@@ -389,6 +471,13 @@ fn tone() -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_level_that_ears_agree_with() {
+        assert_eq!(level(0), 0.0);
+        assert_eq!(level(32768), 1.0);
+        assert!(level(1) < 0.01 && level(330) > 0.3 && level(3300) > 0.6, "{} {}", level(330), level(3300));
+    }
 
     /// Shortened from what a real laptop and a real server print.
     fn some() -> Sound {

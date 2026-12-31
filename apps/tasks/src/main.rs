@@ -21,13 +21,23 @@ pub const APP: &str = "org.iterum.TaskManager";
 const CSS: &str = "
 .numbers { font-feature-settings: 'tnum'; }
 columnview.programs { background: transparent; }
-columnview.programs > listview > row { padding: 0; }
-columnview.programs cell { padding: 5px 10px; }
-columnview.programs > header button { padding: 6px 10px; }
-.warm { background: alpha(@it_accent, 0.14); }
-.hot { background: alpha(@it_accent, 0.34); }
+columnview.programs > listview { padding: 0 12px 12px; }
+columnview.programs > listview > row { padding: 0; border-radius: 8px; }
+columnview.programs > listview > row:hover { background: @it_lift; }
+columnview.programs > listview > row:selected { background: alpha(@it_accent, 0.24); }
+columnview.programs cell { padding: 7px 0 7px 12px; }
+columnview.programs > header { padding: 0 12px; }
+columnview.programs > header > button { padding: 7px 0 7px 12px; font-size: 12px; font-weight: 400; border: none; }
+columnview.programs .name { font-weight: 500; }
+columnview.programs .value { font-size: 13px; padding: 5px 9px; }
+columnview.programs .fill { background: alpha(@it_accent, 0.26); border-radius: 7px; }
 .big { font-size: 1.9em; font-weight: 300; }
 .meter { padding: 14px; }
+.meters > flowboxchild { padding: 0; background: none; }
+.small-meter { background: @it_lift; border-radius: 11px; padding: 11px 13px 6px; }
+.small-meter .what { font-size: 12.5px; }
+.small-meter .value { font-size: 19px; font-weight: 600; }
+button.danger { color: @it_bad; font-size: 13px; font-weight: 600; }
 ";
 
 type Listener = Rc<dyn Fn(&Load)>;
@@ -65,12 +75,15 @@ fn main() -> glib::ExitCode {
 }
 
 fn open(app: &gtk::Application, live: Live) {
+    let (width, height) = iterum_ui::head::size(&live.get(), 780, 540);
     let window =
-        gtk::ApplicationWindow::builder().application(app).title(tr("Task Manager")).default_width(860).default_height(620).build();
+        gtk::ApplicationWindow::builder().application(app).title(tr("Task Manager")).default_width(width).default_height(height).build();
+    // What the list needs in the top row.
+    let tools = gtk::Box::builder().spacing(12).valign(gtk::Align::Center).build();
     let me = Rc::new(App { live, window, listeners: RefCell::default(), last: RefCell::new(Sample::take()), busy: Cell::new(false) });
     let stack = gtk::Stack::builder().transition_type(gtk::StackTransitionType::Crossfade).transition_duration(120).hexpand(true).build();
     for (name, title, page) in [
-        ("programs", tr("Programs"), list::page(&me)),
+        ("programs", tr("Programs"), list::page(&me, &tools)),
         ("performance", tr("Performance"), pages::performance(&me)),
         ("startup", tr("Startup"), pages::startup(&me)),
     ] {
@@ -79,25 +92,23 @@ fn open(app: &gtk::Application, live: Live) {
     let pages = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::Browse).build();
     pages.add_css_class("sidebar");
     pages.update_property(&[Property::Label(&tr("Pages"))]);
-    let names = [
-        ("programs", "view-list-symbolic"),
-        ("performance", "utilities-system-monitor-symbolic"),
-        ("startup", "media-playback-start-symbolic"),
-    ];
+    let names =
+        [("programs", "view-list-symbolic"), ("performance", "utilities-system-monitor-symbolic"), ("startup", "system-shutdown-symbolic")];
     let title = iterum_ui::head::title("");
     for (name, icon) in names {
         let words = stack.child_by_name(name).map(|c| stack.page(&c).title().unwrap_or_default()).unwrap_or_default();
-        let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        line.append(&gtk::Image::builder().icon_name(icon).pixel_size(16).build());
+        let line = gtk::Box::new(gtk::Orientation::Horizontal, 11);
+        line.append(&gtk::Image::builder().icon_name(icon).pixel_size(18).build());
         line.append(&gtk::Label::builder().label(words.as_str()).xalign(0.0).build());
         let r = gtk::ListBoxRow::builder().child(&line).build();
         r.update_property(&[Property::Label(&words)]);
         pages.append(&r);
     }
-    let (s, t) = (stack.clone(), title.clone());
+    let (s, t, own) = (stack.clone(), title.clone(), tools.clone());
     pages.connect_row_selected(move |_, r| {
         if let Some((name, _)) = r.and_then(|r| names.get(r.index() as usize)) {
             s.set_visible_child_name(name);
+            own.set_visible(*name == "programs");
             t.set_label(&s.visible_child().and_then(|c| s.page(&c).title()).unwrap_or_default());
         }
     });
@@ -107,23 +118,26 @@ fn open(app: &gtk::Application, live: Live) {
     side.append(&iterum_ui::head::side_top());
     side.append(&pages);
     let right = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    right.append(&iterum_ui::head::row(&title));
+    right.add_css_class("main");
+    let top = gtk::Box::builder().spacing(12).build();
+    top.append(&title);
+    top.append(&tools);
+    right.append(&iterum_ui::head::row(&top));
     stack.set_vexpand(true);
     right.append(&stack);
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     row.append(&side);
     row.append(&right);
-    let (s, programs) = (side.clone(), stack.child_by_name("programs"));
+    let programs = stack.child_by_name("programs");
     me.window.set_child(Some(&Fold::new(&row, move |room| {
-        s.set_width_request(if room < Room::Plenty { 46 } else { 190 });
         iterum_ui::fold::only_signs(&pages, room < Room::Plenty);
         if let Some(p) = &programs {
             list::columns(
                 p,
                 match room {
-                    Room::Plenty => 4,
-                    Room::Some => 3,
-                    Room::Little => 2,
+                    Room::Plenty => 3,
+                    Room::Some => 2,
+                    Room::Little => 1,
                 },
             );
         }

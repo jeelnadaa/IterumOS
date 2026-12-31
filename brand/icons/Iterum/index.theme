@@ -1,0 +1,33 @@
+[Icon Theme]
+Name=Iterum
+Comment=The icons of the approved designs
+Inherits=Papirus-Dark,Papirus,hicolor
+Directories=apps/scalable,places/scalable,mimetypes/scalable,actions/symbolic
+
+[apps/scalable]
+Size=64
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Applications
+
+[places/scalable]
+Size=96
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Places
+
+[mimetypes/scalable]
+Size=96
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=MimeTypes
+
+[actions/symbolic]
+Size=16
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Actions

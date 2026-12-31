@@ -212,29 +212,29 @@ impl Pane {
         f.connect_setup(move |_, o| {
             let (Some(item), Some(me)) = (o.downcast_ref::<gtk::ListItem>(), weak.upgrade()) else { return };
             let child: gtk::Widget = match column {
-                Some(SortBy::Name) | None => {
-                    let b = gtk::Box::new(
-                        if column.is_some() { gtk::Orientation::Horizontal } else { gtk::Orientation::Vertical },
-                        if column.is_some() { 10 } else { 6 },
-                    );
+                Some(SortBy::Name) => {
+                    let b = gtk::Box::new(gtk::Orientation::Horizontal, 10);
                     b.append(&gtk::Image::new());
-                    let l = gtk::Label::builder().ellipsize(pango::EllipsizeMode::Middle).build();
-                    if column.is_some() {
-                        l.set_xalign(0.0);
-                        l.set_hexpand(true);
-                        // The name is what people look for, so it never gets squeezed away.
-                        l.set_width_chars(18);
-                    } else {
-                        l.set_wrap(true);
-                        l.set_wrap_mode(pango::WrapMode::WordChar);
-                        l.set_lines(2);
-                        l.set_justify(gtk::Justification::Center);
-                        l.set_max_width_chars(14);
-                        l.set_width_chars(12);
-                        b.set_halign(gtk::Align::Center);
-                        b.set_valign(gtk::Align::Start);
-                    }
-                    b.append(&l);
+                    // The name is what people look for, so it never gets squeezed away.
+                    b.append(
+                        &gtk::Label::builder().ellipsize(pango::EllipsizeMode::Middle).xalign(0.0).hexpand(true).width_chars(18).build(),
+                    );
+                    b.upcast()
+                }
+                None => {
+                    let b = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(2).valign(gtk::Align::Start).build();
+                    // Icons are square, but what they show is wide. The room is as wide as that.
+                    let room = gtk::Overlay::builder().halign(gtk::Align::Center).margin_bottom(5).build();
+                    room.set_child(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
+                    room.add_overlay(&gtk::Image::builder().halign(gtk::Align::Center).valign(gtk::Align::Center).build());
+                    b.append(&room);
+                    let name = gtk::Label::builder().ellipsize(pango::EllipsizeMode::Middle).width_chars(12).max_width_chars(12).build();
+                    name.add_css_class("tile-name");
+                    b.append(&name);
+                    let below = gtk::Label::builder().ellipsize(pango::EllipsizeMode::End).build();
+                    below.add_css_class("muted");
+                    below.add_css_class("tile-below");
+                    b.append(&below);
                     b.upcast()
                 }
                 Some(by) => {
@@ -257,11 +257,22 @@ impl Pane {
             match column {
                 Some(SortBy::Name) | None => {
                     let name = item::name(&i, set.extensions);
-                    if let Some(image) = child.first_child().and_downcast::<gtk::Image>() {
+                    let first = child.first_child();
+                    let (image, label) = match (&first, column) {
+                        (Some(room), None) => {
+                            if let (Some(space), Some(below)) = (room.first_child(), child.last_child().and_downcast::<gtk::Label>()) {
+                                space.set_size_request(set.icon_size as i32, set.icon_size as i32 * 3 / 4);
+                                item::show_below(&below, &i);
+                            }
+                            (room.last_child(), room.next_sibling())
+                        }
+                        _ => (first.clone(), child.last_child()),
+                    };
+                    if let Some(image) = image.and_downcast::<gtk::Image>() {
                         item::show_icon(&image, &i, if column.is_some() { 20 } else { set.icon_size as i32 });
                         image.set_opacity(if i.is_hidden() || crate::clip::is_cut(&item::file(&i)) { 0.5 } else { 1.0 });
                     }
-                    if let Some(l) = child.last_child().and_downcast::<gtk::Label>() {
+                    if let Some(l) = label.and_downcast::<gtk::Label>() {
                         l.set_label(&name);
                     }
                     child.set_tooltip_text(Some(&i.display_name()));
@@ -471,8 +482,9 @@ impl Pane {
         }
         let mut above = Vec::new();
         let mut at = self.folder();
+        let most = if self.live.get::<FileManager>().preview { 1 } else { 2 };
         // Two are enough to see where you are. More would leave no room for the files.
-        while let (Some(p), true) = (at.parent(), above.len() < 2) {
+        while let (Some(p), true) = (at.parent(), above.len() < most) {
             above.push((p.clone(), at.clone()));
             at = p;
         }

@@ -24,7 +24,7 @@ const COLORS: [(&str, &str, &str); 8] = [
 
 /// Behind glass lies the wallpaper, whatever it shows. The compositor keeps it below (or for light
 /// colours above) this brightness, and with this much tint text on it can always be read.
-pub const LEAST_GLASS: f64 = 0.55;
+pub const LEAST_GLASS: f64 = 0.5;
 
 /// The colour glass is tinted with. `(light, dark)`
 const TINT: (&str, &str) = ("#FAFBFD", "#12161C");
@@ -101,8 +101,12 @@ fn pixels(file: &std::path::Path) -> Option<Vec<[u8; 3]>> {
 
 /// How everything looks now. The accent is a real colour here, also when it comes from the wallpaper.
 pub fn look(live: &Live) -> Look {
+    look_as(live, is_dark(&live.get()))
+}
+
+/// The same, as if it were light or dark.
+pub fn look_as(live: &Live, dark: bool) -> Look {
     let (theme, wallpaper) = (live.get::<Theme>(), live.get::<Wallpaper>());
-    let dark = is_dark(&theme);
     let known = KNOWN.with_borrow(|k| k.as_ref().filter(|(w, d, _)| *w == wallpaper && *d == dark).map(|(.., p)| p.clone()));
     let palette = known.unwrap_or_else(|| {
         let p = palette::palette(&wallpaper, dark, pixels);
@@ -119,17 +123,17 @@ fn blend(a: &str, b: &str, share: f32) -> String {
 
 /// Dark enough to read coloured text of a terminal on it.
 pub fn darker(c: &str) -> String {
-    let mut c = c.to_string();
+    let mut c = blend(c, "#000000", 0.38);
     while parse_color(&c).is_some_and(|c| luminance(c) > 0.018) {
         c = blend(&c, "#000000", 0.12);
     }
     c
 }
 
-/// The style sheet for a look. Separate from GTK so it can be tested.
-pub fn css(look: &Look) -> String {
+/// Every colour of a look by its name. `it_` stands before them in the style sheet.
+pub fn colors(look: &Look) -> Vec<(&'static str, String)> {
     let (theme, dark) = (&look.theme, look.dark);
-    let mut colors: Vec<(&str, String)> = COLORS.iter().map(|(n, l, d)| (*n, (if dark { d } else { l }).to_string())).collect();
+    let mut colors: Vec<(&'static str, String)> = COLORS.iter().map(|(n, l, d)| (*n, (if dark { d } else { l }).to_string())).collect();
     let flat = theme.material == Material::Flat;
     if flat {
         // Everything is one colour of the picture, a little lighter or darker.
@@ -187,9 +191,27 @@ pub fn css(look: &Look) -> String {
     colors.push(("tint", tint));
     // Letters right on the wallpaper. Ours are quiet and dark, or light, where they are.
     colors.push(("on_picture", if dark { "#F6F6F8" } else { "#10191C" }.into()));
+    // What lies on a window: lighter areas, hollows and thin lines.
+    let clear: [&str; 4] = match (dark, flat) {
+        (true, _) => ["alpha(white, 0.08)", "alpha(white, 0.15)", "alpha(black, 0.23)", "alpha(white, 0.12)"],
+        (false, true) => ["alpha(#0B1A1E, 0.07)", "alpha(#0B1A1E, 0.13)", "alpha(#0B1A1E, 0.08)", "alpha(#0B1A1E, 0.11)"],
+        (false, false) => ["alpha(white, 0.55)", "alpha(white, 0.82)", "alpha(white, 0.44)", "alpha(black, 0.1)"],
+    };
+    for (n, c) in ["lift", "lift2", "well", "hair"].into_iter().zip(clear) {
+        colors.push((n, c.into()));
+    }
     for (n, c) in ["icon1", "icon2", "icon3", "icon4"].into_iter().zip(&look.palette.icons) {
         colors.push((n, c.clone()));
     }
+    colors
+}
+
+/// The style sheet for a look. Separate from GTK so it can be tested.
+pub fn css(look: &Look) -> String {
+    let (theme, dark) = (&look.theme, look.dark);
+    let flat = theme.material == Material::Flat;
+    let glass = theme.material == Material::Glass && !theme.high_contrast;
+    let colors = colors(look);
     let mut out = String::new();
     for (name, color) in &colors {
         out.push_str(&format!("@define-color it_{name} {color};\n"));
@@ -332,6 +354,8 @@ notebook.top-row > header {{ padding-left: 6px; padding-right: 6px; }}
 
 /// Applies the theme now and whenever it changes.
 pub fn install(live: &Live) {
+    use gtk::prelude::{Cast, ListModelExt, WidgetExt};
+
     let Some(display) = gdk::Display::default() else { return };
     // Our own icons, built into the program.
     let icons = glib::Bytes::from_static(include_bytes!(concat!(env!("OUT_DIR"), "/icons.gresource")));
@@ -352,11 +376,15 @@ pub fn install(live: &Live) {
                 return;
             }
             let (Look { theme, dark, .. }, pointer) = (&now.0, &now.1);
-            provider.load_from_string(&(css(&now.0) + &crate::head::css(&now.2)));
+            provider.load_from_string(&(css(&now.0) + &crate::head::css(&now.2) + &crate::program::css(&now.0, &now.2)));
             if let Some(s) = gtk::Settings::default() {
                 s.set_gtk_interface_color_scheme(if *dark { gtk::InterfaceColorScheme::Dark } else { gtk::InterfaceColorScheme::Light });
                 s.set_gtk_font_name(Some(&format!("{} {}", theme.font, theme.font_size)));
-                let icons = if *dark && theme.icons == "Papirus" { "Papirus-Dark".to_string() } else { theme.icons.clone() };
+                let icons = match theme.icons.as_str() {
+                    "Papirus" if *dark => "Papirus-Dark".to_string(),
+                    "Iterum" if theme.material == Material::Flat => palette::icon_theme(&now.0.palette).to_string(),
+                    own => own.to_string(),
+                };
                 s.set_gtk_icon_theme_name(Some(&icons));
                 s.set_gtk_cursor_theme_name(Some(&pointer.theme));
                 s.set_gtk_cursor_theme_size(pointer.size as i32);
@@ -365,6 +393,16 @@ pub fn install(live: &Live) {
             *shown.borrow_mut() = Some(now);
         }
     };
+    // Other programs read a style sheet of ours from the user's folder. GTK gives it to our programs
+    // too, so they carry a sign that it isn't meant for them. See `others.rs`.
+    let windows = gtk::Window::toplevels();
+    let sign = |all: &gtk::gio::ListModel| {
+        for w in (0..all.n_items()).filter_map(|i| all.item(i)).filter_map(|o| o.downcast::<gtk::Widget>().ok()) {
+            w.add_css_class("iterum");
+        }
+    };
+    sign(&windows);
+    windows.connect_items_changed(move |l, _, _, _| sign(l));
     update();
     let update = std::rc::Rc::new(update);
     let again = update.clone();
@@ -440,7 +478,7 @@ mod tests {
             }
             if look.theme.material == Material::Glass && !look.theme.high_contrast {
                 // The most difficult picture that can lie behind glass.
-                let behind = if look.dark { "#BFBFBF" } else { "#404040" };
+                let behind = if look.dark { "#9E9E9E" } else { "#616161" };
                 let glass = parse_color(&blend(behind, &hex(color(&css, "tint")), LEAST_GLASS as f32)).unwrap();
                 for text in ["text", "glass_muted"] {
                     let c = contrast(color(&css, text), glass);

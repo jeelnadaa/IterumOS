@@ -297,12 +297,13 @@ def notifications(check):
         check(wait(lambda: e.all("label", "Hello you")), "with its text", e.names("label"))
         d.picture(Path("out") / "notification.png")
         check(d.closes("notifications", 6), "and goes away by itself")
-        check(e.all("button", "Notifications: 1", "Taskbar"), "the bell counts it")
+        news = lambda: [n for n in e.names("button", "Taskbar") if "notification" in n]  # noqa: E731
+        check(any("1 notification," in n for n in news()), "the clock counts it", news())
         d.keys("super+n")
         check(d.opens("menu-center") and wait(lambda: e.all("label", "New message", "Notifications and calendar")), "it stays in the notification centre")
         check(e.all(None, "Calendar", "Notifications and calendar"), "next to the calendar")
         e.press("button", "Clear all", "Notifications and calendar")
-        check(wait(lambda: e.all("button", "Notifications: 0", "Taskbar")), "and can be cleared")
+        check(wait(lambda: not news() and not e.all("label", "New message")), "and can be cleared", news())
         d.keys("Escape")
 
         # Answers go back to the program.
@@ -339,13 +340,13 @@ def quick_settings(check):
         d.keys("super+a")
         check(d.opens("menu-quick"), "Win+A opens quick settings")
         time.sleep(0.3)
-        check(e.one("toggle button", "Dark mode", "Quick settings")["checked"], "dark mode is on")
+        check(e.one("toggle button", "Dark", "Quick settings")["checked"], "dark mode is on")
         before = d.picture().getpixel((W - 200, H - 24))
-        e.press("toggle button", "Dark mode", "Quick settings")
+        e.press("toggle button", "Dark", "Quick settings")
         check(wait(lambda: re.search(r'scheme="?light|scheme "light"', d.settings("theme"))), "turning it off is written to the file", d.settings("theme"))
         after = wait(lambda: (lambda p: p if sum(p) > 450 else None)(d.picture().getpixel((W - 200, H - 24))), 4)
         check(after, "and everything becomes light", (before, after))
-        e.press("toggle button", "Layouts", "Quick settings")
+        e.press("toggle button", "Tiles", "Quick settings")
         check(wait(lambda: d.state()["desktops"][0]["layout"] == "dwindle"), "layouts can be turned on here", d.state()["desktops"][0])
         d.keys("Escape")
         check(d.closes("menu-quick"), "Esc closes it")
@@ -550,6 +551,8 @@ def mac(check):
         check("taskbar" not in p, "and no taskbar")
         d.terminal("Doc")
         check(wait(lambda: any("Foot" in n for n in e.names(window="Menu bar"))), "the menu bar names the program", e.names(window="Menu bar"))
+        menus = [n for n in dict.fromkeys(e.names(window="Menu bar")) if n in ("File", "Edit", "View", "Go", "Window", "Help")]
+        check(menus == ["File", "Edit", "View", "Go", "Window", "Help"], "and has the menus of a Mac", menus)
         before = d.panels()["dock"]["width"]
         d.move(W / 2, H - 40)
         time.sleep(0.5)
@@ -561,11 +564,12 @@ def mac(check):
         d.keys("Escape")
         d.closes("menu-search")
         d.do("start-menu")
-        check(d.opens("menu-grid"), "the start menu is a grid of programs")
+        check(d.opens("menu-start"), "all programs are on one sheet")
         time.sleep(0.4)
         d.xdo("type", "--delay", "30", "fire")
         time.sleep(0.4)
-        check([n for n in e.names("button", "All programs")] == ["Firefox"], "typing filters it", e.names("button", "All programs"))
+        found = lambda: [n for n in e.names("list item", "Start menu")]  # noqa: E731
+        check(wait(lambda: found() and found()[0].startswith("Firefox")), "typing finds a program", found()[:5])
 
 
 def processes(d, name):

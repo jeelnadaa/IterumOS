@@ -9,6 +9,7 @@ animations {
     enabled #false
 }
 theme {
+    effects "light"
     opacity 1.0
 }
 switcher {

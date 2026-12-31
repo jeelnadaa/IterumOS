@@ -44,6 +44,40 @@ fn icon(name: &str, size: i32) -> gtk::Image {
     gtk::Image::builder().icon_name(name).pixel_size(size).build()
 }
 
+/// The logo in the colour of the text, with its amber square. On an amber ground the square follows the text.
+pub fn logo(size: i32) -> gtk::DrawingArea {
+    let a =
+        gtk::DrawingArea::builder().content_width(size).content_height(size).halign(gtk::Align::Center).valign(gtk::Align::Center).build();
+    a.add_css_class("logo");
+    a.set_draw_func(|a, cx, w, h| {
+        use std::f64::consts::{PI, TAU};
+        let k = f64::from(w.min(h)) / 64.0;
+        cx.scale(k, k);
+        let round = |x: f64, y: f64, w: f64, h: f64, r: f64| {
+            cx.new_sub_path();
+            cx.arc(x + w - r, y + r, r, -PI / 2.0, 0.0);
+            cx.arc(x + w - r, y + h - r, r, 0.0, PI / 2.0);
+            cx.arc(x + r, y + h - r, r, PI / 2.0, PI);
+            cx.arc(x + r, y + r, r, PI, 1.5 * PI);
+            cx.close_path();
+        };
+        let c = a.color();
+        cx.set_source_rgba(f64::from(c.red()), f64::from(c.green()), f64::from(c.blue()), f64::from(c.alpha()));
+        round(8.0, 10.0, 14.0, 44.0, 4.0);
+        round(28.0, 10.0, 6.0, 44.0, 2.5);
+        cx.new_sub_path();
+        cx.arc(48.5, 23.0, 7.0, 0.0, TAU);
+        let _ = cx.fill();
+        round(41.5, 35.0, 14.0, 14.0, 3.2);
+        let lit = a.ancestor(gtk::Button::static_type()).is_some_and(|b| b.has_css_class("lit"));
+        if !(lit && crate::style::frame_of(&shell().live).is_some()) {
+            cx.set_source_rgb(0.949, 0.690, 0.118);
+        }
+        let _ = cx.fill();
+    });
+    a
+}
+
 impl Bar {
     pub fn new(app: &gtk::Application, monitor: &gdk::Monitor, set: &Taskbar) -> Self {
         let window = panel::surface(app, "taskbar", Layer::Top);
@@ -272,13 +306,13 @@ pub fn popup(parent: &gtk::Widget, at: Option<(f64, f64)>, items: Choices) {
 
 /// One piece of a bar. `None` when this PC has nothing to show for it.
 pub fn item(i: BarItem, set: &Taskbar, screen: &str, upright: bool, window: &gtk::Window, guards: &mut Vec<Guard>) -> Option<gtk::Widget> {
-    let small = (set.icon_size as i32 * 2 / 3).clamp(14, 24);
+    let small = (set.icon_size as i32 * 7 / 10).clamp(14, 22);
     let act = |b: &gtk::Button, action: &'static str| {
         b.connect_clicked(move |_| shell().act(&iterum_ipc::Do { action: action.into(), ..Default::default() }));
     };
     Some(match i {
         BarItem::Start => {
-            let b = button(&tr("Start"), &icon("iterum-start-symbolic", set.icon_size as i32));
+            let b = button(&tr("Start"), &logo(if set.icon_size > 34 { 28 } else { 24 }));
             b.add_css_class("start");
             panel::light(&b, "start");
             act(&b, "start-menu");
@@ -326,7 +360,13 @@ pub fn item(i: BarItem, set: &Taskbar, screen: &str, upright: bool, window: &gtk
             b.upcast()
         }
         BarItem::Clock => clock(&set.clock, &set.date, upright, !set.items.contains(&BarItem::Notifications)),
-        BarItem::Status => status(small, upright),
+        BarItem::Status => status(if upright { small } else { small.min(18) }, upright),
+        BarItem::Controls => {
+            let b = button(&tr("Control centre"), &icon("view-list-symbolic", small));
+            panel::light(&b, "quick");
+            b.connect_clicked(|_| shell().quick.toggle());
+            b.upcast()
+        }
         BarItem::Keyboard => keyboard(guards),
         BarItem::Desktops => desktops(screen, upright, guards),
         BarItem::Title => title(guards),
@@ -341,14 +381,19 @@ fn time(format: &str) -> String {
     glib::DateTime::now_local().and_then(|t| t.format(format)).map(Into::into).unwrap_or_default()
 }
 
+/// Says the name of a button again after something in it changed.
+type Rename = Box<dyn Fn()>;
+
 /// `news` puts a dot on it while there are notifications, for a bar without a bell.
 pub fn clock(format: &str, date: &str, upright: bool, news: bool) -> gtk::Widget {
-    let lines = gtk::Label::builder().justify(gtk::Justification::Center).build();
+    let lines = gtk::Label::builder().justify(if upright { gtk::Justification::Center } else { gtk::Justification::Right }).build();
     lines.add_css_class("clock");
     let over = gtk::Overlay::builder().child(&lines).build();
     let b = button(&tr("Time and calendar"), &over);
     panel::light(&b, "center");
     let waiting: Rc<RefCell<String>> = Rc::default();
+    let name: Rc<RefCell<Option<Rename>>> = Rc::default();
+    let say = name.clone();
     if news {
         let dot = gtk::Box::builder().halign(gtk::Align::End).valign(gtk::Align::Start).visible(false).build();
         dot.add_css_class("news");
@@ -357,25 +402,40 @@ pub fn clock(format: &str, date: &str, upright: bool, news: bool) -> gtk::Widget
         shell().notes.follow(move |count, _| {
             let Some(d) = weak.upgrade() else { return false };
             d.set_visible(count > 0);
-            *waiting.borrow_mut() = if count > 0 { format!(", {count} {}", tr("notifications")) } else { String::new() };
+            *waiting.borrow_mut() = if count > 0 {
+                format!(", {}", iterum_ui::tr_n("{} notification", "{} notifications", u32::try_from(count).unwrap_or(u32::MAX)))
+            } else {
+                String::new()
+            };
+            // Screen readers hear it now, and not when the minute changes.
+            if let Some(f) = &*say.borrow() {
+                f();
+            }
             true
         });
     }
     b.connect_clicked(|_| shell().notes.toggle_center());
     // An upright bar is too narrow for a date.
     let text = if date.is_empty() || upright { format.to_string() } else { format!("{format}\n{date}") };
+    let (weak, shown) = (b.downgrade(), lines.downgrade());
+    *name.borrow_mut() = Some(Box::new(move || {
+        let (Some(b), Some(l)) = (weak.upgrade(), shown.upgrade()) else { return };
+        let now = l.text().replace('\n', if upright { ":" } else { ", " });
+        b.update_property(&[Property::Label(&format!("{now}{}, {}", waiting.borrow(), tr("open the calendar")))]);
+    }));
     let weak = b.downgrade();
     let update = move || {
         let Some(b) = weak.upgrade() else { return false };
         let now = time(&text);
         if lines.label() != now {
             lines.set_label(&now);
-            b.update_property(&[Property::Label(&format!(
-                "{}{}, {}",
-                now.replace('\n', if upright { ":" } else { ", " }),
-                waiting.borrow(),
-                tr("open the calendar")
-            ))]);
+            if let Some((hour, day)) = now.split_once('\n').filter(|_| !upright) {
+                let safe = |t: &str| glib::markup_escape_text(t).to_string();
+                lines.set_markup(&format!("<b>{}</b>\n<span size='82%' alpha='78%'>{}</span>", safe(hour), safe(day)));
+            }
+            if let Some(f) = &*name.borrow() {
+                f();
+            }
             b.set_tooltip_text(Some(&time("%A, %d %B %Y")));
         }
         true
@@ -570,6 +630,7 @@ fn grouped(set: &Taskbar, s: &State) -> Vec<Task> {
 fn tasks(set: &Taskbar, screen: &str, upright: bool, window: &gtk::Window, guards: &mut Vec<Guard>) -> gtk::Widget {
     let row = gtk::Box::new(if upright { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal }, 0);
     row.update_property(&[Property::Label(&tr("Programs"))]);
+    row.add_css_class("programs");
     let out = row.clone();
     let (set, screen, window) = (set.clone(), screen.to_string(), window.clone());
     type Look = Vec<(String, Vec<(u64, String, bool, bool)>, bool)>;

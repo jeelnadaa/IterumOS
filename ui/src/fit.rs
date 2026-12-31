@@ -114,10 +114,16 @@ fn fault(top: &gtk::Widget, l: &gtk::Label) -> Option<String> {
             return None;
         }
         if let Some(b) = l.compute_bounds(&p) {
-            let out = -b.x().min(b.y()).min(p.width() as f32 - b.x() - b.width()).min(p.height() as f32 - b.y() - b.height());
+            // Long lists scroll by themselves, so a row may be half visible at their end. Sideways it may not.
+            let scrolls = p.is::<gtk::Scrollable>();
+            let (sideways, upright) = (b.x().min(p.width() as f32 - b.x() - b.width()), b.y().min(p.height() as f32 - b.y() - b.height()));
+            let out = -if scrolls { sideways } else { sideways.min(upright) };
             if out > 2.0 && (p.overflow() == gtk::Overflow::Hidden || p == *top) {
                 return Some(format!("reaches {out:.0} px out of its {} ({})", p.css_name(), widest(&p)));
             }
+        }
+        if p.is::<gtk::Scrollable>() {
+            return None;
         }
         up = p.parent();
     }

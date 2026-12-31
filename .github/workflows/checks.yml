@@ -59,6 +59,8 @@ jobs:
         run: python3 tests/desktop/test_shell.py
       - name: Look at the three designs, change between them, and measure all text
         run: python3 tests/desktop/test_designs.py
+      - name: Other programs in the design
+        run: python3 tests/desktop/test_others.py
       - name: Choose speakers and microphones
         run: python3 tests/system/test_sound.py target/debug
       - name: Use the programs

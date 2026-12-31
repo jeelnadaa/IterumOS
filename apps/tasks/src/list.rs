@@ -15,6 +15,7 @@ use iterum_system::load::{self, Load, Process, family, size};
 use iterum_ui::tr;
 
 use crate::App;
+use crate::graph::Graph;
 
 /// One line of the list.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -131,13 +132,66 @@ fn compare(c: Column, a: &Row, b: &Row) -> Ordering {
 fn text(c: Column, r: &Row) -> (String, f64) {
     match c {
         Column::Name => (r.name.clone(), 0.0),
-        Column::Cpu => (format!("{:.1} %", r.cpu), r.cpu / 30.0),
-        Column::Memory => (size(r.memory), r.memory as f64 / 2e9),
+        Column::Cpu => (format!("{:.1} %", r.cpu), r.cpu / 16.5),
+        Column::Memory => (size(r.memory), r.memory as f64 / 1.5e9),
         Column::Disk => (format!("{}/s", size(r.disk)), r.disk as f64 / 5e7),
     }
 }
 
-pub fn page(app: &Rc<App>) -> gtk::Widget {
+/// The four numbers above the list.
+fn meters(app: &Rc<App>) -> gtk::FlowBox {
+    // Four in a row, or two above two when the window is narrow.
+    let row = gtk::FlowBox::builder()
+        .selection_mode(gtk::SelectionMode::None)
+        .column_spacing(10)
+        .row_spacing(10)
+        .homogeneous(true)
+        .min_children_per_line(2)
+        .max_children_per_line(4)
+        .margin_start(16)
+        .margin_end(16)
+        .margin_bottom(12)
+        .build();
+    row.add_css_class("meters");
+    let mut all = Vec::new();
+    for (name, percent) in [(tr("Processor"), true), (tr("Memory"), true), (tr("Disk"), false), (tr("Network"), false)] {
+        let b = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        b.add_css_class("small-meter");
+        let what = gtk::Label::builder().label(&name).xalign(0.0).ellipsize(pango::EllipsizeMode::End).build();
+        what.add_css_class("what");
+        what.add_css_class("muted");
+        let value = gtk::Label::builder().label("–").xalign(0.0).ellipsize(pango::EllipsizeMode::End).build();
+        value.add_css_class("value");
+        value.add_css_class("numbers");
+        value.update_property(&[Property::Label(&name)]);
+        let g = Graph::small(percent);
+        g.area.set_accessible_role(gtk::AccessibleRole::Presentation);
+        b.append(&what);
+        b.append(&value);
+        b.append(&g.area);
+        b.set_width_request(112);
+        let child = gtk::FlowBoxChild::builder().child(&b).focusable(false).build();
+        row.append(&child);
+        all.push((value, g));
+    }
+    app.on_load(move |l| {
+        let (disk, net) = (l.disk_read + l.disk_write, l.received + l.sent);
+        let used = 100.0 * l.memory.used as f64 / l.memory.total.max(1) as f64;
+        let now = [
+            (format!("{:.0} %", l.cpu), l.cpu),
+            (size(l.memory.used), used),
+            (format!("{}/s", size(disk)), disk as f64),
+            (format!("{}/s", size(net)), net as f64),
+        ];
+        for ((label, g), (words, v)) in all.iter().zip(now) {
+            label.set_label(&words);
+            g.push(&[v]);
+        }
+    });
+    row
+}
+
+pub fn page(app: &Rc<App>, tools: &gtk::Box) -> gtk::Widget {
     let store = gio::ListStore::new::<glib::BoxedAnyObject>();
     let search = gtk::SearchEntry::builder().placeholder_text(tr("Find a program")).hexpand(true).build();
     search.update_property(&[Property::Label(&tr("Find a program"))]);
@@ -165,7 +219,7 @@ pub fn page(app: &Rc<App>) -> gtk::Widget {
         column.set_expand(c == Column::Name);
         column.set_resizable(true);
         if c != Column::Name {
-            column.set_fixed_width(112);
+            column.set_fixed_width(142);
         }
         column.set_sorter(Some(&gtk::CustomSorter::new(move |a, b| match (row_of(a), row_of(b)) {
             (Some(a), Some(b)) => compare(c, &a, &b).then(a.pid.cmp(&b.pid)).into(),
@@ -180,7 +234,11 @@ pub fn page(app: &Rc<App>) -> gtk::Widget {
     // Refreshing keeps the chosen program, wherever it moves.
     let chosen: Rc<Cell<Option<u32>>> = Rc::default();
     let refreshing = Rc::new(Cell::new(false));
-    let end = gtk::Button::builder().label(tr("End program")).action_name("win.end").build();
+    let end = gtk::Button::builder().label(tr("End")).tooltip_text(tr("End program")).action_name("win.end").build();
+    // Its short word alone would not say what ends.
+    end.reset_relation(gtk::AccessibleRelation::LabelledBy);
+    end.update_property(&[Property::Label(&tr("End program"))]);
+    end.add_css_class("danger");
     let action = gio::SimpleAction::new("end", None);
     action.set_enabled(false);
     app.window.add_action(&action);
@@ -198,12 +256,11 @@ pub fn page(app: &Rc<App>) -> gtk::Widget {
             finish(&app, row);
         }
     });
-    let find = gio::SimpleAction::new("find", None);
-    let s = search.clone();
-    find.connect_activate(move |_, _| {
-        s.grab_focus();
-    });
-    app.window.add_action(&find);
+    let look = iterum_ui::controls::icon_button("system-search-symbolic", &tr("Find a program"));
+    look.add_css_class("well");
+    look.set_action_name(Some("win.find"));
+    tools.append(&look);
+    tools.append(&end);
 
     let known: Known = Rc::default();
     KNOWN.with(|k| k.replace(Some(known.clone())));
@@ -219,7 +276,7 @@ pub fn page(app: &Rc<App>) -> gtk::Widget {
                 let i = info(&r.app);
                 (i.as_ref().map_or_else(|| r.app.clone(), |i| i.name().into()), i.and_then(|i| i.icon()))
             });
-            r.name = if r.windows > 1 { format!("{name} ({})", r.windows) } else { name.clone() };
+            r.name.clone_from(name);
         }
         refreshing.set(true);
         update(&shown, new);
@@ -244,31 +301,66 @@ pub fn page(app: &Rc<App>) -> gtk::Widget {
     all.connect_toggled(move |b| {
         let _ = live.set("task-manager", "all-processes", Some(iterum_ui::Value::Bool(b.is_active())));
     });
-    let buttons = iterum_ui::fold::beside(&all, &end, 8, 150);
-    let top = iterum_ui::fold::beside(&search, &buttons, 12, 200);
-    for (m, n) in [
-        (gtk::prelude::WidgetExt::set_margin_top as fn(&gtk::Box, i32), 6),
-        (gtk::prelude::WidgetExt::set_margin_bottom, 8),
-        (gtk::prelude::WidgetExt::set_margin_start, 14),
-        (gtk::prelude::WidgetExt::set_margin_end, 14),
-    ] {
-        m(&top, n);
-    }
+    // The search comes out of its button, together with what else changes the list.
+    let line = gtk::Box::builder().spacing(12).margin_start(16).margin_end(16).margin_bottom(12).build();
+    line.append(&search);
+    line.append(&all);
+    let more = gtk::Revealer::builder().child(&line).transition_duration(160).build();
+    let find = gio::SimpleAction::new("find", None);
+    let (s, m) = (search.clone(), more.clone());
+    find.connect_activate(move |_, _| {
+        let open = !m.reveals_child() || !s.has_focus() && s.focus_child().is_none();
+        m.set_reveal_child(open);
+        if open {
+            s.grab_focus();
+        } else {
+            s.set_text("");
+        }
+    });
+    app.window.add_action(&find);
+    let m = more.clone();
+    search.connect_stop_search(move |s| {
+        s.set_text("");
+        m.set_reveal_child(false);
+    });
     let page = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    page.append(&top);
+    page.append(&more);
+    page.append(&meters(app));
     page.append(&gtk::ScrolledWindow::builder().child(&view).vexpand(true).build());
     page.upcast()
 }
 
 /// With less room, first the disk and then the memory column make way.
 pub fn columns(page: &gtk::Widget, n: u32) {
+    WIDTH.set(if n > 2 { 142 } else { 96 });
+    // The list matters most, so in a small window only two of the numbers stay, without their lines.
+    if let Some(m) = page.first_child().and_then(|c| c.next_sibling()).and_downcast::<gtk::FlowBox>() {
+        let small = n < 2;
+        let mut i = 0;
+        while let Some(c) = m.child_at_index(i) {
+            c.set_visible(!small || i < 2);
+            if let Some(g) = c.child().and_then(|b| b.last_child()) {
+                g.set_visible(!small);
+            }
+            i += 1;
+        }
+    }
+    let n = n.max(2);
     let view = page.last_child().and_downcast::<gtk::ScrolledWindow>().and_then(|s| s.child()).and_downcast::<gtk::ColumnView>();
     let Some(all) = view.map(|v| v.columns()) else { return };
     for i in 0..all.n_items() {
         if let Some(c) = all.item(i).and_downcast::<gtk::ColumnViewColumn>() {
             c.set_visible(i < n);
+            if i > 0 {
+                c.set_fixed_width(WIDTH.get());
+            }
         }
     }
+}
+
+thread_local! {
+    /// How wide a column with numbers is.
+    static WIDTH: Cell<i32> = const { Cell::new(142) };
 }
 
 type Known = Rc<RefCell<HashMap<String, (String, Option<gio::Icon>)>>>;
@@ -303,41 +395,57 @@ fn factory(c: Column) -> gtk::SignalListItemFactory {
     f.connect_setup(move |_, item| {
         let Some(item) = item.downcast_ref::<gtk::ListItem>() else { return };
         if c == Column::Name {
-            let line = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-            line.append(&gtk::Image::builder().pixel_size(20).build());
-            line.append(&gtk::Label::builder().xalign(0.0).ellipsize(pango::EllipsizeMode::End).build());
+            let line = gtk::Box::new(gtk::Orientation::Horizontal, 11);
+            line.append(&gtk::Image::builder().pixel_size(27).build());
+            let name = gtk::Label::builder().xalign(0.0).ellipsize(pango::EllipsizeMode::End).width_chars(12).build();
+            name.add_css_class("name");
+            line.append(&name);
+            let count = gtk::Label::new(None);
+            count.add_css_class("muted");
+            count.add_css_class("small");
+            line.append(&count);
             item.set_child(Some(&line));
         } else {
-            let l = gtk::Label::builder().xalign(1.0).build();
+            // The longer the bar behind it, the more it uses.
+            let cell = gtk::Overlay::new();
+            let bar = gtk::Box::builder().halign(gtk::Align::Start).build();
+            bar.add_css_class("fill");
+            cell.set_child(Some(&bar));
+            let l = gtk::Label::builder().xalign(0.0).build();
             l.add_css_class("numbers");
-            item.set_child(Some(&l));
+            l.add_css_class("value");
+            cell.add_overlay(&l);
+            cell.set_measure_overlay(&l, true);
+            item.set_child(Some(&cell));
         }
     });
     f.connect_bind(move |_, item| {
         let Some(item) = item.downcast_ref::<gtk::ListItem>() else { return };
         let (Some(o), Some(child)) = (item.item(), item.child()) else { return };
         let Some(r) = row_of(&o) else { return };
-        let (words, heat) = text(c, &r);
+        let (words, share) = text(c, &r);
         if c == Column::Name {
             let image = child.first_child().and_downcast::<gtk::Image>();
-            let label = child.last_child().and_downcast::<gtk::Label>();
+            let label = child.first_child().and_then(|i| i.next_sibling()).and_downcast::<gtk::Label>();
+            if let Some(l) = child.last_child().and_downcast::<gtk::Label>() {
+                l.set_visible(r.windows > 1);
+                l.set_label(&format!("{} {}", r.windows, tr("windows")));
+            }
             let icon = KNOWN.with(|k| k.borrow().as_ref().and_then(|k| k.borrow().get(&r.app).and_then(|(_, i)| i.clone())));
             if let Some(i) = image {
                 match icon {
                     Some(icon) => i.set_from_gicon(&icon),
-                    None => i.set_icon_name(Some("application-x-executable-symbolic")),
+                    None => i.set_icon_name(Some("window-symbolic")),
                 }
             }
             if let Some(l) = label {
                 l.set_label(&words);
                 l.set_tooltip_text(Some(&format!("{} · {}", r.pid, r.detail)));
             }
-        } else if let Some(l) = child.downcast_ref::<gtk::Label>() {
+        } else if let (Some(bar), Some(l)) = (child.first_child(), child.last_child().and_downcast::<gtk::Label>()) {
             l.set_label(&words);
-            // Shows at a glance who uses the most.
-            for (class, on) in [("warm", (0.33..1.0).contains(&heat)), ("hot", heat >= 1.0)] {
-                if on { l.add_css_class(class) } else { l.remove_css_class(class) }
-            }
+            let most = f64::from(WIDTH.get() - 12);
+            bar.set_size_request((share * most).clamp(4.0, most) as i32, -1);
         }
     });
     f

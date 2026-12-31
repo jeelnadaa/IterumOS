@@ -51,6 +51,15 @@ pub fn run(args: &[&str], as_json: bool) -> Option<Result> {
             let all: std::result::Result<Vec<_>, _> = names.iter().map(|n| s.find(Way::Output, n)).collect();
             sound::together(&all?)
         }),
+        ["noise", "off"] => sound::clean(None),
+        ["noise", "on"] => read().and_then(|s| {
+            let m = s.of(Way::Input).find(|d| d.standard && !sound::is_clean(d));
+            m.map_or_else(
+                || if s.of(Way::Input).any(sound::is_clean) { Ok(()) } else { Err("There is no microphone.".into()) },
+                |m| sound::clean(Some(m)),
+            )
+        }),
+        ["noise", "on", name] => read().and_then(|s| sound::clean(Some(s.find(Way::Input, name)?))),
         ["program", id, what, v] => program(id, what, v)?,
         _ => return None,
     })

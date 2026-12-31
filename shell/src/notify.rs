@@ -46,7 +46,8 @@ pub struct Note {
     /// Only shown, not kept, such as "volume changed".
     passing: bool,
     entry: String,
-    time: String,
+    /// When it came, in seconds.
+    at: i64,
 }
 
 type Follower = Box<dyn Fn(usize, bool) -> bool>;
@@ -197,7 +198,7 @@ impl Notes {
                     timeout: args.child_value(7).get().unwrap_or(-1),
                     passing: hints.lookup::<bool>("transient").ok().flatten().unwrap_or(false),
                     entry: hints.lookup::<String>("desktop-entry").ok().flatten().unwrap_or_default(),
-                    time: glib::DateTime::now_local().and_then(|t| t.format("%H:%M")).map(Into::into).unwrap_or_default(),
+                    at: glib::DateTime::now_local().map_or(0, |t| t.to_unix()),
                 };
                 self.add(note);
                 call.return_value(Some(&(id,).to_variant()));
@@ -330,27 +331,8 @@ impl Notes {
         card.set_accessible_role(if popup { gtk::AccessibleRole::Alert } else { gtk::AccessibleRole::Group });
         let s = shell();
         let app = if note.entry.is_empty() { note.app.clone() } else { s.apps.name(&note.entry) };
-        let top = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        let small = gtk::Label::builder()
-            .label(format!("{app} · {}", note.time))
-            .xalign(0.0)
-            .hexpand(true)
-            .ellipsize(pango::EllipsizeMode::End)
-            .build();
-        small.add_css_class("muted");
-        small.add_css_class("small");
-        top.append(&small);
-        let close = iterum_ui::controls::icon_button("window-close-symbolic", &format!("{}: {}", tr("Dismiss"), note.title));
-        let (me, id) = (Rc::downgrade(self), note.id);
-        close.connect_clicked(move |_| {
-            if let Some(m) = me.upgrade() {
-                m.remove(id, 2);
-            }
-        });
-        top.append(&close);
-        card.append(&top);
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        let image = gtk::Image::builder().pixel_size(36).valign(gtk::Align::Start).build();
+        let image = gtk::Image::builder().pixel_size(34).valign(gtk::Align::Start).build();
         let path = note.icon.strip_prefix("file://").unwrap_or(&note.icon);
         if path.starts_with('/') {
             image.set_from_file(Some(path));
@@ -359,33 +341,69 @@ impl Notes {
         } else {
             image.set_from_gicon(&s.apps.icon(if note.entry.is_empty() { &note.app } else { &note.entry }));
         }
+        image.set_tooltip_text(Some(&app));
         line.append(&image);
-        let words = gtk::Box::new(gtk::Orientation::Vertical, 3);
+        let words = gtk::Box::new(gtk::Orientation::Vertical, 1);
+        words.set_hexpand(true);
         let title = gtk::Label::builder()
             .label(&note.title)
             .xalign(0.0)
             .wrap(true)
             .lines(2)
             .ellipsize(pango::EllipsizeMode::End)
-            .max_width_chars(34)
+            .max_width_chars(26)
             .build();
-        title.add_css_class("title");
+        title.add_css_class("tile-name");
         words.append(&title);
         if !note.text.is_empty() {
-            words.append(
-                &gtk::Label::builder()
-                    .label(&note.text)
-                    .use_markup(true)
-                    .xalign(0.0)
-                    .wrap(true)
-                    .wrap_mode(pango::WrapMode::WordChar)
-                    .lines(if popup { 4 } else { 12 })
-                    .ellipsize(pango::EllipsizeMode::End)
-                    .max_width_chars(34)
-                    .build(),
-            );
+            let text = gtk::Label::builder()
+                .label(&note.text)
+                .use_markup(true)
+                .xalign(0.0)
+                .wrap(true)
+                .wrap_mode(pango::WrapMode::WordChar)
+                .lines(if popup { 4 } else { 12 })
+                .ellipsize(pango::EllipsizeMode::End)
+                .max_width_chars(34)
+                .build();
+            text.add_css_class("muted");
+            text.add_css_class("note-text");
+            words.append(&text);
         }
         line.append(&words);
+        // The time gives way to the button that puts the message away.
+        let end = gtk::Stack::builder().valign(gtk::Align::Start).hhomogeneous(false).build();
+        let when = gtk::Label::new(Some(&crate::start::ago(note.at)));
+        when.add_css_class("muted");
+        when.add_css_class("small");
+        let close = iterum_ui::controls::icon_button("window-close-symbolic", &format!("{}: {}", tr("Dismiss"), note.title));
+        close.add_css_class("flat");
+        close.add_css_class("away");
+        let (me, id) = (Rc::downgrade(self), note.id);
+        close.connect_clicked(move |_| {
+            if let Some(m) = me.upgrade() {
+                m.remove(id, 2);
+            }
+        });
+        end.add_named(&when, Some("time"));
+        end.add_named(&close, Some("close"));
+        end.set_visible_child_name(if popup { "close" } else { "time" });
+        if !popup {
+            let over = gtk::EventControllerMotion::new();
+            let (a, b) = (end.downgrade(), end.downgrade());
+            over.connect_enter(move |_, _, _| {
+                if let Some(e) = a.upgrade() {
+                    e.set_visible_child_name("close");
+                }
+            });
+            over.connect_leave(move |_| {
+                if let Some(e) = b.upgrade() {
+                    e.set_visible_child_name("time");
+                }
+            });
+            card.add_controller(over);
+        }
+        line.append(&end);
         card.append(&line);
         let buttons: Vec<&(String, String)> = note.actions.iter().filter(|(k, _)| k != "default").collect();
         if !buttons.is_empty() {
@@ -424,20 +442,18 @@ impl Notes {
         let sheet = gtk::Box::new(gtk::Orientation::Vertical, 12);
         sheet.add_css_class("sheet");
         sheet.add_css_class("center");
-        sheet.set_size_request(380, -1);
+        sheet.set_size_request(372, -1);
         let head = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         let title = heading(&tr("Notifications"));
+        title.add_css_class("title");
         title.set_hexpand(true);
         head.append(&title);
-        let quiet = iterum_ui::controls::icon_button("notification-disabled-symbolic", &tr("Do not disturb"));
-        quiet.connect_clicked(|_| {
-            let s = shell();
-            let on = !s.live.get::<Notifications>().do_not_disturb;
-            let _ = s.live.set("notifications", "do-not-disturb", Some(iterum_schema::Value::Bool(on)));
-        });
-        head.append(&quiet);
         let clear_all = gtk::Button::with_label(&tr("Clear all"));
         clear_all.add_css_class("flat");
+        clear_all.add_css_class("clear");
+        // Nothing to clear, nothing to press.
+        let weak = clear_all.downgrade();
+        self.follow(move |n, _| weak.upgrade().map(|b| b.set_visible(n > 0)).is_some());
         let me = Rc::downgrade(self);
         clear_all.connect_clicked(move |_| {
             if let Some(m) = me.upgrade() {
@@ -457,19 +473,16 @@ impl Notes {
                 .hscrollbar_policy(gtk::PolicyType::Never)
                 .build(),
         );
-        sheet.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
-        let day = gtk::Label::builder().xalign(0.0).build();
-        day.add_css_class("heading");
-        sheet.append(&day);
-        let calendar = gtk::Calendar::new();
-        calendar.update_property(&[Property::Label(&tr("Calendar"))]);
-        sheet.append(&calendar);
+        let calendar = Month::new();
+        sheet.append(&calendar.widget);
         let menu = Menu::new(app, "center", Place::End, &sheet);
         menu.window.update_property(&[Property::Label(&tr("Notifications and calendar"))]);
+        let weak = Rc::downgrade(self);
         menu.on_open(move || {
-            if let Ok(now) = glib::DateTime::now_local() {
-                day.set_label(&now.format("%A, %d %B").map(String::from).unwrap_or_default());
-                calendar.set_date(&now);
+            calendar.show(0);
+            // The words for how long ago something was have to be written again.
+            if let Some(m) = weak.upgrade() {
+                m.fill_center();
             }
         });
         *self.center.borrow_mut() = Some(menu);
@@ -510,6 +523,96 @@ impl Notes {
     }
 }
 
+/// One month, from Monday. The wheel and the arrow keys go to others.
+struct Month {
+    widget: gtk::Box,
+    name: gtk::Label,
+    days: gtk::Grid,
+    away: Cell<i32>,
+}
+
+/// The days of a month: on which day of the week it begins, from 0 for Monday, and how many there are.
+fn shape(year: i32, month: i32) -> (i32, i32) {
+    let first = glib::DateTime::from_local(year, month, 1, 12, 0, 0.0);
+    let next = if month == 12 { (year + 1, 1) } else { (year, month + 1) };
+    let after = glib::DateTime::from_local(next.0, next.1, 1, 12, 0, 0.0);
+    match (first, after) {
+        (Ok(a), Ok(b)) => (a.day_of_week() - 1, ((b.to_unix() - a.to_unix() + 43_200) / 86_400) as i32),
+        _ => (0, 30),
+    }
+}
+
+impl Month {
+    fn new() -> Rc<Self> {
+        let widget = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        widget.add_css_class("month");
+        widget.set_focusable(true);
+        let name = gtk::Label::builder().xalign(0.0).build();
+        name.add_css_class("tile-name");
+        let days = gtk::Grid::builder().column_homogeneous(true).build();
+        widget.append(&name);
+        widget.append(&days);
+        let me = Rc::new(Self { widget, name, days, away: Cell::new(0) });
+        let wheel = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::VERTICAL | gtk::EventControllerScrollFlags::DISCRETE);
+        let weak = Rc::downgrade(&me);
+        wheel.connect_scroll(move |_, _, dy| {
+            if let Some(m) = weak.upgrade() {
+                m.show(m.away.get() + if dy > 0.0 { 1 } else { -1 });
+            }
+            glib::Propagation::Stop
+        });
+        me.widget.add_controller(wheel);
+        let keys = gtk::EventControllerKey::new();
+        let weak = Rc::downgrade(&me);
+        keys.connect_key_pressed(move |_, key, _, _| {
+            use gtk::gdk::Key;
+            let by = match key {
+                Key::Left | Key::Page_Up => -1,
+                Key::Right | Key::Page_Down => 1,
+                _ => return glib::Propagation::Proceed,
+            };
+            if let Some(m) = weak.upgrade() {
+                m.show(m.away.get() + by);
+            }
+            glib::Propagation::Stop
+        });
+        me.widget.add_controller(keys);
+        me
+    }
+
+    /// The month `away` months from now.
+    fn show(&self, away: i32) {
+        self.away.set(away);
+        clear(&self.days);
+        let Ok(now) = glib::DateTime::now_local() else { return };
+        let months = now.year() * 12 + now.month() - 1 + away;
+        let (year, month) = (months.div_euclid(12), months.rem_euclid(12) + 1);
+        let Ok(first) = glib::DateTime::from_local(year, month, 1, 12, 0, 0.0) else { return };
+        let name = first.format("%OB %Y").map(String::from).unwrap_or_default();
+        self.name.set_label(&name);
+        self.widget.update_property(&[Property::Label(&format!("{}: {name}", tr("Calendar")))]);
+        for d in 0..7 {
+            // 5 January 2026 is a Monday.
+            let l =
+                glib::DateTime::from_local(2026, 1, 5 + d, 12, 0, 0.0).and_then(|t| t.format("%a")).map(String::from).unwrap_or_default();
+            let letter = gtk::Label::new(Some(&l.chars().next().map(|c| c.to_uppercase().collect::<String>()).unwrap_or_default()));
+            letter.add_css_class("muted");
+            letter.add_css_class("weekday");
+            self.days.attach(&letter, d, 0, 1, 1);
+        }
+        let (start, count) = shape(year, month);
+        for d in 1..=count {
+            let l = gtk::Label::builder().label(d.to_string()).halign(gtk::Align::Center).build();
+            l.add_css_class("day");
+            if away == 0 && d == now.day_of_month() {
+                l.add_css_class("today");
+                l.update_property(&[Property::Label(&format!("{d}, {}", tr("today")))]);
+            }
+            self.days.attach(&l, (start + d - 1) % 7, 1 + (start + d - 1) / 7, 1, 1);
+        }
+    }
+}
+
 fn place(w: &gtk::Window, c: Corner) {
     use gtk4_layer_shell::Edge;
     for e in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] {
@@ -547,6 +650,14 @@ fn place(w: &gtk::Window, c: Corner) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn months_begin_on_the_right_day() {
+        assert_eq!(shape(2026, 12), (1, 31), "December 2026 begins on a Tuesday");
+        assert_eq!(shape(2027, 2), (0, 28));
+        assert_eq!(shape(2028, 2), (1, 29));
+        assert_eq!(shape(2026, 3), (6, 31), "across the change to summer time too");
+    }
 
     #[test]
     fn text_from_programs_is_made_safe() {

@@ -92,6 +92,7 @@ impl State {
 
     fn draw(&mut self, name: &str) {
         let moving = self.step_animations(name);
+        let began = std::time::Instant::now();
         let mut backend = std::mem::take(&mut self.backend);
         let (drawn, states) = match &mut backend {
             Backend::None => (Drawn::Failed, None),
@@ -101,6 +102,9 @@ impl State {
         self.backend = backend;
         self.serve_captures(name);
         let wait = self.screen(name).map_or(Duration::from_millis(16), crate::screens::Screen::refresh);
+        if matches!(drawn, Drawn::Sent | Drawn::Shown) {
+            self.speeds.frame(began.elapsed(), wait);
+        }
         let next = match drawn {
             Drawn::Sent => Redraw::Waiting { again: moving },
             Drawn::Shown | Drawn::Same | Drawn::Failed => {

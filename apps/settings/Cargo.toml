@@ -12,6 +12,7 @@ gtk.workspace = true
 iterum-components.workspace = true
 iterum-config.workspace = true
 iterum-schema.workspace = true
+iterum-system.workspace = true
 iterum-ui.workspace = true
 
 [lints]

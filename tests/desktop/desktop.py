@@ -51,7 +51,7 @@ class Desktop:
         share = self.home / "share"
         (share / "iterum").mkdir(parents=True)
         (share / "icons/hicolor/scalable").mkdir(parents=True)
-        for link, target in {"iterum/themes": "themes", "iterum/wallpapers": "brand/wallpapers", "applications": "packages/files/applications", "icons/hicolor/scalable/apps": "packages/files/icons"}.items():
+        for link, target in {"iterum/themes": "themes", "iterum/wallpapers": "brand/wallpapers", "applications": "packages/files/applications", "icons/hicolor/scalable/apps": "packages/files/icons", **{f"icons/{p.name}": f"brand/icons/{p.name}" for p in (ROOT / "brand/icons").iterdir()}}.items():
             (share / link).symlink_to(ROOT / target)
         (self.home / ".local/share").mkdir(parents=True)
         (self.home / ".local/share/fonts").symlink_to(ROOT / "brand/fonts")

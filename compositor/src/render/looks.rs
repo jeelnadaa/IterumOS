@@ -238,6 +238,7 @@ impl State {
     /// A panel shows its first picture.
     pub fn panel_opens(&mut self, surface: &WlSurface) {
         let Some((_, l, _)) = self.panel_of(surface) else { return };
+        self.speeds.menu_arrived(l.namespace());
         let number = surface.id_number();
         self.drawing.looks.leaving.retain(|p| p.number != number);
         if let Some(p) = self.panel_play().filter(|_| self.moves(&l)) {

@@ -308,7 +308,7 @@ impl Clock {
             window.set_anchor(e, true);
         }
         window.set_margin(Edge::Left, 30);
-        window.set_margin(Edge::Top, 34);
+        window.set_margin(Edge::Top, 20);
         let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
         column.add_css_class("desktop-clock");
         let time = gtk::Label::builder().xalign(0.0).build();
@@ -320,7 +320,7 @@ impl Clock {
         all.insert(size);
         all.insert(line);
         time.set_attributes(Some(&all));
-        let date = gtk::Label::builder().xalign(0.0).margin_top(12).margin_start(6).build();
+        let date = gtk::Label::builder().xalign(0.0).margin_top(4).margin_start(8).build();
         date.add_css_class("date");
         column.append(&time);
         column.append(&date);
@@ -350,7 +350,20 @@ impl Clock {
         next(update);
         let screen = monitor.connector().map(|c| c.to_string()).unwrap_or_default();
         let c = column.clone();
-        let hide = move |s: &State| mark(&c, "away", s.windows.iter().any(|w| w.visible && w.screen == screen));
+        let gone = std::rc::Rc::new(std::cell::Cell::new(false));
+        let hide = move |s: &State| {
+            let away = s.windows.iter().any(|w| w.visible && w.screen == screen);
+            if gone.replace(away) == away {
+                return;
+            }
+            if !away {
+                c.set_visible(true);
+            }
+            mark(&c, "away", away);
+            // Once it has faded nothing of it is drawn any more.
+            let (c, gone) = (c.clone(), gone.clone());
+            glib::timeout_add_local_once(Duration::from_millis(320), move || c.set_visible(!gone.get()));
+        };
         hide(&shell().desk.state());
         let guard = shell().desk.on_state(hide);
         window.present();

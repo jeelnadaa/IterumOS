@@ -3,8 +3,10 @@
 
 mod cursor;
 mod elements;
+mod glass;
 mod looks;
 mod text;
+mod touch;
 mod wallpaper;
 
 use std::collections::HashMap;
@@ -64,6 +66,8 @@ pub struct Drawing {
     wallpaper: wallpaper::Wallpapers,
     ghosts: Vec<Ghost>,
     pub looks: looks::Looks,
+    glass: glass::Glass,
+    touch: touch::Touch,
     frame: u64,
 }
 
@@ -73,6 +77,7 @@ impl Drawing {
             self.texts.clear();
             self.shapes.clear();
             self.looks.clear();
+            self.glass.clear();
         }
         if old.pointer != new.pointer {
             self.cursors.clear();
@@ -134,6 +139,25 @@ fn text_on(background: &str) -> &'static str {
     if l > 0.179 { "#000000" } else { "#FFFFFF" }
 }
 
+/// The overview: every window at a place of its own.
+pub struct Spread {
+    places: HashMap<u64, iterum_ipc::Place>,
+    dim: f64,
+    blur: bool,
+    open: bool,
+    /// How far it was when it last changed its mind.
+    from: f64,
+    tween: Option<Tween>,
+}
+
+impl Spread {
+    /// 0 is the usual desktop, 1 the overview.
+    fn share(&self, now: Duration) -> f64 {
+        let to = if self.open { 1.0 } else { 0.0 };
+        self.tween.as_ref().map_or(to, |t| mix(self.from, to, t.progress(now)))
+    }
+}
+
 /// What the scene is made for.
 #[derive(Clone, Copy, PartialEq)]
 pub enum For {
@@ -162,6 +186,7 @@ impl State {
         let mut out: Vec<Elem> = Vec::new();
         if !matches!(what, For::Capture { pointer: false } | For::Turn) {
             self.draw_pointer(renderer, view, area, &mut out);
+            self.draw_rings(view, area, now, &mut out);
         }
         if self.lock.active {
             if let Some(l) = self.lock.surfaces.get(screen) {
@@ -175,7 +200,8 @@ impl State {
             self.draw_turn(screen, area, view, now, &mut out);
         }
         let hide = matches!(what, For::Capture { .. });
-        let full = self.fullscreen_on(screen).map(|w| w.id);
+        // The overview shows the other windows too, and the bar.
+        let full = self.fullscreen_on(screen).map(|w| w.id).filter(|_| self.spread.is_none());
         self.draw_layer(renderer, &output, Layer::Overlay, view, hide, &mut out);
         if full.is_none() {
             self.draw_layer(renderer, &output, Layer::Top, view, hide, &mut out);
@@ -195,6 +221,13 @@ impl State {
             if let Some(e) = self.drawing.wallpaper.element(renderer, &set, screen, (mode.w, mode.h), &self.handle) {
                 out.push(Elem::Plain(e));
             }
+        }
+        if self.live_glass()
+            && let Some(p) = self.drawing.programs.as_ref().map(|p| p.soft.clone())
+        {
+            let mut glass = std::mem::take(&mut self.drawing.glass);
+            glass.fill(renderer, &p, &out, color(&self.set.wallpaper.color).into(), self.set.dark);
+            self.drawing.glass = glass;
         }
         if self.zoom > 1.0 {
             let p = self.pointer.current_location();
@@ -276,7 +309,16 @@ impl State {
         {
             // Our own panels say how round they are in the theme. Others can ask for blur with a rule.
             let ours = l.namespace().starts_with("iterum-");
+            // The overview is only what can be pressed. The windows behind it are what it is about.
+            if l.namespace() == "iterum-menu-overview" {
+                return;
+            }
             if !crate::handlers::has_picture(l.wl_surface()) || g.size.w < 2 || g.size.h < 2 {
+                return;
+            }
+            // The first start lies on the softened picture in every design, and hides the rest.
+            if l.namespace() == "iterum-menu-welcome" {
+                self.backdrop(renderer, l.wl_surface().id_number(), view, area, whole, [0; 4], alpha, out);
                 return;
             }
             // A bar against the edge of the screen has square corners.
@@ -287,6 +329,9 @@ impl State {
             let flat = self.set.frame.enabled;
             let radius = if attached || flat { 0 } else { self.set.theme.corners as i32 };
             let key = l.wl_surface().id_number();
+            if touch::is_bar(l.namespace()) {
+                self.draw_light(key, view, area, radius, alpha, out);
+            }
             if ours && !attached && !flat && self.set.windows.shadow {
                 self.shadow(key, view, area, radius, color(&self.set.windows.shadow_color), alpha, None, out);
             }
@@ -296,6 +341,16 @@ impl State {
             if let Some(d) = rule.dim_behind {
                 self.solid(key, ShapeKind::Dim, view, whole, [0.0, 0.0, 0.0, d as f32], out);
             }
+        }
+    }
+
+    /// Whether glass shows what really lies behind it.
+    fn live_glass(&self) -> bool {
+        use iterum_components::Effects;
+        match self.set.theme.effects {
+            Effects::Full => self.set.glass(),
+            Effects::Auto => self.set.glass() && !crate::backend::screen::NO_GPU.load(std::sync::atomic::Ordering::Relaxed),
+            Effects::Light => false,
         }
     }
 
@@ -318,7 +373,11 @@ impl State {
         let s = self.drawing.shapes.entry((key, ShapeKind::Backdrop)).or_default();
         s.used = self.drawing.frame;
         let id = s.id();
-        out.push(Elem::Plain(WinElem::Picture(Picture::backdrop(id, texture, p, view.px(area), view.px(screen), r, alpha))));
+        let mut picture = Picture::backdrop(id.clone(), texture, p, view.px(area), view.px(screen), r, alpha);
+        if self.live_glass() {
+            picture = picture.with_live(self.drawing.glass.slot(key, &id));
+        }
+        out.push(Elem::Plain(WinElem::Picture(picture)));
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -423,7 +482,18 @@ impl State {
             } else if on_old && slide.is_some_and(|(_, _, t)| t.progress(now) > 0.5) {
                 continue;
             }
-            self.draw_window(renderer, id, view.shifted(shift.into()), area, now, hide, out);
+            let view = view.shifted(shift.into());
+            let place = self.spread.as_ref().and_then(|s| Some((*s.places.get(&id)?, s.share(now))));
+            if let (Some((place, p)), Some(w)) = (place, self.win(id)) {
+                let o = w.outer(self.tab_height());
+                let middle = Point::from((o.loc.x + o.size.w / 2, o.loc.y + o.size.h / 2));
+                let by = view.length_of(((place.x.round() as i32) - middle.x, (place.y.round() as i32) - middle.y), p);
+                let mut parts = Vec::new();
+                self.draw_window(renderer, id, view, area, now, hide, &mut parts);
+                out.extend(parts.into_iter().map(|e| e.moved(view.point(middle), mix(1.0, place.scale, p).into(), by)));
+                continue;
+            }
+            self.draw_window(renderer, id, view, area, now, hide, out);
             // Nothing below a window that covers everything can be seen.
             if full == Some(id)
                 && slide.is_none()
@@ -432,6 +502,43 @@ impl State {
                 break;
             }
         }
+        self.draw_spread_ground(renderer, view, area, now, out);
+    }
+
+    /// What lies between the windows and the wallpaper while the overview is open.
+    fn draw_spread_ground(&mut self, renderer: &mut GlesRenderer, view: View, area: Rect, now: Duration, out: &mut Vec<Elem>) {
+        let Some((p, dim, blur)) = self.spread.as_ref().map(|s| (s.share(now).clamp(0.0, 1.0), s.dim, s.blur)) else { return };
+        self.solid(u64::MAX - 1, ShapeKind::Dim, view, area, [0.0, 0.0, 0.0, (dim * p) as f32], out);
+        if blur {
+            self.backdrop(renderer, u64::MAX - 1, view, area, area, [0; 4], p as f32, out);
+        }
+    }
+
+    /// Opens the overview, moves its windows, or closes it when there are none.
+    pub fn spread_windows(&mut self, windows: Vec<iterum_ipc::Place>, dim: f64, blur: bool) {
+        let now = self.now();
+        let open = !windows.is_empty();
+        if !open && self.spread.is_none() {
+            return;
+        }
+        let tween = crate::anim::play(Moment::Overview, &self.set.animations, self.set.theme.reduce_motion).map(|p| Tween::new(now, p));
+        let places = windows.into_iter().filter(|p| p.scale > 0.0 && p.scale.is_finite()).map(|p| (p.window, p)).collect();
+        match &mut self.spread {
+            Some(s) => {
+                if s.open != open {
+                    (s.from, s.tween) = (s.share(now), tween);
+                    s.open = open;
+                }
+                if open {
+                    (s.places, s.dim, s.blur) = (places, dim.clamp(0.0, 1.0), blur);
+                }
+            }
+            None => self.spread = Some(Spread { places, dim: dim.clamp(0.0, 1.0), blur, open, from: 0.0, tween }),
+        }
+        if !open && self.spread.as_ref().is_some_and(|s| s.tween.is_none()) {
+            self.spread = None;
+        }
+        self.redraw_all();
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -553,8 +660,21 @@ impl State {
                 out.push(Elem::Plain(WinElem::Shape(e)));
             }
         }
-        // Glass: the title bar and our own programs let the picture shine through.
-        let glass = self.set.glass() && (head > 0 || self.win(id).is_some_and(|w| crate::windows::is_ours(&w.app)));
+        // Glass: behind the title bar, and behind whatever a program leaves see-through.
+        let clear = crate::handlers::see_through(&surface, geometry);
+        let allowed = self.win(id).is_some_and(|w| w.rule.blur != Some(false));
+        let glass = self.set.glass() && allowed && (head > 0 || clear);
+        if self.set.glass() && !allowed && clear {
+            // Glass isn't wanted for this one, so it gets a calm ground instead.
+            let c = color(if self.dark() { "#14181E" } else { "#F6F7F9" });
+            if let Some(p) = &self.drawing.programs {
+                let s = self.drawing.shapes.entry((id, ShapeKind::Ground)).or_default();
+                s.used = self.drawing.frame;
+                let none = iterum_schema::Gradient::solid("#00000000");
+                let e = s.frame(&p.frame, o, view.length(style.radius), 0.0, o.size.h as f32, c, &none, alpha as f32);
+                out.push(Elem::Plain(WinElem::Shape(e)));
+            }
+        }
         if style.blur && a < 1.0 || glass {
             self.backdrop(renderer, id, view, outer, screen, [style.radius; 4], alpha as f32, out);
         }
@@ -868,6 +988,18 @@ impl State {
             moving |= s.slide.is_some() || s.hidden_slide.is_some();
         }
         moving |= self.drawing.ghosts.iter().any(|g| g.screen == screen);
+        if let Some(s) = &mut self.spread {
+            if s.tween.as_ref().is_some_and(|t| t.done(now)) {
+                s.tween = None;
+            }
+            moving |= s.tween.is_some();
+            if s.tween.is_none() && !s.open {
+                self.spread = None;
+                // One more picture without it.
+                moving = true;
+            }
+        }
+        moving |= self.drawing.touch.step(now);
         moving |= self.step_looks(screen);
         self.drawing.frame += 1;
         // Shapes of windows that are long gone.

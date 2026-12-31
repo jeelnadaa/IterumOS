@@ -11,6 +11,7 @@ mod bar;
 mod clip;
 mod desk;
 mod dock;
+mod dress;
 mod menubar;
 mod notify;
 mod panel;
@@ -140,6 +141,8 @@ impl Shell {
         self.search.warm_up();
         self.start.warm_up();
         self.small.first_start();
+        // The desktop is there first. Other programs start later anyway.
+        glib::timeout_add_local_once(std::time::Duration::from_millis(400), dress::start);
     }
 
     /// Taskbar, Dock and menu bar on each screen, as the settings say.

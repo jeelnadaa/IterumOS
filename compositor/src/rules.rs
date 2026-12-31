@@ -141,7 +141,7 @@ pub fn style(w: &Windows, t: &TitleBar, desktop: &iterum_components::DesktopRule
         glow: if w.glow && s.focused && !square { color(&w.glow_color) } else { None },
         blur: w.blur && opacity < 1.0 && r.blur != Some(false) || r.blur == Some(true),
         title: if title && !merged { t.height as i32 } else { 0 },
-        over: if title && merged { t.height as i32 } else { 0 },
+        over: if title && merged { t.merged_height() as i32 } else { 0 },
     }
 }
 

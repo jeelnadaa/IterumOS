@@ -1,0 +1,372 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Pages about the PC itself: network, battery, security, and what it is.
+//! They show what is really so, by asking the programs that are in charge of it.
+
+use std::path::Path;
+use std::process::{Command, Stdio};
+
+use gtk::accessible::Property;
+use gtk::{gio, glib, prelude::*};
+use iterum_system::load::{Sample, size};
+use iterum_ui::controls::fact;
+use iterum_ui::tr;
+
+use crate::look::card;
+
+/// What a program prints, or nothing when it isn't there or fails.
+fn ask(line: &[&str]) -> Option<String> {
+    let out = Command::new(line[0]).args(&line[1..]).env("LC_ALL", "C").stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+/// Text at the end of a row.
+fn says(text: &str) -> gtk::Label {
+    let l = gtk::Label::builder().label(text).valign(gtk::Align::Center).halign(gtk::Align::End).build();
+    l.add_css_class("muted");
+    l
+}
+
+/// A card that is filled as soon as `read` is done beside the main work.
+fn later<T: Send + 'static>(read: impl FnOnce() -> T + Send + 'static, show: impl FnOnce(&gtk::Box, T) + 'static) -> gtk::Widget {
+    let b = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    let to = b.clone();
+    glib::spawn_future_local(async move {
+        if let Ok(v) = gio::spawn_blocking(read).await {
+            show(&to, v);
+        }
+    });
+    b.upcast()
+}
+
+/// Runs something that changes the PC, and says when it didn't work.
+fn act(from: &impl IsA<gtk::Widget>, line: Vec<String>, done: impl FnOnce(bool) + 'static) {
+    let window = from.root().and_downcast::<gtk::Window>();
+    glib::spawn_future_local(async move {
+        let r = gio::spawn_blocking(move || Command::new(&line[0]).args(&line[1..]).stdin(Stdio::null()).output()).await;
+        let error = match r {
+            Ok(Ok(o)) if o.status.success() => None,
+            Ok(Ok(o)) => Some(String::from_utf8_lossy(&o.stderr).trim().to_string()),
+            Ok(Err(e)) => Some(e.to_string()),
+            Err(_) => Some(String::new()),
+        };
+        done(error.is_none());
+        if let Some(e) = error {
+            gtk::AlertDialog::builder().modal(true).message(tr("This couldn't be changed")).detail(e).build().show(window.as_ref());
+        }
+    });
+}
+
+/// A switch that only stays where it was put when the change worked.
+fn switch(name: &str, on: bool, line: impl Fn(bool) -> Vec<String> + 'static) -> gtk::Switch {
+    let s = gtk::Switch::builder().active(on).valign(gtk::Align::Center).build();
+    s.update_property(&[Property::Label(name)]);
+    s.connect_state_set(move |s, on| {
+        let w = s.downgrade();
+        act(s, line(on), move |fine| {
+            if let Some(s) = w.upgrade() {
+                if fine {
+                    s.set_state(on);
+                } else {
+                    s.set_active(s.state());
+                }
+            }
+        });
+        glib::Propagation::Stop
+    });
+    s
+}
+
+fn words(l: &[&str]) -> Vec<String> {
+    l.iter().map(ToString::to_string).collect()
+}
+
+// -- network
+
+#[derive(Default)]
+struct Network {
+    running: bool,
+    /// `None` without a Wi-Fi device.
+    wifi: Option<bool>,
+    /// The Wi-Fi network in use.
+    name: String,
+    hidden: bool,
+    wired: bool,
+    vpns: Vec<(String, bool)>,
+}
+
+/// One line of `nmcli -t`, where `\:` is a colon inside a name.
+fn fields(line: &str) -> Vec<String> {
+    let mut all = vec![String::new()];
+    let mut c = line.chars();
+    while let Some(x) = c.next() {
+        match x {
+            '\\' => all.last_mut().map_or((), |l| l.extend(c.next())),
+            ':' => all.push(String::new()),
+            x => all.last_mut().map_or((), |l| l.push(x)),
+        }
+    }
+    all
+}
+
+fn read_network() -> Network {
+    let Some(devices) = ask(&["nmcli", "-t", "-f", "TYPE,STATE,CONNECTION", "device"]) else { return Network::default() };
+    let devices: Vec<Vec<String>> = devices.lines().map(fields).filter(|f| f.len() == 3).collect();
+    let mut n = Network { running: true, ..Network::default() };
+    n.wired = devices.iter().any(|d| d[0] == "ethernet" && d[1] == "connected");
+    if let Some(w) = devices.iter().find(|d| d[0] == "wifi") {
+        n.wifi = Some(ask(&["nmcli", "-t", "radio", "wifi"]).as_deref() == Some("enabled"));
+        if w[1] == "connected" {
+            n.name.clone_from(&w[2]);
+            let mac = ask(&["nmcli", "-g", "802-11-wireless.cloned-mac-address", "connection", "show", &n.name]).unwrap_or_default();
+            n.hidden = mac == "random" || mac == "stable";
+        }
+    }
+    let all = ask(&["nmcli", "-t", "-f", "NAME,TYPE,ACTIVE", "connection", "show"]).unwrap_or_default();
+    n.vpns = all
+        .lines()
+        .map(fields)
+        .filter(|f| f.len() == 3 && (f[1] == "vpn" || f[1] == "wireguard"))
+        .map(|f| (f[0].clone(), f[2] == "yes"))
+        .collect();
+    n
+}
+
+pub fn network() -> gtk::Widget {
+    later(read_network, |to, n| {
+        if !n.running {
+            to.append(&card([fact(&tr("Network"), &tr("The network service isn't running"), &says(&tr("Off")))]));
+            return;
+        }
+        let mut rows = Vec::new();
+        if let Some(on) = n.wifi {
+            let help = if n.name.is_empty() {
+                tr("Not connected. Networks are in quick settings.")
+            } else {
+                format!("{} {}", tr("Connected to"), n.name)
+            };
+            rows.push(fact(
+                &tr("Wi-Fi"),
+                &help,
+                &switch(&tr("Wi-Fi"), on, |on| words(&["nmcli", "radio", "wifi", if on { "on" } else { "off" }])),
+            ));
+        }
+        if !n.name.is_empty() {
+            let name = n.name.clone();
+            let s = switch(&tr("Hide this PC"), n.hidden, move |on| {
+                words(&[
+                    "nmcli",
+                    "connection",
+                    "modify",
+                    &name,
+                    "802-11-wireless.cloned-mac-address",
+                    if on { "stable" } else { "permanent" },
+                ])
+            });
+            rows.push(fact(&tr("Hide this PC"), &tr("An address of its own in this network, from the next connection on"), &s));
+        }
+        rows.push(fact(&tr("Cable"), &tr("Network over a cable"), &says(&if n.wired { tr("Connected") } else { tr("Not connected") })));
+        to.append(&card(rows));
+        let mut rows: Vec<_> = n
+            .vpns
+            .iter()
+            .map(|(name, on)| {
+                let id = name.clone();
+                let s = switch(name, *on, move |on| words(&["nmcli", "connection", if on { "up" } else { "down" }, "id", &id]));
+                fact(name, &tr("Hides what you do from the network you are in"), &s)
+            })
+            .collect();
+        let add = gtk::Button::builder().label(tr("Add")).valign(gtk::Align::Center).build();
+        add.update_property(&[Property::Label(&tr("Add a VPN from a file"))]);
+        let page = to.downgrade();
+        add.connect_clicked(move |b| {
+            let (b, page) = (b.clone(), page.clone());
+            glib::spawn_future_local(async move {
+                let window = b.root().and_downcast::<gtk::Window>();
+                let Ok(f) = gtk::FileDialog::builder().title(tr("A WireGuard or OpenVPN file")).build().open_future(window.as_ref()).await
+                else {
+                    return;
+                };
+                let Some(p) = f.path() else { return };
+                let kind = if p.extension().is_some_and(|e| e == "ovpn") { "openvpn" } else { "wireguard" };
+                act(&b, words(&["nmcli", "connection", "import", "type", kind, "file", &p.to_string_lossy()]), move |fine| {
+                    if let (true, Some(page)) = (fine, page.upgrade()) {
+                        while let Some(c) = page.first_child() {
+                            page.remove(&c);
+                        }
+                        page.append(&network());
+                    }
+                });
+            });
+        });
+        rows.push(fact(
+            &tr("VPN"),
+            &if n.vpns.is_empty() { tr("None yet") } else { tr("From a file of your provider or your work") },
+            &add,
+        ));
+        to.append(&card(rows));
+    })
+}
+
+// -- battery
+
+pub fn power() -> gtk::Widget {
+    let read = || {
+        let battery = std::fs::read_dir("/sys/class/power_supply").ok().and_then(|d| {
+            d.flatten().map(|e| e.path()).find(|p| {
+                let get = |n: &str| std::fs::read_to_string(p.join(n)).unwrap_or_default().trim().to_string();
+                get("type") == "Battery" && get("scope") != "Device"
+            })
+        });
+        let level = battery.and_then(|b| {
+            let get = |n: &str| std::fs::read_to_string(b.join(n)).ok().map(|t| t.trim().to_string());
+            Some((get("capacity")?, get("status").unwrap_or_default()))
+        });
+        let mode = ask(&["powerprofilesctl", "get"]);
+        (level, mode)
+    };
+    later(read, |to, (battery, mode)| {
+        let mut rows = Vec::new();
+        if let Some((percent, state)) = battery {
+            let state = match state.as_str() {
+                "Charging" => tr("Charging"),
+                "Full" => tr("Full"),
+                "Not charging" => tr("Plugged in"),
+                _ => tr("In use"),
+            };
+            rows.push(fact(&tr("Battery"), &state, &says(&format!("{percent} %"))));
+        }
+        if let Some(mode) = mode {
+            let all = ["power-saver", "balanced", "performance"];
+            let list = gtk::DropDown::from_strings(&[&tr("Longer battery"), &tr("Balanced"), &tr("Speed")]);
+            list.set_valign(gtk::Align::Center);
+            list.set_selected(all.iter().position(|m| *m == mode).unwrap_or(1) as u32);
+            iterum_ui::controls::name_list(&list, &tr("Mode"));
+            list.connect_selected_notify(move |l| act(l, words(&["powerprofilesctl", "set", all[l.selected().min(2) as usize]]), |_| {}));
+            rows.push(fact(&tr("Mode"), &tr("Speed or a longer battery"), &list));
+        }
+        if !rows.is_empty() {
+            to.append(&card(rows));
+        }
+    })
+}
+
+// -- security
+
+/// Whether the folder with the system lies on an encrypted disk.
+fn encrypted() -> Option<bool> {
+    let source = ask(&["findmnt", "-no", "SOURCE", "/"])?;
+    let device = source.split('[').next()?.to_string();
+    // From the file system down to the disk. One of them is the encryption, if there is any.
+    Some(
+        ask(&["lsblk", "-sno", "TYPE", &device])?
+            .lines()
+            .any(|l| l.trim().trim_start_matches(|c: char| !c.is_ascii_alphabetic()) == "crypt"),
+    )
+}
+
+fn firewall() -> Option<bool> {
+    ["firewalld", "ufw", "nftables"].iter().find_map(|s| {
+        // `is-active` fails when it is off, so it is asked for the word.
+        let out = Command::new("systemctl").args(["show", "-p", "LoadState,ActiveState", s]).output().ok()?;
+        let t = String::from_utf8_lossy(&out.stdout).to_string();
+        t.contains("LoadState=loaded").then(|| t.contains("ActiveState=active"))
+    })
+}
+
+pub fn security() -> gtk::Widget {
+    let word = |v: Option<bool>| match v {
+        Some(true) => tr("On"),
+        Some(false) => tr("Off"),
+        None => tr("Not known"),
+    };
+    later(
+        || (encrypted(), firewall(), Path::new("/usr/bin/flatpak").exists()),
+        move |to, (disk, wall, flatpak)| {
+            let mut rows = vec![fact(
+                &tr("Disk encryption"),
+                &tr("Your files can't be read without the password. Chosen when installing."),
+                &says(&word(disk)),
+            )];
+            if flatpak {
+                rows.push(fact(&tr("Programs from the store"), &tr("Those from Flathub run in a sandbox"), &says(&tr("On"))));
+            }
+            rows.push(fact(&tr("Firewall"), &tr("Nothing from outside gets in"), &says(&word(wall))));
+            to.append(&card(rows));
+        },
+    )
+}
+
+// -- about
+
+fn processor() -> String {
+    let t = std::fs::read_to_string("/proc/cpuinfo").unwrap_or_default();
+    let name = t.lines().find_map(|l| l.strip_prefix("model name")?.split_once(':').map(|(_, n)| n.trim().to_string())).unwrap_or_default();
+    short(&name)
+}
+
+/// The name of a processor without what is on every sticker.
+fn short(name: &str) -> String {
+    let name = name.split(" @").next().unwrap_or(name).replace("(R)", "").replace("(TM)", "").replace(" CPU", "").replace(" Processor", "");
+    name.split_whitespace().filter(|w| !w.ends_with("-Core")).collect::<Vec<_>>().join(" ")
+}
+
+pub fn about() -> gtk::Widget {
+    let read = || {
+        let os = std::fs::read_to_string("/etc/os-release").unwrap_or_default();
+        let get = |k: &str| os.lines().find_map(|l| l.strip_prefix(k)?.strip_prefix('=')).map(|v| v.trim_matches('"').to_string());
+        let s = Sample::take();
+        let graphics = ask(&["lspci", "-mm"]).map(|t| {
+            t.lines()
+                .filter(|l| l.contains("\"VGA") || l.contains("\"3D") || l.contains("\"Display"))
+                .filter_map(|l| {
+                    let n = l.split('"').nth(5)?;
+                    // The name for people is in square brackets, if there is one.
+                    Some(n.rsplit_once('[').map_or(n, |(_, b)| b.trim_end_matches(']')).to_string())
+                })
+                .collect::<Vec<_>>()
+        });
+        let name = get("NAME").unwrap_or_else(|| "Linux".into());
+        let version = get("VERSION_ID").or_else(|| get("BUILD_ID")).unwrap_or_default();
+        let threads = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
+        let kernel = std::fs::read_to_string("/proc/sys/kernel/osrelease").unwrap_or_default().trim().to_string();
+        (name, version, kernel, processor(), threads, s.since(&s).memory, graphics.unwrap_or_default(), Path::new("/usr/bin/iter").exists())
+    };
+    later(read, |to, (name, version, kernel, cpu, threads, memory, graphics, iter)| {
+        let mut rows = vec![
+            fact(&name, &format!("Linux {kernel}"), &says(&version)),
+            fact(&tr("Processor"), &format!("{threads} {}", tr("threads")), &says(&cpu)),
+            fact(&tr("Memory"), &format!("{} {}", size(memory.used), tr("in use")), &says(&size(memory.total))),
+        ];
+        for g in graphics {
+            rows.push(fact(&tr("Graphics"), "", &says(&g)));
+        }
+        if iter {
+            let b = gtk::Button::builder().label(tr("Choose")).valign(gtk::Align::Center).build();
+            b.update_property(&[Property::Label(&tr("Go back to how it was before"))]);
+            b.connect_clicked(|b| {
+                let line = "iter snapshots; echo; read -rp 'Number to go back to, or Enter to leave: ' n; [ -z \"$n\" ] || sudo iter rollback \"$n\"; read -rp 'Press Enter to close. '";
+                act(b, words(&["iterum-terminal", "--", "bash", "-c", line]), |_| {});
+            });
+            rows.push(fact(&tr("Go back"), &tr("To how it was before the last update"), &b));
+        }
+        to.append(&card(rows));
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_with_colons_are_read() {
+        assert_eq!(fields(r"wifi:connected:Caf\:e \\ 2"), ["wifi", "connected", r"Caf:e \ 2"]);
+        assert_eq!(fields("wifi::"), ["wifi", "", ""]);
+    }
+
+    #[test]
+    fn processors_have_short_names() {
+        assert_eq!(short("12th Gen Intel(R) Core(TM) i7-12650H"), "12th Gen Intel Core i7-12650H");
+        assert_eq!(short("AMD Ryzen 7 5800X 8-Core Processor"), "AMD Ryzen 7 5800X");
+        assert_eq!(short("Intel(R) Celeron(R) CPU N3060 @ 1.60GHz"), "Intel Celeron N3060");
+    }
+}

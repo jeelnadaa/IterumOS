@@ -80,6 +80,20 @@ pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
             }
             r => r.map(drop),
         },
+        ("speed", []) => match ask(&Request::Speed) {
+            Ok(Reply::Speed(s)) if as_json => show(&s),
+            Ok(Reply::Speed(s)) => {
+                println!("Since the last time you asked:");
+                println!("{} pictures drawn, {} of them late", s.frames, s.late);
+                println!("{} ms for one, {} ms at worst", s.draw_ms, s.worst_ms);
+                if let (Some(m), Some(t)) = (s.menu, s.menu_ms) {
+                    println!("{m} was on the screen after {t} ms");
+                }
+                Ok(())
+            }
+            Ok(_) => Err("The desktop gave an unexpected answer.".into()),
+            Err(e) => Err(e),
+        },
         ("panels", []) => match ask(&Request::Panels) {
             Ok(Reply::Panels(p)) if as_json => show(&p),
             Ok(Reply::Panels(p)) => {

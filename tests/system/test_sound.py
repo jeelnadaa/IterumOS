@@ -102,6 +102,18 @@ def main():
         ctl("together", "off")
         check(wait(lambda: len([d for d in now()["devices"] if d["way"] == "output"]) == 3, 3), "and separated again")
 
+        ctl("input", "mic")
+        wait(lambda: standard("input") == "mic", 3)
+        ctl("noise", "on")
+        check(wait(lambda: standard("input") == "iterum-clean", 5), "a microphone without noise can be switched on", standard("input"))
+        names = [d["label"] for d in now()["devices"]]
+        check("Built-in microphone (without noise)" in names and len([n for n in names if "clean" in n.lower() or "echo" in n.lower()]) == 0, "and is listed under a name people understand", names)
+        check(wait(lambda: user("Recorder")["device"] == "iterum-clean", 3), "what records uses it", user("Recorder"))
+        check(not any("echo" in p["program"].lower() or "clean" in p["program"].lower() for p in now()["streams"]), "without strange entries in the list of programs", [p["program"] for p in now()["streams"]])
+        ctl("noise", "on")
+        ctl("noise", "off")
+        check(wait(lambda: standard("input") == "mic" and not any(d["name"] == "iterum-clean" for d in now()["devices"]), 5), "and off again, back to the microphone it came from", standard("input"))
+
         ctl("output", "headset")
         wait(lambda: user("Music")["device"] == "headset", 3)
         s.unplug("headset")

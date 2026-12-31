@@ -402,3 +402,21 @@ pub struct Screens {
     #[setting(node = "screen", records, merge)]
     pub screens: Vec<Screen>,
 }
+
+/// Speakers and microphones: what the system remembers about them. The devices themselves are above.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Input", title = "Sound")]
+pub struct Sound {
+    /// Pauses music when the headphones in use are unplugged, so that it doesn't go on through the speakers.
+    #[setting(default = true, title = "Pause when unplugged")]
+    pub pause_when_unplugged: bool,
+    /// Takes steady noise out of the microphone, each time you log in.
+    #[setting(default = false)]
+    pub noise_removal: bool,
+    /// Outputs that play the same sound together, each time you log in. The names are in `iterumctl sound --json`.
+    #[setting(node = "together", advanced)]
+    pub together: Vec<String>,
+    /// Devices that aren't shown.
+    #[setting(node = "hide", advanced, title = "Hidden devices")]
+    pub hide: Vec<String>,
+}

@@ -6,13 +6,32 @@ taskbar {
     height 56
     margin 10
     icon-size 30
+    item "start"
+    item "search"
+    item "overview"
+    item "apps"
+    item "space"
+    item "tray"
+    item "keyboard"
+    item "status"
+    item "clock"
+    item "show-desktop"
 }
 title-bar {
-    height 38
+    height 40
+}
+start-menu {
+    width 620
+}
+quick-settings {
+    width 372
+}
+search {
+    width 620
 }
 theme {
-    corners 16
-    opacity 0.55
+    corners 20
+    opacity 0.51
 }
 windows {
     corner-radius 14

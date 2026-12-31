@@ -100,7 +100,7 @@ pub fn title_buttons(set: &iterum_components::TitleBar, bar: Rect) -> Vec<(Windo
     let n = set.buttons.len() as i32;
     let (w, edge) = match set.button_style {
         ButtonStyle::Flat => (46, 0),
-        ButtonStyle::Circles => (22, 8),
+        ButtonStyle::Circles => (23, 16),
         ButtonStyle::Shapes => (32, 10),
     };
     // Narrow windows get smaller buttons, so they never cover each other.
@@ -871,6 +871,9 @@ impl State {
         let down = state == ButtonState::Pressed;
         self.binds.disturb();
         if down {
+            if button == 0x110 {
+                self.pressed_at(self.pointer.current_location());
+            }
             self.input.buttons.push(button);
             let name = match button {
                 0x110 => "MouseLeft",

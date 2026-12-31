@@ -88,6 +88,8 @@ pub fn play(moment: Moment, all: &Animations, reduce_motion: bool) -> Option<Pla
         duration: match moment {
             Moment::WindowClose | Moment::Panel | Moment::Border | Moment::Fade => 150,
             Moment::Desktop | Moment::HiddenDesktop => 280,
+            Moment::Overview => 420,
+            Moment::Press => 600,
             _ => 200,
         },
         ..Animation::default()
