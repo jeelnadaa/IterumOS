@@ -2,8 +2,10 @@
 //! Pages about the PC itself: network, battery, security, and what it is.
 //! They show what is really so, by asking the programs that are in charge of it.
 
+use std::cell::Cell;
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::rc::Rc;
 
 use gtk::accessible::Property;
 use gtk::{gio, glib, prelude::*};
@@ -43,6 +45,11 @@ fn act(from: &impl IsA<gtk::Widget>, line: Vec<String>, done: impl FnOnce(bool) 
     let window = from.root().and_downcast::<gtk::Window>();
     glib::spawn_future_local(async move {
         let r = gio::spawn_blocking(move || Command::new(&line[0]).args(&line[1..]).stdin(Stdio::null()).output()).await;
+        // Of pkexec: the user closed the question for the password. That is no error.
+        if matches!(&r, Ok(Ok(o)) if o.status.code() == Some(126)) {
+            done(false);
+            return;
+        }
         let error = match r {
             Ok(Ok(o)) if o.status.success() => None,
             Ok(Ok(o)) => Some(String::from_utf8_lossy(&o.stderr).trim().to_string()),
@@ -109,6 +116,81 @@ pub fn standard() -> gtk::Widget {
         title.add_css_class("heading");
         b.append(&title);
         b.append(&card(rows));
+    })
+}
+
+// -- time and language
+
+/// A list with a search box, for the hundreds of time zones and languages.
+fn long_list(name: &str, words: &[&str], now: Option<usize>) -> gtk::DropDown {
+    let d = gtk::DropDown::from_strings(words);
+    d.set_valign(gtk::Align::Center);
+    d.set_enable_search(true);
+    d.set_expression(Some(gtk::PropertyExpression::new(gtk::StringObject::static_type(), gtk::Expression::NONE, "string")));
+    d.set_search_match_mode(gtk::StringFilterMatchMode::Substring);
+    d.set_selected(now.map_or(gtk::INVALID_LIST_POSITION, |n| n as u32));
+    iterum_ui::controls::name_list(&d, name);
+    d
+}
+
+/// Runs a command for what is chosen, and goes back to the choice before when it didn't work.
+fn on_choice(d: &gtk::DropDown, line: impl Fn(usize) -> Option<Vec<String>> + 'static) {
+    let (last, back) = (Rc::new(Cell::new(d.selected())), Rc::new(Cell::new(false)));
+    d.connect_selected_notify(move |d| {
+        if back.take() {
+            return;
+        }
+        let now = d.selected();
+        let Some(line) = line(now as usize) else { return };
+        let (d2, last, back) = (d.downgrade(), last.clone(), back.clone());
+        act(d, line, move |fine| {
+            if fine {
+                last.set(now);
+            } else if let Some(d) = d2.upgrade().filter(|d| d.selected() != last.get()) {
+                back.set(true);
+                d.set_selected(last.get());
+            }
+        });
+    });
+}
+
+pub fn time() -> gtk::Widget {
+    let read = || {
+        let get = |what: &str| ask(&["timedatectl", "show", "--value", "--property", what]).unwrap_or_default();
+        let zones: Vec<String> = ask(&["timedatectl", "list-timezones"]).unwrap_or_default().lines().map(String::from).collect();
+        (zones, get("Timezone"), get("NTP") == "yes")
+    };
+    later(read, |to, (zones, zone, automatic)| {
+        if zones.is_empty() {
+            to.append(&card([fact(&tr("Time zone"), &tr("The time service isn't running"), &says(""))]));
+            return;
+        }
+        let name = tr("Set the time by itself");
+        let s = switch(&name, automatic, |on| words(&["timedatectl", "set-ntp", if on { "true" } else { "false" }]));
+        let names: Vec<String> = zones.iter().map(|z| z.replace('_', " ")).collect();
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        let d = long_list(&tr("Time zone"), &names, zones.iter().position(|z| *z == zone));
+        on_choice(&d, move |i| Some(words(&["timedatectl", "set-timezone", zones.get(i)?])));
+        to.append(&card([fact(&name, &tr("From a time server"), &s), fact(&tr("Time zone"), "", &d)]));
+    })
+}
+
+pub fn language() -> gtk::Widget {
+    let read = || {
+        let root = iter::system::Root::to_read();
+        let now = iter::language::now(&root);
+        let mut all = iter::language::all(&root);
+        // One this system doesn't know, such as "C". Else the list would claim it is its first line.
+        if !all.iter().any(|l| l.id == now) {
+            all.insert(0, iter::language::Language { id: now.clone(), name: now.clone() });
+        }
+        (all, now)
+    };
+    later(read, |to, (all, now)| {
+        let names: Vec<&str> = all.iter().map(|l| l.name.as_str()).collect();
+        let d = long_list(&tr("Language"), &names, all.iter().position(|l| l.id == now));
+        on_choice(&d, move |i| Some(words(&["pkexec", "/usr/bin/iter", "language", &all.get(i)?.id])));
+        to.append(&card([fact(&tr("Language"), &tr("For everyone on this PC, from the next login on"), &d)]));
     })
 }
 

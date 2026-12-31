@@ -20,6 +20,7 @@ iterum-ui = { path = "ui" }
 iterum-ipc = { path = "core/ipc" }
 iterum-system = { path = "core/system" }
 iter = { path = "core/iter" }
+iterum-bluetooth = { path = "core/bluetooth" }
 iterum-pictures = { path = "core/pictures" }
 iterum-install = { path = "core/install" }
 gio-unix = "0.22"

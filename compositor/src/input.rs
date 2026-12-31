@@ -775,6 +775,12 @@ impl State {
 
     fn point_at(&mut self, p: Point<f64, Logical>, time: smithay::backend::input::InputTime) {
         let pointer = self.pointer.clone();
+        // A menu that was closed with a key would swallow this movement. The next click would then
+        // land where the pointer was before.
+        if self.popup_grab.as_ref().is_some_and(smithay::desktop::PopupGrab::has_ended) {
+            self.popup_grab = None;
+            pointer.unset_grab(self, SERIAL_COUNTER.next_serial(), time);
+        }
         let p = self.clamp(pointer.current_location(), p);
         self.cursor_hidden = false;
         self.cursor_moved = self.now();

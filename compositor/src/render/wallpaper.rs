@@ -71,9 +71,10 @@ impl Wallpapers {
         }
     }
 
-    /// Every picture that was asked for has arrived.
+    /// The pictures for the look of now were asked for, and all have arrived. A slow PC may not have drawn
+    /// anything yet since the look changed, and then nobody has asked: that isn't complete.
     pub fn complete(&self) -> bool {
-        self.waiting == 0
+        self.waiting == 0 && !self.asked.is_empty()
     }
 
     fn take_new(&mut self, renderer: &mut GlesRenderer) {
@@ -155,7 +156,7 @@ mod tests {
             |round, size| Made { round, size, ready: Ready { picture: RgbaImage::new(1, 1), blurred: RgbaImage::new(1, 1), colors: None } };
         let mut w = Wallpapers::default();
         w.clear();
-        assert!(w.complete(), "nobody asked for one yet");
+        assert!(!w.complete(), "nobody asked for one yet, so there is none");
         w.asked.extend([(10, 10), (20, 20)]);
         w.waiting = 2;
         w.arrived(made(w.round, (10, 10)));

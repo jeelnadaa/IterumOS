@@ -17,9 +17,7 @@ use crate::work::Job;
 use crate::{App, Place};
 
 pub fn news() -> Option<News> {
-    // Another folder is for tests. The window only reads here.
-    let root = std::env::var_os("ITERUM_ROOT").map_or_else(Root::default, |r| Root(r.into()));
-    let n = update::known(&root);
+    let n = update::known(&Root::to_read());
     (n.checked > 0).then_some(n)
 }
 

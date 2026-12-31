@@ -4,6 +4,7 @@
 use std::process::ExitCode;
 
 mod about;
+mod bluetooth;
 mod desktop;
 mod settings;
 mod sound;
@@ -55,6 +56,13 @@ Sound. NAME is a number from the list or a part of the name.
   sound together NAME NAME…   the same sound on several; ends with: together off
   sound test NAME             a short tone, left and right
 
+Bluetooth. NAME is a part of the name, or the address.
+  bluetooth                   whether it is on, and your devices
+  bluetooth on|off
+  bluetooth find [SECONDS]    new devices near you
+  bluetooth connect NAME      pairs it first, if it is new; also: disconnect NAME, forget NAME
+  bluetooth rename NAME NEW   how it is called here
+
 Add --json for output that programs can read.
 
 Examples
@@ -91,6 +99,7 @@ fn main() -> ExitCode {
             .or_else(|| desktop::run(command, rest, json))
             .or_else(|| system::run(command, rest, json))
             .or_else(|| (*command == "about").then(|| about::run(json)))
+            .or_else(|| (*command == "bluetooth").then(|| bluetooth::run(rest, json))?)
             .or_else(|| (*command == "sound").then(|| sound::run(rest, json))?)
             .unwrap_or_else(|| Err(format!("There is no command \"{command}\". See: iterumctl help"))),
     };

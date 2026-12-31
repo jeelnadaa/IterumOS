@@ -1141,6 +1141,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "iterum-bluetooth"
+version = "0.1.0"
+dependencies = [
+ "gio",
+ "serde",
+]
+
+[[package]]
 name = "iterum-components"
 version = "0.1.0"
 dependencies = [
@@ -1270,6 +1278,8 @@ name = "iterum-settings"
 version = "0.1.0"
 dependencies = [
  "gtk4",
+ "iter",
+ "iterum-bluetooth",
  "iterum-components",
  "iterum-config",
  "iterum-ipc",
@@ -1355,7 +1365,9 @@ dependencies = [
 name = "iterumctl"
 version = "0.1.0"
 dependencies = [
+ "gio",
  "image",
+ "iterum-bluetooth",
  "iterum-components",
  "iterum-config",
  "iterum-ipc",

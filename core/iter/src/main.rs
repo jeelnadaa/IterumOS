@@ -7,7 +7,7 @@ use iter::boot::{self, Started};
 use iter::catalog::{self, Section};
 use iter::packages::{self, Package, Source};
 use iter::system::{Done, Root, as_root, is_root};
-use iter::{custom, snapshots, update};
+use iter::{custom, language, people, snapshots, update};
 
 const HELP: &str = "\
 iter: programs and updates for IterumOS
@@ -37,6 +37,14 @@ Your own version of a program
   diff NAME                 show your changes
   reset NAME                back to the original
 
+The system
+  language [list | NAME]    the language for everyone, such as de_AT
+  people                    who can use this PC
+  people add LOGIN NAME...  somebody new; the password is asked for. --admin: may change the system
+  people password LOGIN     a new password
+  people admin LOGIN on|off whether they may change the system
+  people remove LOGIN       their files stay; --files removes them too, for good
+
 --yes answers every question with yes. --json is for programs that read this.
 ";
 
@@ -60,6 +68,23 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// From the terminal without showing it, or from whoever started us.
+fn new_password() -> Result<String, String> {
+    use std::io::IsTerminal;
+    let hide = std::io::stdin().is_terminal();
+    let echo = |on: bool| std::process::Command::new("stty").arg(if on { "echo" } else { "-echo" }).status();
+    if hide {
+        eprint!("New password: ");
+        let _ = echo(false);
+    }
+    let p = people::password_from(std::io::stdin().lock());
+    if hide {
+        let _ = echo(true);
+        eprintln!();
+    }
+    p
 }
 
 /// Starts itself again as root, for commands that change the whole system.
@@ -147,6 +172,50 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
             println!("{}", if restart { "Done. Restart when it suits you, to use all of it." } else { "Done." });
             Ok(())
         }
+        ["people"] => {
+            let all = people::all(&root);
+            if json {
+                return show(&all);
+            }
+            for p in all {
+                println!("{:<14} {}{}", p.id, p.name, if p.admin { "  (administrator)" } else { "" });
+            }
+            Ok(())
+        }
+        ["people", "add", id, name @ ..] if is_root() => {
+            let (admin, name): (Vec<&str>, Vec<&str>) = name.iter().partition(|w| **w == "--admin");
+            let name = if name.is_empty() { (*id).to_string() } else { name.join(" ") };
+            people::add(&root, id, &name, !admin.is_empty(), &new_password()?)
+        }
+        ["people", "password", id] if is_root() => people::set_password(&root, id, &new_password()?),
+        ["people", "admin", id, on @ ("on" | "off")] if is_root() => people::set_admin(&root, id, *on == "on"),
+        ["people", "remove", id, files @ ..] if is_root() && matches!(files, [] | ["--files"]) => {
+            people::remove(&root, id, !files.is_empty())
+        }
+        ["language"] => {
+            let now = language::now(&root);
+            if json {
+                return show(&now);
+            }
+            let all = language::all(&root);
+            println!("{now}  {}", all.iter().find(|l| l.id == now).map_or("", |l| l.name.as_str()));
+            Ok(())
+        }
+        ["language", "list"] => {
+            let all = language::all(&root);
+            if json {
+                return show(&all);
+            }
+            for l in all {
+                println!("{:<14} {}", l.id, l.name);
+            }
+            Ok(())
+        }
+        ["language", id] if is_root() => {
+            language::choose(&root, id)?;
+            println!("Done. It counts from the next login on.");
+            Ok(())
+        }
         ["channel"] => {
             let now = update::settings(&root).channel;
             for (n, help) in update::CHANNELS {
@@ -230,7 +299,9 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
             }
             Ok(())
         }
-        ["update" | "channel" | "snapshot" | "rollback" | "forget" | "add-own" | "drop-own" | "hook", ..] if !is_root() => {
+        ["update" | "language" | "people" | "channel" | "snapshot" | "rollback" | "forget" | "add-own" | "drop-own" | "hook", ..]
+            if !is_root() =>
+        {
             again(words, ask)
         }
         [other, ..] => Err(format!("iter doesn't know \"{other}\" with these words. See: iter help")),

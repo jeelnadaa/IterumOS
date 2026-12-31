@@ -426,6 +426,7 @@ impl XdgShellHandler for State {
             }
             p.set_grab(self, PopupPointerGrab::new(&grab), serial, Focus::Keep);
         }
+        self.popup_grab = Some(grab);
     }
 
     fn move_request(&mut self, surface: ToplevelSurface, _: WlSeat, _: Serial) {

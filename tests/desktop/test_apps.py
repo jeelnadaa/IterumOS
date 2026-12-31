@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from desktop import BIN, main, wait  # noqa: E402
 from eyes import Eyes  # noqa: E402
+from radio import Radio  # noqa: E402
 from test_shell import Shell  # noqa: E402
 
 OUT = Path("out")
@@ -218,6 +219,152 @@ def standard(check):
         check(wait(lambda: "Test Lynx" in ctl().stdout, 5), "and changes it", ctl().stdout)
 
 
+def clock(check):
+    """SPEC 2.9: time zone and language. The tools of the system are replaced by ones that write down what they were told."""
+    folder = Path(tempfile.mkdtemp(prefix="iterum-clock-"))
+    asked = folder / "asked"
+    asked.touch()
+    tools = {
+        "timedatectl": f'''case "$*" in
+"list-timezones") printf "Africa/Cairo\\nEurope/Berlin\\nEurope/Oslo\\n";;
+"show --value --property Timezone") echo Europe/Berlin;;
+"show --value --property NTP") echo yes;;
+*) echo "$*" >> {asked};;
+esac''',
+        "pkexec": f'echo "$*" >> {asked}; exit 126',
+    }
+    for name, text in tools.items():
+        (folder / name).write_text(f"#!/bin/sh\n{text}\n")
+        (folder / name).chmod(0o755)
+    i18n = folder / "root/usr/share/i18n"
+    (i18n / "locales").mkdir(parents=True)
+    (i18n / "SUPPORTED").write_text("de_AT.UTF-8 UTF-8\nen_US.UTF-8 UTF-8\nnb_NO.UTF-8 UTF-8\n")
+    for id, name, place in (("de_AT", "German", "Austria"), ("en_US", "English", "United States"), ("nb_NO", "Norwegian", "Norway")):
+        (i18n / "locales" / id).write_text(f'language "{name}"\nterritory "{place}"\n')
+    (folder / "root/etc").mkdir()
+    (folder / "root/etc/locale.conf").write_text("LANG=en_US.UTF-8\n")
+    with Shell(env={"PATH": f"{folder}:{BIN}:{os.environ['PATH']}", "ITERUM_ROOT": str(folder / "root")}) as d:
+        d.open(str(BIN / "iterum-settings"), "time")
+        e = Eyes(d, "iterum-settings")
+        check(wait(lambda: e.all("label", "Europe/Berlin"), 10), "the time zone of now is shown", e.names("label"))
+        d.picture(OUT / "clock.png")
+        e.press("switch", "Set the time by itself")
+        check(wait(lambda: "set-ntp false" in asked.read_text()), "the time server can be switched off", asked.read_text())
+        e.click("combo box", "Time zone")
+        time.sleep(0.6)
+        d.xdo("type", "oslo")
+        time.sleep(0.6)
+        d.picture(OUT / "clock-list.png")
+        d.keys("Down", "Return")
+        check(wait(lambda: "set-timezone Europe/Oslo" in asked.read_text(), 5), "typing finds another zone", asked.read_text())
+        # The mouse moves only once here. That movement must not be lost to the list that was just closed.
+        time.sleep(0.4)
+        d.click(420, 560)
+        e.click("combo box", "Time zone")
+        time.sleep(0.6)
+        d.xdo("type", "cairo")
+        time.sleep(0.6)
+        d.keys("Down", "Return")
+        e.click("combo box", "Time zone")
+        check(wait(lambda: len([n for n in e.names("label") if n == "Europe/Berlin"]) == 1, 4), "the next click after a choice counts", e.names("label"))
+        d.keys("Escape")
+        d.start("iterum-settings", "language")
+        check(wait(lambda: e.all("combo box", "Language"), 5), "the language has a page of its own", e.names("combo box"))
+        time.sleep(0.6)
+        e.click("combo box", "Language")
+        time.sleep(0.8)
+        d.xdo("type", "austria")
+        time.sleep(0.8)
+        d.picture(OUT / "clock-language.png")
+        d.keys("Down", "Return")
+        check(wait(lambda: "/usr/bin/iter language de_AT" in asked.read_text(), 5), "a language is found by its name", asked.read_text())
+        time.sleep(0.8)
+        check(e.all("label", "English (United States)") and len(d.windows()) == 1, "without the password it stays as it was, and nobody complains", e.names("label"))
+    shutil.rmtree(folder)
+
+
+def people(check):
+    """SPEC 2.9: who can use the PC. What changes it is written down instead."""
+    folder = Path(tempfile.mkdtemp(prefix="iterum-people-"))
+    (folder / "root/etc").mkdir(parents=True)
+    (folder / "root/etc/passwd").write_text("root:x:0:0::/root:/usr/bin/bash\nroot2:x:1000:1000:Ada Example:/home/a:/usr/bin/bash\nbob:x:1001:1001:Bob:/home/bob:/usr/bin/bash\n")
+    (folder / "root/etc/group").write_text("wheel:x:998:root2\n")
+    asked = folder / "asked"
+    asked.touch()
+    (folder / "pkexec").write_text(f"#!/bin/sh\necho \"$*\" >> {asked}\nread -r line; echo \"in: $line\" >> {asked}\n[ \"$3\" = remove ] && {{ echo 'Bob is still logged in.' >&2; exit 1; }}\nexit 0\n")
+    (folder / "pkexec").chmod(0o755)
+    with Shell(env={"PATH": f"{folder}:{BIN}:{os.environ['PATH']}", "ITERUM_ROOT": str(folder / "root")}) as d:
+        d.open(str(BIN / "iterum-settings"), "people")
+        e = Eyes(d, "iterum-settings")
+        check(wait(lambda: e.all("label", "Ada Example"), 8) and e.all("label", "Bob"), "everyone is listed, by name", e.names("label"))
+        d.picture(OUT / "people.png")
+        e.press("button", "Add somebody")
+        wait(lambda: e.all("button", "Add") and e.all("password text", "The same password again"), 5)
+        time.sleep(0.4)
+        d.xdo("type", "Eve Holm")
+        check(wait(lambda: [x for x in e.all() if x["text"] == "eve"]), "the login name is suggested")
+        d.keys("Tab", "Tab")
+        d.xdo("type", "four words")
+        d.keys("Tab")
+        d.xdo("type", "other")
+        d.keys("Return")
+        check(wait(lambda: [n for n in e.names() if "aren't the same" in n]), "two different passwords are noticed", e.names())
+        d.picture(OUT / "people-add.png")
+        d.keys("ctrl+a")
+        d.xdo("type", "four words")
+        d.keys("Return")
+        check(wait(lambda: asked.read_text() == "/usr/bin/iter people add eve Eve Holm\nin: four words\n", 5), "adding: the password isn't part of the command, where others could see it", asked.read_text())
+        time.sleep(0.6)
+        e.press("switch", "Administrator: Bob")
+        check(wait(lambda: "people admin bob on" in asked.read_text()), "somebody can be made an administrator", asked.read_text())
+        time.sleep(0.8)
+        e.press("button", "Remove Bob")
+        wait(lambda: e.all("button", "Remove, keep the files"))
+        e.press("button", "Remove, keep the files")
+        check(wait(lambda: [n for n in e.names() if "still logged in" in n], 5) and "people remove bob\n" in asked.read_text(), "when it doesn't work, it says why", (asked.read_text(), e.names("label")))
+    shutil.rmtree(folder)
+
+
+def bluetooth(check):
+    """SPEC 2.9: headphones, a keyboard with a number to type, and a phone with a number to compare."""
+    with Radio() as radio, Shell(env=radio.env) as d:
+        d.env.update(radio.env)
+        d.open(str(BIN / "iterum-settings"), "bluetooth")
+        e = Eyes(d, "iterum-settings")
+        check(wait(lambda: e.all("switch", "Bluetooth"), 8), "there is a switch", e.names())
+        e.press("switch", "Bluetooth")
+        check(wait(lambda: e.all("button", "Pair: Test Headphones"), 6), "switched on, it finds what is near", e.names("button"))
+        check(not [n for n in e.names("label") if n.startswith("00-")], "devices that don't say their name aren't shown", e.names("label"))
+        d.picture(OUT / "bluetooth.png")
+        e.press("button", "Pair: Test Headphones")
+        check(wait(lambda: e.all("button", "Disconnect: Test Headphones"), 8), "headphones are paired and connected with one click", e.names("button"))
+        check(wait(lambda: [n for n in e.names("label") if "Battery 80 %" in n]), "and show their battery", e.names("label"))
+
+        e.press("button", "Pair: Test Keyboard")
+        check(wait(lambda: e.all("label", "004711"), 5), "a keyboard: the number to type on it is shown", e.names("label"))
+        d.picture(OUT / "bluetooth-code.png")
+        check(wait(lambda: e.all("button", "Disconnect: Test Keyboard"), 8) and not e.all("label", "004711"), "and goes when it was typed", e.names("button"))
+
+        e.press("button", "Pair: Test Phone")
+        check(wait(lambda: [n for n in e.names("label") if "123456" in n], 5), "a phone: the number to compare", e.names("label"))
+        e.press("button", "Cancel")
+        check(wait(lambda: [n for n in e.names() if "said no" in n], 5) and wait(lambda: e.all("button", "Pair: Test Phone")), "saying no doesn't pair it", e.names("label"))
+
+        ctl = lambda *a: d.run("iterumctl", "bluetooth", *a)  # noqa: E731
+        check("Test Headphones" in ctl().stdout and "Test Phone" not in ctl().stdout, "the command lists the same", ctl().stdout + ctl().stderr)
+        check(ctl("rename", "headphones", "Kitchen").returncode == 0 and wait(lambda: e.all("button", "Disconnect: Kitchen"), 4), "a new name from the command is in the window at once", e.names("button"))
+        e.press("button", "Disconnect: Kitchen")
+        check(wait(lambda: e.all("button", "Connect: Kitchen"), 5), "disconnecting", e.names("button"))
+        r = subprocess.run([BIN / "iterumctl", "bluetooth", "connect", "phone"], env=d.env, input="y\n", capture_output=True, text=True, timeout=30)
+        check("123456" in r.stdout and "is connected" in r.stdout, "the command pairs too, and asks", r.stdout + r.stderr)
+        # The list was made anew for the phone. A moment later it stays as it is.
+        time.sleep(1.5)
+        e.press("button", "Forget Kitchen")
+        check(wait(lambda: not e.all("button", "Connect: Kitchen"), 5) and "Kitchen" not in ctl().stdout, "forgetting", (ctl().stdout, radio.asked()[-6:], e.names("button")))
+        e.click("list item", "Power")
+        check(wait(lambda: ["hci0", "StopDiscovery", []] in radio.asked()[-8:], 5), "on another page the looking ends, because it costs battery", radio.asked()[-8:])
+
+
 def file_manager(check):
     with Shell('file-manager { view "details"; }\n') as d:
         home = d.home / "Things"
@@ -377,4 +524,4 @@ def file_manager(check):
 
 
 if __name__ == "__main__":
-    main([terminal, task_manager, store, standard, file_manager])
+    main([terminal, task_manager, store, standard, clock, people, bluetooth, file_manager])

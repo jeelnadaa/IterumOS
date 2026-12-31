@@ -18,6 +18,11 @@ impl Default for Root {
 }
 
 impl Root {
+    /// For windows, which only read. A test can show them another system.
+    pub fn to_read() -> Self {
+        std::env::var_os("ITERUM_ROOT").map_or_else(Self::default, |r| Self(r.into()))
+    }
+
     pub fn at(&self, path: &str) -> PathBuf {
         self.0.join(path.trim_start_matches('/'))
     }

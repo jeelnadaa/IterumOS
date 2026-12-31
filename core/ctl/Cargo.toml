@@ -17,5 +17,9 @@ serde.workspace = true
 serde_json.workspace = true
 image = { version = "0.25", default-features = false, features = ["png"] }
 
+[target.'cfg(unix)'.dependencies]
+gio = "0.22"
+iterum-bluetooth.workspace = true
+
 [lints]
 workspace = true

@@ -7,6 +7,7 @@ The parts every IterumOS program shares.
 | `schema/`, `schema-derive/` | Lets a setting be declared once: its type, limits, default and help |
 | `components/` | The list of every customizable part and action, over 350 settings |
 | `pictures/` | Makes a wallpaper and its soft copy ready for a screen and remembers them. Test: `cargo test -p iterum-pictures` |
+| `bluetooth/` | Finds, pairs and connects devices through BlueZ, for Settings and `iterumctl bluetooth`. Test: `cargo test -p iterum-bluetooth` |
 | `config/` | Reads and edits the config files, with themes, undo and live reload |
 
 ## Adding a setting

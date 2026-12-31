@@ -1,0 +1,15 @@
+[package]
+name = "iterum-bluetooth"
+description = "Finds, pairs and connects Bluetooth devices"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+gio = "0.22"
+serde.workspace = true
+
+[lints]
+workspace = true

@@ -3,9 +3,11 @@
 //!
 //!     iterum-settings [PAGE | PAGE.SETTING]
 
+mod bluetooth;
 mod look;
 mod pages;
 mod pc;
+mod people;
 mod scope;
 mod sound;
 
@@ -394,6 +396,10 @@ impl Window {
             "sound" => column.append(&sound::page(&self.live)),
             "programs" => column.append(&pc::standard()),
             "network" => column.append(&pc::network()),
+            "bluetooth" => column.append(&bluetooth::page()),
+            "people" => column.append(&people::page()),
+            "time" => column.append(&pc::time()),
+            "language" => column.append(&pc::language()),
             "power" => column.append(&pc::power()),
             "security" => column.append(&pc::security()),
             "about" => column.append(&pc::about()),

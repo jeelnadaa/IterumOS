@@ -295,6 +295,8 @@ pub struct State {
     pub seat: Seat<State>,
     pub pointer: PointerHandle<State>,
     pub popups: PopupManager,
+    /// The menu that has the pointer and the keyboard for itself.
+    pub popup_grab: Option<smithay::desktop::PopupGrab<Self>>,
 
     pub config: Config,
     pub set: Settings,
@@ -473,6 +475,7 @@ impl State {
             seat,
             pointer,
             popups: PopupManager::default(),
+            popup_grab: None,
             config,
             set,
             binds,

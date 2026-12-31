@@ -9,12 +9,14 @@ publish.workspace = true
 
 [dependencies]
 gtk.workspace = true
+iterum-bluetooth.workspace = true
 iterum-components.workspace = true
 iterum-config.workspace = true
 iterum-ipc.workspace = true
 iterum-schema.workspace = true
 iterum-system.workspace = true
 iterum-ui.workspace = true
+iter.workspace = true
 
 [lints]
 workspace = true

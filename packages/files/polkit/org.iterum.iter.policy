@@ -3,6 +3,30 @@
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
   <vendor>IterumOS</vendor>
+  <action id="org.iterum.language">
+    <description>Change the language of the system</description>
+    <message>To change the language for everyone on this PC, enter the password of an administrator.</message>
+    <icon_name>org.iterum.Settings</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/iter</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">language</annotate>
+  </action>
+  <action id="org.iterum.people">
+    <description>Change who can use this PC</description>
+    <message>To change who can use this PC, or a password, enter the password of an administrator.</message>
+    <icon_name>org.iterum.Settings</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/iter</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">people</annotate>
+  </action>
   <!-- Asked by the Store, which starts iter through pkexec. For five minutes the answer counts again. -->
   <action id="org.iterum.iter">
     <description>Install, update and remove programs</description>

@@ -60,6 +60,7 @@ def main(iso, out):
                 vm.screenshot(out / f"failed-{group.__name__}.png")
             print(f"[{check.name}] {check.count - len(check.failed)} of {check.count} passed", flush=True)
             failed += check.failed
+        failed += permission(vm, d, out)
         failed += locking(vm, d, out)
         bad = [line for line in d.output().splitlines() if "panicked" in line]
         if bad:
@@ -67,6 +68,54 @@ def main(iso, out):
         print(vm.run("systemd-analyze; free -m | head -2"))
     print(f"Failed: {failed}" if failed else "All passed.")
     return not failed
+
+
+def permission(vm, d, out):
+    """The window for the administrator's password, with the real polkit, and a real change of the PC
+    by the same command as in the Store."""
+    check = Checks("permission")
+    d.reset()
+    vm.run("echo live:correct-horse | chpasswd")
+    panels = lambda: [p["name"] for p in d.ask("panels")["panels"]]  # noqa: E731
+    d.do("run", run="sh -c 'pkexec id -u > /tmp/who 2>&1; echo done >> /tmp/who'")
+    check(wait(lambda: "iterum-menu-permission" in panels(), 15), "a program that needs more rights gets the question", panels())
+    time.sleep(1)
+    vm.screenshot(out / "permission.png")
+    d.xdo("type", "wrong-horse")
+    d.keys("Return")
+    time.sleep(4)
+    check("iterum-menu-permission" in panels() and vm.run("cat /tmp/who") == "", "a wrong password doesn't help", vm.run("cat /tmp/who"))
+    d.xdo("type", "correct-horse")
+    d.keys("Return")
+    check(wait(lambda: vm.run("cat /tmp/who").split() == ["0", "done"], 10), "the right one gives the rights", vm.run("cat /tmp/who"))
+    check(wait(lambda: "iterum-menu-permission" not in panels(), 5), "and the window goes")
+
+    check("gnome-calculator" in vm.run("pacman -Qq"), "there is a program to remove")
+    d.do("run", run="sh -c 'pkexec /usr/bin/iter --yes remove gnome-calculator > /tmp/removed 2>&1; echo done >> /tmp/removed'")
+    check(wait(lambda: "iterum-menu-permission" in panels(), 15), "the Store's command asks too", vm.run("cat /tmp/removed"))
+    time.sleep(1)
+    vm.screenshot(out / "permission-store.png")
+    d.keys("Escape")
+    check(wait(lambda: "done" in vm.run("cat /tmp/removed"), 8) and "gnome-calculator" in vm.run("pacman -Qq"), "saying no changes nothing", vm.run("cat /tmp/removed"))
+    d.do("run", run="sh -c 'pkexec /usr/bin/iter --yes remove gnome-calculator > /tmp/removed 2>&1; echo done >> /tmp/removed'")
+    wait(lambda: "iterum-menu-permission" in panels(), 15)
+    time.sleep(1)
+    d.xdo("type", "correct-horse")
+    d.keys("Return")
+    wait(lambda: "done" in vm.run("cat /tmp/removed"), 60)
+    check("gnome-calculator" not in vm.run("pacman -Qq"), "saying yes removes it", vm.run("cat /tmp/removed")[-600:])
+    # Somebody new, a password, rights, and gone again.
+    vm.run("echo first-word | iter people add eve Eve Example")
+    check("eve            Eve Example\n" in vm.run("iter people; echo") and vm.run("ls -d /home/eve", check=False)[0] == 0, "a new person has a home", vm.run("iter people"))
+    old = vm.run("grep ^eve: /etc/shadow")
+    vm.run("echo second-word | iter people password eve; iter people admin eve on")
+    check(vm.run("grep ^eve: /etc/shadow") != old and "Eve Example  (administrator)" in vm.run("iter people"), "a new password, and rights", vm.run("iter people"))
+    vm.run("iter people remove eve")
+    check("eve" not in vm.run("iter people") and vm.run("ls -d /home/eve", check=False)[0] == 0, "removed, but the files stay", vm.run("iter people"))
+    check("only administrator" in vm.run("iter people admin live off 2>&1", check=False)[1], "the last administrator stays one", vm.run("iter people"))
+    check(vm.run("iter programs tools | wc -l").strip() not in ("", "0"), "the list of programs is on the PC")
+    print(f"[{check.name}] {check.count - len(check.failed)} of {check.count} passed", flush=True)
+    return check.failed
 
 
 def locking(vm, d, out):
