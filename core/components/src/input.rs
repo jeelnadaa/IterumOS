@@ -420,3 +420,27 @@ pub struct Sound {
     #[setting(node = "hide", advanced, title = "Hidden devices")]
     pub hide: Vec<String>,
 }
+
+/// USB sticks, cards and disks on a cable.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "System", title = "Drives")]
+pub struct Drives {
+    /// What happens when one is plugged in.
+    #[setting(default = PluggedIn::Tell, title = "When plugged in")]
+    pub when_plugged_in: PluggedIn,
+    /// Says so in time, before a drive is full.
+    #[setting(default = true, title = "Warn when nearly full")]
+    pub warn_when_full: bool,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PluggedIn {
+    /// Connects it and says so, with a button that opens it.
+    Tell,
+    /// Connects it and opens it in Files.
+    Open,
+    /// Connects it silently.
+    Connect,
+    /// Leaves it alone until it is opened in Files.
+    Nothing,
+}

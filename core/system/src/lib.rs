@@ -3,6 +3,7 @@
 //!
 //! * `admin` passes the administrator's password on to polkit.
 //! * [`own_look`] starts programs that have a look of their own.
+//! * [`drives`] lists drives and sticks, connects them and lets go of them.
 //! * [`load`] reads processes, processor, memory, disks and network from the kernel.
 //! * [`printers`] lists printers and what waits for them.
 //! * [`standard`] chooses which program opens web pages, music and so on.
@@ -12,6 +13,7 @@
 
 #[cfg(unix)]
 pub mod admin;
+pub mod drives;
 pub mod load;
 pub mod own_look;
 pub mod printers;

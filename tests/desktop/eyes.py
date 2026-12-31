@@ -52,16 +52,17 @@ class Eyes:
         """What a screen reader does to press a button."""
         self.ask(press=self.one(role, name, window)["path"])
 
-    def click(self, role=None, name=None, window=None, panel=None, button=1):
+    def click(self, role=None, name=None, window=None, panel=None, button=1, off=(0, 0)):
         """A real mouse click in the middle of it. `panel` is the part of the desktop it is in.
-        Without it, it is in the window that has the focus."""
+        Without it, it is in the window that has the focus. GTK leaves out the margins of some pages when it
+        tells where things are; `off` adds them for things that are too small to be hit all the same."""
         e = self.one(role, name, window)
         # GTK leaves out the space between a menu's frame and its content.
         frame = 17 if panel and "menu" in panel else 0
         p = next(p for p in self.d.ask("panels")["panels"] if p["name"] == panel) if panel else self.d.window(self.d.focused())
         # The compositor draws the title bar, and the program doesn't know about it.
         title = 0 if panel else p["height"] - max(f["height"] for f in self.all("frame"))
-        self.d.click(p["x"] + frame + e["x"] + e["width"] / 2, p["y"] + title + frame + e["y"] + e["height"] / 2, button)
+        self.d.click(p["x"] + frame + off[0] + e["x"] + e["width"] / 2, p["y"] + title + frame + off[1] + e["y"] + e["height"] / 2, button)
 
 
 def main():

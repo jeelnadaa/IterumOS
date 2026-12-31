@@ -268,7 +268,13 @@ impl Device {
     }
 
     pub fn set_volume(&self, percent: u32) -> Done {
-        tool("pactl", &[&format!("set-{}-volume", self.way.kind()), &self.name, &format!("{}%", percent.min(LOUDEST))]).map(drop)
+        let set = format!("set-{}-volume", self.way.kind());
+        if self.balance != 0 {
+            // One value for both sides would put the balance back in the middle.
+            let [l, r] = sides(percent.min(LOUDEST), self.balance);
+            return tool("pactl", &[&set, &self.name, &l, &r]).map(drop);
+        }
+        tool("pactl", &[&set, &self.name, &format!("{}%", percent.min(LOUDEST))]).map(drop)
     }
 
     /// `None` switches it.
@@ -285,9 +291,8 @@ impl Device {
 
     /// Louder on one side: -100 to 100.
     pub fn set_balance(&self, balance: i32) -> Done {
-        let (b, v) = (f64::from(balance.clamp(-100, 100)) / 100.0, f64::from(self.volume));
-        let side = |k: f64| format!("{}%", (v * k.clamp(0.0, 1.0)).round());
-        tool("pactl", &[&format!("set-{}-volume", self.way.kind()), &self.name, &side(1.0 - b), &side(1.0 + b)])
+        let [l, r] = sides(self.volume, balance);
+        tool("pactl", &[&format!("set-{}-volume", self.way.kind()), &self.name, &l, &r])
             .map(drop)
             .map_err(|e| if e.contains("volume") { format!("{} has only one side.", self.label) } else { e })
     }
@@ -331,6 +336,12 @@ impl Stream {
     }
 }
 
+/// The volume of the left and the right side.
+fn sides(volume: u32, balance: i32) -> [String; 2] {
+    let b = f64::from(balance.clamp(-100, 100)) / 100.0;
+    [1.0 - b, 1.0 + b].map(|k: f64| format!("{}%", (f64::from(volume) * k.clamp(0.0, 1.0)).round()))
+}
+
 fn word(on: Option<bool>) -> &'static str {
     match on {
         Some(true) => "1",
@@ -339,14 +350,78 @@ fn word(on: Option<bool>) -> &'static str {
     }
 }
 
+/// Does what the settings say: at login, when a device arrives that was missing then, and when somebody
+/// changed the file. Returns whether everything is as wanted, else a device is still missing.
+///
+/// `choose` makes the result the standard device. At login the sound system remembers that itself, and
+/// somebody may have chosen another one since.
+pub fn restore(without_noise: bool, joined: &[String], choose: bool) -> Done<bool> {
+    let s = Sound { devices: Sound::devices()?, streams: vec![] };
+    let mut all = true;
+    let now = joined_now()?;
+    // A name that fits nothing belongs to a device that isn't there.
+    let wanted: Vec<&Device> = joined.iter().filter_map(|n| s.find(Way::Output, n).ok()).collect();
+    if joined.len() < 2 {
+        if now.is_some() {
+            together(&[])?;
+        }
+    } else if wanted.len() < joined.len() {
+        all = false;
+    } else if now.is_none_or(|n| !wanted.iter().map(|d| &d.name).eq(n.iter())) {
+        let d = join(&wanted)?;
+        if choose {
+            d.choose()?;
+        }
+    }
+    let clean_now = s.of(Way::Input).any(is_clean);
+    if !without_noise {
+        if clean_now {
+            clean(None)?;
+        }
+    } else if !clean_now {
+        match s.of(Way::Input).find(|d| d.standard) {
+            Some(m) => {
+                let d = without_noise_of(m)?;
+                if choose {
+                    d.choose()?;
+                }
+            }
+            None => all = false,
+        }
+    }
+    Ok(all)
+}
+
+/// Whether an output is the one that plays on several others.
+pub fn is_together(d: &Device) -> bool {
+    d.name == TOGETHER
+}
+
+/// The outputs that play together now.
+fn joined_now() -> Done<Option<Vec<String>>> {
+    let modules = tool("pactl", &["list", "short", "modules"])?;
+    Ok(modules.lines().find(|l| l.contains(TOGETHER)).map(slaves))
+}
+
+fn slaves(line: &str) -> Vec<String> {
+    let names = line.split("slaves=").nth(1).and_then(|n| n.split_whitespace().next()).unwrap_or_default();
+    names.split(',').filter(|n| !n.is_empty()).map(String::from).collect()
+}
+
 /// Plays the same sound on all of these. Fewer than two turns it off.
 pub fn together(devices: &[&Device]) -> Done {
+    if devices.len() < 2 { apart() } else { join(devices)?.choose() }
+}
+
+fn apart() -> Done {
     for line in tool("pactl", &["list", "short", "modules"])?.lines().filter(|l| l.contains(TOGETHER)) {
         tool("pactl", &["unload-module", line.split_whitespace().next().unwrap_or("")])?;
     }
-    if devices.len() < 2 {
-        return Ok(());
-    }
+    Ok(())
+}
+
+fn join(devices: &[&Device]) -> Done<Device> {
+    apart()?;
     if devices.iter().any(|d| d.way == Way::Input || d.name == TOGETHER) {
         return Err("Only speakers and headphones can play together.".into());
     }
@@ -366,8 +441,8 @@ pub fn together(devices: &[&Device]) -> Done {
     )?;
     // It needs a moment to appear.
     for _ in 0..40 {
-        if let Ok(d) = Sound::read()?.find(Way::Output, TOGETHER) {
-            return d.choose();
+        if let Some(d) = Sound::devices()?.into_iter().find(is_together) {
+            return Ok(d);
         }
         std::thread::sleep(std::time::Duration::from_millis(50));
     }
@@ -391,6 +466,10 @@ pub fn clean(microphone: Option<&Device>) -> Done {
             None => Ok(()),
         };
     };
+    without_noise_of(m)?.choose()
+}
+
+fn without_noise_of(m: &Device) -> Done<Device> {
     if m.way == Way::Output || m.name == CLEAN {
         return Err("Only a microphone can be cleaned of noise.".into());
     }
@@ -409,8 +488,8 @@ pub fn clean(microphone: Option<&Device>) -> Done {
         ],
     )?;
     for _ in 0..40 {
-        if let Some(d) = Sound::devices()?.iter().find(|d| d.name == CLEAN) {
-            return d.choose();
+        if let Some(d) = Sound::devices()?.into_iter().find(is_clean) {
+            return Ok(d);
         }
         std::thread::sleep(std::time::Duration::from_millis(50));
     }
@@ -539,6 +618,20 @@ mod tests {
         assert!(name("0").is_err() && name("9").is_err());
         assert!(name("ead").unwrap_err().contains("Headset, USB Headset"));
         assert!(s.find(Way::Input, "usb").is_err(), "a speaker isn't a microphone");
+    }
+
+    #[test]
+    fn balance_makes_one_side_quieter() {
+        assert_eq!(sides(80, 0), ["80%", "80%"]);
+        assert_eq!(sides(80, 50), ["40%", "80%"]);
+        assert_eq!(sides(50, -100), ["50%", "0%"]);
+    }
+
+    #[test]
+    fn reads_which_outputs_play_together() {
+        let line = "536870916\tmodule-combine-sink\tsink_name=iterum-together slaves=alsa_output.usb,bluez_output.AA sink_properties='x'\t";
+        assert_eq!(slaves(line), ["alsa_output.usb", "bluez_output.AA"]);
+        assert!(slaves("1\tmodule-combine-sink\tsink_name=iterum-together").is_empty());
     }
 
     #[test]

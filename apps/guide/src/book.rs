@@ -27,11 +27,11 @@ const WRITTEN: [(&str, &str, &str); 13] = [
     ("windows", "Every day", include_str!("../pages/windows.md")),
     ("sound", "Every day", include_str!("../pages/sound.md")),
     ("bluetooth", "Every day", include_str!("../pages/bluetooth.md")),
+    ("devices", "Every day", include_str!("../pages/devices.md")),
     ("safety", "Every day", include_str!("../pages/safety.md")),
     ("trouble", "Every day", include_str!("../pages/trouble.md")),
     ("look", "Change it", include_str!("../pages/look.md")),
     ("commands", "Change it", include_str!("../pages/commands.md")),
-    ("", "", ""),
 ];
 
 fn page(id: &str, group: &'static str, text: &str) -> Page {
@@ -47,7 +47,7 @@ fn page(id: &str, group: &'static str, text: &str) -> Page {
 }
 
 pub fn all(config: &Config) -> Vec<Page> {
-    let mut all: Vec<Page> = WRITTEN.iter().filter(|w| !w.0.is_empty()).map(|(id, group, text)| page(id, group, text)).collect();
+    let mut all: Vec<Page> = WRITTEN.iter().map(|(id, group, text)| page(id, group, text)).collect();
     let after = all.iter().position(|p| p.id == "windows").map_or(all.len(), |i| i + 1);
     all.insert(after, page("shortcuts", "Every day", &shortcuts(&config.get())));
     all.push(page("reference", "Change it", &reference(config)));
@@ -233,7 +233,20 @@ mod tests {
     #[test]
     fn every_link_leads_somewhere() {
         let (c, all) = book();
-        let pages = ["look", "wallpaper", "windows", "shortcuts", "sound", "network", "bluetooth", "power", "programs", "security"];
+        let pages = [
+            "look",
+            "wallpaper",
+            "windows",
+            "shortcuts",
+            "sound",
+            "network",
+            "bluetooth",
+            "printers",
+            "storage",
+            "power",
+            "programs",
+            "security",
+        ];
         for (from, to) in links(&all) {
             let Some((kind, name)) = to.split_once(':') else { panic!("{from}: {to}") };
             let ok = match kind {

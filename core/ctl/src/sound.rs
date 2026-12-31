@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Speakers, microphones and what uses them, as commands.
 
+use iterum_components::Sound as Choices;
+use iterum_schema::Value;
 use iterum_system::sound::{self, Device, Sound, Way};
 
 type Result = std::result::Result<(), String>;
@@ -30,6 +32,22 @@ fn any<'a>(s: &'a Sound, what: &str) -> std::result::Result<&'a Device, String> 
     }
 }
 
+/// Keeps it for the next login.
+fn keep(key: &str, v: Value) -> Result {
+    iterum_components::load().set("sound", key, Some(v)).map_err(|e| e.to_string())
+}
+
+fn hide(name: &str, on: bool) -> Result {
+    let s = Sound::read()?;
+    let d = any(&s, name)?;
+    let mut all = iterum_components::load().get::<Choices>().hide;
+    all.retain(|h| *h != d.name);
+    if on {
+        all.push(d.name.clone());
+    }
+    keep("hide", Value::List(all))
+}
+
 /// `None` when there is no such command.
 pub fn run(args: &[&str], as_json: bool) -> Option<Result> {
     let read = Sound::read;
@@ -46,20 +64,28 @@ pub fn run(args: &[&str], as_json: bool) -> Option<Result> {
         }
         ["port", name, port] => read().and_then(|s| any(&s, name)?.set_port(port)),
         ["test", name] => read().and_then(|s| s.find(Way::Output, name)?.test()),
-        ["together", "off"] => sound::together(&[]),
+        ["hide", name] => hide(name, true),
+        ["show", name] => hide(name, false),
+        ["together", "off"] => sound::together(&[]).and_then(|()| keep("together", Value::List(vec![]))),
         ["together", names @ ..] if names.len() > 1 => read().and_then(|s| {
             let all: std::result::Result<Vec<_>, _> = names.iter().map(|n| s.find(Way::Output, n)).collect();
-            sound::together(&all?)
+            let all = all?;
+            sound::together(&all)?;
+            keep("together", Value::List(all.iter().map(|d| d.name.clone()).collect()))
         }),
-        ["noise", "off"] => sound::clean(None),
+        ["noise", "off"] => sound::clean(None).and_then(|()| keep("noise-removal", Value::Bool(false))),
         ["noise", "on"] => read().and_then(|s| {
             let m = s.of(Way::Input).find(|d| d.standard && !sound::is_clean(d));
             m.map_or_else(
                 || if s.of(Way::Input).any(sound::is_clean) { Ok(()) } else { Err("There is no microphone.".into()) },
                 |m| sound::clean(Some(m)),
-            )
+            )?;
+            keep("noise-removal", Value::Bool(true))
         }),
-        ["noise", "on", name] => read().and_then(|s| sound::clean(Some(s.find(Way::Input, name)?))),
+        ["noise", "on", name] => read().and_then(|s| {
+            sound::clean(Some(s.find(Way::Input, name)?))?;
+            keep("noise-removal", Value::Bool(true))
+        }),
         ["program", id, what, v] => program(id, what, v)?,
         _ => return None,
     })
@@ -83,11 +109,13 @@ fn program(id: &str, what: &str, v: &str) -> Option<Result> {
 }
 
 fn list(s: &Sound) -> Result {
+    let hidden = iterum_components::load().get::<Choices>().hide;
     for (way, title) in [(Way::Output, "Speakers and headphones"), (Way::Input, "Microphones")] {
         println!("{title}");
         for (i, d) in s.of(way).enumerate() {
             let mark = if d.standard { '*' } else { ' ' };
-            println!("{mark} {:>2}  {:>4} %{}  {}", i + 1, d.volume, if d.muted { " off" } else { "    " }, d.label);
+            let hidden = if hidden.contains(&d.name) { " (hidden)" } else { "" };
+            println!("{mark} {:>2}  {:>4} %{}  {}{hidden}", i + 1, d.volume, if d.muted { " off" } else { "    " }, d.label);
             for p in d.ports.iter().filter(|_| d.ports.len() > 1) {
                 println!(
                     "{:16}{} {}{}",

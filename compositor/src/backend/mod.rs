@@ -82,6 +82,12 @@ impl State {
         }
     }
 
+    pub fn backend_switch_off(&mut self, screen: &str) {
+        if let Backend::Screen(s) = &mut self.backend {
+            s.switch_off(screen);
+        }
+    }
+
     /// Draws every screen that asked for it.
     pub fn start_drawing(&mut self) {
         let due: Vec<String> = self.screens.iter().filter(|s| matches!(s.redraw, Redraw::Queued)).map(|s| s.name.clone()).collect();

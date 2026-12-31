@@ -10,7 +10,7 @@ use std::rc::Rc;
 use gtk::accessible::Property;
 use gtk::{gio, glib, prelude::*};
 use iterum_system::load::{Sample, size};
-use iterum_ui::controls::fact;
+use iterum_ui::controls::{fact, named_button};
 use iterum_ui::tr;
 
 use crate::look::card;
@@ -22,7 +22,7 @@ fn ask(line: &[&str]) -> Option<String> {
 }
 
 /// Text at the end of a row.
-fn says(text: &str) -> gtk::Label {
+pub fn says(text: &str) -> gtk::Label {
     let l = gtk::Label::builder().label(text).valign(gtk::Align::Center).halign(gtk::Align::End).build();
     l.add_css_class("muted");
     l
@@ -41,7 +41,7 @@ fn later<T: Send + 'static>(read: impl FnOnce() -> T + Send + 'static, show: imp
 }
 
 /// Runs something that changes the PC, and says when it didn't work.
-fn act(from: &impl IsA<gtk::Widget>, line: Vec<String>, done: impl FnOnce(bool) + 'static) {
+pub fn act(from: &impl IsA<gtk::Widget>, line: Vec<String>, done: impl FnOnce(bool) + 'static) {
     let window = from.root().and_downcast::<gtk::Window>();
     glib::spawn_future_local(async move {
         let r = gio::spawn_blocking(move || Command::new(&line[0]).args(&line[1..]).stdin(Stdio::null()).output()).await;
@@ -83,7 +83,7 @@ fn switch(name: &str, on: bool, line: impl Fn(bool) -> Vec<String> + 'static) ->
     s
 }
 
-fn words(l: &[&str]) -> Vec<String> {
+pub fn words(l: &[&str]) -> Vec<String> {
     l.iter().map(ToString::to_string).collect()
 }
 
@@ -289,8 +289,7 @@ pub fn network() -> gtk::Widget {
                 fact(name, &tr("Hides what you do from the network you are in"), &s)
             })
             .collect();
-        let add = gtk::Button::builder().label(tr("Add")).valign(gtk::Align::Center).build();
-        add.update_property(&[Property::Label(&tr("Add a VPN from a file"))]);
+        let add = named_button(&tr("Add"), &tr("Add a VPN from a file"));
         let page = to.downgrade();
         add.connect_clicked(move |b| {
             let (b, page) = (b.clone(), page.clone());
@@ -480,8 +479,7 @@ pub fn about() -> gtk::Widget {
             rows.push(fact(&tr("Graphics"), "", &says(&g)));
         }
         if iter {
-            let b = gtk::Button::builder().label(tr("Choose")).valign(gtk::Align::Center).build();
-            b.update_property(&[Property::Label(&tr("Go back to how it was before"))]);
+            let b = named_button(&tr("Choose"), &tr("Go back to how it was before"));
             b.connect_clicked(|b| {
                 let line = "iter snapshots; echo; read -rp 'Number to go back to, or Enter to leave: ' n; [ -z \"$n\" ] || sudo iter rollback \"$n\"; read -rp 'Press Enter to close. '";
                 act(b, words(&["iterum-terminal", "--", "bash", "-c", line]), |_| {});

@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 iterum-components.workspace = true
+iterum-system.workspace = true
 iterum-pictures.workspace = true
 flate2 = "1"
 quick-xml = "0.41"

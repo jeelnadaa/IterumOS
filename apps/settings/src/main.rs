@@ -11,7 +11,9 @@ mod pc;
 mod people;
 mod printers;
 mod scope;
+mod screens;
 mod sound;
+mod storage;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -395,9 +397,11 @@ impl Window {
                 &tr("Works with any design"),
                 &iterum_ui::mini::shortcuts(&self.live),
             )])),
+            "screens" => column.append(&screens::page(&self.live)),
             "sound" => column.append(&sound::page(&self.live)),
             "programs" => column.append(&pc::standard()),
             "network" => column.append(&pc::network()),
+            "storage" => column.append(&storage::page()),
             "printers" => column.append(&printers::page()),
             "bluetooth" => column.append(&bluetooth::page()),
             "boot" => column.append(&boot::page(&self.live)),

@@ -11,7 +11,7 @@ depends=(
   gtk4 gtk4-layer-shell vte4 libinput seatd libxkbcommon libdisplay-info mesa pango cairo
   dbus systemd pam xcursor-themes adw-gtk-theme qt6ct kvantum gsettings-desktop-schemas dconf adwaita-cursors papirus-icon-theme inter-font ttf-dejavu
   xwayland-satellite xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr
-  pipewire pipewire-pulse libpulse wireplumber networkmanager polkit upower libnotify wl-clipboard gvfs libarchive
+  pipewire pipewire-pulse libpulse wireplumber networkmanager networkmanager-openvpn udisks2 util-linux polkit upower libnotify wl-clipboard gvfs libarchive
   archlinux-appstream-data arch-install-scripts nftables cups ghostscript avahi ipp-usb curl flatpak xdg-utils bubblewrap git btrfs-progs
 )
 backup=(etc/pam.d/iterum-lock)

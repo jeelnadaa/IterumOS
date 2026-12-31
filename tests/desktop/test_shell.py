@@ -508,6 +508,15 @@ def sound(check):
             wait(lambda: e.all("check box", "TV", "Quick settings"))
             pick("check box", "TV")
             check(wait(lambda: standard("sink") == "iterum-together"), "two can play together", standard("sink"))
+            joined = lambda: next((sorted(m["argument"].split("slaves=")[1].split()[0].split(",")) for m in s.json("list", "modules") if "iterum-together" in (m["argument"] or "")), None)  # noqa: E731
+            ticked = lambda: sorted(x["name"] for x in e.all("check box", window="Quick settings") if x["checked"] and x["name"] != "Play on several at once")  # noqa: E731
+            check(wait(lambda: ticked() == ["Headset of Ada", "TV"]), "both have a tick", ticked())
+            pick("check box", "Built-in speakers")
+            check(wait(lambda: joined() == ["headset", "speakers", "tv"]), "a third can join", joined())
+            check(wait(lambda: len(ticked()) == 3), "and has a tick too", ticked())
+            pick("check box", "Built-in speakers")
+            check(wait(lambda: joined() == ["headset", "tv"]), "and leave again", joined())
+            check(wait(lambda: "together" in d.config_text()), "it is kept for the next login", d.config_text())
             pick("check box", "Play on several at once")
             check(wait(lambda: "iterum-together" not in [x["name"] for x in s.json("list", "sinks")]), "and be separated again")
             d.keys("Escape")
@@ -526,7 +535,52 @@ def sound(check):
             time.sleep(0.5)
             s.unplug("headset")
             check(wait(lambda: "Pause" in (d.home / "asked").read_text()), "music pauses when the headset is unplugged", (d.home / "asked").read_text())
+            # Not when somebody turned that off.
+            (d.home / "asked").write_text("")
+            s.plug_in("headset", "Headset of Ada")
+            s.pactl("set-default-sink", "headset")
+            d.configure("sound { pause-when-unplugged #false; }\n")
+            time.sleep(1)
+            s.unplug("headset")
+            wait(lambda: standard("sink") != "headset")
+            time.sleep(1)
+            check("Pause" not in (d.home / "asked").read_text(), "but not when that is turned off", (d.home / "asked").read_text())
             player.terminate()
+
+
+def sound_kept(check):
+    """SPEC 2.9: what was chosen for sound is there again after the next login, and a file can say it."""
+    with SoundServer() as s:
+        for n, label in (("speakers", "Built-in speakers"), ("tv", "TV"), ("old", "Old monitor")):
+            s.plug_in(n, label)
+        s.plug_in("mic", "Built-in microphone", microphone=True)
+        s.pactl("set-default-source", "mic")
+        s.pactl("set-default-sink", "speakers")
+        names = lambda kind: [x["name"] for x in s.json("list", kind)]  # noqa: E731
+        env = {"PULSE_SERVER": f"unix:{s.env['XDG_RUNTIME_DIR']}/pulse/native", "PIPEWIRE_REMOTE": f"{s.env['XDG_RUNTIME_DIR']}/pipewire-0"}
+        with Shell('sound { noise-removal #true; together "speakers" "headset"; hide "old"; }\n', env=env) as d:
+            check(wait(lambda: "iterum-clean" in names("sources"), 10), "noise removal is on after the login", names("sources"))
+            time.sleep(1)
+            check("iterum-together" not in names("sinks"), "outputs aren't joined while one is missing", names("sinks"))
+            s.plug_in("headset", "Headset of Ada")
+            check(wait(lambda: "iterum-together" in names("sinks"), 10), "and are once it is there", names("sinks"))
+            time.sleep(1)
+            check(s.json("info")["default_sink_name"] == "speakers", "which doesn't change what was chosen since", s.json("info")["default_sink_name"])
+            e = d.eyes
+            d.keys("super+a")
+            d.opens("menu-quick")
+            wait(lambda: e.all("button", "Choose speakers", "Quick settings"))
+            e.press("button", "Choose speakers", "Quick settings")
+            wait(lambda: e.all(window="Quick settings", name="TV"))
+            shown = [x["name"] for x in e.all(window="Quick settings")]
+            check("TV" in shown and "Old monitor" not in shown, "a hidden device isn't in the list", shown)
+            d.keys("Escape")
+            d.configure('sound { noise-removal #false; together "speakers" "tv"; }\n')
+            joined = lambda: next((m["argument"].split("slaves=")[1].split()[0] for m in s.json("list", "modules") if "iterum-together" in (m["argument"] or "")), None)  # noqa: E731
+            check(wait(lambda: "iterum-clean" not in names("sources") and joined() == "speakers,tv", 10), "a changed file changes it at once", (names("sources"), joined()))
+            check(wait(lambda: s.json("info")["default_sink_name"] == "iterum-together", 5), "and then that is what plays", s.json("info")["default_sink_name"])
+            d.configure("")
+            check(wait(lambda: "iterum-together" not in names("sinks"), 10), "an empty one ends it", names("sinks"))
 
 
 def small_menus(check):
@@ -788,11 +842,22 @@ def resting(check):
         busy = lambda: {c: sum(sum(map(int, (p / "stat").read_text().rsplit(")", 1)[1].split()[11:13])) for p in processes(d, c))  # noqa: E731
                         for c in ("iterum-shell", "iterum-compositor")}
         check(all(len(processes(d, c)) == 1 for c in ("iterum-shell", "iterum-compositor")), "both run once")
+        # At each full minute the clock draws the new time, which isn't resting. Ten seconds without one, and
+        # then a full minute by itself.
+        left = 60 - time.time() % 60
+        if left < 11.5:
+            time.sleep(left + 1.5)
         before = busy()
         time.sleep(10)
         used = {k: (v - before[k]) / 10 for k, v in busy().items()}
         check(all(v < 1.0 for v in used.values()), "both programs use less than 1 % of one processor", used)
+        time.sleep(max(0, 60 - time.time() % 60 - 0.5))
+        before = busy()
+        time.sleep(2)
+        used = {k: (v - before[k]) * 10 for k, v in busy().items()}
+        # This virtual screen is drawn by the processor. Half a percent of a minute is 300 ms.
+        check(sum(used.values()) <= 300, "the clock at a full minute takes less than 300 ms of work", used)
 
 
 if __name__ == "__main__":
-    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, small_menus, screenshots, tray, mac, first_start, from_hyprland, locking, resting])
+    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, sound_kept, small_menus, screenshots, tray, mac, first_start, from_hyprland, locking, resting])

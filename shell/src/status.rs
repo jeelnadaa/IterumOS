@@ -22,6 +22,8 @@ pub struct Now {
     pub has_mic: bool,
     /// The speaker in use, as the sound system numbers it.
     pub output: u32,
+    /// Whether that is several outputs joined. Taking them apart isn't unplugging.
+    pub joined: bool,
     /// 0 to 100. `None` on PCs without a screen that can be dimmed.
     pub brightness: Option<u32>,
     pub network: Network,
@@ -76,7 +78,7 @@ pub struct Status {
     waiting: Cell<bool>,
     /// The output used until a moment ago. When a headset is unplugged, the sound system may
     /// name the new output before it says that the old one is gone.
-    output_before: Cell<Option<(u32, std::time::Instant)>>,
+    output_before: Cell<Option<(u32, bool, std::time::Instant)>>,
     signals: RefCell<Vec<gio::SignalSubscription>>,
 }
 
@@ -142,6 +144,7 @@ impl Now {
         let standard = |way| devices.iter().find(|d| d.way == way && d.standard).cloned();
         if let Some(d) = standard(Way::Output) {
             (n.volume, n.muted, n.has_sound, n.output) = (d.volume, d.muted, true, d.serial);
+            n.joined = iterum_system::sound::is_together(&d);
         }
         if let Some(d) = standard(Way::Input) {
             (n.mic_volume, n.mic_muted, n.has_mic) = (d.volume, d.muted, true);
@@ -343,9 +346,9 @@ impl Status {
         if *self.now.borrow() == n {
             return;
         }
-        let before = self.now.replace(n.clone()).output;
-        if before != n.output {
-            self.output_before.set(Some((before, std::time::Instant::now())));
+        let before = self.now.replace(n.clone());
+        if before.output != n.output {
+            self.output_before.set(Some((before.output, before.joined, std::time::Instant::now())));
         }
         let all = self.listeners.take();
         let still: Vec<_> = all.into_iter().filter(|l| l(&n)).collect();
@@ -439,6 +442,7 @@ impl Status {
         });
         let me = self.clone();
         self.read_soon();
+        self.sound_changed();
         glib::spawn_future_local(async move {
             while let Some(e) = told.next().await {
                 match e {
@@ -447,8 +451,10 @@ impl Status {
                         break;
                     }
                     // Else a speaker would go on with what was only meant for the headphones.
-                    SoundEvent::Gone(n) if n != 0 && me.was_output(n) => {
-                        me.pause();
+                    SoundEvent::Gone(n) if n != 0 && me.lost_output(n) => {
+                        if shell().live.get::<iterum_components::Sound>().pause_when_unplugged {
+                            me.pause();
+                        }
                         me.read_soon();
                     }
                     SoundEvent::Program => {}
@@ -459,9 +465,14 @@ impl Status {
         });
     }
 
-    fn was_output(&self, n: u32) -> bool {
-        self.now.borrow().output == n
-            || self.output_before.get().is_some_and(|(o, when)| o == n && when.elapsed() < std::time::Duration::from_secs(2))
+    /// Whether the device that went is the one in use, or was a moment ago.
+    fn lost_output(&self, n: u32) -> bool {
+        let now = self.now.borrow();
+        (now.output == n && !now.joined)
+            || self
+                .output_before
+                .get()
+                .is_some_and(|(o, joined, when)| o == n && !joined && when.elapsed() < std::time::Duration::from_secs(2))
     }
 
     /// Reads everything again, once, however many reasons there are.

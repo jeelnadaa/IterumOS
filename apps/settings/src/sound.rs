@@ -16,9 +16,21 @@ use iterum_system::sound::{self, Device, Sound, Stream, Way};
 use iterum_ui::fold::beside;
 use iterum_ui::{Live, tr};
 
+/// Which slider belongs to what.
+#[derive(Clone, PartialEq)]
+enum Key {
+    Volume(Way, String),
+    Balance(String),
+    Program(u32),
+}
+
 struct Page {
     live: Live,
+    /// Holds the two below.
     all: gtk::Box,
+    devices: gtk::Box,
+    programs: gtk::Box,
+    sliders: RefCell<Vec<(Key, gtk::Scale)>>,
     error: gtk::Label,
     shown: RefCell<Option<Sound>>,
     busy: Cell<bool>,
@@ -33,8 +45,20 @@ pub fn page(live: &Live) -> gtk::Widget {
     let column = gtk::Box::new(gtk::Orientation::Vertical, 12);
     column.append(&error);
     column.append(&all);
-    let p =
-        Rc::new(Page { live: live.clone(), all, error, shown: RefCell::default(), busy: Cell::default(), listening: RefCell::default() });
+    let (devices, programs) = (gtk::Box::new(gtk::Orientation::Vertical, 12), gtk::Box::new(gtk::Orientation::Vertical, 12));
+    all.append(&devices);
+    all.append(&programs);
+    let p = Rc::new(Page {
+        live: live.clone(),
+        all,
+        devices,
+        programs,
+        sliders: RefCell::default(),
+        error,
+        shown: RefCell::default(),
+        busy: Cell::default(),
+        listening: RefCell::default(),
+    });
     p.update();
     // Devices come and go, and other programs change volumes too.
     let weak = Rc::downgrade(&p);
@@ -75,7 +99,7 @@ fn words(t: &str) -> gtk::Label {
 }
 
 /// A slider with a name on its left.
-fn slider(name: &str, full: &str, (from, to): (f64, f64), now: i32, f: impl Fn(i32) + 'static) -> gtk::Box {
+fn slider(name: &str, full: &str, (from, to): (f64, f64), now: i32, f: impl Fn(i32) + 'static) -> (gtk::Box, gtk::Scale) {
     let s = gtk::Scale::with_range(gtk::Orientation::Horizontal, from, to, 5.0);
     s.set_width_request(150);
     s.set_hexpand(true);
@@ -97,16 +121,24 @@ fn slider(name: &str, full: &str, (from, to): (f64, f64), now: i32, f: impl Fn(i
     let l = words(name);
     l.set_hexpand(false);
     l.set_width_chars(9);
-    beside(&l, &s, 12, 90)
+    s.set_widget_name(full);
+    (beside(&l, &s, 12, 90), s)
 }
 
 impl Page {
     fn work(self: &Rc<Self>, f: impl FnOnce() -> Result<(), String> + Send + 'static) {
+        self.work_and_keep(None, f);
+    }
+
+    fn work_and_keep(self: &Rc<Self>, keep: Option<(&'static str, Value)>, f: impl FnOnce() -> Result<(), String> + Send + 'static) {
         let me = self.clone();
         glib::spawn_future_local(async move {
             let r = gio::spawn_blocking(f).await.unwrap_or(Ok(()));
             me.error.set_visible(r.is_err());
-            me.error.set_label(&r.err().unwrap_or_default());
+            me.error.set_label(r.as_ref().err().map_or("", String::as_str));
+            if let (Ok(()), Some((key, v))) = (r, keep) {
+                me.remember(key, v);
+            }
             me.update();
         });
     }
@@ -128,14 +160,14 @@ impl Page {
             me.busy.set(false);
             match now {
                 // Not while something is being dragged.
-                Ok(Ok(s)) if !me.dragging() && me.shown.borrow().as_ref() != Some(&s) => {
-                    me.build(&s);
-                    me.shown.replace(Some(s));
+                Ok(Ok(s)) if !me.dragging() => {
+                    me.show(s);
                 }
                 Ok(Err(e)) => {
-                    me.clear();
+                    clear(&me.devices);
+                    clear(&me.programs);
                     me.shown.take();
-                    me.all.append(&words(&e));
+                    me.devices.append(&words(&e));
                 }
                 _ => {}
             }
@@ -159,24 +191,72 @@ impl Page {
         active(self.all.upcast_ref())
     }
 
-    fn clear(&self) {
-        while let Some(c) = self.all.first_child() {
-            self.all.remove(&c);
+    /// Shows what is new. What stayed the same isn't touched, so the keyboard stays where it is, and a click
+    /// never meets a button that is just being replaced.
+    fn show(self: &Rc<Self>, s: Sound) {
+        // Without the numbers, which only move the sliders.
+        let calm = |s: &Sound| {
+            let devices: Vec<Device> = s.devices.iter().map(|d| Device { volume: 0, balance: 0, ..d.clone() }).collect();
+            let mut streams = s.streams.clone();
+            streams.iter_mut().for_each(|p| p.volume = 0);
+            (devices, streams)
+        };
+        let new = calm(&s);
+        let old = self.shown.borrow().as_ref().map(calm);
+        let had = self.all.focus_child().and_then(|_| self.all.root()?.focus()).map(|w| w.widget_name());
+        // Closures ask here what the device is like now.
+        self.shown.replace(Some(s.clone()));
+        let devices = old.as_ref().is_none_or(|o| o.0 != new.0);
+        if devices {
+            self.sliders.borrow_mut().retain(|(k, _)| matches!(k, Key::Program(_)));
+            self.build_devices(&s);
+        }
+        if devices || old.is_none_or(|o| o.1 != new.1) {
+            self.sliders.borrow_mut().retain(|(k, _)| !matches!(k, Key::Program(_)));
+            self.build_programs(&s);
+        }
+        let lost = self.all.focus_child().is_none();
+        if let Some(name) = had.filter(|n| lost && !n.is_empty())
+            && let Some(w) = named(self.all.upcast_ref(), &name)
+        {
+            w.grab_focus();
+        }
+        for (key, scale) in self.sliders.borrow().iter() {
+            let v = match key {
+                Key::Volume(way, n) => s.of(*way).find(|d| d.name == *n).map(|d| d.volume as i32),
+                Key::Balance(n) => s.of(Way::Output).find(|d| d.name == *n).map(|d| d.balance),
+                Key::Program(id) => s.streams.iter().find(|p| p.id == *id).map(|p| p.volume as i32),
+            };
+            if let Some(v) = v.filter(|v| (scale.value() - f64::from(*v)).abs() >= 1.0) {
+                scale.set_value(f64::from(v));
+            }
         }
     }
 
-    fn build(self: &Rc<Self>, s: &Sound) {
-        let had = self.all.focus_child().and_then(|_| self.all.root()?.focus()).map(|w| w.widget_name());
+    /// The device as it is now. What a button remembers may be old.
+    fn now(&self, d: &Device) -> Device {
+        let shown = self.shown.borrow();
+        shown.iter().flat_map(|s| &s.devices).find(|x| x.way == d.way && x.name == d.name).unwrap_or(d).clone()
+    }
+
+    fn slider(&self, key: Key, name: &str, full: &str, range: (f64, f64), now: i32, f: impl Fn(i32) + 'static) -> gtk::Box {
+        let (row, scale) = slider(name, full, range, now, f);
+        self.sliders.borrow_mut().push((key, scale));
+        row
+    }
+
+    fn build_devices(self: &Rc<Self>, s: &Sound) {
         let choices: Choices = self.live.get();
-        self.clear();
+        clear(&self.devices);
         for (way, name) in [(Way::Output, tr("Speakers and headphones")), (Way::Input, tr("Microphones"))] {
-            self.all.append(&title(&name));
+            self.devices.append(&title(&name));
             let list = card();
             list.update_property(&[Property::Label(&name)]);
-            let mut lead: Option<gtk::CheckButton> = None;
+            // Nobody sees it. With it a single device is a round button too, and can't be switched off.
+            let lead = gtk::CheckButton::new();
             let (hidden, shown): (Vec<&Device>, Vec<&Device>) = s.of(way).partition(|d| choices.hide.contains(&d.name) && !d.standard);
             for d in &shown {
-                put(&list, &self.device(d, &mut lead));
+                put(&list, &self.device(d, &lead));
             }
             if shown.is_empty() {
                 put(&list, &words(&if way == Way::Output { tr("No speaker is connected") } else { tr("No microphone is connected") }));
@@ -185,7 +265,7 @@ impl Page {
                 put(&list, &self.level(s));
                 put(&list, &self.noise(s));
             }
-            self.all.append(&list);
+            self.devices.append(&list);
             if !hidden.is_empty() {
                 let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
                 line.append(&words(&format!(
@@ -205,10 +285,15 @@ impl Page {
                     }
                 });
                 line.append(&b);
-                self.all.append(&line);
+                self.devices.append(&line);
             }
         }
-        self.all.append(&title(&tr("Programs")));
+        self.listen(s);
+    }
+
+    fn build_programs(self: &Rc<Self>, s: &Sound) {
+        clear(&self.programs);
+        self.programs.append(&title(&tr("Programs")));
         let list = card();
         list.update_property(&[Property::Label(&tr("Programs"))]);
         for p in &s.streams {
@@ -217,22 +302,17 @@ impl Page {
         if s.streams.is_empty() {
             put(&list, &words(&tr("Programs appear here while they play or record.")));
         }
-        self.all.append(&list);
-        if let Some(name) = had.filter(|n| !n.is_empty())
-            && let Some(w) = named(self.all.upcast_ref(), &name)
-        {
-            w.grab_focus();
-        }
-        self.listen(s);
+        self.programs.append(&list);
     }
 
-    fn device(self: &Rc<Self>, d: &Device, lead: &mut Option<gtk::CheckButton>) -> gtk::Widget {
+    fn device(self: &Rc<Self>, d: &Device, lead: &gtk::CheckButton) -> gtk::Widget {
         let column = gtk::Box::new(gtk::Orientation::Vertical, 8);
         let choose = gtk::CheckButton::builder().child(&words(&d.label)).hexpand(true).active(d.standard).build();
         choose.set_widget_name(&format!("choose {}", d.name));
         choose.update_property(&[Property::Label(&d.label)]);
-        choose.set_group(lead.as_ref());
-        lead.get_or_insert_with(|| choose.clone());
+        choose.set_group(Some(lead));
+        let keep = lead.clone();
+        choose.connect_destroy(move |_| keep.set_group(gtk::CheckButton::NONE));
         let (me, d2) = (Rc::downgrade(self), d.clone());
         choose.connect_toggled(move |b| {
             if let Some(m) = me.upgrade().filter(|_| b.is_active()) {
@@ -242,9 +322,8 @@ impl Page {
         });
         let tools = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         if d.way == Way::Output {
-            let b = gtk::Button::with_label(&tr("Test"));
+            let b = iterum_ui::controls::named_button(&tr("Test"), &format!("{}: {}", tr("Play a test sound"), d.label));
             b.set_widget_name(&format!("test {}", d.name));
-            b.update_property(&[Property::Label(&format!("{}: {}", tr("Play a test sound"), d.label))]);
             let (me, d2) = (Rc::downgrade(self), d.clone());
             b.connect_clicked(move |_| {
                 if let Some(m) = me.upgrade() {
@@ -290,20 +369,36 @@ impl Page {
         }
         column.append(&beside(&choose, &tools, 12, 170));
         let (me, d2) = (Rc::downgrade(self), d.clone());
-        column.append(&slider(&tr("Volume"), &format!("{} {}", tr("Volume"), d.label), (0.0, 100.0), d.volume as i32, move |v| {
-            if let Some(m) = me.upgrade() {
-                let d = d2.clone();
-                m.work(move || d.set_volume(v as u32));
-            }
-        }));
+        let key = Key::Volume(d.way, d.name.clone());
+        column.append(&self.slider(
+            key,
+            &tr("Volume"),
+            &format!("{} {}", tr("Volume"), d.label),
+            (0.0, 100.0),
+            d.volume as i32,
+            move |v| {
+                if let Some(m) = me.upgrade() {
+                    let d = m.now(&d2);
+                    m.work(move || d.set_volume(v as u32));
+                }
+            },
+        ));
         if d.standard && d.way == Way::Output {
             let (me, d2) = (Rc::downgrade(self), d.clone());
-            column.append(&slider(&tr("Balance"), &format!("{} {}", tr("Balance"), d.label), (-100.0, 100.0), d.balance, move |v| {
-                if let Some(m) = me.upgrade() {
-                    let d = d2.clone();
-                    m.work(move || d.set_balance(v));
-                }
-            }));
+            let key = Key::Balance(d.name.clone());
+            column.append(&self.slider(
+                key,
+                &tr("Balance"),
+                &format!("{} {}", tr("Balance"), d.label),
+                (-100.0, 100.0),
+                d.balance,
+                move |v| {
+                    if let Some(m) = me.upgrade() {
+                        let d = m.now(&d2);
+                        m.work(move || d.set_balance(v));
+                    }
+                },
+            ));
         }
         if d.ports.len() > 1 {
             let names: Vec<String> = d
@@ -346,9 +441,9 @@ impl Page {
         b.connect_active_notify(move |b| {
             let Some(m) = me.upgrade() else { return };
             let on = b.is_active();
-            m.remember("noise-removal", Value::Bool(on));
             let d = now.clone();
-            m.work(move || sound::clean(d.as_ref().filter(|_| on)));
+            // First done and then written down, else the desktop would start the same at the same time.
+            m.work_and_keep(Some(("noise-removal", Value::Bool(on))), move || sound::clean(d.as_ref().filter(|_| on)));
         });
         beside(&words(&tr("Remove noise such as fans and hum from the microphone")), &b, 12, 170).upcast()
     }
@@ -369,12 +464,19 @@ impl Page {
         let column = gtk::Box::new(gtk::Orientation::Vertical, 8);
         column.append(&beside(&name, &list, 12, 130));
         let (me, p2) = (Rc::downgrade(self), p.clone());
-        column.append(&slider(&tr("Volume"), &format!("{} {}", tr("Volume"), p.program), (0.0, 100.0), p.volume as i32, move |v| {
-            if let Some(m) = me.upgrade() {
-                let p = p2.clone();
-                m.work(move || p.set_volume(v as u32));
-            }
-        }));
+        column.append(&self.slider(
+            Key::Program(p.id),
+            &tr("Volume"),
+            &format!("{} {}", tr("Volume"), p.program),
+            (0.0, 100.0),
+            p.volume as i32,
+            move |v| {
+                if let Some(m) = me.upgrade() {
+                    let p = p2.clone();
+                    m.work(move || p.set_volume(v as u32));
+                }
+            },
+        ));
         column.upcast()
     }
 
@@ -412,6 +514,12 @@ impl Page {
             b.set_value(new.max(b.value() - 0.08).max(0.0));
             glib::ControlFlow::Continue
         });
+    }
+}
+
+fn clear(b: &gtk::Box) {
+    while let Some(c) = b.first_child() {
+        b.remove(&c);
     }
 }
 

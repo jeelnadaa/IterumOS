@@ -9,11 +9,13 @@
 //! * [`splash`] puts the user's boot animation in place.
 //! * [`people`] adds and removes who can use this PC.
 //! * [`firewall`] keeps the PC closed to others, and opens single doors.
+//! * [`clean`] throws away what nobody needs any more.
 //! * [`language`] changes the language of the system.
 //! * [`custom`] changes a package and keeps the change through updates.
 
 pub mod boot;
 pub mod catalog;
+pub mod clean;
 pub mod custom;
 pub mod firewall;
 pub mod language;

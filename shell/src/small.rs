@@ -570,7 +570,10 @@ impl Small {
             return;
         }
         let s = shell();
-        let list = s.desk.state().screens.clone();
+        // One that is switched off is there to be switched on again.
+        let mut list = s.desk.state().screens.clone();
+        list.extend(s.desk.state().screens_off.iter().cloned());
+        list.sort_by_key(|x| (!x.name.starts_with("eDP"), x.name.clone()));
         let page = sheet(300);
         page.append(&heading(&tr("Screens")));
         if list.len() < 2 {

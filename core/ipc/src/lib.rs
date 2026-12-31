@@ -135,6 +135,8 @@ pub struct State {
     pub windows: Vec<Window>,
     pub focused: Option<u64>,
     pub screens: Vec<Screen>,
+    /// Connected, but switched off in the settings.
+    pub screens_off: Vec<Screen>,
     pub desktops: Vec<Desktop>,
     pub locked: bool,
     /// The set of shortcuts in use. Empty for the normal one.

@@ -6,6 +6,8 @@ use std::rc::Rc;
 
 use gtk::accessible::Property;
 use gtk::{gio, glib, pango, prelude::*};
+use iterum_components::Sound as Choices;
+use iterum_schema::Value;
 use iterum_system::sound::{self, Device, Sound, Stream, Way};
 use iterum_ui::tr;
 
@@ -29,6 +31,56 @@ pub fn icon(d: &Device) -> &'static str {
     }
 }
 
+/// Keeps noise removal and joined outputs as the settings say, from login on.
+#[derive(Default)]
+struct Keeper {
+    /// Something is missing for it, such as a headset that isn't there yet.
+    missing: Cell<bool>,
+    busy: Cell<bool>,
+    /// The settings changed while it was busy.
+    again: Cell<bool>,
+}
+
+impl Keeper {
+    fn apply(self: &Rc<Self>, choose: bool) {
+        if self.busy.replace(true) {
+            self.again.set(self.again.get() || choose);
+            return;
+        }
+        let me = self.clone();
+        let c: Choices = shell().live.get();
+        glib::spawn_future_local(async move {
+            let r = gio::spawn_blocking(move || sound::restore(c.noise_removal, &c.together, choose)).await;
+            // Without a sound system it is tried again with its first device.
+            me.missing.set(!matches!(r, Ok(Ok(true))));
+            me.busy.set(false);
+            if me.again.take() {
+                me.apply(true);
+            }
+        });
+    }
+}
+
+pub fn follow_settings() {
+    let keeper = Rc::new(Keeper { missing: Cell::new(true), ..Keeper::default() });
+    let k = keeper.clone();
+    shell().status.follow_sound_changes(move || {
+        if k.missing.get() {
+            k.apply(false);
+        }
+        true
+    });
+    std::mem::forget(shell().live.on_change(move |changed| {
+        if changed.contains(&"sound") {
+            keeper.apply(true);
+        }
+    }));
+}
+
+fn remember(key: &str, v: Value) -> Result<(), String> {
+    shell().live.set("sound", key, Some(v)).map_err(|e| e.to_string())
+}
+
 /// What makes the page look different. Volumes only move sliders.
 type Look = (Vec<(String, String, bool)>, Vec<(u32, String, String, bool)>, bool);
 
@@ -41,6 +93,8 @@ struct Page {
     sliders: RefCell<Vec<(Key, gtk::Scale)>>,
     several: Cell<bool>,
     busy: Cell<bool>,
+    /// Something changed while it was still reading, so what it reads may be old.
+    again: Cell<bool>,
 }
 
 #[derive(Clone, PartialEq)]
@@ -75,8 +129,9 @@ pub fn page(back: impl Fn() + 'static) -> gtk::Widget {
         error,
         shown: RefCell::default(),
         sliders: RefCell::default(),
-        several: Cell::default(),
+        several: Cell::new(shell().live.get::<Choices>().together.len() > 1),
         busy: Cell::default(),
+        again: Cell::default(),
     });
     page.update();
     let (weak, here) = (Rc::downgrade(&page), column.downgrade());
@@ -94,9 +149,17 @@ pub fn page(back: impl Fn() + 'static) -> gtk::Widget {
 impl Page {
     /// Runs one change away from the window, so a slow sound system never stops it.
     fn work(&self, f: impl FnOnce() -> Result<(), String> + Send + 'static) {
+        self.work_and_keep(None, f);
+    }
+
+    /// The same, and once it is done it stays like this for the next login.
+    fn work_and_keep(&self, keep: Option<(&'static str, Value)>, f: impl FnOnce() -> Result<(), String> + Send + 'static) {
         let error = self.error.clone();
         glib::spawn_future_local(async move {
-            let r = gio::spawn_blocking(f).await.unwrap_or(Ok(()));
+            let mut r = gio::spawn_blocking(f).await.unwrap_or(Ok(()));
+            if let (Ok(()), Some((key, v))) = (&r, keep) {
+                r = remember(key, v);
+            }
             error.set_visible(r.is_err());
             error.set_label(&r.err().unwrap_or_default());
             shell().status.sound_changed();
@@ -105,12 +168,17 @@ impl Page {
 
     fn update(self: &Rc<Self>) {
         if self.busy.replace(true) {
+            self.again.set(true);
             return;
         }
         let me = self.clone();
         glib::spawn_future_local(async move {
             let now = gio::spawn_blocking(Sound::read).await;
             me.busy.set(false);
+            if me.again.take() {
+                me.update();
+                return;
+            }
             match now {
                 Ok(Ok(s)) => me.show(s),
                 Ok(Err(e)) => {
@@ -123,7 +191,17 @@ impl Page {
         });
     }
 
-    fn show(self: &Rc<Self>, s: Sound) {
+    fn show(self: &Rc<Self>, mut s: Sound) {
+        // Hidden in Settings. One that is used is shown all the same.
+        let choices: Choices = shell().live.get();
+        s.devices.retain(|d| d.standard || !choices.hide.contains(&d.name));
+        // The joined output stands for those it plays on, and they have a tick each.
+        if self.several.get() && s.of(Way::Output).any(|d| d.standard && sound::is_together(d)) {
+            s.devices.retain(|d| !sound::is_together(d));
+            for d in s.devices.iter_mut().filter(|d| d.way == Way::Output) {
+                d.standard = choices.together.contains(&d.name);
+            }
+        }
         let look: Look = (
             s.devices.iter().map(|d| (d.name.clone(), d.label.clone(), d.standard)).collect(),
             s.streams.iter().map(|p| (p.id, p.program.clone(), p.device.clone(), p.own_device)).collect(),
@@ -154,9 +232,10 @@ impl Page {
         self.sliders.borrow_mut().clear();
         for (way, title) in [(Way::Output, tr("Play on")), (Way::Input, tr("Record from"))] {
             self.list.append(&small_title(&title));
-            let mut first: Option<gtk::CheckButton> = None;
+            // Nobody sees it. With it a single device is a round button too, and can't be switched off.
+            let first = gtk::CheckButton::new();
             for d in s.of(way) {
-                self.list.append(&self.device(d, s, &mut first));
+                self.list.append(&self.device(d, s, &first));
             }
             if s.of(way).next().is_none() {
                 self.list.append(&muted(&if way == Way::Output {
@@ -172,7 +251,11 @@ impl Page {
                 b.connect_toggled(move |b| {
                     let Some(me) = me.upgrade() else { return };
                     me.several.set(b.is_active());
-                    if b.is_active() { me.update() } else { me.work(|| sound::together(&[])) }
+                    if b.is_active() {
+                        me.update();
+                    } else {
+                        me.work_and_keep(Some(("together", Value::List(vec![]))), || sound::together(&[]));
+                    }
                 });
                 self.list.append(&b);
             }
@@ -195,7 +278,7 @@ impl Page {
         }
     }
 
-    fn device(self: &Rc<Self>, d: &Device, s: &Sound, first: &mut Option<gtk::CheckButton>) -> gtk::Widget {
+    fn device(self: &Rc<Self>, d: &Device, s: &Sound, first: &gtk::CheckButton) -> gtk::Widget {
         let several = self.several.get() && d.way == Way::Output;
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 10);
         line.append(&gtk::Image::from_icon_name(icon(d)));
@@ -206,10 +289,9 @@ impl Page {
         choose.update_property(&[Property::Label(&d.label)]);
         // Without a group it looks and works like a box to tick, for several at once.
         if !several {
-            match first {
-                Some(f) => choose.set_group(Some(f)),
-                None => *first = Some(choose.clone()),
-            }
+            choose.set_group(Some(first));
+            let keep = first.clone();
+            choose.connect_destroy(move |_| keep.set_group(gtk::CheckButton::NONE));
         }
         choose.set_active(d.standard);
         let (me, d2, all) = (Rc::downgrade(self), d.clone(), s.clone());
@@ -218,9 +300,10 @@ impl Page {
             if several {
                 let on = me.ticked();
                 let wanted: Vec<Device> = all.of(Way::Output).filter(|d| on.contains(&d.name)).cloned().collect();
-                me.work(move || match wanted.as_slice() {
+                let names = if wanted.len() > 1 { wanted.iter().map(|d| d.name.clone()).collect() } else { vec![] };
+                me.work_and_keep(Some(("together", Value::List(names))), move || match wanted.as_slice() {
                     [] => Ok(()),
-                    [one] => one.choose(),
+                    [one] => sound::together(&[]).and_then(|()| one.choose()),
                     many => sound::together(&many.iter().collect::<Vec<_>>()),
                 });
             } else if b.is_active() {

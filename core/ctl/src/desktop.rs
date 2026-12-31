@@ -58,6 +58,7 @@ pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
             }
             Ok(())
         }),
+        ("screens", [what, name, rest @ ..]) => screen(what, name, rest)?,
         ("screens", []) => state().and_then(|s| {
             if as_json {
                 return show(&s.screens);
@@ -68,6 +69,9 @@ pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
                     d.name, d.description, d.width, d.height, d.x, d.y, d.refresh, d.scale
                 );
                 println!("  can do: {}", d.modes.join(", "));
+            }
+            for d in &s.screens_off {
+                println!("{}  {}\n  off", d.name, d.description);
             }
             Ok(())
         }),
@@ -148,6 +152,65 @@ fn act(action: &str, rest: &[&str]) -> Result {
         }
     }
     ask(&Request::Do(d)).map(drop)
+}
+
+/// Changes one screen. `None` when the words mean nothing.
+fn screen(what: &str, name: &str, rest: &[&str]) -> Option<Result> {
+    use iterum_components::screens::{Side, change, put_beside};
+    use iterum_schema::Value;
+    let text = |t: &str| Value::Text(t.into());
+    let fine =
+        matches!((what, rest), ("on" | "off" | "main", []) | ("mode" | "scale" | "turn" | "mirror" | "place", [_]) | ("place", [_, _]));
+    let work = || {
+        let s = state()?;
+        let find = |n: &str| {
+            let small = n.to_lowercase();
+            let all = || s.screens.iter().chain(&s.screens_off);
+            let is = |x: &&iterum_ipc::Screen| x.name.to_lowercase() == small;
+            let part = |x: &&iterum_ipc::Screen| x.description.to_lowercase().contains(&small);
+            all().find(is).or_else(|| all().find(part)).ok_or_else(|| {
+                format!("There is no screen \"{n}\". There are: {}", all().map(|x| x.name.as_str()).collect::<Vec<_>>().join(", "))
+            })
+        };
+        let me = find(name)?;
+        let mut config = iterum_components::load();
+        let known = config.values("screens").and_then(|v| v.get("screen")).cloned().unwrap_or(Value::Records(vec![]));
+        let Value::Records(mut all) = known else { return Err("The list of screens can't be read.".into()) };
+        match (what, rest) {
+            ("on" | "off", _) => change(&mut all, &me.name, "enabled", Value::Bool(what == "on")),
+            ("main", _) => {
+                for x in s.screens.iter().chain(&s.screens_off) {
+                    change(&mut all, &x.name, "main", Value::Bool(x.name == me.name));
+                }
+            }
+            ("mode", [m]) => change(&mut all, &me.name, "mode", text(m)),
+            ("scale", [n]) => {
+                let n: f64 = n.parse().map_err(|_| format!("\"{n}\" isn't a size such as 1.25. 0 chooses for you."))?;
+                change(&mut all, &me.name, "scale", Value::Float(n));
+            }
+            ("turn", [t]) => change(&mut all, &me.name, "rotation", text(t)),
+            ("mirror", ["off"]) => change(&mut all, &me.name, "mirror", text("")),
+            ("mirror", [other]) => change(&mut all, &me.name, "mirror", text(&find(other)?.name)),
+            ("place", [side, other]) => {
+                let side = Side::parse(side).ok_or_else(|| format!("\"{side}\" should be left-of, right-of, above or below."))?;
+                let other = find(other)?;
+                if other.name == me.name {
+                    return Err("A screen can't be beside itself.".into());
+                }
+                let r = |x: &iterum_ipc::Screen| (x.x, x.y, x.width, x.height);
+                let others: Vec<_> = s.screens.iter().filter(|x| x.name != me.name).map(r).collect();
+                let p = put_beside(r(me), r(other), side, &others);
+                change(&mut all, &me.name, "position", text(&format!("{},{}", p.0, p.1)));
+                // The others stay where they are now, also those that were placed by themselves.
+                for x in s.screens.iter().filter(|x| x.name != me.name) {
+                    change(&mut all, &x.name, "position", text(&format!("{},{}", x.x, x.y)));
+                }
+            }
+            (_, at) => change(&mut all, &me.name, "position", text(at.first().unwrap_or(&"auto"))),
+        }
+        config.set("screens", "screen", Some(Value::Records(all))).map_err(|e| e.to_string())
+    };
+    fine.then(work)
 }
 
 fn screenshot(file: &str, rest: &[&str]) -> Result {

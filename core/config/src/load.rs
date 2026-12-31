@@ -127,6 +127,14 @@ fn is_shortcut(component: &str, key: &str) -> bool {
 
 impl Config {
     /// Never fails: whatever can't be read is reported and replaced by something that works.
+    /// For a program that stays open: with a watcher that was there before the files were read, so that no
+    /// change gets lost between the two.
+    #[cfg(target_os = "linux")]
+    pub fn load_watched(paths: Paths, all: Vec<&'static ComponentInfo>, app: Option<&str>) -> (Self, std::io::Result<crate::Watcher>) {
+        let watcher = crate::Watcher::new(&paths);
+        (Self::load_for(paths, all, app), watcher)
+    }
+
     pub fn load(paths: Paths, all: Vec<&'static ComponentInfo>) -> Self {
         Self::load_for(paths, all, None)
     }

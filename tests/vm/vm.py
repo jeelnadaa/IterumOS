@@ -121,6 +121,21 @@ class VM:
             if "return" in answer:
                 return answer["return"]
 
+    def plug_in(self, file, name="stick"):
+        """A USB stick whose content is a file on the computer that runs the test."""
+        self.qmp("blockdev-add", **{"node-name": name, "driver": "raw", "file": {"driver": "file", "filename": str(Path(file).resolve())}})
+        self.qmp("device_add", driver="usb-storage", drive=name, id=f"usb-{name}", removable=True)
+
+    def pull_out(self, name="stick"):
+        self.qmp("device_del", id=f"usb-{name}")
+        # The machine tells later that it let go, and only then the file is free.
+        for _ in range(50):
+            try:
+                return self.qmp("blockdev-del", **{"node-name": name})
+            except VMError:
+                time.sleep(0.1)
+        raise VMError(f"{name} is still in use")
+
     def screenshot(self, path=None):
         target = Path(path) if path else self.dir / "screen.png"
         target.parent.mkdir(parents=True, exist_ok=True)

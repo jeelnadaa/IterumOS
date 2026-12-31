@@ -309,12 +309,24 @@ impl State {
             .collect();
         let active = self.active_screen_name();
         let main = self.main_screen_name();
+        let mode = |m: &smithay::output::Mode| format!("{}x{}@{}", m.size.w, m.size.h, f64::from(m.refresh) / 1000.0);
+        let screens_off = self
+            .screens_off
+            .iter()
+            .map(|o| Screen {
+                name: o.name(),
+                description: crate::screens::description(o),
+                modes: o.modes().iter().map(mode).collect(),
+                width: o.current_mode().map_or(0, |m| m.size.w),
+                height: o.current_mode().map_or(0, |m| m.size.h),
+                ..Screen::default()
+            })
+            .collect();
         let screens = self
             .screens
             .iter()
             .map(|s| {
                 let u = self.usable(&s.name);
-                let mode = |m: &smithay::output::Mode| format!("{}x{}@{}", m.size.w, m.size.h, f64::from(m.refresh) / 1000.0);
                 Screen {
                     name: s.name.clone(),
                     description: s.description(),
@@ -347,6 +359,7 @@ impl State {
             windows,
             focused: self.active,
             screens,
+            screens_off,
             desktops,
             locked: self.lock.active,
             mode: self.binds.mode.clone(),

@@ -604,8 +604,8 @@ fn wifi_row(w: Wifi) -> gtk::Widget {
     if w.locked {
         line.append(&gtk::Image::from_icon_name("network-wireless-encrypted-symbolic"));
     }
-    let b = gtk::Button::with_label(&if w.active { tr("Disconnect") } else { tr("Connect") });
-    b.update_property(&[Property::Label(&format!("{}: {}", b.label().unwrap_or_default(), w.name))]);
+    let words = if w.active { tr("Disconnect") } else { tr("Connect") };
+    let b = iterum_ui::controls::named_button(&words, &format!("{words}: {}", w.name));
     line.append(&b);
     column.append(&line);
     let entry = gtk::PasswordEntry::builder().show_peek_icon(true).visible(false).placeholder_text(tr("Password")).build();

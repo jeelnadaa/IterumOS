@@ -50,10 +50,13 @@ pub struct Note {
     at: i64,
 }
 
+type Answer = Rc<dyn Fn(&str)>;
 type Follower = Box<dyn Fn(usize, bool) -> bool>;
 
 pub struct Notes {
     all: RefCell<Vec<Note>>,
+    /// What the desktop's own messages do when they are clicked.
+    own: RefCell<std::collections::HashMap<u32, Answer>>,
     next: Cell<u32>,
     bus: RefCell<Option<gio::DBusConnection>>,
     popups: RefCell<Option<gtk::Window>>,
@@ -117,6 +120,7 @@ impl Notes {
         let list = gtk::Box::new(gtk::Orientation::Vertical, 8);
         Rc::new(Self {
             all: RefCell::default(),
+            own: RefCell::default(),
             next: Cell::new(1),
             bus: RefCell::default(),
             popups: RefCell::default(),
@@ -185,7 +189,7 @@ impl Notes {
                 let actions: Vec<String> = args.child_value(5).get().unwrap_or_default();
                 let hints = glib::VariantDict::new(Some(&args.child_value(6)));
                 let old: u32 = args.child_value(1).get().unwrap_or(0);
-                let id = if old > 0 { old } else { self.next.replace(self.next.get().wrapping_add(1).max(1)) };
+                let id = if old > 0 { old } else { self.new_id() };
                 let picture = ["image-path", "image_path"].iter().find_map(|k| hints.lookup::<String>(k).ok().flatten());
                 let note = Note {
                     id,
@@ -205,6 +209,32 @@ impl Notes {
             }
             _ => call.return_error(gio::DBusError::UnknownMethod, "There is no such method"),
         }
+    }
+
+    /// A message of the desktop itself. `f` gets the name of the button, or "default" for a click on the message.
+    pub fn say(self: &Rc<Self>, icon: &str, title: &str, text: &str, buttons: &[(&str, String)], f: impl Fn(&str) + 'static) {
+        let id = self.new_id();
+        let mut actions: Vec<(String, String)> = buttons.iter().map(|(k, v)| (k.to_string(), v.clone())).collect();
+        if !actions.is_empty() {
+            actions.push(("default".into(), String::new()));
+            self.own.borrow_mut().insert(id, Rc::new(f));
+        }
+        self.add(Note {
+            id,
+            app: "IterumOS".into(),
+            icon: icon.into(),
+            title: title.chars().take(200).collect(),
+            text: glib::markup_escape_text(text).into(),
+            actions,
+            urgency: 1,
+            timeout: -1,
+            at: glib::DateTime::now_local().map_or(0, |t| t.to_unix()),
+            ..Note::default()
+        });
+    }
+
+    fn new_id(&self) -> u32 {
+        self.next.replace(self.next.get().wrapping_add(1).max(1))
     }
 
     pub fn is_quiet(&self) -> bool {
@@ -301,6 +331,7 @@ impl Notes {
         self.all.borrow_mut().retain(|n| n.id != id);
         self.waiting.borrow_mut().retain(|n| n.id != id);
         self.take_down(id);
+        self.own.borrow_mut().remove(&id);
         if had {
             self.signal("NotificationClosed", &(id, reason).to_variant());
         }
@@ -315,7 +346,11 @@ impl Notes {
     }
 
     fn run(self: &Rc<Self>, note: &Note, action: &str) {
-        self.signal("ActionInvoked", &(note.id, action).to_variant());
+        let own = self.own.borrow().get(&note.id).cloned();
+        match own {
+            Some(f) => f(action),
+            None => self.signal("ActionInvoked", &(note.id, action).to_variant()),
+        }
         self.remove(note.id, 2);
         if let Some(c) = self.center.borrow().as_ref() {
             c.close();

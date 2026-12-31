@@ -74,11 +74,59 @@ pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
             }
             Ok(())
         }
+        ("drives", args) => drives(args, as_json)?,
         ("printers", args) => printers(args, as_json)?,
         ("standard", args) => standard(args, as_json),
         ("startup", [id, "on" | "off"]) => Startup::of_this_user().set(id, args[1] == "on"),
         _ => return None,
     })
+}
+
+/// Drives, how full they are, and what takes space. `None` when the words mean nothing.
+fn drives(args: &[&str], as_json: bool) -> Option<Result> {
+    use iterum_system::drives as d;
+    let home = || std::env::home_dir().ok_or("There is no home folder.");
+    let work = || -> Result {
+        match args {
+            [] => {
+                let all = d::read()?;
+                if as_json {
+                    return show(&all);
+                }
+                for x in &all {
+                    let place = if x.folder.is_empty() { if x.locked { "locked" } else { "not connected" } } else { &x.folder };
+                    let free = x.free.map_or(String::new(), |f| format!("{} free of ", load::size(f)));
+                    println!("{:<16} {:<24} {free}{} {}  {place}", x.device, x.name, load::size(x.size), x.format);
+                }
+                Ok(())
+            }
+            ["connect", name] => {
+                println!("{}", d::connect(d::find(&d::read()?, name)?)?.display());
+                Ok(())
+            }
+            ["remove", name] => d::disconnect(d::find(&d::read()?, name)?),
+            ["space"] => {
+                let all: Vec<_> =
+                    d::kinds(&home()?).into_iter().map(|(id, name, f)| (id, name, f.iter().map(|f| d::taken(f)).sum::<u64>())).collect();
+                if as_json {
+                    return show(&all.iter().map(|(id, _, n)| (*id, *n)).collect::<std::collections::BTreeMap<_, _>>());
+                }
+                for (_, name, n) in all {
+                    println!("{:>9}  {name}", load::size(n));
+                }
+                println!("\nClean up with: iterumctl drives clean previews, gio trash --empty, iter clean");
+                Ok(())
+            }
+            _ => {
+                let folder = home()?.join(".cache/thumbnails");
+                match std::fs::remove_dir_all(&folder) {
+                    Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(format!("{}: {e}", folder.display())),
+                    _ => Ok(()),
+                }
+            }
+        }
+    };
+    matches!(args, [] | ["connect" | "remove", _] | ["space"] | ["clean", "previews"]).then(work)
 }
 
 /// Printers and what waits for them. `None` when the words mean nothing.

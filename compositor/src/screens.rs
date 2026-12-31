@@ -7,6 +7,7 @@ use iterum_components::{Rotation, Screen as ScreenSettings};
 use smithay::desktop::layer_map_for_output;
 use smithay::output::{Mode, Output, Scale};
 use smithay::reexports::calloop::RegistrationToken;
+use smithay::reexports::wayland_server::backend::GlobalId;
 use smithay::utils::{Logical, Point, Transform};
 use tracing::info;
 
@@ -39,7 +40,8 @@ pub struct Screen {
     pub slide: Option<(u32, i32, Tween)>,
     /// The hidden desktop sliding in, or out when false.
     pub hidden_slide: Option<(String, bool, Tween)>,
-    pub off: bool,
+    /// What programs see of it. Without it they don't know the screen.
+    global: GlobalId,
 }
 
 impl Screen {
@@ -54,9 +56,25 @@ impl Screen {
 
     /// Maker and model, which stay the same whichever socket is used.
     pub fn description(&self) -> String {
-        let p = self.output.physical_properties();
-        format!("{} {}", p.make, p.model).trim().to_string()
+        description(&self.output)
     }
+}
+
+pub fn description(o: &Output) -> String {
+    let p = o.physical_properties();
+    format!("{} {}", p.make, p.model).trim().to_string()
+}
+
+/// The one of a laptop.
+fn is_built_in(name: &str) -> bool {
+    ["eDP", "LVDS", "DSI", "window"].iter().any(|k| name.starts_with(k))
+}
+
+/// Which screens are used. When the settings switch all of them off, the first stays on: with a closed
+/// lid and an unplugged cable there would be no way back.
+fn in_use(wanted: &[bool]) -> Vec<bool> {
+    let any = wanted.iter().any(|w| *w);
+    wanted.iter().enumerate().map(|(i, w)| *w || (!any && i == 0)).collect()
 }
 
 /// A size that makes text about as large as on a normal screen.
@@ -155,60 +173,118 @@ impl State {
         self.frame_inside(name).and_then(|f| f.intersection(r)).unwrap_or(r)
     }
 
+    /// A screen was plugged in.
     pub fn add_screen(&mut self, output: Output) {
+        info!("Screen {} ({})", output.name(), description(&output));
+        // It joins the others if the settings want it on.
+        self.screens_off.push(output);
+        self.apply_screens();
+        self.happened(iterum_components::Event::ScreenConnect, None);
+    }
+
+    /// A screen was unplugged.
+    pub fn remove_screen(&mut self, output: &Output) {
+        info!("Screen {} is gone", output.name());
+        let was_used = self.leave(output);
+        self.screens_off.retain(|o| o != output);
+        self.apply_screens();
+        if was_used {
+            self.send_away(&output.name());
+        }
+        self.happened(iterum_components::Event::ScreenDisconnect, None);
+    }
+
+    /// The desktop spreads to this screen.
+    fn join(&mut self, output: Output) {
         let name = output.name();
         let main = self.screens.first().map_or(1, |s| s.desktop);
         // A desktop rule can tie a desktop to this screen.
         let own = self.set.rules.desktops.iter().find(|r| r.screen.as_deref() == Some(&name)).and_then(|r| self.find_desktop(&r.desktop));
-        let screen = Screen {
+        let global = output.create_global::<Self>(&self.dh);
+        self.screens.push(Screen {
             output,
-            name: name.clone(),
+            name,
             rect: rect(0, 0, 1, 1),
             desktop: own.unwrap_or(main),
             hidden: None,
             redraw: Redraw::Idle,
             slide: None,
             hidden_slide: None,
-            off: false,
-        };
-        info!("Screen {name} ({})", screen.description());
-        self.screens.push(screen);
-        self.apply_screens();
-        // Windows that were on this screen before it was unplugged go back.
-        let back: Vec<u64> = self.windows.iter().filter(|w| w.home_screen.as_deref() == Some(&name)).map(|w| w.id).collect();
-        for id in back {
-            self.put_on_screen(id, &name);
-            if let Some(w) = self.win_mut(id) {
-                w.home_screen = None;
-            }
-        }
-        self.happened(iterum_components::Event::ScreenConnect, None);
+            global,
+        });
+        // Always in the same order, whichever was plugged in or switched on first.
+        self.screens.sort_by_key(|s| (!is_built_in(&s.name), s.name.clone()));
     }
 
-    pub fn remove_screen(&mut self, output: &Output) {
-        let Some(i) = self.screens.iter().position(|s| s.output == *output) else { return };
+    /// The desktop leaves this screen. Its windows are still on it: `send_away` brings them to another.
+    fn leave(&mut self, output: &Output) -> bool {
+        let Some(i) = self.screens.iter().position(|s| s.output == *output) else { return false };
         let gone = self.screens.remove(i);
-        for l in layer_map_for_output(&gone.output).layers() {
+        for l in layer_map_for_output(output).layers() {
             l.layer_surface().send_close();
         }
-        info!("Screen {} is gone", gone.name);
+        output.leave_all();
+        self.dh.remove_global::<Self>(gone.global);
         self.arrangements.retain(|(_, s), _| *s != gone.name);
-        self.apply_screens();
+        true
+    }
+
+    fn send_away(&mut self, gone: &str) {
         let target = self.main_screen_name();
-        let lost: Vec<u64> = self.windows.iter().filter(|w| w.screen == gone.name).map(|w| w.id).collect();
+        let lost: Vec<u64> = self.windows.iter().filter(|w| w.screen == gone).map(|w| w.id).collect();
         for id in lost {
             if let Some(w) = self.win_mut(id) {
-                w.home_screen.get_or_insert_with(|| gone.name.clone());
+                w.home_screen.get_or_insert_with(|| gone.to_string());
             }
             if !target.is_empty() {
                 self.put_on_screen(id, &target);
             }
         }
-        self.happened(iterum_components::Event::ScreenDisconnect, None);
+    }
+
+    /// Windows that were on this screen before go back to it.
+    fn bring_home(&mut self, name: &str) {
+        let back: Vec<u64> = self.windows.iter().filter(|w| w.home_screen.as_deref() == Some(name)).map(|w| w.id).collect();
+        for id in back {
+            self.put_on_screen(id, name);
+            if let Some(w) = self.win_mut(id) {
+                w.home_screen = None;
+            }
+        }
+    }
+
+    /// Switches screens on and off as the settings say. Returns those that joined and those that left.
+    fn switch_screens(&mut self) -> (Vec<String>, Vec<String>) {
+        let all: Vec<Output> = self.screens.iter().map(|s| s.output.clone()).chain(self.screens_off.iter().cloned()).collect();
+        let wanted: Vec<bool> = all.iter().map(|o| self.settings_for(&o.name(), &description(o)).enabled).collect();
+        let (mut joined, mut left) = (vec![], vec![]);
+        for (o, on) in all.iter().zip(in_use(&wanted)) {
+            if on && self.screens_off.contains(o) {
+                self.screens_off.retain(|x| x != o);
+                self.join(o.clone());
+                joined.push(o.name());
+            } else if !on && self.leave(o) {
+                self.screens_off.push(o.clone());
+                self.backend_switch_off(&o.name());
+                left.push(o.name());
+            }
+        }
+        (joined, left)
     }
 
     /// Puts every screen in its place with its size and direction.
     pub fn apply_screens(&mut self) {
+        let (joined, left) = self.switch_screens();
+        self.place_screens();
+        for name in joined {
+            self.bring_home(&name);
+        }
+        for name in left {
+            self.send_away(&name);
+        }
+    }
+
+    fn place_screens(&mut self) {
         let mut next_x = 0;
         let mut placed: Vec<(String, Rect)> = Vec::new();
         let names: Vec<String> = self.screens.iter().map(|s| s.name.clone()).collect();
@@ -235,13 +311,16 @@ impl State {
             let loc: (i32, i32) = mirrored.or(at).unwrap_or((next_x, 0));
             let r = rect(loc.0, loc.1, size.w.max(1), size.h.max(1));
             next_x = next_x.max(r.loc.x + r.size.w);
-            output.change_current_state(None, None, None, Some(r.loc));
             placed.push((name.clone(), r));
-            let off = !set.enabled && placed.len() > 1;
-            if let Some(s) = self.screen_mut(&name) {
-                s.rect = r;
-                s.off = off;
-            }
+        }
+        // X11 programs can't be at places below zero, and a screen left alone doesn't keep its distance.
+        let corner = (placed.iter().map(|p| p.1.loc.x).min().unwrap_or(0), placed.iter().map(|p| p.1.loc.y).min().unwrap_or(0));
+        for (name, mut r) in placed {
+            r.loc -= corner.into();
+            let Some(s) = self.screen_mut(&name) else { continue };
+            s.rect = r;
+            let output = s.output.clone();
+            output.change_current_state(None, None, None, Some(r.loc));
             layer_map_for_output(&output).arrange();
         }
         self.drawing.forget_sizes();
@@ -288,6 +367,15 @@ mod tests {
         assert_eq!(pick("640x480"), all[1], "a mode the screen doesn't have falls back to the best");
         assert_eq!(pick("nonsense"), all[1]);
         assert_eq!(pick_mode("best", &[], None), None);
+    }
+
+    #[test]
+    fn one_screen_always_stays_on() {
+        assert_eq!(in_use(&[true, true]), [true, true]);
+        assert_eq!(in_use(&[false, true]), [false, true], "also the first one can be off");
+        assert_eq!(in_use(&[false, false]), [true, false]);
+        assert_eq!(in_use(&[false]), [true]);
+        assert!(in_use(&[]).is_empty());
     }
 
     #[test]

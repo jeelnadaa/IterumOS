@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -17,7 +18,7 @@ from desktop import BIN, ROOT, main, wait  # noqa: E402
 from eyes import Eyes  # noqa: E402
 from printer import PrintService  # noqa: E402
 from radio import Radio  # noqa: E402
-from test_shell import Shell  # noqa: E402
+from test_shell import Shell, SoundServer  # noqa: E402
 
 OUT = Path("out")
 
@@ -378,6 +379,128 @@ def people(check):
     shutil.rmtree(folder)
 
 
+def screens_page(check):
+    """SPEC 2.9: several screens. The second one exists only for the desktop, nobody sees it."""
+    with Shell(env={"ITERUM_MORE_SCREENS": "1024x768"}) as d:
+        ctl = lambda *a: subprocess.run([BIN / "iterumctl", "screens", *a], env=d.env, capture_output=True, text=True, timeout=20)  # noqa: E731
+        now = lambda: {s["name"]: (s["x"], s["y"], s["width"], s["height"]) for s in d.state()["screens"]}  # noqa: E731
+        off = lambda: [s["name"] for s in d.state()["screens_off"]]  # noqa: E731
+        check(wait(lambda: now() == {"window": (0, 0, 1280, 800), "Unseen-1": (1280, 0, 1024, 768)}), "two screens stand side by side", now())
+
+        # By command.
+        check(ctl("place", "unseen", "below", "window").returncode == 0 and wait(lambda: now()["Unseen-1"][:2] == (0, 800)), "a command puts one below the other", now())
+        r = ctl("place", "unseen", "under", "window")
+        check(r.returncode != 0 and "left-of" in r.stderr, "a wrong side is explained", r.stderr)
+        check(ctl("place", "unseen", "left-of", "window").returncode == 0 and wait(lambda: now() == {"window": (1024, 0, 1280, 800), "Unseen-1": (0, 0, 1024, 768)}), "to the left moves everything to begin at zero", now())
+        w = d.open("foot")["id"]
+        d.do("move-to-screen", window=w, to="Unseen-1")
+        check(wait(lambda: d.window(w)["screen"] == "Unseen-1"), "a window goes to the other screen", d.window(w))
+        ctl("off", "unseen")
+        check(wait(lambda: off() == ["Unseen-1"] and list(now()) == ["window"]), "switched off, it is no part of the desktop", (now(), off()))
+        check(wait(lambda: d.window(w)["screen"] == "window") and now()["window"][:2] == (0, 0), "its window comes over", (d.window(w), now()))
+        check("off" in ctl().stdout, "and the list says so", ctl().stdout)
+        ctl("on", "unseen")
+        check(wait(lambda: not off() and d.window(w)["screen"] == "Unseen-1"), "on again, the window goes back", d.window(w))
+        # The first one can be off too, such as that of a laptop. One always stays.
+        ctl("off", "window")
+        check(wait(lambda: list(now()) == ["Unseen-1"] and off() == ["window"]), "the first one can be off too", (now(), off()))
+        ctl("off", "unseen")
+        check(wait(lambda: len(now()) == 1), "but never all of them", (now(), off()))
+        ctl("on", "window")
+        ctl("on", "unseen")
+        check(wait(lambda: len(now()) == 2), "all are back", now())
+        d.do("close", window=w)
+        ctl("place", "unseen", "right-of", "window")
+        wait(lambda: now()["Unseen-1"][:2] == (1280, 0))
+
+        # In Settings.
+        d.open(str(BIN / "iterum-settings"), "screens")
+        e = Eyes(d, "iterum-settings")
+        tile = lambda n: next((x for x in e.all("radio button") if f": {n} " in x["name"]), None)  # noqa: E731
+        check(wait(lambda: tile("window") and tile("Unseen-1"), 8), "Settings shows both", e.names())
+        time.sleep(0.5)
+        d.picture(OUT / "screens.png")
+        a, b = tile("window"), tile("Unseen-1")
+        check(b["x"] >= a["x"] + a["width"] and abs(a["width"] / b["width"] - 1280 / 1024) < 0.1, "as they stand, in the right sizes", (a, b))
+        # Dragged to the other side.
+        p = d.window(d.focused())
+        title = p["height"] - max(f["height"] for f in e.all("frame"))
+        at = lambda t: (p["x"] + t["x"] + t["width"] / 2, p["y"] + title + t["y"] + t["height"] / 2)  # noqa: E731
+        (ax, ay), (bx, by) = at(a), at(b)
+        d.drag((bx, by), (ax - a["width"] / 2 - b["width"] / 2, by + 6))
+        check(wait(lambda: now()["Unseen-1"][0] == 0 and now()["window"][0] == 1024), "dragging one to the other side moves it there", now())
+        d.picture(OUT / "screens-dragged.png")
+        time.sleep(1)
+        t = tile("Unseen-1")
+        d.click(*at(t))
+        time.sleep(0.4)
+        d.keys("Down")
+        check(wait(lambda: now()["Unseen-1"][1] == 800 and now()["Unseen-1"][0] == 0), "the arrow keys move it too", now())
+        check(wait(lambda: e.all("button", "Switch off: Unseen-1"), 5), "a click chooses it", e.names("button"))
+        e.press("button", "Switch off: Unseen-1")
+        check(wait(lambda: off() == ["Unseen-1"]), "it can be switched off", off())
+        wait(lambda: e.all("button", "Switch on: Unseen-1"), 5)
+        e.press("button", "Switch on: Unseen-1")
+        check(wait(lambda: not off()), "and on again", off())
+        bad = [line for line in d.output().splitlines() if "panicked" in line or "CRITICAL" in line]
+        check(not bad, "without errors", bad[:3])
+
+
+def sound_page(check):
+    """SPEC 2.9: the page Sound in Settings, with a real sound system and devices made of software."""
+    with SoundServer() as s:
+        s.plug_in("speakers", "Built-in speakers")
+        s.plug_in("tv", "TV")
+        s.plug_in("mic", "Built-in microphone", microphone=True)
+        s.pactl("set-default-sink", "speakers")
+        s.pactl("set-default-source", "mic")
+        s.program("Music")
+        with Shell(env={"PULSE_SERVER": f"unix:{s.env['XDG_RUNTIME_DIR']}/pulse/native", "PIPEWIRE_REMOTE": f"{s.env['XDG_RUNTIME_DIR']}/pipewire-0"}) as d:
+            standard = lambda kind: s.json("info")[f"default_{kind}_name"]  # noqa: E731
+            sink = lambda name: next(x for x in s.json("list", "sinks") if x["name"] == name)  # noqa: E731
+            level = lambda name: next(iter(sink(name)["volume"].values()))["value_percent"]  # noqa: E731
+            d.open(str(BIN / "iterum-settings"), "sound")
+            e = Eyes(d, "iterum-settings")
+            check(wait(lambda: e.all("radio button", "TV") and e.all("radio button", "Built-in microphone"), 10), "every device is there", e.names("radio button"))
+            d.picture(OUT / "sound-page.png")
+            time.sleep(0.5)
+            e.click("radio button", "TV", off=(16, 13))
+            check(wait(lambda: standard("sink") == "tv"), "another speaker can be chosen", standard("sink"))
+            wait(lambda: e.all("slider", "Balance TV"), 5)
+            check(e.all("slider", "Balance TV"), "the chosen one has a balance", e.names("slider"))
+            e.press("toggle button", "Mute: TV")
+            check(wait(lambda: sink("tv")["mute"]), "one click mutes it")
+            wait(lambda: e.one("toggle button", "Mute: TV")["checked"], 5)
+            time.sleep(1.5)
+            e.press("toggle button", "Mute: TV")
+            check(wait(lambda: not sink("tv")["mute"]), "and another one ends that")
+            before = level("tv")
+            e.click("slider", "Volume TV")
+            check(wait(lambda: level("tv") != before), "a click on the slider changes the volume", (before, level("tv")))
+            time.sleep(1.5)
+            before = level("tv")
+            d.keys("Left", "Left")
+            check(wait(lambda: level("tv") != before), "and the arrow keys too", (before, level("tv")))
+            time.sleep(1.5)
+            s.pactl("set-sink-volume", "tv", "100%")
+            heard = []
+            listening = threading.Thread(target=lambda: heard.append(s.loudness("tv", 4)))
+            listening.start()
+            time.sleep(0.5)
+            e.press("button", "Play a test sound: TV")
+            listening.join(15)
+            check(heard and min(heard[0]) > 3000, "the test sound comes out of it, left and right", heard)
+            e.press("button", "Hide: Built-in speakers")
+            check(wait(lambda: not e.all("radio button", "Built-in speakers")) and "speakers" in d.config_text(), "a device can be hidden", d.config_text())
+            e.press("button", "Show again")
+            check(wait(lambda: e.all("radio button", "Built-in speakers")), "and shown again", e.names("radio button"))
+            e.press("switch", "Remove noise")
+            check(wait(lambda: standard("source") == "iterum-clean", 8), "noise removal starts", standard("source"))
+            check(wait(lambda: "noise-removal #true" in d.config_text(), 5), "and is kept for the next login", d.config_text())
+            s.unplug("tv")
+            check(wait(lambda: not e.all("radio button", "TV"), 6), "an unplugged device goes by itself", e.names("radio button"))
+
+
 def printers(check):
     """SPEC 2.9: from adding a printer to the page that comes out of it."""
     with PrintService() as cups, Shell(env=cups.env) as d:
@@ -611,4 +734,4 @@ def file_manager(check):
 
 
 if __name__ == "__main__":
-    main([terminal, task_manager, store, guide, standard, clock, boot, people, printers, bluetooth, file_manager])
+    main([terminal, task_manager, store, guide, standard, clock, boot, people, screens_page, sound_page, printers, bluetooth, file_manager])

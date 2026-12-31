@@ -37,7 +37,6 @@ use smithay::reexports::drm::control::{ModeTypeFlags, connector, crtc};
 use smithay::reexports::input::Libinput;
 use smithay::reexports::rustix::fs::OFlags;
 use smithay::reexports::wayland_protocols::wp::presentation_time::server::wp_presentation_feedback::Kind as Presented;
-use smithay::reexports::wayland_server::backend::GlobalId;
 use smithay::utils::{Buffer, DeviceFd, Physical, Size, Transform};
 use smithay::wayland::dmabuf::DmabufFeedbackBuilder;
 use smithay::wayland::presentation::Refresh;
@@ -79,7 +78,6 @@ struct Card {
 struct Out {
     name: String,
     output: Output,
-    global: GlobalId,
     surface: Surface,
     modes: Vec<smithay::reexports::drm::control::Mode>,
     copy: Option<Copy>,
@@ -236,8 +234,6 @@ fn scan(state: &mut State, node: DrmNode) {
                 },
                 DrmScanEvent::Disconnected { crtc: Some(crtc), .. } => {
                     if let Some(o) = card.outputs.remove(&crtc) {
-                        o.output.leave_all();
-                        state.dh.remove_global::<State>(o.global);
                         gone.push(o.output);
                     }
                 }
@@ -260,7 +256,6 @@ fn remove_card(state: &mut State, node: DrmNode) {
         && let Some(card) = cards.cards.remove(&node)
     {
         for o in card.outputs.into_values() {
-            state.dh.remove_global::<State>(o.global);
             gone.push(o.output);
         }
         state.handle.remove(card.token);
@@ -318,8 +313,7 @@ impl Card {
             &mut self.renderer,
             &DrmOutputRenderElements::default(),
         )?;
-        let global = output.create_global::<State>(&state.dh);
-        self.outputs.insert(crtc, Out { name, output: output.clone(), global, surface, modes, copy: None });
+        self.outputs.insert(crtc, Out { name, output: output.clone(), surface, modes, copy: None });
         Ok(output)
     }
 }
@@ -343,6 +337,16 @@ impl Cards {
                     warn!("{} didn't turn off: {e}", o.name);
                 }
             }
+        }
+    }
+
+    /// The screen gets no signal any more, until something is drawn on it again.
+    pub fn switch_off(&mut self, name: &str) {
+        for o in self.cards.values_mut().flat_map(|c| c.outputs.values_mut()).filter(|o| o.name == name) {
+            if let Err(e) = o.surface.with_compositor(|c| c.clear()) {
+                warn!("{name} didn't turn off: {e}");
+            }
+            o.copy = None;
         }
     }
 
@@ -395,7 +399,7 @@ impl Cards {
     }
 
     pub fn draw(&mut self, state: &mut State, name: &str) -> (Drawn, Option<RenderElementStates>) {
-        if !self.on || state.screen(name).is_none_or(|s| s.off) {
+        if !self.on || state.screen(name).is_none() {
             return (Drawn::Failed, None);
         }
         let Some((node, crtc)) =

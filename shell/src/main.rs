@@ -12,6 +12,7 @@ mod clip;
 mod desk;
 mod dock;
 mod dress;
+mod drives;
 mod menubar;
 mod notify;
 mod panel;
@@ -122,6 +123,8 @@ impl Shell {
                 me.start.rebuild();
             }
         }));
+        sound::follow_settings();
+        drives::start();
         if let Some(monitors) = gdk::Display::default().map(|d| d.monitors()) {
             let me = self.clone();
             monitors.connect_items_changed(move |_, _, _, _| {

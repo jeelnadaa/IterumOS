@@ -14,7 +14,7 @@ use super::{Backend, Drawn};
 use crate::render::For;
 use crate::state::State;
 
-const NAME: &str = "window";
+pub const NAME: &str = "window";
 
 pub struct Nested {
     backend: WinitGraphicsBackend<GlesRenderer>,
@@ -45,13 +45,31 @@ pub fn start(state: &mut State) -> Result<(), Box<dyn std::error::Error>> {
             serial_number: String::new(),
         },
     );
-    output.create_global::<State>(&dh);
     let mode = Mode { size: backend.window_size(), refresh: 60_000 };
     output.change_current_state(Some(mode), None, None, None);
     output.set_preferred(mode);
     let tracker = OutputDamageTracker::new(mode.size, 1.0, Transform::Flipped180);
     state.backend = Backend::Window(Nested { backend, tracker });
     state.add_screen(output);
+    // More screens that nobody sees, to try what happens with several: ITERUM_MORE_SCREENS=1024x768,1920x1080
+    for (n, size) in std::env::var("ITERUM_MORE_SCREENS").unwrap_or_default().split(',').enumerate() {
+        let Some(size) = size.split_once('x').and_then(|(w, h)| Some((w.parse::<i32>().ok()?, h.parse::<i32>().ok()?))) else { continue };
+        let o = Output::new(
+            format!("Unseen-{}", n + 1),
+            PhysicalProperties {
+                size: (0, 0).into(),
+                subpixel: Subpixel::Unknown,
+                make: "IterumOS".into(),
+                model: format!("Unseen {}", n + 1),
+                serial_number: String::new(),
+            },
+        );
+        let mode = Mode { size: size.into(), refresh: 60_000 };
+        o.add_mode(Mode { size: (800, 600).into(), refresh: 60_000 });
+        o.change_current_state(Some(mode), None, None, None);
+        o.set_preferred(mode);
+        state.add_screen(o);
+    }
 
     state.handle.insert_source(events, |event, (), state| match event {
         WinitEvent::Resized { size, .. } => {
@@ -82,6 +100,9 @@ impl Nested {
     }
 
     pub fn draw(&mut self, state: &mut State, name: &str) -> (Drawn, Option<RenderElementStates>) {
+        if name != NAME {
+            return (Drawn::Shown, None);
+        }
         self.backend.window().set_cursor_visible(false);
         let (elements, back) = state.scene(self.backend.renderer(), name, For::Screen);
         let result = {

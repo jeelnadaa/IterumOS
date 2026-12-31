@@ -107,6 +107,10 @@ class Desktop:
     def configure(self, text, name="test.kdl"):
         (self.user / name).write_text(text)
 
+    def config_text(self):
+        """Every file the desktop has written or read for this user."""
+        return "\n".join(p.read_text() for p in sorted(self.user.rglob("*.kdl")))
+
     def output(self):
         self.log.flush()
         return (self.home / "log").read_text()

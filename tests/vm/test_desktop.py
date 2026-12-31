@@ -3,6 +3,8 @@
 
 Run on Linux:  python3 tests/vm/test_desktop.py FILE.iso [OUTPUT FOLDER]
 """
+import json
+import subprocess
 import sys
 import time
 import traceback
@@ -62,6 +64,7 @@ def main(iso, out):
             print(f"[{check.name}] {check.count - len(check.failed)} of {check.count} passed", flush=True)
             failed += check.failed
         failed += permission(vm, d, out)
+        failed += sticks(vm, d, out)
         failed += locking(vm, d, out)
         bad = [line for line in d.output().splitlines() if "panicked" in line]
         if bad:
@@ -115,6 +118,78 @@ def permission(vm, d, out):
     check("eve" not in vm.run("iter people") and vm.run("ls -d /home/eve", check=False)[0] == 0, "removed, but the files stay", vm.run("iter people"))
     check("only administrator" in vm.run("iter people admin live off 2>&1", check=False)[1], "the last administrator stays one", vm.run("iter people"))
     check(vm.run("iter programs tools | wc -l").strip() not in ("", "0"), "the list of programs is on the PC")
+    print(f"[{check.name}] {check.count - len(check.failed)} of {check.count} passed", flush=True)
+    return check.failed
+
+
+def sticks(vm, d, out):
+    """SPEC 2.9: a USB stick connects itself, and can be pulled out safely. Also an encrypted one."""
+    check = Checks("sticks")
+    d.reset()
+    stick, safe = out / "stick.img", out / "safe.img"
+    for f in (stick, safe):
+        f.unlink(missing_ok=True)
+        with open(f, "wb") as x:
+            x.truncate(64 << 20)
+    letter = out / "letter.txt"
+    letter.write_text("from the stick")
+    subprocess.run(["mkfs.vfat", "-n", "HOLIDAY", str(stick)], check=True, capture_output=True)
+    subprocess.run(["mcopy", "-i", str(stick), str(letter), "::letter.txt"], check=True, capture_output=True)
+    drives = lambda: json.loads(vm.run("iterumctl drives --json"))  # noqa: E731
+    mine = lambda: next((x for x in drives() if x["name"] == "HOLIDAY"), None)  # noqa: E731
+    panels = lambda: [p["name"] for p in d.ask("panels")["panels"]]  # noqa: E731
+
+    def run(command):
+        """As a program of the desktop. Only who sits at the PC may use sticks without a password."""
+        vm.run("rm -f /tmp/said /tmp/code")
+        d.do("run", run=f"sh -c '{command} > /tmp/said 2>&1; echo $? > /tmp/code'")
+        wait(lambda: vm.run("cat /tmp/code", check=False)[1].strip().isdigit(), 20, 0.3)
+        return vm.run("cat /tmp/code").strip() == "0", vm.run("cat /tmp/said").strip()
+
+    check(any(x["system"] for x in drives()), "the drive the system runs from is listed", drives())
+    vm.plug_in(stick)
+    check(wait(lambda: mine() and mine()["folder"] == "/run/media/live/HOLIDAY", 20, 0.5), "a stick is connected by itself", drives())
+    check(vm.run("cat /run/media/live/HOLIDAY/letter.txt", check=False)[1].strip() == "from the stick", "and its files can be read")
+    check(wait(lambda: "iterum-notifications" in panels(), 5), "the desktop says so", panels())
+    time.sleep(0.5)
+    vm.screenshot(out / "stick.png")
+    run("echo back home | tee /run/media/live/HOLIDAY/answer.txt")
+    fine, said = run("iterumctl drives remove holiday")
+    check(fine and (not mine() or mine()["folder"] == ""), "a command lets go of it", (said, drives()))
+    vm.pull_out()
+    got = subprocess.run(["mcopy", "-i", str(stick), "::answer.txt", "-"], capture_output=True, text=True).stdout
+    check(got.strip() == "back home", "and what was written is on it", got)
+    check(wait(lambda: not mine(), 10, 0.5), "pulled out, it is gone from the list", drives())
+
+    d.configure('drives { when-plugged-in "nothing"; }\n')
+    vm.plug_in(stick)
+    wait(mine, 15, 0.5)
+    time.sleep(3)
+    check(mine() and mine()["folder"] == "", "it is left alone when the settings say so", drives())
+    fine, said = run("iterumctl drives connect HOLIDAY")
+    check(fine and said == "/run/media/live/HOLIDAY", "and a command connects it", said)
+    run("iterumctl drives remove HOLIDAY")
+    vm.pull_out()
+
+    # An encrypted one, made in the virtual machine.
+    vm.plug_in(safe, "safe")
+    disk = lambda: vm.run("lsblk -dnro PATH,TRAN | awk '$2==\"usb\"{print $1}' | tail -1").strip()  # noqa: E731
+    wait(disk, 15, 0.5)
+    vm.run(f"d={disk()}; printf open-sesame | cryptsetup luksFormat -q --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 $d - && printf open-sesame | cryptsetup open $d made - && mkfs.ext4 -q -L SAFE -E root_owner=1000:1000 /dev/mapper/made && cryptsetup close made", timeout=60)
+    vm.pull_out("safe")
+    time.sleep(1)
+    d.configure("")
+    windows = len(d.windows())
+    vm.plug_in(safe, "safe")
+    check(wait(lambda: len(d.windows()) > windows, 20, 0.5), "an encrypted one asks for its password", d.windows())
+    time.sleep(1.5)
+    vm.screenshot(out / "stick-password.png")
+    d.xdo("type", "open-sesame")
+    d.keys("Return")
+    check(wait(lambda: any(x["name"] == "SAFE" and x["folder"] for x in drives()), 20, 0.5), "and opens with it", drives())
+    fine, said = run("iterumctl drives remove SAFE")
+    check(fine and "crypt" not in vm.run("lsblk -nro TYPE"), "and is locked again afterwards", (said, vm.run("lsblk -nro NAME,TYPE")))
+    vm.pull_out("safe")
     print(f"[{check.name}] {check.count - len(check.failed)} of {check.count} passed", flush=True)
     return check.failed
 

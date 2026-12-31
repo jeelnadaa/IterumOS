@@ -331,7 +331,7 @@ impl State {
             p = Play { style: AnimationStyle::Fade, duration: Duration::from_millis(140), curve: Curve::Linear, from: 1.0 };
         }
         let now = self.now();
-        let names: Vec<(String, Rect, f64)> = self.screens.iter().filter(|s| !s.off).map(|s| (s.name.clone(), s.rect, s.scale())).collect();
+        let names: Vec<(String, Rect, f64)> = self.screens.iter().map(|s| (s.name.clone(), s.rect, s.scale())).collect();
         let old = self.with_renderer(|state, renderer| {
             let mut old = HashMap::new();
             for (name, area, scale) in names {

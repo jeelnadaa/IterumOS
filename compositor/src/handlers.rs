@@ -294,8 +294,7 @@ impl State {
 
     fn lock_commit(&mut self) {
         // Only tell the program "locked" once nothing else can be seen.
-        let ready =
-            self.screens.iter().filter(|s| !s.off).all(|s| self.lock.surfaces.get(&s.name).is_some_and(|l| has_picture(l.wl_surface())));
+        let ready = self.screens.iter().all(|s| self.lock.surfaces.get(&s.name).is_some_and(|l| has_picture(l.wl_surface())));
         if ready && self.lock.waiting.is_some() {
             self.lock.waiting_drawn = true;
         }

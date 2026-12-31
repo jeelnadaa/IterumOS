@@ -628,6 +628,23 @@ fn a_linked_file_stays_a_link_and_is_watched() {
     assert!(wait(), "a new file is noticed");
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn a_change_right_after_reading_is_noticed() {
+    use rustix::event::{PollFd, PollFlags, poll};
+    let s = Sandbox::new();
+    s.put("user/taskbar.kdl", "taskbar {\n    height 50\n}\n");
+    let (mut c, w) = iterum_config::Config::load_watched(s.paths(), vec![Taskbar::info(), Shortcuts::info(), Theme::info()], None);
+    let w = w.unwrap();
+    // The program isn't ready to listen yet. The news has to wait for it.
+    s.put("user/taskbar.kdl", "taskbar {\n    height 51\n}\n");
+    let mut fds = [PollFd::new(&w, PollFlags::IN)];
+    let now = rustix::event::Timespec { tv_sec: 0, tv_nsec: 0 };
+    assert_eq!(poll(&mut fds, Some(&now)).unwrap(), 1, "it waits already");
+    assert!(w.changed());
+    assert_eq!(c.reload(), ["taskbar"]);
+}
+
 #[test]
 fn the_state_folder_can_be_missing_or_damaged() {
     let s = Sandbox::new();

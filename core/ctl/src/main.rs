@@ -38,6 +38,11 @@ Windows and desktops
   devices, panels             names to use in your config files
   speed                       how fast the desktop draws and opens menus
   events                      print everything that happens, for scripts
+  screens on|off|main NAME    uses a screen or not, or makes it the main one
+  screens place NAME right-of NAME
+                              also: left-of, above, below, or a place such as 1920,0
+  screens mode NAME 1920x1080@60
+                              also: scale NAME 1.25, turn NAME left|right|half|normal, mirror NAME NAME|off
   screenshot FILE [screen=NAME | window=NUMBER | area=X,Y,W,H]
 
 System
@@ -56,6 +61,8 @@ Sound. NAME is a number from the list or a part of the name.
   sound program ID device NAME|standard
                               one program on its own device; also: volume PERCENT, mute on|off
   sound together NAME NAME…   the same sound on several; ends with: together off
+  sound noise on [NAME]|off   takes steady noise out of a microphone
+  sound hide|show NAME        leaves a device out of the lists on screen
   sound test NAME             a short tone, left and right
 
 Bluetooth. NAME is a part of the name, or the address.
@@ -66,6 +73,9 @@ Bluetooth. NAME is a part of the name, or the address.
   bluetooth rename NAME NEW   how it is called here
 
 Printers. NAME is a part of the name.
+  drives                      drives and sticks, and how full they are
+  drives connect|remove NAME  opens one, or lets go of it so that it can be pulled out
+  drives space                what takes space; also: clean previews
   printers                    printers near you, and what waits for them
   printers print NAME FILE    also: test NAME, standard NAME, resume NAME, cancel JOB
   printers add NAME ADDRESS   for one that isn't found by itself; also: remove NAME

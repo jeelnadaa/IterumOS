@@ -38,12 +38,12 @@ impl Drop for Listening {
 
 impl Live {
     pub fn start() -> Self {
-        Self::with_config(iterum_components::load())
+        Self::following(iterum_components::load_watched(None))
     }
 
     /// With what the user chose only for this program.
     pub fn start_for(app: &str) -> Self {
-        Self::with_config(iterum_components::load_for(app))
+        Self::following(iterum_components::load_watched(Some(app)))
     }
 
     /// From now on this shows and changes the settings of one design or one program.
@@ -56,10 +56,9 @@ impl Live {
         self.with(|c| c.scope().clone())
     }
 
-    fn with_config(config: Config) -> Self {
+    fn following((config, watcher): (Config, std::io::Result<Watcher>)) -> Self {
         let live = Self(Rc::new(Inner { config: RefCell::new(config), listeners: RefCell::default(), next: Cell::new(0) }));
-        let paths = live.0.config.borrow().paths().clone();
-        match Watcher::new(&paths) {
+        match watcher {
             Ok(watcher) => {
                 let weak = Rc::downgrade(&live.0);
                 glib_unix::unix_fd_add_local(watcher.as_fd().as_raw_fd(), glib::IOCondition::IN, move |_, _| {

@@ -309,9 +309,9 @@ What people expect to find without looking for it. Everything here can be done i
 | Printers and scanners | Found by themselves; standard printer, queue, two-sided, scan to a file |
 | Network | Wi-Fi, cable, hidden networks, hotspot, VPN, own DNS, proxy, metered connections, flight mode, sharing a password as a QR code |
 | Mouse, touchpad, keyboard, pen, controller | Own settings for *each* device, not only each kind; button and key changes; a page to test them |
-| USB and drives | Open, eject safely, format, check health, choose what happens when one is plugged in |
+| USB and drives | A stick or card connects by itself and says so, with buttons to open it and to remove it safely; what happens is a setting. An encrypted one asks for its password. Drives built into the PC, such as one of Windows, connect with a click and the administrator's password. Format and check health |
 | Standard programs | For the web, mail, music, pictures, video and every file type; ask each time or always |
-| Storage | What takes space, by kind and by program; clean up safely; warn before it is full |
+| Storage | How full each drive is and what takes space, by kind; clean up what is safe to lose; warn before it is full (less than 5 % or 5 GB left) |
 | Power | Saver, balanced or fast; when to dim, lock and sleep, with battery and with cable; battery limit; which program uses the most |
 | Programs | List, remove, reset, start with the PC, and their permissions, all in one place |
 | People | More than one person, each with own files and look; guest; what a child may use and how long |

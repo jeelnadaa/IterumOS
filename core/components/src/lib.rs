@@ -12,6 +12,7 @@ pub mod look;
 pub mod palette;
 pub mod parts;
 pub mod rules;
+pub mod screens;
 pub mod shell;
 pub mod windows;
 
@@ -61,6 +62,7 @@ pub fn all() -> Vec<&'static ComponentInfo> {
         Gestures::info(),
         HotCorners::info(),
         Sound::info(),
+        Drives::info(),
         Keyboard::info(),
         Mouse::info(),
         Touchpad::info(),
@@ -80,6 +82,12 @@ pub fn all() -> Vec<&'static ComponentInfo> {
 /// The settings as one program sees them: what was chosen only for it counts too.
 pub fn load_for(app: &str) -> iterum_config::Config {
     iterum_config::Config::load_for(iterum_config::Paths::standard(), all(), Some(app))
+}
+
+/// For a program that stays open and follows changes.
+#[cfg(target_os = "linux")]
+pub fn load_watched(app: Option<&str>) -> (iterum_config::Config, std::io::Result<iterum_config::Watcher>) {
+    iterum_config::Config::load_watched(iterum_config::Paths::standard(), all(), app)
 }
 
 pub fn load() -> iterum_config::Config {

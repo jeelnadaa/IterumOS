@@ -11,7 +11,7 @@ use iterum_components::{
     Power, Rules, Screens, Scrolling, Shortcuts, Snapping, Switcher, Tabs, Theme, Tiling, TitleBar, Touchpad, Wallpaper, Windows,
     palette::{self, Palette},
 };
-use iterum_config::{Config, Watcher};
+use iterum_config::Config;
 use smithay::desktop::PopupManager;
 use smithay::input::keyboard::XkbConfig;
 use smithay::input::keyboard::repeat::KeyRepeat;
@@ -303,6 +303,8 @@ pub struct State {
     pub binds: Binds,
 
     pub screens: Vec<Screen>,
+    /// Connected, but switched off in the settings.
+    pub screens_off: Vec<smithay::output::Output>,
     /// From the lowest to the one in front.
     pub windows: Vec<Win>,
     pub next_id: u64,
@@ -381,7 +383,7 @@ impl State {
             })
             .expect("the event loop accepts sources");
 
-        let config = iterum_components::load();
+        let (config, watcher) = iterum_components::load_watched(None);
         let set = Settings::read(&config);
         for p in config.problems() {
             warn!("{p}");
@@ -443,7 +445,6 @@ impl State {
         let mut binds = Binds::default();
         binds.set(config.get::<Shortcuts>().binds);
 
-        let watcher = Watcher::new(config.paths());
         match watcher {
             Ok(w) => {
                 let added = handle.insert_source(Generic::new(w, Interest::READ, Mode::Level), |_, watcher, state| {
@@ -480,6 +481,7 @@ impl State {
             set,
             binds,
             screens: vec![],
+            screens_off: vec![],
             windows: vec![],
             next_id: 1,
             active: None,

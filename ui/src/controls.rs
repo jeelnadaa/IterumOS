@@ -408,6 +408,14 @@ pub fn icon_button(icon: &str, tip: &str) -> gtk::Button {
     b
 }
 
+/// A button with a short text and a longer name for screen readers, such as "Test: Headset". GTK takes the
+/// text for the name when it made the label itself, so this makes its own.
+pub fn named_button(text: &str, name: &str) -> gtk::Button {
+    let b = gtk::Button::builder().child(&gtk::Label::new(Some(text))).valign(gtk::Align::Center).build();
+    b.update_property(&[Property::Label(name)]);
+    b
+}
+
 fn text(setting: &'static Setting, kind: TextKind, suggest: &'static str, get: Get, set: Set) -> Editor {
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     let entry = gtk::Entry::builder().width_chars(4).max_width_chars(24).valign(gtk::Align::Center).build();

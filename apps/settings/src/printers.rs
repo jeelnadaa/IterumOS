@@ -8,7 +8,7 @@ use std::time::Duration;
 use gtk::accessible::Property;
 use gtk::{gio, glib, prelude::*};
 use iterum_system::printers::{self, Job, Printer, Printers, State};
-use iterum_ui::controls::{fact, icon_button};
+use iterum_ui::controls::{fact, icon_button, named_button};
 use iterum_ui::tr;
 
 use crate::look::card;
@@ -94,11 +94,7 @@ impl Page {
 
     fn printer(self: &Rc<Self>, p: &Printer) -> gtk::ListBoxRow {
         let ends = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        let button = |words: String| {
-            let b = gtk::Button::builder().child(&gtk::Label::new(Some(&words))).valign(gtk::Align::Center).build();
-            b.update_property(&[Property::Label(&format!("{words}: {}", p.name))]);
-            b
-        };
+        let button = |words: String| named_button(&words, &format!("{words}: {}", p.name));
         let on = |b: &gtk::Button, f: fn(&Printer) -> Result<(), String>| {
             let (me, p) = (self.clone(), p.clone());
             b.connect_clicked(move |_| {

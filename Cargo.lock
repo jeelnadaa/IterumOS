@@ -1159,6 +1159,7 @@ dependencies = [
  "flate2",
  "iterum-components",
  "iterum-pictures",
+ "iterum-system",
  "quick-xml",
  "rustix 1.1.7",
  "serde",

@@ -7,7 +7,7 @@ use iter::boot::{self, Started};
 use iter::catalog::{self, Section};
 use iter::packages::{self, Package, Source};
 use iter::system::{Done, Root, as_root, is_root};
-use iter::{custom, firewall, language, people, snapshots, splash, update};
+use iter::{clean, custom, firewall, language, people, snapshots, splash, update};
 
 const HELP: &str = "\
 iter: programs and updates for IterumOS
@@ -41,6 +41,7 @@ The system
   firewall [on | off]       whether it is on, and what is open
   firewall allow WHAT...    let others in: a port such as 22/tcp, or ssh, web, files, phone, send, steam
   firewall forbid WHAT...   close it again
+  clean                     removes packages that are installed already, and unused parts of Flathub programs
   boot-animation apply      the one from your settings; instead of apply: default, for the usual one
   language [list | NAME]    the language for everyone, such as de_AT
   people                    who can use this PC
@@ -197,6 +198,13 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
             }
             Ok(())
         }
+        ["clean"] if is_root() => {
+            let free = clean::packages(&root)?;
+            // Only some have it, and without the network it still did its main work.
+            let _ = iter::system::show("flatpak", &["uninstall", "--unused", "--noninteractive"]);
+            println!("{} are free again.", iterum_system::load::size(free));
+            Ok(())
+        }
         ["firewall", "load"] if is_root() => firewall::load(&root),
         ["firewall", on @ ("on" | "off")] if is_root() => firewall::switch(*on == "on"),
         ["firewall", "allow", what @ ..] if is_root() && !what.is_empty() => firewall::allow(&root, what),
@@ -351,8 +359,8 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
             Ok(())
         }
         [
-            "update" | "language" | "people" | "firewall" | "channel" | "snapshot" | "rollback" | "forget" | "add-own" | "drop-own"
-            | "hook",
+            "update" | "language" | "people" | "firewall" | "clean" | "channel" | "snapshot" | "rollback" | "forget" | "add-own"
+            | "drop-own" | "hook",
             ..,
         ] if !is_root() => again(words, ask),
         [other, ..] => Err(format!("iter doesn't know \"{other}\" with these words. See: iter help")),

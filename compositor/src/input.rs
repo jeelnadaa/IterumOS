@@ -706,6 +706,10 @@ impl State {
     fn absolute<B: InputBackend, E: AbsolutePositionEvent<B>>(&self, event: &E) -> Option<Point<f64, Logical>> {
         // Virtual machines and remote desktops point at all screens together.
         let all = self.screens.iter().map(|s| s.rect).reduce(|a, b| a.merge(b))?;
+        // A window of another desktop shows only one of them.
+        let window =
+            matches!(self.backend, crate::backend::Backend::Window(_)).then(|| self.screen(crate::backend::window::NAME)).flatten();
+        let all = window.map_or(all, |s| s.rect);
         Some(event.position_transformed(all.size) + all.loc.to_f64())
     }
 
