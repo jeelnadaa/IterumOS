@@ -8,6 +8,7 @@
 
 use std::path::Path;
 
+use crate::secure;
 use crate::snapshots::{self, Snapshot};
 use crate::system::{Done, Root};
 
@@ -31,6 +32,11 @@ fn entry(title: &str, order: &str, folder: &str, options: &str) -> String {
     format!(
         "title    {title}\nsort-key iterum-{order}\nlinux    {folder}/vmlinuz-linux\ninitrd   {folder}/initramfs-linux.img\noptions  {options}\n"
     )
+}
+
+/// The same for a PC with Secure Boot, where all of it is one signed file.
+fn signed_entry(title: &str, order: &str, file: &str) -> String {
+    format!("title    {title}\nsort-key iterum-{order}\nefi      {file}\n")
 }
 
 fn names(root: &Root) -> Vec<String> {
@@ -98,16 +104,36 @@ pub fn write_menu(root: &Root, all: &[Snapshot], unproven: bool) -> Done {
         (false, Some(n)) => n,
         (false, None) => "iterum.conf".into(),
     };
-    root.write(&format!("{ENTRIES}/{mine}"), &entry("IterumOS", "0", "", usual))?;
+    // With Secure Boot each entry is one signed file. Those of older states never change once they are made.
+    let signed = secure::is_signed(root);
+    let mut files = vec!["iterum".to_string()];
+    if signed {
+        secure::unify(root, "iterum", "", usual)?;
+    }
+    let text = if signed { signed_entry("IterumOS", "0", &secure::file_of("iterum")) } else { entry("IterumOS", "0", "", usual) };
+    root.write(&format!("{ENTRIES}/{mine}"), &text)?;
     let mut kept = vec![mine];
     for (i, s) in old.iter().enumerate() {
         let name = format!("iterum-{:06}.conf", s.number);
         let options = command_line(usual, &format!("@snapshots/{}", s.number));
-        root.write(&format!("{ENTRIES}/{name}"), &entry(&title(s), &format!("{}", i + 1), &format!("/iterum/{}", s.number), &options))?;
+        let (folder, file) = (format!("/iterum/{}", s.number), format!("iterum-{:06}", s.number));
+        let text = if signed {
+            if !root.at(&format!("/boot{}", secure::file_of(&file))).exists() {
+                secure::unify(root, &file, &folder, &options)?;
+            }
+            signed_entry(&title(s), &format!("{}", i + 1), &secure::file_of(&file))
+        } else {
+            entry(&title(s), &format!("{}", i + 1), &folder, &options)
+        };
+        root.write(&format!("{ENTRIES}/{name}"), &text)?;
+        files.push(file);
         kept.push(name);
     }
     for n in before.iter().filter(|n| !kept.contains(n)) {
         std::fs::remove_file(root.at(&format!("{ENTRIES}/{n}"))).map_err(|e| format!("{n}: {e}"))?;
+    }
+    if signed {
+        secure::tidy(root, &files);
     }
     Ok(())
 }

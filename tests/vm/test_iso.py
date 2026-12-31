@@ -45,30 +45,17 @@ def start_checks(iso, out, uefi):
                 if "stopped" in str(e):
                     raise
             if vm.agent_ready:
-                done = vm.run("systemctl is-active getty@tty1.service", check=False)[0] == 0
+                done = vm.run("pgrep -u live -x iterum-shell", check=False)[0] == 0
         check(frames >= 3, "the boot animation is on screen while starting", f"{frames} pictures")
         check(amber >= 1, "the logo reaches its finished shape", f"{amber} pictures")
-        check(done, "the login appears", f"{time.monotonic() - vm.started:.0f} s after power on")
+        check(done, "the desktop appears", f"{time.monotonic() - vm.started:.0f} s after power on")
         vm.wait("systemctl is-system-running | grep -qE 'running|degraded'", 60)
         check(vm.run("cat /sys/firmware/efi/fw_platform_size 2>/dev/null || echo none") == ("64" if uefi else "none"), "started with the right firmware type")
         failed = vm.run("systemctl --failed --plain --no-legend")
         check(failed == "", "no service failed", failed)
-        try:
-            vm.wait("grep -q 'login:' /dev/vcs1", 15)
-            check(True, "the screen shows a login prompt")
-        except Exception as e:
-            check(False, "the screen shows a login prompt", e)
-        vm.screenshot(out / f"{check.name}-login.png")
-        vm.type("live\n")
-        try:
-            vm.wait("loginctl list-sessions --no-legend | grep -q ' live .*tty1'", 15)
-            check(True, "typing the user name on the keyboard logs in")
-        except Exception as e:
-            check(False, "typing the user name on the keyboard logs in", e)
-        vm.type("sudo id -u > /tmp/admin\n")
-        time.sleep(1)
-        check(vm.run("cat /tmp/admin", check=False)[1] == "0", "the live user can do admin tasks")
-        vm.screenshot(out / f"{check.name}-shell.png")
+        time.sleep(3)
+        vm.screenshot(out / f"{check.name}-desktop.png")
+        check(vm.run("runuser -u live -- sudo -n id -u", check=False)[1].strip() == "0", "the live user can do admin tasks")
         check(vm.run("passwd -S root | cut -d' ' -f2") == "L", "root can't log in with a password")
         try:
             vm.wait("nmcli -t -f STATE general | grep -qx connected", 30)
@@ -76,8 +63,9 @@ def start_checks(iso, out, uefi):
             check(True, "the network works, including names and encryption")
         except Exception as e:
             check(False, "the network works", e)
-        # udp 68 and 546 are how the PC gets its network address.
-        listening = vm.run("ss -Hltnu | grep -vE '127\\.0\\.0\\.|\\[::1\\]|%lo|:68 |:546 ' || true")
+        # udp 68 and 546 are how the PC gets its network address. Avahi (5353) hears of printers, and its
+        # own ports are for answers to its questions; the firewall lets nobody else in.
+        listening = vm.run("ss -Hltnup | grep -vE '127\\.0\\.0\\.|\\[::1\\]|%lo|:68 |:546 ' | grep -v avahi || true")
         check(listening == "", "no program accepts connections from the network", listening.replace("\n", " | "))
         print(vm.run("systemd-analyze; free -m | head -2; df -h / | tail -1"), flush=True)
         vm.run("systemctl poweroff", check=False)
@@ -95,7 +83,12 @@ def caps_checks(iso, out):
     with VM(iso=iso, memory=1536, units={"iterum-ask.service": ASK}) as vm:
         vm.wait_ready(90)
         vm.wait("pgrep -f 'plymouth ask-for-password'", 60)
-        time.sleep(1.5)
+        # The box comes a moment after the question. Its upper and lower edge are long bright lines.
+        edge = lambda im: sum(all(sum(im.getpixel((x, y))) > 250 for x in range(im.width // 2 - 140, im.width // 2 + 140)) for y in range(im.height // 2, im.height))  # noqa: E731
+        end = time.monotonic() + 30
+        while edge(vm.screenshot()) < 2 and time.monotonic() < end:
+            time.sleep(0.3)
+        time.sleep(0.5)
         plain = vm.screenshot(out / "password.png")
         # The warning is the only thing below the password box.
         below = (plain.width // 4, plain.height * 78 // 100, plain.width * 3 // 4, plain.height * 85 // 100)
@@ -106,7 +99,7 @@ def caps_checks(iso, out):
         vm.keys("caps_lock")
         time.sleep(1)
         off = vm.screenshot(out / "password-caps-off.png")
-        check(near(plain, FOREGROUND) > 500, "the password screen is shown during a real start")
+        check(near(plain, FOREGROUND) > 500 and edge(plain) >= 2, "the password screen is shown during a real start")
         check(warning(plain) == 0, "no Caps Lock warning before the key is pressed", f"{warning(plain)} pixels")
         check(warning(on) > 60, "Caps Lock on shows the warning", f"{warning(on)} pixels")
         check(warning(off) == 0, "Caps Lock off removes it", f"{warning(off)} pixels")

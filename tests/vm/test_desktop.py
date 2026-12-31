@@ -28,6 +28,7 @@ def main(iso, out):
         check(len(set(im.resize((64, 40)).get_flattened_data())) > 10, "and shows something")
         panels = lambda: [p["name"] for p in d.ask("panels")["panels"]]  # noqa: E731
         check(wait(lambda: "iterum-menu-welcome" in panels(), 15), "it asks where the user comes from", panels())
+        wait(lambda: any(p["name"] == "iterum-menu-welcome" and p["keyboard"] for p in d.ask("panels")["panels"]), 30)
         time.sleep(2)  # As long as anyone needs to read it.
         d.keys("Return")
         check(wait(lambda: "iterum-menu-welcome" not in panels() and "iterum-taskbar" in panels(), 10), "Enter takes Windows and shows the taskbar", panels())
@@ -46,6 +47,10 @@ def main(iso, out):
         check(vm.run("systemctl --failed --plain --no-legend") == "", "no service failed", vm.run("systemctl --failed --plain --no-legend"))
         check("On. Nothing from outside" in vm.run("iter firewall") and "policy drop" in vm.run("nft list table inet iterum"), "the firewall is on", vm.run("iter firewall"))
         idle = vm.run("p=$(pgrep -x iterum-composit); a=$(cut -d' ' -f14,15 /proc/$p/stat | tr ' ' +); sleep 5; b=$(cut -d' ' -f14,15 /proc/$p/stat | tr ' ' +); echo $(( (b) - (a) )); grep VmRSS /proc/$p/status", timeout=20)
+        kinds = "avdec_h264 avdec_h265 avdec_aac vp9dec dav1ddec opusdec flacdec mpg123audiodec"
+        lost = vm.run(f"for k in {kinds}; do gst-inspect-1.0 --exists $k 2>/dev/null || echo $k; done").split()
+        check(not [k for k in lost if k != "dav1ddec"], "usual videos and music can be played", lost)
+        check(vm.run("ls /usr/share/vulkan/icd.d").count("json") >= 2, "games find Vulkan for Intel and AMD", vm.run("ls /usr/share/vulkan/icd.d"))
         check("Inter" in vm.run("fc-match Inter"), "the interface font is there", vm.run("fc-match Inter"))
         check(int(idle.split()[0]) <= 5, "nothing is drawn while nothing happens", idle.replace("\n", " "))
         failed += check.failed
@@ -110,7 +115,7 @@ def permission(vm, d, out):
     check("gnome-calculator" not in vm.run("pacman -Qq"), "saying yes removes it", vm.run("cat /tmp/removed")[-600:])
     # Somebody new, a password, rights, and gone again.
     vm.run("echo first-word | iter people add eve Eve Example")
-    check("eve            Eve Example\n" in vm.run("iter people; echo") and vm.run("ls -d /home/eve", check=False)[0] == 0, "a new person has a home", vm.run("iter people"))
+    check(any(line.split() == ["eve", "Eve", "Example"] for line in vm.run("iter people").splitlines()) and vm.run("ls -d /home/eve", check=False)[0] == 0, "a new person has a home", vm.run("iter people"))
     old = vm.run("grep ^eve: /etc/shadow")
     vm.run("echo second-word | iter people password eve; iter people admin eve on")
     check(vm.run("grep ^eve: /etc/shadow") != old and "Eve Example  (administrator)" in vm.run("iter people"), "a new password, and rights", vm.run("iter people"))
@@ -202,7 +207,8 @@ def locking(vm, d, out):
     locked = lambda: d.state()["locked"]  # noqa: E731
     w = d.terminal("Secret")["id"]
     d.keys("super+l")
-    check(wait(locked, 8), "Win+L locks")
+    check(wait(locked, 2), "Win+L locks at once")
+    check(wait(lambda: d.under(640, 400) == "lock screen", 15), "and the lock screen comes", d.under(640, 400))
     time.sleep(1.5)
     vm.screenshot(out / "locked.png")
     check(d.under(640, 400) == "lock screen", "nothing of the desktop can be reached", d.under(640, 400))

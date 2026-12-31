@@ -8,6 +8,7 @@ use smithay::backend::renderer::{ImportDma, ImportMemWl};
 use smithay::backend::winit::{self, WinitEvent, WinitGraphicsBackend};
 use smithay::output::{Mode, Output, PhysicalProperties, Subpixel};
 use smithay::utils::Transform;
+use smithay::wayland::dmabuf::DmabufFeedbackBuilder;
 use tracing::warn;
 
 use super::{Backend, Drawn};
@@ -33,7 +34,12 @@ pub fn start(state: &mut State) -> Result<(), Box<dyn std::error::Error>> {
     state.proto.shm.update_formats(backend.renderer().shm_formats());
     let formats = backend.renderer().dmabuf_formats();
     let dh = state.dh.clone();
-    state.proto.dmabuf.create_global::<State>(&dh, formats);
+    // The same version of the protocol as on a real screen, though here no graphics card stands behind it.
+    // Some programs, such as screen recorders, take nothing older.
+    match DmabufFeedbackBuilder::new(0, formats.iter().copied().collect::<Vec<_>>()).build() {
+        Ok(f) => drop(state.proto.dmabuf.create_global_with_default_feedback::<State>(&dh, &f)),
+        Err(_) => drop(state.proto.dmabuf.create_global::<State>(&dh, formats)),
+    }
 
     let output = Output::new(
         NAME.into(),

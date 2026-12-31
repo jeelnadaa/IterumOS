@@ -43,6 +43,8 @@ Windows and desktops
                               also: left-of, above, below, or a place such as 1920,0
   screens mode NAME 1920x1080@60
                               also: scale NAME 1.25, turn NAME left|right|half|normal, mirror NAME NAME|off
+  record [FILE] [screen=NAME | window=NUMBER | area=X,Y,W,H] [--sound] [--microphone]
+                              a video, until: record stop
   screenshot FILE [screen=NAME | window=NUMBER | area=X,Y,W,H]
 
 System
@@ -73,6 +75,7 @@ Bluetooth. NAME is a part of the name, or the address.
   bluetooth rename NAME NEW   how it is called here
 
 Printers. NAME is a part of the name.
+  power [saver|balanced|fast] speed or a longer battery; also: limit on|off, stops charging at 80 %
   drives                      drives and sticks, and how full they are
   drives connect|remove NAME  opens one, or lets go of it so that it can be pulled out
   drives space                what takes space; also: clean previews

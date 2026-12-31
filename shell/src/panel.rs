@@ -63,6 +63,16 @@ pub enum Place {
     Middle,
     /// The whole screen.
     Full,
+    /// Where the pointer is.
+    At(i32, i32),
+}
+
+impl Place {
+    /// "240,120", or another place when there is none.
+    pub fn at(text: &str, other: Self) -> Self {
+        let number = |t: &str| t.trim().parse().ok();
+        text.split_once(',').and_then(|(x, y)| Some(Self::At(number(x)?, number(y)?))).unwrap_or(other)
+    }
 }
 
 type Filler = Box<dyn Fn()>;
@@ -209,6 +219,16 @@ impl Menu {
             glib::Propagation::Proceed
         });
         me.window.add_controller(keys);
+        // What asked for the keyboard before the window was really there didn't get it. On a slow PC that
+        // left a question nobody could answer with the keys.
+        me.window.connect_is_active_notify(|w| {
+            let w = w.clone();
+            glib::idle_add_local_once(move || {
+                if w.is_active() && gtk::prelude::GtkWindowExt::focus(&w).is_none() {
+                    w.child_focus(gtk::DirectionType::TabForward);
+                }
+            });
+        });
         let weak = Rc::downgrade(&me);
         me.window.connect_is_active_notify(move |w| {
             if let Some(m) = weak.upgrade().filter(|m| !w.is_active() && w.is_visible() && !m.sticky.get()) {
@@ -314,6 +334,20 @@ impl Menu {
             Side::Bottom
         };
         let upright = matches!(side, Side::Left | Side::Right);
+        if let Place::At(x, y) = self.place.get() {
+            self.grow(None, None, 0);
+            let screen = monitor(&s.desk.active_screen()).map_or((1280, 800), |m| (m.geometry().width(), m.geometry().height()));
+            let (_, wide, _, _) = self.content.measure(gtk::Orientation::Horizontal, -1);
+            let (_, tall, _, _) = self.content.measure(gtk::Orientation::Vertical, wide);
+            // To the other side of the pointer where it wouldn't fit.
+            let fit = |at: i32, size: i32, all: i32| if at + size + 4 > all { (at - size).max(4) } else { at };
+            w.set_exclusive_zone(-1);
+            for (e, at) in [(Edge::Left, fit(x, wide, screen.0)), (Edge::Top, fit(y, tall, screen.1))] {
+                w.set_anchor(e, true);
+                w.set_margin(e, at);
+            }
+            return;
+        }
         if let Some((frame, bar_at)) = crate::style::frame_of(&s.live).filter(|_| self.place.get() != Place::Full) {
             self.arrange_in_frame(side, bar_at, frame.size as i32);
             return;
@@ -331,7 +365,7 @@ impl Menu {
                 w.set_anchor(if upright { Edge::Bottom } else { Edge::Right }, true);
             }
             Place::Upper => self.hang(top.enabled),
-            Place::Middle => {}
+            Place::Middle | Place::At(..) => {}
             Place::Full => {
                 for e in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] {
                     w.set_anchor(e, true);

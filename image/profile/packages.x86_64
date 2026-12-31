@@ -55,6 +55,9 @@ gvfs
 xdg-user-dirs
 libheif
 webp-pixbuf-loader
+# Usual videos and music such as MP4 and AAC, decoded by the graphics card where it can.
+gst-libav
+gst-plugin-va
 
 # Sound
 pipewire

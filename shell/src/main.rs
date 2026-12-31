@@ -6,6 +6,7 @@
 //! the compositor over the control socket. If it crashes, windows stay open and
 //! `iterum-session` starts it again.
 
+mod adapt;
 mod apps;
 mod bar;
 mod clip;
@@ -13,11 +14,13 @@ mod desk;
 mod dock;
 mod dress;
 mod drives;
+mod edit;
 mod menubar;
 mod notify;
 mod panel;
 mod permit;
 mod quick;
+mod record;
 mod search;
 mod shot;
 mod small;
@@ -155,6 +158,7 @@ impl Shell {
         self.small.first_start();
         // The desktop is there first. Other programs start later anyway.
         glib::timeout_add_local_once(std::time::Duration::from_millis(400), dress::start);
+        glib::timeout_add_local_once(std::time::Duration::from_millis(1200), adapt::start);
     }
 
     /// Taskbar, Dock and menu bar on each screen, as the settings say.

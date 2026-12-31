@@ -11,11 +11,11 @@ use std::time::Duration;
 use smithay::backend::allocator::dmabuf::{AsDmabuf, Dmabuf};
 use smithay::backend::allocator::format::FormatSet;
 use smithay::backend::allocator::gbm::{GbmAllocator, GbmBufferFlags, GbmDevice};
-use smithay::backend::allocator::{Allocator, Fourcc, Modifier};
-use smithay::backend::drm::compositor::FrameFlags;
+use smithay::backend::allocator::{Allocator, Buffer as Memory, Fourcc, Modifier};
+use smithay::backend::drm::compositor::{FrameFlags, PrimaryPlaneElement, RenderFrameResult};
 use smithay::backend::drm::exporter::gbm::GbmFramebufferExporter;
 use smithay::backend::drm::output::{DrmOutput, DrmOutputManager, DrmOutputRenderElements};
-use smithay::backend::drm::{DrmDevice, DrmDeviceFd, DrmEvent, DrmEventMetadata, DrmEventTime, DrmNode, NodeType};
+use smithay::backend::drm::{DrmDevice, DrmDeviceFd, DrmEvent, DrmEventMetadata, DrmEventTime, DrmNode, Framebuffer, NodeType};
 use smithay::backend::egl::context::ContextPriority;
 use smithay::backend::egl::{EGLContext, EGLDevice, EGLDisplay};
 use smithay::backend::input::InputEvent;
@@ -416,7 +416,10 @@ impl Cards {
         let result = out
             .surface
             .render_frame(&mut card.renderer, &elements, back, FrameFlags::DEFAULT)
-            .map(|r| (r.is_empty, r.states))
+            .map(|r| {
+                wait_until_drawn(&r);
+                (r.is_empty, r.states)
+            })
             .map_err(|e| e.to_string());
         match result {
             Ok((true, states)) => (Drawn::Same, Some(states)),
@@ -496,10 +499,22 @@ impl Cards {
         if r.is_empty {
             return Ok((Drawn::Same, Some(states)));
         }
+        wait_until_drawn(&r);
         drop(r);
         let feedback = state.feedback(&out.output, &states);
         out.surface.queue_frame(Some(feedback))?;
         Ok((Drawn::Sent, Some(states)))
+    }
+}
+
+/// Most graphics cards are told to show a picture only when it is finished. Those that can't be told would
+/// show it with holes, so here the desktop waits.
+fn wait_until_drawn<B: Memory, F: Framebuffer, E>(r: &RenderFrameResult<'_, B, F, E>) {
+    if r.needs_sync()
+        && let PrimaryPlaneElement::Swapchain(e) = &r.primary_element
+        && let Err(e) = e.sync.wait()
+    {
+        warn!("Waiting for the graphics card was broken off: {e:?}");
     }
 }
 

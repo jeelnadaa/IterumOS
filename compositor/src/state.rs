@@ -281,6 +281,9 @@ pub struct Lock {
     pub waiting: Option<smithay::wayland::session_lock::SessionLocker>,
     /// The lock screen has a picture on every screen.
     pub waiting_drawn: bool,
+    /// When everything was closed off. The last picture stays for a moment, so that the screen doesn't
+    /// flash black before the lock screen is there. Nothing in it can be used any more.
+    pub since: Option<std::time::Duration>,
 }
 
 pub struct State {
@@ -425,6 +428,7 @@ impl State {
             copy_capture: ImageCopyCaptureState::new_with_filter::<Self, _>(&dh, trusted),
         };
         CursorShapeManagerState::new::<Self>(&dh);
+        crate::screencopy::offer(&dh, |c| c.get_data::<Client>().is_none_or(|c| c.security.is_none()));
         TextInputManagerState::new::<Self>(&dh);
         InputMethodManagerState::new::<Self, _>(&dh, trusted);
         VirtualKeyboardManagerState::new::<Self, _>(&dh, trusted);

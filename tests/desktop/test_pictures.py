@@ -135,7 +135,9 @@ def look(check, design):
                 wait(lambda w=w: not d.window(w), 5)
                 time.sleep(0.4)
             d.do("lock")
-            check(wait(lambda: d.state().get("locked"), 20), "the lock screen comes")
+            # The PC counts as locked at once, before the lock screen has drawn anything.
+            face = Eyes(d, "iterum-lock")
+            check(wait(lambda: d.state().get("locked") and face.all("password text", "Password"), 20), "the lock screen comes")
             time.sleep(1.5)
             compare(d, "lock")
 

@@ -192,32 +192,36 @@ impl State {
                     .collect(),
             ),
             Request::Speed => Reply::Speed(self.speeds.take()),
-            Request::Panels => Reply::Panels(
-                self.screens
-                    .iter()
-                    .flat_map(|s| {
-                        let map = layer_map_for_output(&s.output);
-                        let all: Vec<Panel> = map
-                            .layers()
-                            // One that asked for its place but hasn't drawn anything isn't there yet.
-                            .filter(|l| crate::handlers::has_picture(l.wl_surface()))
-                            .filter_map(|l| {
-                                let g = map.layer_geometry(l)?;
-                                Some(Panel {
-                                    name: l.namespace().into(),
-                                    screen: s.name.clone(),
-                                    layer: format!("{:?}", l.layer()).to_lowercase(),
-                                    x: g.loc.x + s.rect.loc.x,
-                                    y: g.loc.y + s.rect.loc.y,
-                                    width: g.size.w,
-                                    height: g.size.h,
+            Request::Panels => {
+                let keys = self.seat.get_keyboard().and_then(|k| k.current_focus());
+                Reply::Panels(
+                    self.screens
+                        .iter()
+                        .flat_map(|s| {
+                            let map = layer_map_for_output(&s.output);
+                            let all: Vec<Panel> = map
+                                .layers()
+                                // One that asked for its place but hasn't drawn anything isn't there yet.
+                                .filter(|l| crate::handlers::has_picture(l.wl_surface()))
+                                .filter_map(|l| {
+                                    let g = map.layer_geometry(l)?;
+                                    Some(Panel {
+                                        name: l.namespace().into(),
+                                        screen: s.name.clone(),
+                                        layer: format!("{:?}", l.layer()).to_lowercase(),
+                                        x: g.loc.x + s.rect.loc.x,
+                                        y: g.loc.y + s.rect.loc.y,
+                                        width: g.size.w,
+                                        height: g.size.h,
+                                        keyboard: keys.as_ref() == Some(l.wl_surface()),
+                                    })
                                 })
-                            })
-                            .collect();
-                        all
-                    })
-                    .collect(),
-            ),
+                                .collect();
+                            all
+                        })
+                        .collect(),
+                )
+            }
             Request::Capture { target, max_width, max_height, path } => match self.capture_to_file(&target, max_width, max_height, &path) {
                 Ok((width, height)) => Reply::Picture { width, height },
                 Err(e) => Reply::Error(e),

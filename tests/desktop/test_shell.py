@@ -3,6 +3,7 @@
 
 Run on Linux:  python3 tests/desktop/test_shell.py [NAME OF ONE GROUP]
 """
+import json
 import os
 import random
 import re
@@ -783,6 +784,121 @@ def first_start(check):
         check("iterum-menu-welcome" not in panels(), "without asking again")
 
 
+def recording(check):
+    """SPEC 2.9: a video of the screen or a part of it, with sound, and a sign on the bar."""
+    videos = lambda d: sorted((d.home / "Videos").glob("*.mp4"))  # noqa: E731
+
+    def about(f):
+        """Size, seconds, and whether there is sound."""
+        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height:format=duration", "-of", "json", str(f)], capture_output=True, text=True)
+        v = json.loads(r.stdout or "{}")
+        s = {x["codec_type"]: x for x in v.get("streams", [])}
+        return (s.get("video", {}).get("width"), s.get("video", {}).get("height")), float(v.get("format", {}).get("duration", 0)), "audio" in s
+
+    def last_picture(f, d):
+        to = d.home / "last.png"
+        # A still picture is stored once, however long it stays, so the last one is found by reading all.
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(f), "-fps_mode", "passthrough", "-update", "1", str(to)], check=True)
+        from PIL import Image
+        return Image.open(to).convert("RGB")
+
+    with SoundServer() as s:
+        s.plug_in("speakers", "Built-in speakers")
+        s.plug_in("mic", "Built-in microphone", microphone=True)
+        s.pactl("set-default-sink", "speakers")
+        s.pactl("set-default-source", "mic")
+        with Shell(env={"PATH": f"{BIN}:{os.environ['PATH']}", "PULSE_SERVER": f"unix:{s.env['XDG_RUNTIME_DIR']}/pulse/native", "PIPEWIRE_REMOTE": f"{s.env['XDG_RUNTIME_DIR']}/pipewire-0"}) as d:
+            e = d.eyes
+            ctl = lambda *a: subprocess.run([BIN / "iterumctl", "record", *a], env=d.env, capture_output=True, text=True, timeout=40)  # noqa: E731
+            r = ctl("stop")
+            check(r.returncode != 0 and "Nothing is being recorded" in r.stderr, "ending nothing is explained", r.stderr)
+            w = d.terminal("Film", (400, 300))
+            p = d.start(BIN / "iterumctl", "record", f"window={w['id']}", "--sound", "--microphone")
+            sign = lambda: [n for n in e.names("button") if n.startswith("Recording. End it")]  # noqa: E731
+            check(wait(sign, 8), "a sign on the bar says that it records", e.names("button"))
+            time.sleep(1)
+            d.picture(Path("out") / "recording.png")
+            subprocess.run([BIN / "iterumctl", "set", "theme.accent", "#18B7A6"], env=d.env, check=True)
+            d.xdo("type", "--delay", "60", "something new")
+            time.sleep(1.5)
+            r = ctl("stop")
+            check(r.returncode == 0 and len(videos(d)) == 1, "it ends by command, and the file is there", (r.stdout, r.stderr, videos(d)))
+            size, seconds, sound = about(videos(d)[0])
+            check(size == (w["width"] // 2 * 2, w["height"] // 2 * 2), "the size of the window", (size, w))
+            check(seconds > 1 and sound, "with time and sound", (seconds, sound))
+            im = last_picture(videos(d)[0], d)
+            near_blue = sum(near(im.resize((40, 30)).getpixel((x, y)), (0x20, 0x40, 0x60), 30) for x in range(40) for y in range(30))
+            check(near_blue > 500, "and the window is what is seen", near_blue)
+            check(not [m for m in s.json("list", "modules") if "iterum-record" in (m["argument"] or "")], "nothing of it is left in the sound system")
+            check(wait(lambda: not sign(), 5), "the sign is gone", sign())
+            p.wait(5)
+
+            # With the tools: video, whole screen, and ended by a click on the sign.
+            d.do("screenshot", to="tools")
+            wait(lambda: e.all("toggle button", "Video") or e.all("radio button", "Video"), 6)
+            time.sleep(0.4)
+            v = (e.all("toggle button", "Video") or e.all("radio button", "Video"))[0]
+            e.press(v["role"], "Video")
+            check(wait(lambda: e.all("check box", "Microphone"), 3), "for a video it asks for the sound", e.names())
+            d.picture(Path("out") / "record-tools.png")
+            e.press("button", "Whole screen")
+            check(wait(sign, 8), "it begins", e.names("button"))
+            d.do("open", app="org.iterum.Terminal")
+            time.sleep(2.5)
+            e.press("button", "Recording. End it: ")
+            check(wait(lambda: len(videos(d)) == 2 and not sign(), 15), "a click on the sign ends it", videos(d))
+            check(wait(lambda: [n for n in e.names() if "The recording is saved" in n], 5), "and a message has the video")
+            size, seconds, sound = about(videos(d)[1])
+            check(size == (W, H) and not sound, "the whole screen, silent as wished", (size, sound))
+            # Other programs of Linux can take pictures too.
+            grim = subprocess.run(["grim", str(d.home / "grim.png")], env=d.env, capture_output=True, text=True)
+            from PIL import Image
+            check(grim.returncode == 0 and Image.open(d.home / "grim.png").size == (W, H), "the usual picture tool of Linux works", grim.stderr)
+
+
+def visual_editor(check):
+    """SPEC 5.3: click a part of the desktop and change it where it is."""
+    with Shell() as d:
+        e = Eyes(d)
+        panels = lambda: {p["name"]: p for p in d.ask("panels")["panels"]}  # noqa: E731
+        w = d.terminal("Mine")["id"]
+        d.click(1200, 60, button=3)
+        check(d.opens("menu-desktop") and abs(panels()["iterum-menu-desktop"]["y"] - 60) < 3, "a right click on the desktop opens its menu there", panels().get("iterum-menu-desktop"))
+        m = panels()["iterum-menu-desktop"]
+        check(m["x"] + m["width"] <= W, "all of it is on the screen", m)
+        e.press("button", "Change the desktop")
+        check(wait(lambda: "iterum-edit" in panels(), 5), "it leads to the editor", list(panels()))
+        wait(lambda: e.all("button", "Taskbar"), 5)
+        names = {x["name"] for x in e.all("button")}
+        check({"Taskbar", "Wallpaper", "Windows", "Title bar", "Start menu", "Window switcher"} <= names, "every part can be chosen", sorted(names))
+        time.sleep(0.5)
+        d.picture(Path("out") / "editor.png")
+        # As a new user does it: click the bar itself.
+        d.click(300, H - 30)
+        check(wait(lambda: e.all("slider", "Height"), 5), "a click on the taskbar shows its settings", e.names("heading"))
+        time.sleep(0.5)
+        d.picture(Path("out") / "editor-taskbar.png")
+        bar = lambda: panels().get("iterum-taskbar", {"height": 0})["height"]  # noqa: E731
+        before = bar()
+        e.press("switch", "Labels")
+        check(wait(lambda: "labels #true" in d.config_text(), 5), "a change is there at once", d.config_text())
+        subprocess.run([BIN / "iterumctl", "set", "taskbar.height", "72"], env=d.env, check=True)
+        check(wait(lambda: bar() > before, 5), "the editor follows what else changes", (before, bar()))
+        part = lambda: next((x for x in e.all("button", "Taskbar") if x["width"] > 300), None)  # noqa: E731
+        check(wait(lambda: part() and part()["height"] == bar(), 4), "and its frame lies around the new size", (part(), bar()))
+        e.press("button", "Take it all back")
+        check(wait(lambda: bar() == before and "labels" not in d.config_text(), 6), "everything can be taken back at once", (bar(), before, d.config_text()))
+        d.keys("Escape")
+        check(wait(lambda: not e.all("slider", "Height"), 3) and "iterum-edit" in panels(), "Esc goes back to the choice")
+        d.keys("Escape")
+        check(wait(lambda: "iterum-edit" not in panels(), 3) and d.window(w), "and then out", list(panels()))
+        # The switcher isn't on the screen, but can be changed too.
+        d.do("customize", to="switcher")
+        check(wait(lambda: any("switcher" in n.lower() for n in e.names("heading")), 5), "what isn't on the screen can be chosen too", e.names("heading"))
+        e.press("button", "Done")
+        check(wait(lambda: "iterum-edit" not in panels(), 3), "Done closes it")
+
+
 def tour(check):
     """SPEC 7: a tour that waits until each thing was really done, and ends with a real change."""
     with Desktop(shell=True) as d:
@@ -848,9 +964,13 @@ def locking(check):
     with Shell() as d:
         t = d.terminal()["id"]
         locked = lambda: d.state()["locked"]  # noqa: E731
-        d.keys("super+l")
-        check(wait(locked, 10), "Win+L locks")
-        time.sleep(1.5)
+        # Nobody may use anything from that moment on, however long the lock screen takes to start.
+        d.xdo("key", "super+l", "a", "b", "alt+F4")
+        check(wait(locked, 0.5, 0.005), "Win+L locks at once")
+        check(d.window(t), "and keys pressed right after it reach nothing")
+        eyes = Eyes(d, "iterum-lock")
+        wait(lambda: eyes.all("password text", "Password"), 15)
+        time.sleep(1)
         d.picture(Path("out") / "locked.png")
         check(d.under(W / 2, H / 2) == "lock screen", "the desktop is covered", d.under(W / 2, H / 2))
         frame = d.window(t)
@@ -858,7 +978,6 @@ def locking(check):
         time.sleep(0.3)
         check(d.window(t), "a click where the close button was does nothing")
         d.click(W / 2, 503)
-        eyes = Eyes(d, "iterum-lock")
         check(eyes.one("password text", "Password")["focused"], "the keyboard is in the password field")
         d.xdo("type", "nonsense")
         d.keys("Return")
@@ -902,4 +1021,4 @@ def resting(check):
 
 
 if __name__ == "__main__":
-    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, sound_kept, small_menus, screenshots, tray, mac, first_start, tour, from_hyprland, locking, resting])
+    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, sound_kept, small_menus, screenshots, tray, mac, first_start, recording, visual_editor, tour, from_hyprland, locking, resting])

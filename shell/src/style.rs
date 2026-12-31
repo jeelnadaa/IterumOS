@@ -143,6 +143,16 @@ window.bare .emoji-sheet { padding: 0; }
 .overview .desk.here { border-color: @it_accent_shape; }
 
 .note { background: alpha(@it_tint, it_note); color: @it_text; border: 1px solid alpha(@it_line, 0.9); border-radius: it_cornerspx; padding: 12px; }
+.recording { background: #E5484D; border-radius: 99px; }
+.edit { background: alpha(black, 0.28); }
+/* Nothing softens what is behind these, so they aren't see-through. */
+window .edit .sheet { background: mix(@it_tint, @it_surface, 0.4); opacity: 1; }
+.edit.busy button.edit-part:not(.chosen):not(:hover) { outline: none; }
+.edit button.edit-part { background: transparent; border: none; box-shadow: none; border-radius: 12px; padding: 0; outline: 2px dashed alpha(white, 0.45); outline-offset: -2px; transition: outline-color 120ms, background 120ms; }
+.edit button.edit-part.ground { outline: none; border-radius: 0; }
+.edit button.edit-part:hover, .edit button.edit-part:focus-visible { background: alpha(@it_accent, 0.2); outline: 2px solid @it_accent_shape; }
+.edit button.edit-part.ground:hover { background: alpha(@it_accent, 0.07); outline: none; }
+.edit button.edit-part.chosen { outline: 3px solid @it_accent_shape; }
 .note.critical { border-color: @it_bad; }
 .level { padding: 12px 18px; }
 .level progressbar > trough { min-height: 5px; min-width: 180px; }

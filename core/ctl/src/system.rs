@@ -74,11 +74,30 @@ pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
             }
             Ok(())
         }
+        ("power", args) => power(args, as_json)?,
         ("drives", args) => drives(args, as_json)?,
         ("move-in", args) => move_in(args, as_json)?,
         ("printers", args) => printers(args, as_json)?,
         ("standard", args) => standard(args, as_json),
         ("startup", [id, "on" | "off"]) => Startup::of_this_user().set(id, args[1] == "on"),
+        _ => return None,
+    })
+}
+
+/// Speed or a longer battery. `None` when the words mean nothing.
+fn power(args: &[&str], as_json: bool) -> Option<Result> {
+    use iterum_system::power::{Mode, limit, mode, set_limit, set_mode};
+    Some(match args {
+        [] if as_json => show(&serde_json::json!({ "mode": mode(), "limit": limit() })),
+        [] => {
+            println!("{}", mode().map_or("This PC has only one speed.".into(), |m| format!("{m:?}").to_lowercase()));
+            if let Some(l) = limit() {
+                println!("charging stops at 80 %: {}", if l { "on" } else { "off" });
+            }
+            Ok(())
+        }
+        ["limit", on @ ("on" | "off")] => set_limit(*on == "on"),
+        [m] => set_mode(Mode::parse(m)?),
         _ => return None,
     })
 }

@@ -316,7 +316,7 @@ What people expect to find without looking for it. Everything here can be done i
 | Programs | List, remove, reset, start with the PC, and their permissions, all in one place |
 | People | More than one person, each with own files and look; guest; what a child may use and how long |
 | Date, language, region | Several clocks, own formats, several keyboard layouts with one key to change, input methods |
-| Recording | The screen, a window or a part, with system sound, the microphone or both |
+| Recording | The screen, a window or a part, with system sound, the microphone or both, from the screenshot tools or with `iterumctl record`. A red sign with the time stands on the bar meanwhile, and a click on it ends the recording |
 | Focus | Quiet times by schedule, and exceptions for people and programs |
 | Sharing | Files and printers with other PCs, and seeing this PC from another one. Off until turned on. |
 | Backup | To a drive or a server, by schedule, and getting back one file or everything |
@@ -596,7 +596,7 @@ We add other apps over time through **adapters**. An adapter describes an app's 
 | 3. Adapter | The app's own settings, layout and extensions | Apps with an adapter |
 | 4. Source | Anything | Open-source apps, through `iter edit` (section 8) |
 
-**First adapters:** Firefox, VS Code, a media player, LibreOffice and common terminal tools.
+**First adapters:** Firefox and VS Code, in `adapters.kdl` and in Settings under Programs. A media player, LibreOffice and common terminal tools can follow. Each is off until the user switches it on.
 
 **Rules:** an adapter lists the app versions it was tested with, backs up the original settings, and turns itself off if the app's format changes. Closed-source apps are limited to what they allow.
 
@@ -735,7 +735,7 @@ It is measured in a virtual machine made this weak on purpose: two cores held at
 - LUKS2 encryption is on by default in the installer, with a recovery key the user must save.
 - Kernel, boot settings and initial files are combined in one signed image (UKI).
 - The TPM can unlock the disk automatically, tied to the signed boot state. A TPM **and PIN** option is offered for laptops.
-- **Secure Boot needs outside approval.** Working on every PC without setup needs a boot loader signed by Microsoft, which means passing the public shim review. Until then, users enrol our key during install or turn Secure Boot off. This is a 1.0 goal that we don't fully control.
+- **Secure Boot with a key of the PC's own.** `iter secure-boot on` makes a key, signs everything the PC starts from as one file for each entry, and gives the firmware the key together with those of Microsoft, so that Windows keeps starting. The files are signed again after every update. Starting the USB stick with Secure Boot on would need a signature of Microsoft through the public shim review. This is a goal for 1.0 that we don't fully control; until then it has to be off while installing.
 
 ### System
 

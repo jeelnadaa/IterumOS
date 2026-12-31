@@ -7,7 +7,7 @@ use iter::boot::{self, Started};
 use iter::catalog::{self, Section};
 use iter::packages::{self, Package, Source};
 use iter::system::{Done, Root, as_root, is_root};
-use iter::{clean, custom, drivers, firewall, language, people, snapshots, splash, update};
+use iter::{clean, custom, drivers, firewall, language, people, secure, snapshots, splash, update};
 
 const HELP: &str = "\
 iter: programs and updates for IterumOS
@@ -44,6 +44,7 @@ The system
   drivers                   what is built into this PC, and which driver it uses
   drivers install | remove  NVIDIA's own driver, for games; or back to the one of the kernel
   clean                     removes packages that are installed already, and unused parts of Flathub programs
+  secure-boot [on | off]    the PC starts only what is signed; without a word, whether it does
   boot-animation apply      the one from your settings; instead of apply: default, for the usual one
   language [list | NAME]    the language for everyone, such as de_AT
   people                    who can use this PC
@@ -226,7 +227,49 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
             if !boot::can_start(&root) {
                 return Err("The file the PC starts from is damaged. Go back with: iter rollback".into());
             }
+            // With Secure Boot the start file has a copy of what was just made.
+            if secure::is_signed(&root) {
+                boot::write_menu(&root, &snapshots::list(&root), false)?;
+            }
             println!("Done. Restart to use it. If the PC doesn't start with it, it goes back by itself.");
+            Ok(())
+        }
+        ["secure-boot"] => {
+            let s = secure::state(&Root::to_read());
+            if json {
+                return show(&s);
+            }
+            println!(
+                "{}",
+                match (s.possible, s.on, s.signed) {
+                    (false, ..) => "This PC starts without Secure Boot.",
+                    (_, true, true) => "On. The PC starts only what is signed.",
+                    (_, true, false) => "On in the firmware.",
+                    (_, false, true) => "Everything is signed, but the firmware doesn't check it yet. See: iter secure-boot on",
+                    _ => "Off. Turn it on with: iter secure-boot on",
+                }
+            );
+            Ok(())
+        }
+        ["secure-boot", "on"] if is_root() => {
+            if ask {
+                println!(
+                    "If Windows is on this PC too, it asks for its BitLocker recovery key once after this. Have it ready: https://aka.ms/myrecoverykey"
+                );
+                print!("Go on? [y/N] ");
+                let _ = std::io::Write::flush(&mut std::io::stdout());
+                let mut line = String::new();
+                let _ = std::io::stdin().read_line(&mut line);
+                if !line.trim().eq_ignore_ascii_case("y") {
+                    return Err("Nothing was changed.".into());
+                }
+            }
+            println!("{}", secure::turn_on(&root, ask)?);
+            Ok(())
+        }
+        ["secure-boot", "off"] if is_root() => {
+            secure::turn_off(&root)?;
+            println!("Off.");
             Ok(())
         }
         ["clean"] if is_root() => {
@@ -390,8 +433,8 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
             Ok(())
         }
         [
-            "update" | "language" | "people" | "firewall" | "clean" | "drivers" | "channel" | "snapshot" | "rollback" | "forget"
-            | "add-own" | "drop-own" | "hook",
+            "update" | "language" | "people" | "firewall" | "clean" | "drivers" | "secure-boot" | "channel" | "snapshot" | "rollback"
+            | "forget" | "add-own" | "drop-own" | "hook",
             ..,
         ] if !is_root() => again(words, ask),
         [other, ..] => Err(format!("iter doesn't know \"{other}\" with these words. See: iter help")),

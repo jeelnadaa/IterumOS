@@ -13,7 +13,7 @@ from desktop import Checks, wait  # noqa: E402
 from PIL import Image  # noqa: E402
 
 # The second one is of another size, so that they can't be mistaken for each other.
-SECOND = ("-device", "virtio-gpu-pci,id=second,xres=1024,yres=768")
+SECOND = ("-device", "bochs-display,id=second,xres=1024,yres=768")
 
 
 def main(iso, out):
@@ -44,6 +44,8 @@ def main(iso, out):
         one = next(n for n, v in now().items() if v[2] == 1280)
         two = next(n for n, v in now().items() if v[2] == 1024)
         im = picture("second.png")
+        # Holes are black. Nothing of the desktop is, except the edges of letters.
+        holes = lambda im: sum(p == (0, 0, 0) for p in im.get_flattened_data())  # noqa: E731
         check(im.size == (1024, 768) and colors(im) > 20, "the second card shows the desktop too", (im.size, colors(im)))
         vm.screenshot(out / "first.png")
         code, said = ctl(f"place {two} left-of {one}")
@@ -55,12 +57,20 @@ def main(iso, out):
         before = im
         im = picture("second-window.png")
         check(sum(a != b for a, b in zip(im.resize((64, 48)).get_flattened_data(), before.resize((64, 48)).get_flattened_data())) > 100, "and is seen there")
+        worst = 0
+        for n in range(10):
+            d.do("move", window=w, to=f"{100 + n * 37},{60 + n * 23}")
+            time.sleep(0.15)
+            worst = max(worst, holes(picture("second-moving.png")))
+        check(worst < 250, "every picture is complete before it is shown", worst)
         # What a laptop does with its own screen.
         ctl(f"off {one}")
         check(wait(lambda: list(now()) == [two] and off() == [one], 5), "the first one can be switched off", (now(), off()))
         time.sleep(2)
         im = vm.screenshot(out / "first-off.png")
-        check(colors(im) <= 1, "and shows nothing", colors(im))
+        # QEMU writes a line of its own into the middle then.
+        dark = sum(sum(p) < 30 for p in im.resize((160, 100)).get_flattened_data()) / 16000
+        check(dark > 0.98, "and shows nothing", dark)
         check(colors(picture("second-alone.png")) > 20, "while the other goes on")
         ctl(f"on {one}")
         check(wait(lambda: len(now()) == 2 and not off(), 5), "and on again", (now(), off()))

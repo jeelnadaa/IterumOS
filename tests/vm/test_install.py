@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).parents[1] / "desktop"))
 from desktop import Checks  # noqa: E402
-from vm import VM  # noqa: E402
+from vm import VM, near  # noqa: E402
 
 PASSWORD = "correct-horse"
 WHO = f"user=ada full-name=Ada password={PASSWORD} pc-name=testpc keyboard=us time-zone=Europe/Berlin theme=windows"
@@ -26,14 +26,14 @@ MIB = 1 << 20
 class Bench:
     """A PC with one disk that can be started again and again."""
 
-    def __init__(self, iso, name, out, size="60G", uefi=True):
-        self.iso, self.name, self.out, self.uefi = iso, name, out, uefi
+    def __init__(self, iso, name, out, size="60G", uefi=True, secure=False):
+        self.iso, self.name, self.out, self.uefi, self.secure = iso, name, out, uefi, secure
         self.dir = Path(subprocess.run(["mktemp", "-d", "/var/tmp/iterum-install.XXXXXX"], capture_output=True, text=True, check=True).stdout.strip())
         self.disk = self.dir / "disk.img"
         subprocess.run(["truncate", "-s", size, self.disk], check=True)
 
     def start(self, from_usb):
-        return VM(iso=self.iso if from_usb else None, disk=f"{self.disk},format=raw", uefi=self.uefi, memory=2560, firmware_vars=self.dir / "vars.fd" if self.uefi else None,
+        return VM(iso=self.iso if from_usb else None, disk=f"{self.disk},format=raw", uefi=self.uefi, secure=self.secure, memory=2560, firmware_vars=self.dir / "vars.fd" if self.uefi else None,
                   picture=self.out / f"failed-{self.name}.png")
 
     def close(self):
@@ -59,7 +59,13 @@ def desktop(vm, check, log_in=True):
     """Waits for the login screen, logs in, and waits for the desktop."""
     if log_in:
         check(vm.wait("pgrep -u greeter -x iterum-lock", 60), "the login screen comes", f"{time.monotonic() - vm.started:.0f} s after power on")
-        time.sleep(3)
+        # The field has a bright ring when it takes keys.
+        ring = lambda: near(vm.screenshot().crop((vm.size[0] // 2, vm.size[1] // 2, *vm.size)), (116, 184, 255), 12)  # noqa: E731
+        end = time.monotonic() + 40
+        while ring() < 400 and time.monotonic() < end:
+            time.sleep(0.4)
+        check(ring() >= 400, "with a field for the password", ring())
+        time.sleep(0.5)
         vm.type(PASSWORD)
         vm.keys("ret")
     check(vm.wait("pgrep -u ada -x iterum-shell", 40), "the desktop starts", f"{time.monotonic() - vm.started:.0f} s after power on")
@@ -217,7 +223,8 @@ def next_to_windows(check, iso, out):
         with b.start(False) as vm:
             time.sleep(4)
             vm.screenshot(out / "install-start-menu.png")
-            vm.wait_ready(90)
+            # Before the start partition is mounted, bootctl can't read the names of the entries.
+            vm.wait_started()
             menu = vm.run("bootctl list --no-pager; ls /efi/EFI")
             check("Windows Boot Manager" in menu and "IterumOS" in menu, "the start menu offers both", menu[:500])
             desktop(vm, check, log_in=False)
@@ -281,10 +288,11 @@ def with_the_window(check, iso, out):
         with b.start(True) as vm:
             d = VMDesktop(vm)
             panels = lambda: [p["name"] for p in d.ask("panels")["panels"]]  # noqa: E731
-            wait(lambda: "iterum-menu-welcome" in panels(), 20)
-            time.sleep(2)
+            has_keys = lambda name: any(p["name"] == name and p["keyboard"] for p in d.ask("panels")["panels"])  # noqa: E731
+            wait(lambda: has_keys("iterum-menu-welcome"), 60)
+            time.sleep(1)
             d.keys("Return")
-            check(wait(lambda: "iterum-menu-install" in panels(), 10), "the USB stick offers to install")
+            check(wait(lambda: has_keys("iterum-menu-install"), 15), "the USB stick offers to install", panels())
             time.sleep(1)
             d.keys("Tab", "Return")
             check(wait(lambda: d.window(app="org.iterum.Installer"), 15), "which opens the installer")

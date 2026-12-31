@@ -224,6 +224,8 @@ pub struct Panel {
     pub y: i32,
     pub width: i32,
     pub height: i32,
+    /// Whether keys go to it now.
+    pub keyboard: bool,
 }
 
 /// Where a compositor on this display listens.

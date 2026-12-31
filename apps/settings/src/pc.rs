@@ -376,21 +376,15 @@ pub fn network() -> gtk::Widget {
 // -- battery
 
 pub fn power() -> gtk::Widget {
+    use iterum_system::power::{self, Mode};
     let read = || {
-        let battery = std::fs::read_dir("/sys/class/power_supply").ok().and_then(|d| {
-            d.flatten().map(|e| e.path()).find(|p| {
-                let get = |n: &str| std::fs::read_to_string(p.join(n)).unwrap_or_default().trim().to_string();
-                get("type") == "Battery" && get("scope") != "Device"
-            })
-        });
-        let level = battery.and_then(|b| {
+        let level = power::battery().and_then(|b| {
             let get = |n: &str| std::fs::read_to_string(b.join(n)).ok().map(|t| t.trim().to_string());
             Some((get("capacity")?, get("status").unwrap_or_default()))
         });
-        let mode = ask(&["powerprofilesctl", "get"]);
-        (level, mode)
+        (level, power::mode(), power::modes(), power::limit())
     };
-    later(read, |to, (battery, mode)| {
+    later(read, |to, (battery, mode, modes, limit)| {
         let mut rows = Vec::new();
         if let Some((percent, state)) = battery {
             let state = match state.as_str() {
@@ -402,18 +396,46 @@ pub fn power() -> gtk::Widget {
             rows.push(fact(&tr("Battery"), &state, &says(&format!("{percent} %"))));
         }
         if let Some(mode) = mode {
-            let all = ["power-saver", "balanced", "performance"];
-            let list = gtk::DropDown::from_strings(&[&tr("Longer battery"), &tr("Balanced"), &tr("Speed")]);
+            let name = |m: &Mode| match m {
+                Mode::Saver => tr("Longer battery"),
+                Mode::Balanced => tr("Balanced"),
+                Mode::Fast => tr("Speed"),
+            };
+            let words: Vec<String> = modes.iter().map(name).collect();
+            let list = gtk::DropDown::from_strings(&words.iter().map(String::as_str).collect::<Vec<_>>());
             list.set_valign(gtk::Align::Center);
-            list.set_selected(all.iter().position(|m| *m == mode).unwrap_or(1) as u32);
+            list.set_selected(modes.iter().position(|m| *m == mode).unwrap_or(0) as u32);
             iterum_ui::controls::name_list(&list, &tr("Mode"));
-            list.connect_selected_notify(move |l| act(l, words(&["powerprofilesctl", "set", all[l.selected().min(2) as usize]]), |_| {}));
+            list.connect_selected_notify(move |l| {
+                if let Some(m) = modes.get(l.selected() as usize).copied() {
+                    tell(l, move || power::set_mode(m));
+                }
+            });
             rows.push(fact(&tr("Mode"), &tr("Speed or a longer battery"), &list));
+        }
+        if let Some(on) = limit {
+            let s = gtk::Switch::builder().active(on).valign(gtk::Align::Center).build();
+            s.update_property(&[Property::Label(&tr("Stop charging at 80 %"))]);
+            s.connect_active_notify(|s| {
+                let on = s.is_active();
+                tell(s, move || power::set_limit(on));
+            });
+            rows.push(fact(&tr("Stop charging at 80 %"), &tr("A battery that is always full gets old sooner"), &s));
         }
         if !rows.is_empty() {
             to.append(&card(rows));
         }
     })
+}
+
+/// Does something elsewhere, and says when it didn't work.
+fn tell(from: &impl IsA<gtk::Widget>, f: impl FnOnce() -> Result<(), String> + Send + 'static) {
+    let window = from.root().and_downcast::<gtk::Window>();
+    glib::spawn_future_local(async move {
+        if let Ok(Err(e)) = gio::spawn_blocking(f).await {
+            gtk::AlertDialog::builder().message(tr("This couldn't be changed")).detail(tr(&e)).modal(true).build().show(window.as_ref());
+        }
+    });
 }
 
 // -- security
@@ -443,14 +465,29 @@ pub fn security() -> gtk::Widget {
                 iter::firewall::is_on(),
                 iter::firewall::open(&iter::system::Root::to_read()),
                 Path::new("/usr/bin/flatpak").exists(),
+                iter::secure::state(&iter::system::Root::to_read()),
             )
         },
-        move |to, (disk, wall, open, flatpak)| {
+        move |to, (disk, wall, open, flatpak, start)| {
             let mut rows = vec![fact(
                 &tr("Disk encryption"),
                 &tr("Your files can't be read without the password. Chosen when installing."),
                 &says(&word(disk)),
             )];
+            if start.possible {
+                let help = tr("The PC starts only what is signed, so nobody can change it while the PC is off");
+                if start.on && start.signed {
+                    rows.push(fact(&tr("Secure Boot"), &help, &says(&tr("On"))));
+                } else {
+                    let b = named_button(&tr("Turn on"), &tr("Turn on Secure Boot"));
+                    b.connect_clicked(|b| {
+                        // It has something to read and to answer, such as about BitLocker.
+                        let line = "sudo iter secure-boot on; echo; read -rp 'Press Enter to close. '";
+                        act(b, words(&["iterum-terminal", "--", "bash", "-c", line]), |_| {});
+                    });
+                    rows.push(fact(&tr("Secure Boot"), &help, &b));
+                }
+            }
             if flatpak {
                 rows.push(fact(&tr("Programs from the store"), &tr("Those from Flathub run in a sandbox"), &says(&tr("On"))));
             }

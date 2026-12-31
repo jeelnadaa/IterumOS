@@ -51,6 +51,18 @@
     <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/iter</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">clean</annotate>
   </action>
+  <action id="org.iterum.secure-boot">
+    <description>Change what the PC may start</description>
+    <message>To change Secure Boot, enter the password of an administrator.</message>
+    <icon_name>org.iterum.Settings</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/iter</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">secure-boot</annotate>
+  </action>
   <action id="org.iterum.drivers">
     <description>Change the graphics driver</description>
     <message>To change the driver of the graphics card, enter the password of an administrator.</message>

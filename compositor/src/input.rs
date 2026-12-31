@@ -934,6 +934,13 @@ impl State {
             .map(|w| w.id)
     }
 
+    /// Where a menu opens: "240,120", counted from the corner of the screen.
+    fn place_on_screen(&self, p: Point<f64, Logical>) -> String {
+        let corner = self.screen_at(p).map_or((0, 0).into(), |s| s.rect.loc);
+        let p = p.to_i32_round::<i32>() - corner;
+        format!("{},{}", p.x, p.y)
+    }
+
     /// Focus and frame clicks. True when the click was for a frame.
     fn press_at(&mut self, p: Point<f64, Logical>, button: u32, touch: bool) -> bool {
         if self.lock.active || self.pointer.is_grabbed() {
@@ -948,6 +955,11 @@ impl State {
         let Some((surface, _)) = self.surface_under(p) else {
             self.panel_focus = None;
             self.update_focus();
+            // The empty desktop has a menu, as everywhere else.
+            if button == 0x111 && !touch {
+                self.act(&Doing::just(Action::DesktopMenu, &self.place_on_screen(p)));
+                return true;
+            }
             return false;
         };
         if on_popup(&surface) {
@@ -1004,7 +1016,10 @@ impl State {
                     self.start_move(id, false);
                 }
             }
-            _ if button == 0x111 => self.act(&Doing { window: Some(id), ..Doing::just(Action::WindowMenu, "") }),
+            _ if button == 0x111 => {
+                let at = self.place_on_screen(self.pointer.current_location());
+                self.act(&Doing { window: Some(id), ..Doing::just(Action::WindowMenu, &at) });
+            }
             _ => {}
         }
     }

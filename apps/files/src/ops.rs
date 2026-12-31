@@ -39,6 +39,8 @@ pub enum Job {
     Delete(Vec<gio::File>),
     /// Each file goes to exactly this place. For renaming and undo.
     Place(Vec<(gio::File, gio::File)>),
+    /// Out of the trash again, to where they were.
+    Restore(Vec<gio::File>),
 }
 
 /// How an operation can be taken back.
@@ -134,6 +136,7 @@ pub fn run(job: &Job, stop: &gio::Cancellable, tell: &mut dyn FnMut(&Progress)) 
             }
         }
         Job::Place(pairs) => w.place(pairs),
+        Job::Restore(places) => w.restore(places),
     }
     w.report.stopped = stop.is_cancelled();
     w.report
@@ -404,6 +407,23 @@ impl Work<'_> {
         self.progress.total = total;
     }
 
+    /// The trash is a service of its own, and lists a file only some time after it was thrown away. Asked too
+    /// early, there would be nothing to bring back.
+    fn restore(&mut self, places: &[gio::File]) {
+        let began = std::time::Instant::now();
+        loop {
+            let found = find_in_trash(places);
+            if found.len() == places.len() || began.elapsed() > std::time::Duration::from_secs(8) || self.stopped() {
+                for p in places.iter().filter(|p| !found.iter().any(|(_, to)| to.equal(*p))) {
+                    self.report.failed.push((name_of(p), tr("It isn't in the trash any more.")));
+                }
+                self.place(&found);
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+    }
+
     fn place(&mut self, pairs: &[(gio::File, gio::File)]) {
         self.progress.total = pairs.iter().map(|(f, _)| self.count(f)).sum();
         let mut back = Vec::new();
@@ -437,7 +457,7 @@ pub fn back(undo: &Undo) -> Job {
     match undo {
         Undo::Place(p) => Job::Place(p.clone()),
         Undo::Trash(f) => Job::Trash(f.clone()),
-        Undo::Restore(places) => Job::Place(find_in_trash(places)),
+        Undo::Restore(places) => Job::Restore(places.clone()),
     }
 }
 

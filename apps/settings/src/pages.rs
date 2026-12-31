@@ -90,7 +90,14 @@ pub const PAGES: [Page; 24] = [
     page("More", "boot", "Boot animation", "system-shutdown-symbolic", &[], &["boot-animation"]),
     page("More", "input", "Devices", "input-mouse-symbolic", &[], &["keyboard", "mouse", "touchpad", "devices"]),
     page("More", "move-in", "Move in", "folder-download-symbolic", &[], &[]),
-    page("More", "programs", "Programs", "view-grid-symbolic", &[], &["file-manager", "terminal", "task-manager", "screenshots"]),
+    page(
+        "More",
+        "programs",
+        "Programs",
+        "view-grid-symbolic",
+        &[],
+        &["file-manager", "terminal", "task-manager", "screenshots", "firefox", "vscode"],
+    ),
 ];
 
 /// The number of the page with this name, or with the part of this name.

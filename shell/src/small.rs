@@ -133,13 +133,14 @@ impl Small {
         match action {
             Action::RunDialog => self.run_box(),
             Action::PowerMenu | Action::LogOut => self.power(),
-            Action::WindowMenu => self.window_menu(d.window),
+            Action::WindowMenu => self.window_menu(d.window, &d.to),
+            Action::DesktopMenu => self.desktop_menu(&d.to),
             Action::SystemMenu => self.system_menu(),
             Action::ClipboardHistory => self.clipboard(),
             Action::EmojiPicker => self.emoji(),
             Action::SnapLayouts => self.layouts(d.window, &d.to),
             Action::DisplayMode => self.screens(),
-            Action::Customize => self.customize(),
+            Action::Customize => crate::edit::toggle(&d.to),
             Action::Tour => crate::tour::start(),
             _ => eprintln!("{} isn't something the shell does", d.action),
         }
@@ -244,7 +245,37 @@ impl Small {
         }
     }
 
-    fn window_menu(&self, id: Option<u64>) {
+    /// A right click on the empty desktop.
+    fn desktop_menu(&self, at: &str) {
+        let s = sheet(250);
+        s.set_spacing(2);
+        let items: [(&str, String, fn()); 5] = [
+            ("applications-graphics-symbolic", tr("Change the desktop"), || crate::edit::toggle("")),
+            ("preferences-desktop-wallpaper-symbolic", tr("Wallpaper"), || shell().open_settings("wallpaper")),
+            ("utilities-terminal-symbolic", tr("Terminal"), || shell().apps.launch("org.iterum.Terminal")),
+            ("system-file-manager-symbolic", tr("Files"), || shell().apps.launch("org.iterum.Files")),
+            ("emblem-system-symbolic", tr("Settings"), || shell().open_settings("")),
+        ];
+        let mut first = None;
+        for (icon, words, f) in items {
+            let b = row_button(icon, &words);
+            b.connect_clicked(move |_| {
+                let open = shell().small.open.borrow().clone();
+                if let Some(m) = open {
+                    m.close();
+                }
+                f();
+            });
+            s.append(&b);
+            first.get_or_insert(b);
+        }
+        self.show("desktop", Place::at(at, Place::Middle), &s);
+        if let Some(b) = first {
+            b.grab_focus();
+        }
+    }
+
+    fn window_menu(&self, id: Option<u64>, at: &str) {
         let s = shell();
         let id = id.or(s.desk.state().focused);
         let Some(w) = s.desk.state().windows.iter().find(|w| Some(w.id) == id).cloned() else { return };
@@ -307,7 +338,7 @@ impl Small {
             shell().open_settings_for(&app);
         });
         page.append(&b);
-        self.show("window", Place::Middle, &page);
+        self.show("window", Place::at(at, Place::Middle), &page);
     }
 
     // -- clipboard
@@ -642,41 +673,6 @@ impl Small {
             }
         }
         self.show("screens", Place::End, &page);
-    }
-
-    /// Choose a part of the desktop and change it.
-    fn customize(&self) {
-        if self.closes("customize") {
-            return;
-        }
-        let page = sheet(360);
-        page.set_spacing(4);
-        page.append(&heading(&tr("What do you want to change?")));
-        let s = shell();
-        let taskbar = s.live.get::<iterum_components::Taskbar>().enabled;
-        let list: Vec<(&str, String, &str)> = vec![
-            ("preferences-desktop-theme-symbolic", tr("Colours, fonts and style"), "theme"),
-            ("preferences-desktop-wallpaper-symbolic", tr("Wallpaper"), "wallpaper"),
-            ("view-app-grid-symbolic", if taskbar { tr("Taskbar") } else { tr("Dock") }, if taskbar { "taskbar" } else { "dock" }),
-            ("open-menu-symbolic", tr("Start menu"), "start-menu"),
-            ("focus-windows-symbolic", tr("Window switcher"), "switcher"),
-            ("window-symbolic", tr("Windows and title bars"), "windows"),
-            ("view-dual-symbolic", tr("Automatic layouts"), "tiling"),
-            ("media-playback-start-symbolic", tr("Animations"), "animations"),
-            ("input-keyboard-symbolic", tr("Shortcuts"), "shortcuts"),
-        ];
-        for (icon, words, target) in list {
-            let b = row_button(icon, &words);
-            b.connect_clicked(move |_| {
-                let open = shell().small.open.borrow().clone();
-                if let Some(m) = open {
-                    m.close();
-                }
-                shell().open_settings(target);
-            });
-            page.append(&b);
-        }
-        self.show("customize", Place::Middle, &page);
     }
 
     // -- first start

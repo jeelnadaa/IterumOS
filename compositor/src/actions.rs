@@ -98,6 +98,7 @@ impl State {
             Action::EmojiPicker,
             Action::DisplayMode,
             Action::Customize,
+            Action::DesktopMenu,
             Action::QuickSettings,
             Action::NotificationCenter,
             Action::Overview,

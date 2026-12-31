@@ -12,6 +12,18 @@ iterumctl screens place HDMI-A-1 left-of eDP-1
 iterumctl screens off eDP-1
 ```
 
+## A picture or a video of the screen
+
+`Print` opens the tools, in the Mac design `Cmd+Shift+5`. Choose **Picture** or **Video**, then drag over an area, click a window, or take the whole screen. A video can have the sound of the system, your microphone, or both.
+
+While it records, a red dot with the time is on the bar. Click it to end. Pictures go to Pictures, videos to Videos.
+
+```
+iterumctl screenshot now.png
+iterumctl record --sound
+iterumctl record stop
+```
+
 ## A USB stick
 
 Plug it in. It connects by itself, and a message offers to open it. Before you pull it out, click **Remove safely** in the message, or the arrow beside its name in Files, so that everything is written.

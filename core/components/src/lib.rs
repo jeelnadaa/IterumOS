@@ -6,6 +6,7 @@
 //! `config.get::<Taskbar>()`.
 
 pub mod action;
+pub mod adapters;
 pub mod apps;
 pub mod input;
 pub mod look;
@@ -17,6 +18,7 @@ pub mod shell;
 pub mod windows;
 
 pub use action::Action;
+pub use adapters::*;
 pub use apps::*;
 pub use input::*;
 use iterum_schema::{Component, ComponentInfo};
@@ -75,6 +77,8 @@ pub fn all() -> Vec<&'static ComponentInfo> {
         Terminal::info(),
         TaskManager::info(),
         Screenshots::info(),
+        Firefox::info(),
+        VsCode::info(),
     ]
 }
 

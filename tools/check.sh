@@ -14,6 +14,7 @@ if [ "${1:-}" != --quick ]; then
   step "Build" cargo build -q --workspace --locked
   step "Windows, with keys and mouse" python3 tests/desktop/test_windows.py
   step "The parts around the windows" python3 tests/desktop/test_shell.py
+  step "Everyday habits in each design" python3 tests/desktop/test_habits.py
   step "The three designs" python3 tests/desktop/test_designs.py
   step "Other programs in the design" python3 tests/desktop/test_others.py
   step "The programs" python3 tests/desktop/test_apps.py

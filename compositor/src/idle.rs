@@ -72,6 +72,9 @@ fn system_is_held() -> bool {
     out.is_ok_and(|o| String::from_utf8_lossy(&o.stdout).split(['"', ':', ' ', '\n']).any(|w| w == "idle"))
 }
 
+/// How long the last picture stays while the lock screen starts.
+const LAST_PICTURE: Duration = Duration::from_millis(600);
+
 impl State {
     /// Called for every key, movement and touch, so it only notes the time.
     pub fn idle_reset(&mut self) {
@@ -114,10 +117,40 @@ impl State {
         }
     }
 
+    /// Locks at once. The program with the password field needs a moment to start, on a busy PC several
+    /// seconds, and until then nobody may use what is open.
     pub fn start_lock(&mut self) {
-        if !self.lock.active {
-            self.run("exec iterum-lock");
+        if self.lock.active {
+            return;
         }
+        self.run("exec iterum-lock");
+        self.close_off();
+        // If it never comes, it is started again.
+        self.after(Duration::from_secs(20), Self::check_lock);
+    }
+
+    /// From now on nothing but a lock screen is drawn or gets keys and clicks.
+    pub fn close_off(&mut self) {
+        if self.lock.active {
+            self.redraw_all();
+            return;
+        }
+        self.finish_switch(false);
+        self.lock.active = true;
+        self.lock.since = Some(self.now());
+        self.pointer.clone().unset_grab(self, smithay::utils::SERIAL_COUNTER.next_serial(), smithay::backend::input::InputTime::now());
+        self.update_focus();
+        self.point_again();
+        self.check_idle();
+        self.dirty = true;
+        self.redraw_all();
+        self.happened(iterum_components::Event::Lock, None);
+        self.after(LAST_PICTURE, Self::redraw_all);
+    }
+
+    /// Whether what was on the screen may still be seen, though not used.
+    pub fn shows_last_picture(&self) -> bool {
+        self.lock.surfaces.is_empty() && self.lock.since.is_some_and(|t| self.now().saturating_sub(t) < LAST_PICTURE)
     }
 
     pub fn sleep_now(&mut self) {
@@ -127,12 +160,12 @@ impl State {
 
     /// The lock screen has to be up first, or the desktop would show when the PC wakes.
     fn sleep_when_locked(&mut self, tries: u32) {
-        if self.lock.active && self.lock.waiting.is_none() {
+        let there = self.lock.surfaces.values().any(|l| crate::handlers::has_picture(l.wl_surface()));
+        if (there && self.lock.waiting.is_none()) || tries == 0 {
+            // Without the lock screen it is black when the PC wakes, and just as closed.
             self.run("exec systemctl suspend");
-        } else if tries > 0 {
-            self.after(Duration::from_millis(150), move |s| s.sleep_when_locked(tries - 1));
         } else {
-            warn!("The PC didn't go to sleep, because it couldn't be locked");
+            self.after(Duration::from_millis(150), move |s| s.sleep_when_locked(tries - 1));
         }
     }
 

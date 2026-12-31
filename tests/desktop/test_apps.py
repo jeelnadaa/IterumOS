@@ -465,6 +465,10 @@ def what_is_this(check):
         check(wait(lambda: bar() not in (before, None), 3), "Show me changes the real taskbar", (before, bar()))
         check(wait(lambda: bar() == before, 6), "and after a moment it is as before", (before, bar()))
         check("height" not in d.config_text(), "in the file too", d.config_text()[-300:])
+        d.keys("Escape")
+        time.sleep(0.4)
+        d.keys("F1")
+        check(wait(lambda: e.all("button", "More in the guide"), 4), "F1 opens it with the keyboard", e.names("button")[-8:])
         n = len(d.windows())
         e.press("button", "More in the guide")
         check(wait(lambda: len(d.windows()) > n, 10) and wait(lambda: d.window(app="org.iterum.Guide"), 5), "and the guide knows more", [w["app"] for w in d.windows()])
@@ -581,6 +585,37 @@ def moving_in(check):
         e.press("button", "Use the wallpaper: Ada")
         check(wait(lambda: "Wallpaper from Windows.jpg" in d.config_text(), 5), "and the wallpaper", d.config_text())
         check((ada / "Documents/Letter 3.txt").read_text() == "letter 3", "the old drive is as before")
+    shutil.rmtree(folder, ignore_errors=True)
+
+
+def power(check):
+    """SPEC 2.9 Power: a laptop that isn't there, with the answers of its services written down."""
+    folder = Path(tempfile.mkdtemp(prefix="iterum-power-"))
+    b = folder / "root/sys/class/power_supply/BAT0"
+    b.mkdir(parents=True)
+    for n, t in (("type", "Battery"), ("capacity", "64"), ("status", "Discharging"), ("charge_control_end_threshold", "100")):
+        (b / n).write_text(t + "\n")
+    asked = folder / "asked"
+    asked.touch()
+    (folder / "busctl").write_text(f'''#!/bin/sh
+case "$*" in
+  *get-property*ActiveProfile) echo 's "balanced"' ;;
+  *get-property*Profiles) echo 'aa{{sv}} 2 3 "Profile" s "power-saver" "Driver" s "x" 3 "Profile" s "balanced"' ;;
+  *get-property*ChargeThresholdEnabled) echo "b false" ;;
+  *) echo "$*" >> {asked} ;;
+esac
+''')
+    (folder / "busctl").chmod(0o755)
+    with Shell(env={"PATH": f"{folder}:{BIN}:{os.environ['PATH']}", "ITERUM_ROOT": str(folder / "root")}) as d:
+        ctl = lambda *a: subprocess.run([BIN / "iterumctl", "power", *a], env=d.env, capture_output=True, text=True, timeout=20)  # noqa: E731
+        check(ctl().stdout == "balanced\ncharging stops at 80 %: off\n", "a command tells the speed and the limit", ctl().stdout)
+        check(ctl("saver").returncode == 0 and "ActiveProfile s power-saver" in asked.read_text(), "and changes the speed", asked.read_text())
+        d.open(str(BIN / "iterum-settings"), "power")
+        e = Eyes(d, "iterum-settings")
+        check(wait(lambda: e.all("label", "64 %") and e.all("switch", "Stop charging at 80 %"), 8), "Settings shows the battery and the limit", e.names("label"))
+        d.picture(OUT / "power.png")
+        e.press("switch", "Stop charging at 80 %")
+        check(wait(lambda: "battery_BAT0 org.freedesktop.UPower.Device EnableChargeThreshold b true" in asked.read_text(), 4), "one click makes the battery last longer", asked.read_text())
     shutil.rmtree(folder, ignore_errors=True)
 
 
@@ -852,4 +887,4 @@ def file_manager(check):
 
 
 if __name__ == "__main__":
-    main([terminal, task_manager, store, guide, standard, clock, boot, people, screens_page, what_is_this, sound_page, moving_in, drivers, printers, bluetooth, file_manager])
+    main([terminal, task_manager, store, guide, standard, clock, boot, people, screens_page, what_is_this, sound_page, moving_in, power, drivers, printers, bluetooth, file_manager])

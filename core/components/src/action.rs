@@ -173,13 +173,15 @@ actions! {
     /// Opens Settings.
     Settings Shell "a page name",
     /// Lets you select a part of the desktop and change it.
-    Customize Shell "",
+    Customize Shell "nothing, or a part such as taskbar",
+    /// Opens the menu of the empty desktop.
+    DesktopMenu Shell "nothing, or a place such as 240,120",
     /// Starts the short tour of the desktop again.
     Tour Shell "",
     /// Chooses what several screens show.
     DisplayMode Shell "",
     /// Opens the menu for a window.
-    WindowMenu Shell "",
+    WindowMenu Shell "nothing, or a place such as 240,120",
     /// Locks the PC.
     Lock Shell "",
     /// Shows sleep, restart and shut down.

@@ -9,6 +9,8 @@ use smithay::backend::allocator::Fourcc;
 use smithay::backend::renderer::gles::{GlesRenderer, GlesTexture};
 use smithay::backend::renderer::{Bind, Color32F, ExportMem, Offscreen};
 use smithay::output::{Output, WeakOutput};
+use smithay::reexports::wayland_protocols_wlr::screencopy::v1::server::zwlr_screencopy_frame_v1::ZwlrScreencopyFrameV1;
+use smithay::reexports::wayland_server::protocol::wl_buffer::WlBuffer;
 use smithay::reexports::wayland_server::protocol::wl_shm::Format;
 use smithay::utils::{Buffer, Physical, Rectangle, Size, Transform};
 use smithay::wayland::foreign_toplevel_list::ForeignToplevelHandle;
@@ -30,6 +32,8 @@ use crate::state::State;
 pub struct Captures {
     sessions: Vec<Session>,
     waiting: Vec<(SessionRef, Frame)>,
+    /// The same for programs that use the older protocol.
+    pub copies: Vec<(ZwlrScreencopyFrameV1, WlBuffer)>,
 }
 
 #[derive(Clone, Debug)]
@@ -38,7 +42,7 @@ enum What {
     Window(u64),
 }
 
-struct Pixels {
+pub struct Pixels {
     data: Vec<u8>,
     size: Size<i32, Physical>,
 }
@@ -60,6 +64,34 @@ fn read_back(
     Ok(Pixels { data, size })
 }
 
+/// Copies a picture, or the part of it that begins at `from`, into the memory of a program.
+pub fn fill(buffer: &WlBuffer, picture: &Pixels, from: (i32, i32)) -> bool {
+    let copied = with_buffer_contents_mut(buffer, |data, length, info| {
+        // SAFETY: Smithay gives a pointer to `length` bytes of the program's memory, valid inside this closure.
+        #[allow(unsafe_code)]
+        let bytes = unsafe { std::slice::from_raw_parts_mut(data, length) };
+        let swap = matches!(info.format, Format::Xrgb8888 | Format::Argb8888);
+        let (w, h) = (info.width.min(picture.size.w - from.0), info.height.min(picture.size.h - from.1));
+        if w <= 0 || h <= 0 {
+            return false;
+        }
+        for y in 0..h {
+            let at = (((y + from.1) * picture.size.w + from.0) * 4) as usize;
+            let to = (info.offset + y * info.stride) as usize;
+            let n = (w * 4) as usize;
+            let (Some(source), Some(target)) = (picture.data.get(at..at + n), bytes.get_mut(to..to + n)) else { return false };
+            target.copy_from_slice(source);
+            if swap {
+                for p in target.as_chunks_mut::<4>().0 {
+                    p.swap(0, 2);
+                }
+            }
+        }
+        true
+    });
+    matches!(copied, Ok(true))
+}
+
 /// Makes a picture smaller by averaging, for previews.
 fn shrink(p: Pixels, max: (u32, u32)) -> Pixels {
     let (w, h) = (p.size.w as u32, p.size.h as u32);
@@ -74,7 +106,7 @@ fn shrink(p: Pixels, max: (u32, u32)) -> Pixels {
 }
 
 impl State {
-    fn picture_of(&mut self, target: &Target, pointer: bool) -> Result<Pixels, String> {
+    pub fn picture_of(&mut self, target: &Target, pointer: bool) -> Result<Pixels, String> {
         if self.lock.active {
             return Err("The screen is locked.".into());
         }
@@ -169,6 +201,7 @@ impl State {
 
     /// Hands out pictures to programs that record a screen that was just drawn.
     pub fn serve_captures(&mut self, screen: &str) {
+        self.serve_copies(screen);
         let ready = self.captures.waiting.iter().any(|(s, _)| self.concerns(s, screen));
         if !ready {
             return;
@@ -233,26 +266,7 @@ impl State {
                 return;
             }
         };
-        let copied = with_buffer_contents_mut(&frame.buffer(), |data, length, info| {
-            // SAFETY: Smithay gives a pointer to `length` bytes of the program's memory, valid inside this closure.
-            #[allow(unsafe_code)]
-            let bytes = unsafe { std::slice::from_raw_parts_mut(data, length) };
-            let swap = matches!(info.format, Format::Xrgb8888 | Format::Argb8888);
-            for y in 0..info.height.min(picture.size.h) {
-                let from = (y * picture.size.w * 4) as usize;
-                let to = (info.offset + y * info.stride) as usize;
-                let n = (info.width.min(picture.size.w) * 4) as usize;
-                let (Some(source), Some(target)) = (picture.data.get(from..from + n), bytes.get_mut(to..to + n)) else { return false };
-                target.copy_from_slice(source);
-                if swap {
-                    for p in target.as_chunks_mut::<4>().0 {
-                        p.swap(0, 2);
-                    }
-                }
-            }
-            true
-        });
-        if matches!(copied, Ok(true)) {
+        if fill(&frame.buffer(), &picture, (0, 0)) {
             let now: Duration = self.now();
             frame.success(Transform::Normal, None, now);
         } else {

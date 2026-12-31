@@ -19,6 +19,15 @@ iter firewall allow 8080/tcp
 iter firewall forbid 8080/tcp
 ```
 
+## Secure Boot
+
+With Secure Boot the PC starts only what is signed, so nobody can change the system while it is off. To start from the USB stick you had to switch it off. When IterumOS is installed, switch it on again:
+
+1. `iter secure-boot on` signs the system with a key that only this PC has.
+2. It then says what to do in the settings of the PC, which it opens with `systemctl reboot --firmware-setup`.
+
+Windows keeps working. It asks for its **BitLocker recovery key** once, because the PC starts differently now. Have the key ready before you begin; it is in your Microsoft account.
+
 ## Lock it
 
 `Super+L` locks the PC (`Ctrl+Cmd+Q` in the Mac design). It also locks by itself; [when](setting:power.lock-after) is up to you. While it is locked, nobody sees what is open, and closing the lock screen by force doesn't help.

@@ -58,6 +58,7 @@ pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
             }
             Ok(())
         }),
+        ("record", args) => record(args)?,
         ("screens", [what, name, rest @ ..]) => screen(what, name, rest)?,
         ("screens", []) => state().and_then(|s| {
             if as_json {
@@ -152,6 +153,59 @@ fn act(action: &str, rest: &[&str]) -> Result {
         }
     }
     ask(&Request::Do(d)).map(drop)
+}
+
+/// Records the screen until "record stop". `None` when the words mean nothing.
+fn record(args: &[&str]) -> Option<Result> {
+    use iterum_system::record::{Sound, Wish, new_file, record, running, stop};
+    match args {
+        ["stop"] => return Some(stop().map(|f| println!("{}", f.display()))),
+        ["status"] => {
+            println!("{}", running().map_or("Nothing is being recorded.".into(), |r| format!("Recording to {}", r.file.display())));
+            return Some(Ok(()));
+        }
+        _ => {}
+    }
+    let mut w = Wish::default();
+    let mut sound = Sound::default();
+    let mut window = None;
+    for a in args {
+        match a.split_once('=') {
+            None if *a == "--sound" => sound.system = true,
+            None if *a == "--microphone" => sound.microphone = true,
+            Some(("screen", n)) => w.screen = n.into(),
+            Some(("window", n)) => window = Some(n.parse::<u64>().ok()?),
+            Some(("area", n)) => {
+                let v: Vec<i32> = n.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+                let [x, y, width, height] = v[..] else { return None };
+                w.area = Some((x, y, width, height));
+            }
+            None if !a.starts_with('-') && w.file.as_os_str().is_empty() => w.file = a.into(),
+            _ => return None,
+        }
+    }
+    w.sound = sound;
+    let mut work = || {
+        let s = state()?;
+        if let Some(id) = window {
+            let v = s.windows.iter().find(|v| v.id == id).ok_or_else(|| format!("There is no window {id}. See: iterumctl windows"))?;
+            w.area = Some((v.x, v.y, v.width, v.height));
+        }
+        if w.area.is_none() && w.screen.is_empty() {
+            w.screen = s.screens.iter().find(|x| x.focused).or(s.screens.first()).map(|x| x.name.clone()).unwrap_or_default();
+        }
+        if w.file.as_os_str().is_empty() {
+            let videos = std::process::Command::new("xdg-user-dir").arg("VIDEOS").output().ok();
+            let videos = videos.map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).filter(|t| !t.is_empty());
+            let home = std::env::home_dir().ok_or("There is no home folder.")?;
+            // Where it is missing, the home folder is named instead.
+            let videos = videos.map(std::path::PathBuf::from).filter(|v| *v != home).unwrap_or_else(|| home.join("Videos"));
+            w.file = new_file(&videos);
+        }
+        println!("Recording. End it with: iterumctl record stop");
+        record(&w).map(|f| println!("{}", f.display()))
+    };
+    Some(work())
 }
 
 /// Changes one screen. `None` when the words mean nothing.

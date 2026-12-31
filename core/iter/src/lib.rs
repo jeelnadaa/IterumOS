@@ -11,6 +11,7 @@
 //! * [`firewall`] keeps the PC closed to others, and opens single doors.
 //! * [`clean`] throws away what nobody needs any more.
 //! * [`drivers`] knows what is built into the PC, and installs a better driver.
+//! * [`secure`] signs what the PC starts from, for Secure Boot.
 //! * [`language`] changes the language of the system.
 //! * [`custom`] changes a package and keeps the change through updates.
 
@@ -23,6 +24,7 @@ pub mod firewall;
 pub mod language;
 pub mod packages;
 pub mod people;
+pub mod secure;
 pub mod snapshots;
 pub mod splash;
 pub mod system;

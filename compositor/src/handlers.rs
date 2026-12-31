@@ -902,18 +902,10 @@ impl SessionLockHandler for State {
         if taken {
             return;
         }
-        self.finish_switch(false);
-        self.lock.active = true;
         self.lock.surfaces.clear();
         self.lock.waiting = Some(confirmation);
         self.lock.waiting_drawn = false;
-        self.pointer.clone().unset_grab(self, smithay::utils::SERIAL_COUNTER.next_serial(), smithay::backend::input::InputTime::now());
-        self.update_focus();
-        self.point_again();
-        self.check_idle();
-        self.dirty = true;
-        self.redraw_all();
-        self.happened(iterum_components::Event::Lock, None);
+        self.close_off();
         // A lock program that shows nothing must not keep the PC from locking.
         self.after(std::time::Duration::from_secs(2), |state| {
             state.lock.waiting_drawn = true;
@@ -933,6 +925,7 @@ impl SessionLockHandler for State {
 
     fn unlock(&mut self) {
         self.lock.active = false;
+        self.lock.since = None;
         self.lock.surfaces.clear();
         self.lock.waiting = None;
         self.update_focus();

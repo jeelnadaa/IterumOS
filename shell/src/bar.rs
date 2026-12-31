@@ -253,7 +253,7 @@ fn menu_for_bar(bar: &gtk::CenterBox) {
         }
         g.set_state(gtk::EventSequenceState::Claimed);
         let items = vec![
-            (tr("Customize the taskbar"), Box::new(|| shell().open_settings("taskbar")) as Box<dyn Fn()>),
+            (tr("Customize the taskbar"), Box::new(|| crate::edit::toggle("taskbar")) as Box<dyn Fn()>),
             (tr("Task manager"), Box::new(|| shell().apps.launch("org.iterum.TaskManager"))),
             (tr("Show the desktop"), Box::new(|| shell().desk.do_to("show-desktop", ""))),
         ];
@@ -360,12 +360,20 @@ pub fn item(i: BarItem, set: &Taskbar, screen: &str, upright: bool, window: &gtk
             b.upcast()
         }
         BarItem::Clock => clock(&set.clock, &set.date, upright, !set.items.contains(&BarItem::Notifications)),
-        BarItem::Status => status(if upright { small } else { small.min(18) }, upright),
+        BarItem::Status => {
+            let both = gtk::Box::new(if upright { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal }, 0);
+            both.append(&crate::record::sign());
+            both.append(&status(if upright { small } else { small.min(18) }, upright));
+            both.upcast()
+        }
         BarItem::Controls => {
             let b = button(&tr("Control centre"), &icon("view-list-symbolic", small));
             panel::light(&b, "quick");
             b.connect_clicked(|_| shell().quick.toggle());
-            b.upcast()
+            let both = gtk::Box::new(if upright { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal }, 0);
+            both.append(&crate::record::sign());
+            both.append(&b);
+            both.upcast()
         }
         BarItem::Keyboard => keyboard(guards),
         BarItem::Desktops => desktops(screen, upright, guards),

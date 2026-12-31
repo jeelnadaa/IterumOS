@@ -25,3 +25,16 @@ iter update
 ## Which program opens what
 
 Choose your browser, music player and others under [Standard programs](setting:file-manager).
+
+## Firefox and VS Code in your design
+
+Both have pages of their own under [Programs](setting:programs): where the tabs are, how much room bars take, the menus, and the colours of your design. Switch on **Enabled** first. Switched off again, each has the settings from before.
+
+```
+firefox {
+    enabled #true
+    tabs "left"
+}
+```
+
+Write it to `~/.config/iterum/adapters.kdl`. Firefox reads it when it starts, VS Code at once.

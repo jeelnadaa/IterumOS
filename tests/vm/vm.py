@@ -45,11 +45,13 @@ class VMError(Exception):
 
 class VM:
     def __init__(self, iso=None, disk=None, uefi=True, memory=2048, cpus=4, units=None, picture=None,
-                 size=(1280, 800), share=None, extra=(), firmware_vars=None, wrap=()):
+                 size=(1280, 800), share=None, extra=(), firmware_vars=None, wrap=(), secure=False):
         self.dir = Path(tempfile.mkdtemp(prefix="iterum-vm-"))
         self.size = size
         self.started = time.monotonic()
-        args = ["qemu-system-x86_64", "-machine", "q35", "-enable-kvm", "-cpu", "host", "-smp", str(cpus),
+        # A firmware that checks signatures needs a place that programs can't reach (SMM).
+        machine = ["q35,smm=on", "-global", "driver=cfi.pflash01,property=secure,value=on"] if secure else ["q35"]
+        args = ["qemu-system-x86_64", "-machine", *machine, "-enable-kvm", "-cpu", "host", "-smp", str(cpus),
                 "-m", str(memory), "-display", "none", "-no-reboot",
                 "-device", f"virtio-vga,xres={size[0]},yres={size[1]}",
                 "-device", "qemu-xhci", "-device", "usb-kbd", "-device", "usb-tablet",
@@ -63,7 +65,7 @@ class VM:
             self.vars = Path(firmware_vars) if firmware_vars else self.dir / "vars.fd"
             if not self.vars.exists():
                 shutil.copy(OVMF / "OVMF_VARS.4m.fd", self.vars)
-            args += ["-drive", f"if=pflash,format=raw,readonly=on,file={OVMF}/OVMF_CODE.4m.fd",
+            args += ["-drive", f"if=pflash,format=raw,readonly=on,file={OVMF}/OVMF_CODE{'.secboot' if secure else ''}.4m.fd",
                      "-drive", f"if=pflash,format=raw,file={self.vars}"]
         if iso:
             args += ["-drive", f"file={iso},format=raw,if=none,id=cd,media=cdrom,readonly=on",
@@ -83,7 +85,11 @@ class VM:
         self.process = subprocess.Popen([*wrap, *args, *extra], stdout=self.errors, stderr=subprocess.STDOUT, cwd=self.dir)
         self.qmp_socket = self._connect("qmp")
         self.qmp_file = self.qmp_socket.makefile("rw")
-        self.qmp_file.readline()
+        try:
+            self.qmp_file.readline()
+        except OSError:
+            # It ended at once, and its own words say why.
+            raise VMError("QEMU stopped: " + (self.dir / "qemu.log").read_text()[-2000:]) from None
         self.qmp("qmp_capabilities")
         self.agent = self._connect("agent")
         self.buffer = b""

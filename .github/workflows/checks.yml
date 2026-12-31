@@ -57,30 +57,78 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: cargo build --workspace --locked
-      - name: Use windows with keys and mouse
-        run: python3 tests/desktop/test_windows.py
-      - name: Use the taskbar, menus and notifications
-        run: python3 tests/desktop/test_shell.py
-      - name: Look at the three designs, change between them, and measure all text
-        run: python3 tests/desktop/test_designs.py
-      - name: Compare the OS with pictures of the approved designs
-        run: python3 tests/desktop/test_pictures.py
-      - name: Other programs in the design
-        run: python3 tests/desktop/test_others.py
-      - name: Choose speakers and microphones
-        run: python3 tests/system/test_sound.py target/debug
-      - name: Put the package together
-        run: python3 tests/system/test_package.py target/debug
-      - name: Try to get in from outside
-        run: python3 tests/system/test_firewall.py target/debug
-      - name: Use the programs
-        run: python3 tests/desktop/test_apps.py
-      - name: Use Settings the way a screen reader does
-        run: python3 tests/ui/test_settings.py target/debug
+      # The programs for the jobs below, without what only a debugger needs.
+      - run: |
+          mkdir programs
+          for p in iter iterumctl iterum-compositor iterum-shell iterum-settings iterum-lock iterum-terminal iterum-tasks iterum-files iterum-guide iterum-store iterum-install iterum-installer; do
+            strip -o programs/$p target/debug/$p
+          done
+          tar -czf programs.tar.gz -C programs .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: programs
+          path: programs.tar.gz
+          retention-days: 1
+
+  # Each part on a machine of its own, so that all of them take as long as the longest.
+  desktop:
+    needs: rust
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: windows
+            what: Windows, everyday habits, sound and the firewall
+            tests: tests/desktop/test_windows.py tests/desktop/test_habits.py tests/system/test_sound.py tests/system/test_firewall.py tests/system/test_package.py
+          - part: shell
+            what: The taskbar, menus and notifications
+            tests: tests/desktop/test_shell.py
+          - part: designs
+            what: The three designs, and every text in them
+            tests: tests/desktop/test_designs.py tests/desktop/test_pictures.py
+          - part: others
+            what: Other programs in the design
+            tests: tests/desktop/test_others.py
+          - part: apps
+            what: The programs
+            tests: tests/desktop/test_apps.py
+          - part: settings
+            what: Settings the way a screen reader uses it
+            tests: tests/ui/test_settings.py
+    name: ${{ matrix.what }}
+    container:
+      image: archlinux:base-devel
+      options: --cap-add SYS_ADMIN --cap-add NET_ADMIN --security-opt seccomp=unconfined --security-opt apparmor=unconfined
+    steps:
+      - run: pacman -Sy --noconfirm --needed git
+      - uses: actions/checkout@v4
+      - run: bash tools/setup-dev.sh --build-only
+      - uses: actions/download-artifact@v4
+        with:
+          name: programs
+      - run: mkdir -p target/debug && tar -xzf programs.tar.gz -C target/debug
+      # A PC has these from the start, a container doesn't. CUPS doesn't start without them.
+      - name: Start the system's message bus, and the service that finds printers
+        run: |
+          mkdir -p /run/dbus
+          [ -S /run/dbus/system_bus_socket ] || dbus-daemon --system --fork
+          avahi-daemon --check || avahi-daemon --daemonize --no-chroot
+      - name: ${{ matrix.what }}
+        run: |
+          failed=
+          for t in ${{ matrix.tests }}; do
+            echo "::group::$t"
+            # Those of the system are told where the programs are.
+            case $t in tests/system/*|tests/ui/*) python3 "$t" target/debug ;; *) python3 "$t" ;; esac || failed="$failed $t"
+            echo "::endgroup::"
+          done
+          [ -z "$failed" ] || { echo "Failed:$failed"; exit 1; }
       # What the tests saw, to understand a failure that only happens here.
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: pictures
+          name: pictures-${{ matrix.part }}
           path: out
           retention-days: 7

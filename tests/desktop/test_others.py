@@ -27,7 +27,7 @@ def near(p, want, by=40):
 
 
 def count(im, want):
-    return sum(near(p, want) for p in im.getdata())
+    return sum(near(p, want) for p in im.get_flattened_data())
 
 
 class Others(Desktop):
@@ -236,9 +236,11 @@ def scopes(check):
         time.sleep(2)
         check(look()[0] > 60, "and more than what is chosen for everything", look())
         ctl("set", "theme.accent", "#00C853", "--app", IDS["gtk4"])
+        pid = d.window(w)["pid"]
         d.do("close", window=w)
-        wait(lambda: not d.window(w), 4)
-        time.sleep(1.5)
+        # While the old one still runs, it would only open another window with its old look.
+        wait(lambda: not Path(f"/proc/{pid}").exists() or ") Z" in Path(f"/proc/{pid}/stat").read_text(), 20)
+        time.sleep(0.5)
         before = {x["id"] for x in d.windows()}
         d.do("open", app=IDS["gtk4"])
         w = wait(lambda: next((x["id"] for x in d.windows() if x["id"] not in before), None), 12)
@@ -278,5 +280,42 @@ def parts(check):
             wait(lambda: not d.window(w), 4)
 
 
+def adapters(check):
+    """SPEC 6.3: the real Firefox with our settings, and as it was before. VS Code by its file only."""
+    with Others("windows", 'accent "#00C853";') as d:
+        d.env["MOZ_ENABLE_WAYLAND"] = "1"
+        d.dressed()
+        # Somebody used both before.
+        subprocess.run(["timeout", "20", "firefox", "--headless", "--createprofile", "default"], env=d.env, capture_output=True)
+        profile = wait(lambda: next(iter([*d.home.glob(".mozilla/firefox/*default*"), *d.home.glob(".config/mozilla/firefox/*default*")]), None), 5)
+        check(profile, "Firefox has a profile")
+        (profile / "prefs.js").write_text('user_pref("browser.uidensity", 2);\nuser_pref("browser.aboutwelcome.enabled", false);\nuser_pref("datareporting.policy.bypassNotification", true);\n')
+        code = d.home / ".config/Code - OSS/User/settings.json"
+        code.parent.mkdir(parents=True)
+        code.write_text('// my notes\n{\n    "editor.fontSize": 12, // small\n    "mine": true\n}\n')
+        d.configure('firefox { enabled #true; tabs "left"; compact #true; bookmarks "always"; home "about:blank"; }\nvscode { enabled #true; font-size 18; minimap #false; }\n', "adapters.kdl")
+        check(wait(lambda: (profile / "user.js").exists() and '"sidebar.verticalTabs", true' in (profile / "user.js").read_text(), 5), "our settings are written for it", list(profile.iterdir()))
+        text = code.read_text()
+        check('"editor.fontSize": 18, // small' in text and text.startswith("// my notes") and '"mine": true' in text and "#00C853" in text, "for VS Code too, between what the user wrote", text)
+        w = d.launch("firefox", "--profile", str(profile), "about:blank")
+        time.sleep(4)
+        im = d.inside(w)
+        im.save(OUT / "adapter-firefox.png")
+        # The column with the tabs on the left has the colour of the design, which is dark and not that of Firefox.
+        left, page = im.crop((6, im.height // 2, 30, im.height - 40)), im.crop((im.width // 2, im.height // 2, im.width - 40, im.height - 40))
+        colour = lambda i: tuple(round(v) for v in ImageStat.Stat(i.convert("RGB")).mean)  # noqa: E731
+        check(max(abs(a - b) for a, b in zip(colour(left), colour(page))) > 6, "the tabs stand in a column on the left", (colour(left), colour(page)))
+        d.do("close", window=w)
+        wait(lambda: not d.window(w), 6)
+        wait(lambda: not list(profile.glob("lock")) or not (profile / "lock").is_symlink(), 8)
+        time.sleep(1.5)
+        prefs = (profile / "prefs.js").read_text()
+        check('"browser.uidensity", 1' in prefs and '"sidebar.verticalTabs", true' in prefs, "Firefox took them over", [x for x in prefs.splitlines() if "uidensity" in x or "sidebar" in x])
+        d.configure("", "adapters.kdl")
+        check(wait(lambda: not (profile / "user.js").exists(), 5) and wait(lambda: '"browser.uidensity", 2' in (profile / "prefs.js").read_text(), 5), "switched off, it is as before", (profile / "prefs.js").read_text()[-600:])
+        check("verticalTabs" not in (profile / "prefs.js").read_text(), "and nothing of ours is left")
+        check(wait(lambda: code.read_text() == '// my notes\n{\n    "editor.fontSize": 12, // small\n    "mine": true\n}\n', 5), "VS Code too, to the letter", code.read_text())
+
+
 if __name__ == "__main__":
-    main([windows, mac, iterum, follow, one_program, scopes, parts])
+    main([windows, mac, iterum, follow, one_program, scopes, parts, adapters])

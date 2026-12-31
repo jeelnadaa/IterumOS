@@ -188,7 +188,7 @@ impl State {
             self.draw_pointer(renderer, view, area, &mut out);
             self.draw_rings(view, area, now, &mut out);
         }
-        if self.lock.active {
+        if self.lock.active && !(what == For::Screen && self.shows_last_picture()) {
             if let Some(l) = self.lock.surfaces.get(screen) {
                 self.draw_tree(renderer, l.wl_surface(), (0, 0).into(), view.scale, 1.0, &mut out);
             }
@@ -310,7 +310,8 @@ impl State {
             // Our own panels say how round they are in the theme. Others can ask for blur with a rule.
             let ours = l.namespace().starts_with("iterum-");
             // The overview is only what can be pressed. The windows behind it are what it is about.
-            if l.namespace() == "iterum-menu-overview" {
+            // The same goes for the editor, where one clicks on what is behind it.
+            if matches!(l.namespace(), "iterum-menu-overview" | "iterum-edit") {
                 return;
             }
             if !crate::handlers::has_picture(l.wl_surface()) || g.size.w < 2 || g.size.h < 2 {

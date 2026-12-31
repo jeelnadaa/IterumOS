@@ -20,6 +20,7 @@ mod ipc;
 mod layout;
 mod render;
 mod rules;
+mod screencopy;
 mod screens;
 mod speed;
 mod state;

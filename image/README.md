@@ -57,4 +57,4 @@ The test adds a helper service through the virtual firmware, so the tested ISO i
 ## Known limits
 
 - **BIOS PCs:** the boot animation shows once the graphics driver has loaded. Virtual machines have it from the start.
-- **Secure Boot** must be off for now (SPEC task 4.3).
+- **Secure Boot** has to be off to start from the stick, because that needs a signature of Microsoft (SPEC section 10). After installing, `iter secure-boot on` signs the system with a key of the PC's own, and Secure Boot can be on again. Windows on the same PC keeps starting.

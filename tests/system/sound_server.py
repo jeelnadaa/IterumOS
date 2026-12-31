@@ -9,6 +9,7 @@ import os
 import subprocess
 import tempfile
 import time
+from pathlib import Path
 
 
 class SoundServer:
@@ -55,6 +56,10 @@ class SoundServer:
                 p.wait(5)
             except subprocess.TimeoutExpired:
                 p.kill()
+        # A service that a program started may have mounted a folder in there, which can't be deleted.
+        for line in Path("/proc/self/mounts").read_text().splitlines():
+            if self.folder.name in line:
+                subprocess.run(["umount", "-l", line.split()[1]], stderr=subprocess.DEVNULL)
         self.folder.cleanup()
 
     @staticmethod
@@ -71,6 +76,9 @@ class SoundServer:
     def plug_in(self, name, label, microphone=False):
         kind = ["media.class=Audio/Source/Virtual", "channel_map=mono"] if microphone else []
         self.modules[name] = self.pactl("load-module", "module-null-sink", f"sink_name={name}", f"sink_properties='device.description=\"{label}\"'", *kind)
+        # The answer comes before the device does.
+        there = lambda: name in self.pactl("list", "short", "sources" if microphone else "sinks").split()  # noqa: E731
+        self.until(there, f"the device {name}")
 
     def unplug(self, name):
         self.pactl("unload-module", self.modules.pop(name))

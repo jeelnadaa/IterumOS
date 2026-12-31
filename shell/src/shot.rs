@@ -144,10 +144,22 @@ fn area(tools: bool) {
     });
     w.set_child(Some(&over));
 
+    // A video instead of a picture, and what is heard in it.
+    let video: Rc<Cell<bool>> = Rc::default();
+    let sound: Rc<Cell<iterum_system::record::Sound>> = Rc::default();
     let finish = {
         let (w, frozen, chosen) = (w.clone(), frozen.clone(), chosen.clone());
+        let (video, sound) = (video.clone(), sound.clone());
         Rc::new(move |whole: bool| {
             w.destroy();
+            if video.get() {
+                let area = chosen.get().filter(|a| !whole && a.w >= 8.0 && a.h >= 8.0);
+                let area = area.map(|a| (screen.x + a.x as i32, screen.y + a.y as i32, a.w as i32, a.h as i32));
+                let wish = iterum_system::record::Wish { screen: screen.name.clone(), area, sound: sound.get(), ..Default::default() };
+                // The dimmed screen has to be gone first.
+                glib::timeout_add_local_once(std::time::Duration::from_millis(300), move || crate::record::start(&wish));
+                return;
+            }
             let k = f64::from(frozen.width()) / f64::from(screen.width.max(1));
             let a =
                 if whole { Some(Area { x: 0.0, y: 0.0, w: f64::from(screen.width), h: f64::from(screen.height) }) } else { chosen.get() };
@@ -209,6 +221,34 @@ fn area(tools: bool) {
         bar.add_css_class("sheet");
         bar.add_css_class("shot-bar");
         let words = gtk::Label::new(Some(&tr("Drag over an area, or click a window")));
+        let kinds = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        kinds.add_css_class("linked");
+        let picture = gtk::ToggleButton::builder().label(tr("Picture")).active(true).build();
+        let film = gtk::ToggleButton::builder().label(tr("Video")).group(&picture).build();
+        kinds.append(&picture);
+        kinds.append(&film);
+        bar.append(&kinds);
+        let heard = gtk::Box::builder().spacing(6).visible(false).build();
+        for (name, system) in [(tr("Sound"), true), (tr("Microphone"), false)] {
+            let c = gtk::CheckButton::with_label(&name);
+            let sound = sound.clone();
+            c.connect_toggled(move |c| {
+                let mut s = sound.get();
+                if system {
+                    s.system = c.is_active()
+                } else {
+                    s.microphone = c.is_active()
+                }
+                sound.set(s);
+            });
+            heard.append(&c);
+        }
+        bar.append(&heard);
+        let v = video.clone();
+        film.connect_toggled(move |b| {
+            v.set(b.is_active());
+            heard.set_visible(b.is_active());
+        });
         bar.append(&words);
         let all = gtk::Button::with_label(&tr("Whole screen"));
         let f = finish.clone();
