@@ -91,15 +91,9 @@ fn read_channel(text: &str) -> Done<Channel> {
     Ok(c)
 }
 
+/// image/build.sh makes the first list of every system from the same file.
 fn mirrors(date: &str) -> String {
-    format!(
-        "# Written by iter: the packages of {date}, which were tested together.\n\
-         # The channel is chosen with: iter channel\n\
-         # CacheServer is only a faster source for the same signed files.\n\
-         CacheServer = https://fastly.mirror.pkgbuild.com/$repo/os/$arch\n\
-         CacheServer = https://geo.mirror.pkgbuild.com/$repo/os/$arch\n\
-         Server = https://archive.archlinux.org/repos/{date}/$repo/os/$arch\n"
-    )
+    include_str!("mirrorlist.in").replace("@DATE@", date)
 }
 
 const ARCH: &str = "# Written by iter: directly from Arch.\nServer = https://fastly.mirror.pkgbuild.com/$repo/os/$arch\nServer = https://geo.mirror.pkgbuild.com/$repo/os/$arch\n";
@@ -126,14 +120,27 @@ fn fetch(root: &Root) -> Done<Option<Channel>> {
     read_channel(&download(&format!("{PLACE}/{}.json", s.channel))?).map(Some)
 }
 
-/// Points pacman to the date of the channel. Never to an older one, which would mix versions.
+/// What pacman should use for this channel. Never an older date, which would mix versions: then `None`.
+fn wanted(root: &Root, c: Option<&Channel>) -> Option<String> {
+    match c {
+        Some(c) if c.snapshot.as_str() >= date_now(root).as_str() => Some(mirrors(&c.snapshot)),
+        Some(_) => None,
+        None => Some(ARCH.into()),
+    }
+}
+
+/// Points pacman to the date of the channel. Only for an update of everything: if only the date changed, the next
+/// program that is installed would be newer than the system around it.
 fn follow(root: &Root, c: Option<&Channel>) -> Done {
-    let new = match c {
-        Some(c) if c.snapshot.as_str() >= date_now(root).as_str() => mirrors(&c.snapshot),
-        Some(_) => return Ok(()),
-        None => ARCH.into(),
-    };
-    if root.read(MIRRORS).as_deref() == Some(&new) { Ok(()) } else { root.write(MIRRORS, &new) }
+    match wanted(root, c) {
+        Some(new) if root.read(MIRRORS).as_deref() != Some(&new) => root.write(MIRRORS, &new),
+        _ => Ok(()),
+    }
+}
+
+/// The settings of pacman, but with another list of servers.
+fn with_mirrors(conf: &str, list: &str) -> String {
+    conf.replace(MIRRORS, list)
 }
 
 /// Looks for updates without installing anything. Needs to be root.
@@ -147,11 +154,14 @@ pub fn check(root: &Root) -> Done<News> {
         #[cfg(unix)]
         std::os::unix::fs::symlink("/var/lib/pacman/local", &local).map_err(|e| e.to_string())?;
     }
-    follow(root, c.as_ref())?;
     let path = lists.to_string_lossy().into_owned();
-    run("pacman", &["--sync", "--refresh", "--dbpath", &path, "--logfile", "/dev/null"])?;
+    let (list, conf) = (format!("{path}/mirrorlist"), format!("{path}/pacman.conf"));
+    let servers = wanted(root, c.as_ref()).or_else(|| root.read(MIRRORS)).unwrap_or_default();
+    std::fs::write(&list, servers).map_err(|e| e.to_string())?;
+    std::fs::write(&conf, with_mirrors(&root.read("/etc/pacman.conf").unwrap_or_default(), &list)).map_err(|e| e.to_string())?;
+    run("pacman", &["--sync", "--refresh", "--config", &conf, "--dbpath", &path, "--logfile", "/dev/null"])?;
     // "Nothing to do" is an error for pacman.
-    let text = run("pacman", &["--query", "--upgrades", "--dbpath", &path]).unwrap_or_default();
+    let text = run("pacman", &["--query", "--upgrades", "--config", &conf, "--dbpath", &path]).unwrap_or_default();
     let mut news = News {
         checked: now(),
         packages: upgrades(&text),
@@ -301,6 +311,28 @@ mod tests {
         choose_channel(&r, "fast").unwrap();
         assert_eq!(settings(&r).channel, "fast");
         std::fs::remove_dir_all(&p).unwrap();
+    }
+
+    #[test]
+    fn a_fresh_system_knows_where_its_packages_are() {
+        let p = std::env::temp_dir().join(format!("iter-fresh-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&p);
+        let r = Root(p.clone());
+        // What image/build.sh puts there.
+        r.write(MIRRORS, &include_str!("mirrorlist.in").replace("@DATE@", "2026/12/29")).unwrap();
+        assert_eq!(date_now(&r), "2026/12/29");
+        assert!(!r.read(MIRRORS).unwrap().contains('@'));
+        let c = Channel { snapshot: "2027/01/12".into(), iterum: None, notes: String::new() };
+        // Looking for updates only says where the newer ones are. The system stays at its date.
+        assert!(wanted(&r, Some(&c)).unwrap().contains("/repos/2027/01/12/$repo"));
+        assert_eq!(date_now(&r), "2026/12/29");
+        std::fs::remove_dir_all(&p).unwrap();
+    }
+
+    #[test]
+    fn looking_for_updates_keeps_repositories_of_your_own() {
+        let conf = "[core]\nInclude = /etc/pacman.d/mirrorlist\n[mine]\nServer = https://example.org\n";
+        assert_eq!(with_mirrors(conf, "/x/list"), "[core]\nInclude = /x/list\n[mine]\nServer = https://example.org\n");
     }
 
     #[test]

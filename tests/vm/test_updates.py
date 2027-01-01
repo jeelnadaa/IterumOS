@@ -52,6 +52,12 @@ def main(iso, out):
             vm.wait("systemctl is-system-running --wait; true", 60)
             check(entries() == ["iterum.conf"], "one system in the start menu", entries())
             vm.run("echo mine > /home/ada/letter.txt")
+            # What somebody does first on a new PC, before any update.
+            code, said = vm.run("iter install --yes sl", timeout=300, check=False)
+            check(code == 0 and vm.run("pacman -Q sl", check=False)[0] == 0, "a fresh system can install a program at once", said[-600:])
+            list_before = vm.run("cat /etc/pacman.d/mirrorlist")
+            vm.run("iter check", timeout=300)
+            check(vm.run("cat /etc/pacman.d/mirrorlist") == list_before, "looking for updates changes nothing")
             vm.run("iter update --yes", timeout=900)
             check("up to date" in vm.run("iter check", timeout=300), "after an update there is nothing left to do")
             sources = vm.run("iter programs --json | grep -o '\"source\": \"[a-z]*\"' | sort | uniq -c")

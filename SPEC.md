@@ -821,6 +821,8 @@ Arch packages change daily, so they don't go straight to users.
 
 A channel is a small file in this repository that names one dated state of the Arch packages and one version of IterumOS, with its checksum. So there is no server that can be attacked or switched off, and everyone can see what changed. A fourth choice, **Arch**, follows the Arch mirrors directly.
 
+A system always stays at one date. Looking for updates only reads what a newer date has. The system moves there when everything is updated, so a program that is installed in between fits the system around it. A new system starts at the date its ISO was made from.
+
 Urgent security fixes reach every channel as soon as they pass a shorter test. The whole package set moves together, because partly updated Arch systems break.
 
 ### Recovery

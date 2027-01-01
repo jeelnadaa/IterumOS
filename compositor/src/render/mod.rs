@@ -194,7 +194,7 @@ impl State {
             self.draw_pointer(renderer, view, area, &mut out);
             self.draw_rings(view, area, now, &mut out);
         }
-        if self.lock.active && !(what == For::Screen && self.shows_last_picture()) {
+        if self.lock.active && !(what == For::Screen && self.shows_last_picture(screen)) {
             if let Some(l) = self.lock.surfaces.get(screen) {
                 self.draw_tree(renderer, l.wl_surface(), (0, 0).into(), view.scale, 1.0, &mut out);
             }
@@ -243,7 +243,12 @@ impl State {
                 out = out.into_iter().map(|e| e.zoomed(origin, self.zoom)).collect();
             }
         }
-        (out, color(&self.set.wallpaper.color).into())
+        (out, self.background())
+    }
+
+    /// What is seen where there is nothing, and before the wallpaper is read.
+    pub fn background(&self) -> Color32F {
+        color(&self.set.wallpaper.color).into()
     }
 
     /// The finished picture of a screen in the colours the user wants. `None` when they stay as they are.

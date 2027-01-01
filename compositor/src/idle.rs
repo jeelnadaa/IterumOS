@@ -149,8 +149,10 @@ impl State {
     }
 
     /// Whether what was on the screen may still be seen, though not used.
-    pub fn shows_last_picture(&self) -> bool {
-        self.lock.surfaces.is_empty() && self.lock.since.is_some_and(|t| self.now().saturating_sub(t) < LAST_PICTURE)
+    /// A lock screen that is there but hasn't drawn anything yet would be a flash of black.
+    pub fn shows_last_picture(&self, screen: &str) -> bool {
+        let drawn = self.lock.surfaces.get(screen).is_some_and(|l| crate::handlers::has_picture(l.wl_surface()));
+        !drawn && self.lock.since.is_some_and(|t| self.now().saturating_sub(t) < LAST_PICTURE)
     }
 
     pub fn sleep_now(&mut self) {

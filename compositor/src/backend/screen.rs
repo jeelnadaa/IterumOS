@@ -311,7 +311,7 @@ impl Card {
             &output,
             Some(planes),
             &mut self.renderer,
-            &DrmOutputRenderElements::default(),
+            &only_background(state, crtc),
         )?;
         self.outputs.insert(crtc, Out { name, output: output.clone(), surface, modes, copy: None });
         Ok(output)
@@ -354,7 +354,8 @@ impl Cards {
         for card in self.cards.values_mut() {
             let Some(o) = card.outputs.values_mut().find(|o| o.name == screen) else { continue };
             let Some(m) = o.modes.iter().copied().find(|m| Mode::from(*m) == mode) else { continue };
-            match o.surface.use_mode::<_, crate::render::Elem>(m, &mut card.renderer, &DrmOutputRenderElements::default()) {
+            let back = only_background(state, o.surface.crtc());
+            match o.surface.use_mode::<_, crate::render::Elem>(m, &mut card.renderer, &back) {
                 Ok(()) => {
                     o.output.change_current_state(Some(mode), None, None, None);
                     o.copy = None;
@@ -522,6 +523,14 @@ impl Cards {
         out.surface.queue_frame(Some(feedback))?;
         Ok((Drawn::Sent, Some(states)))
     }
+}
+
+/// Smithay shows one picture of its own when a screen is set up, and it is black if nobody says otherwise. This is
+/// the colour the start animation has too, so nothing flashes before the desktop is drawn.
+fn only_background(state: &State, crtc: crtc::Handle) -> DrmOutputRenderElements<GlesRenderer, crate::render::Elem> {
+    let mut e = DrmOutputRenderElements::new();
+    e.add_output(&crtc, state.background(), []);
+    e
 }
 
 /// Most graphics cards are told to show a picture only when it is finished. Those that can't be told would

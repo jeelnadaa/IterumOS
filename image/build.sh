@@ -56,6 +56,11 @@ mkdir -p "$work/db"
 fetch() { pacman --config "$1" --dbpath "$work/db" -Syw --noconfirm "${packages[@]}"; }
 fetch "$profile/pacman.conf" || fetch "$work/archive.conf" || fetch "$work/archive.conf"
 
+# Without this, nothing could be installed until the first look for updates: in the list of Arch every server is
+# switched off.
+mkdir -p "$root/etc/pacman.d"
+sed "s#@DATE@#$snapshot#" "$repo/core/iter/src/mirrorlist.in" > "$root/etc/pacman.d/mirrorlist"
+
 mkdir -p "$root/home/live"
 # systemd is installed before our package, so it has to find the list here.
 install -Dm644 -t "$root/etc/systemd/system-preset" "$repo"/packages/files/presets/*.preset

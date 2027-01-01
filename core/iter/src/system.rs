@@ -73,7 +73,7 @@ pub fn is_root() -> bool {
 }
 
 /// A fresh system has no list of packages yet, and nothing could be installed by name. They are fetched from the
-/// same dated place the system was made from, so this never mixes old and new packages.
+/// same dated place as the system itself, so this never mixes old and new packages.
 pub fn package_lists() -> Done {
     let there =
         std::fs::read_dir("/var/lib/pacman/sync").is_ok_and(|d| d.flatten().any(|f| f.path().extension().is_some_and(|e| e == "db")));
