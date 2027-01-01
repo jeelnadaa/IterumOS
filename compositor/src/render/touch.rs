@@ -50,7 +50,7 @@ impl State {
             return;
         }
         let now = self.now();
-        if let Some(play) = play(Moment::Press, &self.set.animations, self.set.theme.reduce_motion) {
+        if let Some(play) = play(Moment::Press, &self.set.animations, self.no_movement()) {
             let rings = &mut self.drawing.touch.rings;
             // Someone who presses very fast sees the last few.
             if rings.len() > 4 {

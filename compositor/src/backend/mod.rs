@@ -110,6 +110,10 @@ impl State {
         let wait = self.screen(name).map_or(Duration::from_millis(16), crate::screens::Screen::refresh);
         if matches!(drawn, Drawn::Sent | Drawn::Shown) {
             self.speeds.frame(began.elapsed(), wait);
+            // In a window on another desktop, that one sets the pace, which says nothing about this PC.
+            if matches!(drawn, Drawn::Sent) && self.fit.picture(began, wait, moving) {
+                self.fit_changed();
+            }
         }
         let next = match drawn {
             Drawn::Sent => Redraw::Waiting { again: moving },

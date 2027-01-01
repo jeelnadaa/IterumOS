@@ -371,7 +371,8 @@ impl Cards {
         }
         let fd = self.session.open(path, OFlags::RDWR | OFlags::CLOEXEC | OFlags::NOCTTY | OFlags::NONBLOCK)?;
         let fd = DrmDeviceFd::new(DeviceFd::from(fd));
-        let (drm, events) = DrmDevice::new(fd.clone(), true)?;
+        // What the start animation left on the screen stays until our first picture.
+        let (drm, events) = DrmDevice::new(fd.clone(), false)?;
         let gbm = GbmDevice::new(fd)?;
         // SAFETY: the display and its context are used from this thread only, and the
         // GBM device they are made from lives as long as the card.
@@ -381,6 +382,7 @@ impl Cards {
             if EGLDevice::device_for_display(&display).is_ok_and(|d| d.is_software()) {
                 info!("{} has no 3D driver, so the processor draws", path.display());
                 NO_GPU.store(true, std::sync::atomic::Ordering::Relaxed);
+                state.fit.no_graphics_chip();
             }
             // High priority keeps the desktop smooth while a game is busy.
             let context = EGLContext::new_with_priority(&display, ContextPriority::High).or_else(|_| EGLContext::new(&display))?;
@@ -412,6 +414,9 @@ impl Cards {
         }
         let Some(card) = self.cards.get_mut(&node) else { return (Drawn::Failed, None) };
         let (elements, back) = state.scene(&mut card.renderer, name, For::Screen);
+        if state.waits_for_first_picture() {
+            return (Drawn::Same, None);
+        }
         let toned = state.toned(&mut card.renderer, name, &elements, back);
         let Some(out) = card.outputs.get_mut(&crtc) else { return (Drawn::Failed, None) };
         let result = match toned {
@@ -476,6 +481,9 @@ impl Cards {
         }
         let copy = out.copy.as_mut().ok_or("no buffer")?;
         let (elements, back) = state.scene(&mut from.renderer, name, For::Screen);
+        if state.waits_for_first_picture() {
+            return Ok((Drawn::Same, None));
+        }
         let toned = state.toned(&mut from.renderer, name, &elements, back);
         let states = {
             let mut frame = from.renderer.bind(&mut copy.buffer)?;

@@ -11,6 +11,7 @@ mod anim;
 mod backend;
 mod binds;
 mod capture;
+mod fit;
 mod geometry;
 mod grabs;
 mod handlers;
@@ -18,6 +19,7 @@ mod idle;
 mod input;
 mod ipc;
 mod layout;
+mod reader;
 mod render;
 mod rules;
 mod screencopy;
@@ -77,6 +79,9 @@ fn main() {
         std::process::exit(1);
     }
     state.end_with_shell = once;
+    if !window {
+        state.wait_for_first_picture();
+    }
     state.ready(&command);
 
     while state.running {

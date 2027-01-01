@@ -45,3 +45,4 @@ The owner asked for work to continue without waiting for answers. This is every 
 | 39 | Which `sudo`? | `sudo-rs`, under the usual name. The older one stays installed | Most mistakes that made `sudo` dangerous can't happen in Rust. Packages that need the old one still find it |
 | 40 | What if the user's settings break the desktop? | After two starts that failed, it starts with its own settings, and says so | Somebody who can't use a console would otherwise be locked out for good. Nothing in the user's files is changed |
 | 41 | How are Windows programs opened? | A window says honestly what can be done, looks for the same program for Linux, and offers Bottles | Wine on the image would be large, and would promise more than it can keep |
+| 42 | Does an open Qt program change with the look? | Not until it starts again | Half of it could: the colours, but not the pictures Kvantum drew. Light text on light pictures would be unreadable, which is worse than waiting |

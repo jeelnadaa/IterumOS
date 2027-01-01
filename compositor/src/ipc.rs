@@ -191,7 +191,7 @@ impl State {
                     })
                     .collect(),
             ),
-            Request::Speed => Reply::Speed(self.speeds.take()),
+            Request::Speed => Reply::Speed(iterum_ipc::Speed { effects: self.effects().as_str().into(), ..self.speeds.take() }),
             Request::Panels => {
                 let keys = self.seat.get_keyboard().and_then(|k| k.current_focus());
                 Reply::Panels(

@@ -129,6 +129,9 @@ pub struct Speed {
     /// The last menu that a shortcut or command opened, and the time until it was on the screen.
     pub menu: Option<String>,
     pub menu_ms: Option<f64>,
+    /// How much decoration there is now: "everything", "no live glass", "no shadows" or "no movement".
+    #[serde(default)]
+    pub effects: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

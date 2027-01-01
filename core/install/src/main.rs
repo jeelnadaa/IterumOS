@@ -19,6 +19,9 @@ iterum-install: puts IterumOS on this PC
   iterum-install disks                which disks there are, and what is on them
   iterum-install plan [ANSWERS]       shows what would happen. Nothing is changed.
   iterum-install run [ANSWERS] --yes  installs without asking
+  iterum-install repair               helps an installed IterumOS that doesn't start any more
+  iterum-install repair start|states|back [NUMBER]|console
+                                      the same without questions; the password of the disk is read from the input
   iterum-install help                 every answer that can be given
 
 ANSWERS are NAME=VALUE, or a file with --answers FILE (- reads it from the input).
@@ -57,6 +60,8 @@ fn main() -> ExitCode {
             }
             install(&p, &a, json)
         }),
+        #[cfg(unix)]
+        ["repair", rest @ ..] => repair(rest),
         [other, ..] => Err(format!("There is no command \"{other}\".\n\n{HELP}")),
     };
     match result {
@@ -70,6 +75,60 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// An installed system, from the USB stick.
+#[cfg(unix)]
+fn repair(words: &[&str]) -> Done {
+    use iterum_install::repair::{Open, find};
+    let all = find(&disks::read()?);
+    let i = match all.as_slice() {
+        [] => return Err("There is no installed IterumOS on the disks of this PC.".into()),
+        [one] => one,
+        many => {
+            for (n, i) in many.iter().enumerate() {
+                println!("  {}  {} on {} ({})", n + 1, size(i.size), i.on, i.system);
+            }
+            let n: usize = ask("Which one", "1")?.parse().map_err(|_| "That isn't one of the numbers.")?;
+            many.get(n.wrapping_sub(1)).ok_or("That isn't one of the numbers.")?
+        }
+    };
+    println!("IterumOS on {} ({}, {})", i.on, i.system, size(i.size));
+    let password = if i.locked { secret("Password of the disk")? } else { String::new() };
+    let mut tell = |n: News| {
+        if let News::Stage { name, .. } = n {
+            println!("{name} …");
+        }
+    };
+    let mut o = Open::new(i, &password, &mut tell)?;
+    let what = match words {
+        [] => {
+            println!(
+                "\n  1  Make it start again: new start files and a new start menu\n  2  Go back to an earlier state\n  3  A console inside, for those who know what to do\n\nThe files of the people on it stay as they are."
+            );
+            match ask("What", "1")?.as_str() {
+                "1" => vec!["start".to_string()],
+                "2" => {
+                    println!("{}", o.states()?);
+                    vec!["back".into(), ask("Which number", "the newest")?.replace("the newest", "")]
+                }
+                "3" => vec!["console".into()],
+                _ => return Err("That isn't one of the numbers. Nothing was changed.".into()),
+            }
+        }
+        w => w.iter().map(ToString::to_string).collect(),
+    };
+    match what.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+        ["start"] => {
+            o.start()?;
+            println!("Done. Take the USB stick out and start the PC again.");
+        }
+        ["states"] => println!("{}", o.states()?),
+        ["back", to @ ..] if to.len() < 2 => println!("{}", o.go_back(to.first().copied().unwrap_or_default())?),
+        ["console"] => o.console()?,
+        _ => return Err(format!("There is no such repair.\n\n{HELP}")),
+    }
+    Ok(())
 }
 
 fn print<T: serde::Serialize>(v: &T, json: bool, in_words: impl Fn(&T)) -> Done {

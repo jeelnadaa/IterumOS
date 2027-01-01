@@ -218,7 +218,7 @@ impl State {
     }
 
     fn panel_play(&self) -> Option<Play> {
-        play(Moment::Panel, &self.set.animations, self.set.theme.reduce_motion)
+        play(Moment::Panel, &self.set.animations, self.no_movement())
     }
 
     fn moves(&self, l: &LayerSurface) -> bool {
@@ -325,7 +325,7 @@ impl State {
             // Several changes at once, such as a colour that is being dragged: they join the first.
             return;
         }
-        let quiet = new.theme.reduce_motion;
+        let quiet = new.theme.reduce_motion || self.effects() == crate::fit::Level::NoMovement;
         let Some(mut p) = play(Moment::Look, &new.animations, false) else { return };
         if quiet {
             p = Play { style: AnimationStyle::Fade, duration: Duration::from_millis(140), curve: Curve::Linear, from: 1.0 };

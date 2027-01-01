@@ -352,8 +352,7 @@ impl State {
         }
         let now = self.now();
         let animate = r.animate != Some(false);
-        let opening =
-            play(Moment::WindowOpen, &self.set.animations, self.set.theme.reduce_motion).filter(|_| animate).map(|p| Tween::new(now, p));
+        let opening = play(Moment::WindowOpen, &self.set.animations, self.no_movement()).filter(|_| animate).map(|p| Tween::new(now, p));
         if let Some(w) = self.win_mut(id) {
             w.mapped = true;
             w.opening = opening;
@@ -474,7 +473,7 @@ impl State {
         let new = style(self.set.windows_of(&w.app), self.set.title_of(&w.app), &self.desktop_rule(w.desktop), &rule, situation);
         let old_opacity = w.style.opacity;
         let now = self.now();
-        let fade = play(Moment::Fade, &self.set.animations, self.set.theme.reduce_motion).map(|p| Tween::new(now, p));
+        let fade = play(Moment::Fade, &self.set.animations, self.no_movement()).map(|p| Tween::new(now, p));
         if let Some(w) = self.win_mut(id) {
             if w.mapped && (old_opacity - new.opacity).abs() > 0.01 {
                 w.fading = fade.map(|f| (old_opacity, f));
@@ -713,7 +712,7 @@ impl State {
     /// Asks the program for a size and moves the window there.
     pub fn set_rect(&mut self, id: u64, target: Rect, animate: bool) {
         let now = self.now();
-        let moves = play(Moment::WindowMove, &self.set.animations, self.set.theme.reduce_motion).map(|p| Tween::new(now, p));
+        let moves = play(Moment::WindowMove, &self.set.animations, self.no_movement()).map(|p| Tween::new(now, p));
         let Some(w) = self.win_mut(id) else { return };
         if w.rect != target {
             let from = w.shown(now);
@@ -996,7 +995,7 @@ impl State {
         }
         if minimized {
             let now = self.now();
-            let t = play(Moment::WindowMinimize, &self.set.animations, self.set.theme.reduce_motion).map(|p| Tween::new(now, p));
+            let t = play(Moment::WindowMinimize, &self.set.animations, self.no_movement()).map(|p| Tween::new(now, p));
             if let Some(w) = self.win_mut(id) {
                 w.minimized = false;
             }

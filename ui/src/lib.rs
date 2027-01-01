@@ -39,7 +39,9 @@ pub fn tr_n(one: &str, many: &str, n: u32) -> String {
 /// Call once at the start of a program.
 pub fn start(app_id: &str) -> Live {
     gettextrs::setlocale(gettextrs::LocaleCategory::LcAll, "");
-    let _ = gettextrs::bindtextdomain("iterum", "/usr/share/locale");
+    // TEXTDOMAINDIR is what gettext's own tools use. The tests have their texts elsewhere.
+    let folder = std::env::var("TEXTDOMAINDIR").unwrap_or_else(|_| "/usr/share/locale".into());
+    let _ = gettextrs::bindtextdomain("iterum", folder);
     let _ = gettextrs::bind_textdomain_codeset("iterum", "UTF-8");
     let _ = gettextrs::textdomain("iterum");
     gtk::glib::set_prgname(Some(app_id));

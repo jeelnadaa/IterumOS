@@ -67,6 +67,14 @@ def main():
             for a in doc.getElementsByTagName("annotate"):
                 if a.getAttribute("key").endswith("exec.path"):
                     check(program(a.firstChild.data.rsplit("/", 1)[1]), f"{p.name} allows a program that exists", a.firstChild.data)
+        # A program that is missing on the image makes a button that does nothing.
+        known = {line for line in (ROOT / "tests/programs.txt").read_text().splitlines() if line and not line.startswith("#")}
+        used = set()
+        for top in ("core", "shell", "apps", "compositor", "ui"):
+            for f in (ROOT / top).rglob("*.rs"):
+                used |= set(re.findall(r'Command::new\("([a-z][a-z0-9.+_-]+)"\)', f.read_text().split("#[cfg(test)]")[0]))
+        new = sorted(u for u in used if u not in known and not u.startswith("iter"))
+        check(not new, "every program the code starts is in tests/programs.txt", new)
         loose = [str(p.relative_to(to)) for p in to.rglob("*") if p.is_file() and p.stat().st_mode & 0o022]
         check(not loose, "nobody else can write to any file", loose[:5])
 

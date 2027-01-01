@@ -1189,6 +1189,8 @@ name = "iterum-compositor"
 version = "0.1.0"
 dependencies = [
  "cairo-rs",
+ "gio",
+ "glib",
  "image",
  "iterum-components",
  "iterum-config",

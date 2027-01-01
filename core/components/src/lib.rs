@@ -5,6 +5,7 @@
 //! a command and a help page. The program that uses it reads it with
 //! `config.get::<Taskbar>()`.
 
+mod access;
 pub mod action;
 pub mod adapters;
 pub mod addons;
@@ -19,6 +20,7 @@ pub mod shell;
 pub mod tone;
 mod windows;
 
+pub use access::*;
 pub use action::Action;
 pub use adapters::*;
 pub use addons::*;
@@ -72,6 +74,7 @@ pub fn all() -> Vec<&'static ComponentInfo> {
         Drives::info(),
         Backup::info(),
         Addons::info(),
+        ScreenReader::info(),
         Keyboard::info(),
         Mouse::info(),
         Touchpad::info(),

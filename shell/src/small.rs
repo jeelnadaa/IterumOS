@@ -143,6 +143,7 @@ impl Small {
             Action::Customize => crate::edit::toggle(&d.to),
             Action::Tour => crate::tour::start(),
             Action::ScreenKeyboard => crate::keys::toggle(),
+            Action::ScreenReader => crate::reader::toggle(),
             _ => eprintln!("{} isn't something the shell does", d.action),
         }
     }
@@ -768,7 +769,8 @@ impl Small {
         };
         let mut cards: Vec<gtk::Button> = Vec::new();
         for (theme, name, help) in [
-            ("windows", tr("Windows"), tr("A taskbar and a start menu")),
+            // Names of products stay as they are.
+            ("windows", "Windows".into(), tr("A taskbar and a start menu")),
             ("mac", tr("Mac"), tr("A menu bar and a Dock")),
             ("iterum", tr("IterumOS"), tr("One bar, and colours from your picture")),
         ] {

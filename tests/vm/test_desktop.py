@@ -23,9 +23,9 @@ def main(iso, out):
         check = Checks("start")
         d = VMDesktop(vm)
         check(True, "the desktop starts by itself", f"{time.monotonic() - vm.started:.0f} s after power on")
-        time.sleep(3)
-        im = vm.screenshot(out / "desktop.png")
-        check(len(set(im.resize((64, 40)).get_flattened_data())) > 10, "and shows something")
+        begun = time.monotonic()
+        seen = lambda: len(set(vm.screenshot(out / "desktop.png").resize((64, 40)).get_flattened_data())) > 10  # noqa: E731
+        check(wait(seen, 10), "and shows something", f"after {time.monotonic() - begun:.1f} s")
         panels = lambda: [p["name"] for p in d.ask("panels")["panels"]]  # noqa: E731
         check(wait(lambda: "iterum-menu-welcome" in panels(), 15), "it asks where the user comes from", panels())
         wait(lambda: any(p["name"] == "iterum-menu-welcome" and p["keyboard"] for p in d.ask("panels")["panels"]), 30)
@@ -47,6 +47,9 @@ def main(iso, out):
         check(vm.run("systemctl --failed --plain --no-legend") == "", "no service failed", vm.run("systemctl --failed --plain --no-legend"))
         check("On. Nothing from outside" in vm.run("iter firewall") and "policy drop" in vm.run("nft list table inet iterum"), "the firewall is on", vm.run("iter firewall"))
         idle = vm.run("p=$(pgrep -x iterum-composit); a=$(cut -d' ' -f14,15 /proc/$p/stat | tr ' ' +); sleep 5; b=$(cut -d' ' -f14,15 /proc/$p/stat | tr ' ' +); echo $(( (b) - (a) )); grep VmRSS /proc/$p/status", timeout=20)
+        programs = [line for line in (Path(__file__).parents[1] / "programs.txt").read_text().splitlines() if line and not line.startswith("#")]
+        gone = vm.run("for p in " + " ".join(programs) + "; do command -v $p > /dev/null || echo $p; done").split()
+        check(not gone, "every program that ours start is here", gone)
         kinds = "avdec_h264 avdec_h265 avdec_aac vp9dec dav1ddec opusdec flacdec mpg123audiodec"
         lost = vm.run(f"for k in {kinds}; do gst-inspect-1.0 --exists $k 2>/dev/null || echo $k; done").split()
         check(not [k for k in lost if k != "dav1ddec"], "usual videos and music can be played", lost)
@@ -205,6 +208,12 @@ def locking(vm, d, out):
     d.reset()
     vm.run("echo live:correct-horse | chpasswd")
     locked = lambda: d.state()["locked"]  # noqa: E731
+
+    def takes_letters():
+        """The field for the password has a bright ring as soon as it does."""
+        im = vm.screenshot().crop((vm.size[0] // 2 - 200, vm.size[1] // 2, vm.size[0] // 2 + 200, vm.size[1]))
+        return sum(all(abs(a - b) <= 12 for a, b in zip(p, (116, 184, 255))) for p in im.get_flattened_data()) > 400
+
     w = d.terminal("Secret")["id"]
     d.keys("super+l")
     check(wait(locked, 2), "Win+L locks at once")
@@ -225,7 +234,7 @@ def locking(vm, d, out):
     time.sleep(0.3)
     check(locked(), "when the lock screen crashes the PC stays locked")
     check(wait(lambda: vm.run("pgrep -x iterum-lock", check=False)[1].strip() not in ("", old), 8), "and a new one starts")
-    time.sleep(2)
+    check(wait(takes_letters, 20), "which takes letters")
     d.xdo("type", "correct-horse")
     d.keys("Return")
     check(wait(lambda: not locked(), 8), "the right password unlocks")
@@ -235,7 +244,7 @@ def locking(vm, d, out):
     time.sleep(40)
     check(not locked(), "after 40 seconds without use it isn't locked")
     check(wait(locked, 40), "after a minute it is")
-    time.sleep(1.5)
+    wait(takes_letters, 20)
     d.xdo("type", "correct-horse")
     d.keys("Return")
     check(wait(lambda: not locked(), 8), "and unlocks again")
@@ -244,7 +253,7 @@ def locking(vm, d, out):
     d.configure("")
     d.vm.run("loginctl terminate-user live")
     check(wait(lambda: vm.run("pgrep -u greeter -x iterum-lock", check=False)[0] == 0, 20), "after logging out there is a login screen")
-    time.sleep(4)
+    wait(takes_letters, 20)
     vm.screenshot(out / "login.png")
     vm.type("correct-horse")
     vm.keys("ret")
@@ -256,7 +265,7 @@ def locking(vm, d, out):
     # Settings that break the desktop: here its bar can't start at all.
     def log_in():
         wait(lambda: vm.run("pgrep -u greeter -x iterum-lock", check=False)[0] == 0, 30)
-        time.sleep(4)
+        wait(takes_letters, 20)
         vm.type("correct-horse")
         vm.keys("ret")
 

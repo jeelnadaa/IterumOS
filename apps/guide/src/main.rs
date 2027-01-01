@@ -208,6 +208,7 @@ impl App {
             "sound" => "audio-volume-high-symbolic",
             "bluetooth" => "bluetooth-active-symbolic",
             "devices" => "drive-harddisk-symbolic",
+            "easier" => "avatar-default-symbolic",
             "safety" => "security-high-symbolic",
             "trouble" => "dialog-information-symbolic",
             "look" => "applications-graphics-symbolic",

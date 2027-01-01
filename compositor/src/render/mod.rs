@@ -13,7 +13,7 @@ mod wallpaper;
 use std::collections::HashMap;
 use std::time::Duration;
 
-use iterum_components::{AnimationStyle, Material, Moment};
+use iterum_components::{AnimationStyle, Effects, Material, Moment};
 use iterum_schema::parse_color;
 use smithay::backend::allocator::Fourcc;
 use smithay::backend::renderer::element::memory::MemoryRenderBuffer;
@@ -33,6 +33,7 @@ pub use elements::{Elem, Part as WinElem};
 pub use text::{local_hour, local_minute};
 
 use crate::anim::{Tween, mix, play};
+use crate::fit::Level;
 use crate::geometry::{Rect, Snap, Zone, rect};
 use crate::input::{Part, title_bar, title_buttons};
 use crate::screens::Redraw;
@@ -69,6 +70,8 @@ pub struct Drawing {
     pub looks: looks::Looks,
     glass: glass::Glass,
     touch: touch::Touch,
+    /// Since when the first picture is waited for.
+    waits_since: Option<std::time::Instant>,
     /// The screens in other colours than they were made in.
     tones: HashMap<String, tone::Pass>,
     frame: u64,
@@ -367,7 +370,7 @@ impl State {
             if touch::is_bar(l.namespace()) {
                 self.draw_light(key, view, area, radius, alpha, out);
             }
-            if ours && !attached && !flat && self.set.windows.shadow {
+            if ours && !attached && !flat && self.shadows() {
                 self.shadow(key, view, area, radius, color(&self.set.windows.shadow_color), alpha, None, out);
             }
             if rule.blur.unwrap_or(ours && self.set.windows.blur && self.set.theme.opacity < 1.0) {
@@ -379,14 +382,51 @@ impl State {
         }
     }
 
+    /// How much decoration there is: what the user fixed, or what the PC can do.
+    pub fn effects(&self) -> Level {
+        match self.set.theme.effects {
+            Effects::Full => Level::Everything,
+            Effects::Auto => self.fit.level(),
+            Effects::Light => self.fit.level().max(Level::NoLiveGlass),
+        }
+    }
+
     /// Whether glass shows what really lies behind it.
     fn live_glass(&self) -> bool {
-        use iterum_components::Effects;
-        match self.set.theme.effects {
-            Effects::Full => self.set.glass(),
-            Effects::Auto => self.set.glass() && !crate::backend::screen::NO_GPU.load(std::sync::atomic::Ordering::Relaxed),
-            Effects::Light => false,
+        self.set.glass() && self.effects() < Level::NoLiveGlass
+    }
+
+    fn shadows(&self) -> bool {
+        self.set.windows.shadow && self.effects() < Level::NoShadows
+    }
+
+    /// Whether things are where they belong at once.
+    pub fn no_movement(&self) -> bool {
+        self.set.theme.reduce_motion || self.effects() == Level::NoMovement
+    }
+
+    /// Whether the screen still keeps what the start animation left there. Without this, everybody would see
+    /// black first, until the wallpaper is read.
+    pub fn waits_for_first_picture(&mut self) -> bool {
+        const LONGEST: std::time::Duration = std::time::Duration::from_secs(3);
+        let Some(began) = self.drawing.waits_since else { return false };
+        if self.drawing.wallpaper.complete() || began.elapsed() > LONGEST {
+            self.drawing.waits_since = None;
+            return false;
         }
+        true
+    }
+
+    /// On a real screen, from the beginning.
+    pub fn wait_for_first_picture(&mut self) {
+        self.drawing.waits_since = Some(std::time::Instant::now());
+        self.after(std::time::Duration::from_millis(3100), Self::redraw_all);
+    }
+
+    pub fn fit_changed(&mut self) {
+        tracing::info!("Decoration that fits this PC: {}", self.fit.level().as_str());
+        self.drawing.glass.clear();
+        self.redraw_all();
     }
 
     /// The blurred wallpaper behind something see-through.
@@ -556,7 +596,7 @@ impl State {
         if !open && self.spread.is_none() {
             return;
         }
-        let tween = crate::anim::play(Moment::Overview, &self.set.animations, self.set.theme.reduce_motion).map(|p| Tween::new(now, p));
+        let tween = crate::anim::play(Moment::Overview, &self.set.animations, self.no_movement()).map(|p| Tween::new(now, p));
         let places = windows.into_iter().filter(|p| p.scale > 0.0 && p.scale.is_finite()).map(|p| (p.window, p)).collect();
         match &mut self.spread {
             Some(s) => {
@@ -714,7 +754,7 @@ impl State {
         if style.blur && a < 1.0 || glass {
             self.backdrop(renderer, id, view, outer, screen, [style.radius; 4], alpha as f32, out);
         }
-        if let Some(c) = style.shadow.map(premultiplied).filter(|_| has_frame) {
+        if let Some(c) = style.shadow.map(premultiplied).filter(|_| has_frame && self.shadows()) {
             self.shadow(id, view, outer, style.radius, c, alpha as f32, style.glow.map(premultiplied), out);
         }
         if let Some(d) = rule_dim {
@@ -1047,7 +1087,7 @@ impl State {
     /// Keeps a picture of a window for its closing animation.
     pub fn snapshot(&mut self, id: u64, moment: Moment) {
         let now = self.now();
-        let Some(play) = play(moment, &self.set.animations, self.set.theme.reduce_motion) else { return };
+        let Some(play) = play(moment, &self.set.animations, self.no_movement()) else { return };
         let Some(w) = self.win(id).filter(|w| self.is_visible(w) && w.rule.animate != Some(false) && !w.fullscreen) else { return };
         let gid = ghost_id(w);
         // Going away again while still arriving: start over from the window's place.
@@ -1118,7 +1158,7 @@ impl State {
 
     /// Lets a new window be pulled open. False when the settings ask for another movement.
     pub fn unfold(&mut self, id: u64) -> bool {
-        let style = play(Moment::WindowOpen, &self.set.animations, self.set.theme.reduce_motion).map(|p| p.style);
+        let style = play(Moment::WindowOpen, &self.set.animations, self.no_movement()).map(|p| p.style);
         if style != Some(AnimationStyle::Unfold) {
             return false;
         }

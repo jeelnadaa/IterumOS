@@ -53,3 +53,7 @@ No system protects you from a password somebody knows, or from a program you gav
 If the desktop fails twice right after you log in, it starts in **safe mode**: with the settings it came with. Yours stay in `~/.config/iterum` and are only not read. A message leads you to them. After you log out, they are tried again.
 
 You can also ask for it: hold `Shift` while you press `Enter` at the login screen.
+
+## When the PC doesn't start any more
+
+After two starts that failed, the PC goes back to the state before the last update by itself. If even that doesn't help, start from the IterumOS USB stick and open the installer: it finds the system on your PC and offers to **repair** it. Your files stay as they are. In a terminal it is `iterum-install repair`.

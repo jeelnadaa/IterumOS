@@ -11,6 +11,8 @@
 pub mod answers;
 pub mod disks;
 pub mod plan;
+#[cfg(unix)]
+pub mod repair;
 pub mod run;
 
 pub const MIB: u64 = 1 << 20;

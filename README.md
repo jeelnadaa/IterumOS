@@ -38,7 +38,7 @@ The boot animation, recorded here from real Linux boot software:
 
 [How it works and what can be changed](boot/README.md)
 
-To try it, [build the ISO](image/README.md) and start it in a virtual machine.
+To try it, [build the ISO](image/README.md) and start it in a virtual machine. To put it on a PC, follow [Installing IterumOS](docs/install.md).
 
 ## Plan
 

@@ -180,6 +180,8 @@ actions! {
     Tour Shell "",
     /// Shows or hides a keyboard on the screen, for touch or a mouse.
     ScreenKeyboard Shell "",
+    /// Reads aloud what is on the screen, or stops doing it.
+    ScreenReader Shell "",
     /// Chooses what several screens show.
     DisplayMode Shell "",
     /// Opens the menu for a window.

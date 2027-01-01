@@ -7,6 +7,7 @@ cd "$(dirname "$0")/.."
 step() { printf '\n== %s\n' "$1"; shift; "$@"; }
 step "Documents" python3 tools/check_docs.py
 step "Tools" python3 -m unittest discover tests
+step "Texts to translate" python3 tools/texts.py --check
 step "Formatting" cargo fmt --all --check
 step "Lints" cargo clippy -q --workspace --all-targets --locked -- -D warnings
 step "Tests" cargo test -q --workspace --locked

@@ -83,6 +83,10 @@ def usual(vm, check):
     check(run("swapon --show=NAME --noheadings").startswith("/dev/zram"), "compressed memory is on")
     check(run("sudo -l -U ada | tail -1").strip().endswith("ALL"), "the user can become administrator")
     check("root:!" in run("grep ^root: /etc/shadow"), "nobody can log in as root")
+    # The stick switches services on while it starts. An installed system has to have them for good.
+    off = run("for u in $(sed -n 's/^enable //p' /usr/lib/systemd/system-preset/00-iterum.preset); do systemctl is-enabled $u > /dev/null 2>&1 || echo $u; done")
+    check(off == "", "every service that should run is switched on", off)
+    check("On. Nothing from outside" in run("iter firewall") and "policy drop" in run("nft list table inet iterum"), "the firewall is on", run("iter firewall"))
     check("sudo-rs" in run("readlink -f $(command -v sudo)"), "sudo is the Rust version", run("readlink -f $(command -v sudo)"))
     check(run(f"runuser -u ada -- sh -c 'echo {PASSWORD} | sudo -S -k id -u'").endswith("0"), "and takes the user's password", run(f"runuser -u ada -- sh -c 'echo {PASSWORD} | sudo -S -k id -u'"))
     check("wrong" not in run("runuser -u ada -- sh -c 'echo wrong | sudo -S -k id -u'") and not run("runuser -u ada -- sh -c 'echo nonsense | sudo -S -k id -u'").endswith("0"), "but no other")
@@ -102,7 +106,12 @@ def whole_disk(check, iso, out):
     try:
         with b.start(True) as vm:
             vm.wait_ready(120)
-            before = vm.run("sha256sum < /dev/vda | head -c 20", timeout=300)
+            # The disk is an empty file with holes. The first thing written to it would take up space.
+            def written():
+                vm.run("sync")
+                return b.disk.stat().st_blocks
+
+            before = written()
             text = vm.run(f"iterum-install plan where=whole-disk disk=/dev/vda {WHO}")
             check("Erase the whole disk" in text and "No files are lost" in text, "the plan says what happens", text)
             code, text = vm.run(f"iterum-install run where=whole-disk disk=/dev/vda {WHO}", check=False)
@@ -110,7 +119,7 @@ def whole_disk(check, iso, out):
             answers = "\\n".join(["2", "", "Ada", "", PASSWORD, PASSWORD, "", "yes", "", "", "Europe/Berlin", "no"])
             code, text = vm.run(f"printf '{answers}\\n' | iterum-install", check=False, timeout=60)
             check(code != 0 and "Nothing was changed" in text and "Erase the whole disk" in text, "asked step by step, it can be stopped at the end", text[-300:])
-            check(vm.run("sha256sum < /dev/vda | head -c 20", timeout=300) == before, "until then nothing on the disk changed")
+            check(written() == before == 0, "until then nothing on the disk changed", (before, written()))
             live = vm.run("lsblk -no PATH,MOUNTPOINTS | grep archiso/bootmnt | cut -d' ' -f1")
             code, text = vm.run(f"iterum-install run where=whole-disk disk={live} {WHO} --yes", check=False)
             check(code != 0, "it refuses the disk it runs from", text)
@@ -133,6 +142,30 @@ def whole_disk(check, iso, out):
             check("IterumOS" in vm.run("bootctl list --no-pager"), "the start menu knows it", vm.run("bootctl list --no-pager")[:200])
             time.sleep(2)
             vm.screenshot(out / "installed.png")
+            vm.run("echo precious > /home/ada/novel.txt; iter snapshot before > /dev/null; sync")
+            vm.run("systemctl poweroff", check=False)
+            vm.wait_stopped()
+
+        # SPEC 12: the stick helps a system that lost what it starts from.
+        with b.start(True) as vm:
+            vm.wait_ready(120)
+            vm.run("mount /dev/vda1 /mnt && rm -rf /mnt/* && umount /mnt")
+            code, text = vm.run("printf 'wrong password\\n' | iterum-install repair start", check=False, timeout=60)
+            check(code != 0 and "isn't the password" in text, "repairing asks for the password of the disk", text[-300:])
+            code, text = vm.run(f"printf '{PASSWORD}\\n' | iterum-install repair states", check=False, timeout=60)
+            check(code == 0 and "before" in text, "it finds the system and its earlier states", text[-400:])
+            code, text = vm.run(f"printf '{PASSWORD}\\n' | iterum-install repair start", check=False, timeout=240)
+            check(code == 0 and "Done." in text, "and makes everything new that the PC starts from", text[-600:])
+            check("crypt" not in vm.run("lsblk -no TYPE /dev/vda"), "afterwards the disk is closed again")
+            vm.run("systemctl poweroff", check=False)
+            vm.wait_stopped()
+        with b.start(False) as vm:
+            unlock(vm, out / "repaired-disk-password.png")
+            vm.type(PASSWORD)
+            vm.keys("ret")
+            vm.wait_started(90)
+            desktop(vm, check)
+            check(vm.run("cat /home/ada/novel.txt") == "precious", "the repaired system starts, with every file")
     finally:
         b.close()
 
@@ -290,6 +323,7 @@ def with_the_window(check, iso, out):
     from desktop import wait
     from desktop_vm import VMDesktop
     b = Bench(iso, "window", out)
+    panels_of = lambda d: [p["name"] for p in d.ask("panels")["panels"]]  # noqa: E731
     try:
         with b.start(True) as vm:
             d = VMDesktop(vm)
@@ -346,7 +380,11 @@ def with_the_window(check, iso, out):
             vm.wait_started(90)
             desktop(vm, check)
             check(vm.run("test -d /home/ada; echo $?") == "0", "the name to log in was made from the full name")
-            check("windows" in vm.run("cat /home/ada/.config/iterum/theme.kdl"), "and the chosen style came along")
+            # The usual style isn't written into a file. That it was chosen is.
+            d = VMDesktop(vm, "ada")
+            time.sleep(6)
+            check(vm.run("cat /home/ada/.local/state/iterum/welcomed", check=False)[0] == 0 and "iterum-taskbar" in panels_of(d) and "iterum-menu-welcome" not in panels_of(d), "and the chosen style came along, so nobody is asked again", panels_of(d))
+            vm.screenshot(out / "installer-7.png")
     finally:
         b.close()
 

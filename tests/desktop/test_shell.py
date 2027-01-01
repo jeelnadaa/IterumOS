@@ -559,6 +559,55 @@ def sound(check):
             player.terminate()
 
 
+READER = r"""#!/usr/bin/python3
+# Stands in for Orca, with the same library Orca hears its keys with: it takes Insert+H, and watches the rest.
+import gi, os, sys
+gi.require_version("Atspi", "2.0")
+from gi.repository import Atspi, GLib
+log = open(os.environ["READER_LOG"], "a", buffering=1)
+Atspi.init()
+d = Atspi.Device.new_full("org.gnome.Orca")
+print("device", type(d).__name__, file=log)
+insert = d.map_keysym_modifier(0xff63)
+k = Atspi.KeyDefinition()
+k.keysym, k.modifiers = 0x68, insert
+d.add_key_grab(k, None)
+d.add_key_watcher(lambda d, pressed, code, sym, mods, text: print("down" if pressed else "up", hex(sym), file=log))
+print("ready", file=log)
+GLib.MainLoop().run()
+"""
+
+
+def screen_reader(check):
+    """SPEC 13: a switch and a shortcut start it, and it hears its keys, which no other program can."""
+    folder = Path(tempfile.mkdtemp(prefix="iterum-reader-"))
+    (folder / "orca").write_text(READER)
+    (folder / "orca").chmod(0o755)
+    log = folder / "log"
+    heard = lambda: log.read_text().split("\n") if log.exists() else []  # noqa: E731
+    with Shell(env={"PATH": f"{folder}:{BIN}:{os.environ['PATH']}", "READER_LOG": str(log)}) as d:
+        bus = lambda: subprocess.run(["gdbus", "call", "-e", "-d", "org.freedesktop.a11y.Manager", "-o", "/org/freedesktop/a11y/Manager", "-m", "org.freedesktop.a11y.KeyboardMonitor.WatchKeyboard"], env=d.env, capture_output=True).returncode == 0  # noqa: E731
+        check(not bus(), "while it is off, nobody can listen to what is typed")
+        t = d.open("foot", "--app-id=foot", "--window-size-pixels=400x300", "sh", "-c", f"cat > {d.home}/typed")
+        d.keys("super+ctrl+Return")
+        check(wait(lambda: "ready" in heard(), 12), "the shortcut starts it", heard())
+        check(d.run("iterumctl", "get", "screen-reader.enabled").stdout.strip().endswith("true"), "and Settings knows")
+        time.sleep(0.5)
+        d.xdo("type", "a")
+        check(wait(lambda: "down 0x61" in heard(), 4), "it hears what is typed", heard())
+        d.xdo("keydown", "Insert")
+        d.xdo("key", "h")
+        d.xdo("keyup", "Insert")
+        check(wait(lambda: "down 0x68" in heard(), 4), "and its own commands", heard())
+        d.xdo("type", "b")
+        d.keys("Return")
+        check(wait(lambda: (d.home / "typed").read_text() == "ab\n", 4), "which the program never sees", repr((d.home / "typed").read_text()))
+        d.do("screen-reader")
+        check(wait(lambda: not bus(), 5), "switched off, nobody can listen any more")
+        check(d.window(t["id"]), "and the program is still there")
+    shutil.rmtree(folder, ignore_errors=True)
+
+
 def addons(check):
     """SPEC 5.6: the three that come with it, from the command to the bar. What they can't do is tested in
     core/runtime, and here once more with a real one."""
@@ -720,19 +769,29 @@ def screen_keyboard(check):
         check({"ö", "z", "ß", "Backspace", "Shift"} <= set(names), "with the letters of the layout", names)
         d.picture(Path("out") / "keyboard.png")
         check(d.focused() == t["id"], "the program keeps the keyboard")
-        e.press("button", "Shift")
+
+        def key(name):
+            """Exactly this one. After Shift the letters change, which takes a moment on a slow PC, and until then
+            "l" would be found in "All windows and desktops"."""
+            wait(lambda: name in e.names("button", "Keyboard"), 8)
+            e.press("button", name, "Keyboard")
+
+        key("Shift")
         check(wait(lambda: "Ö" in e.names("button", "Keyboard"), 3), "Shift shows what comes next")
         for k in ("Ö", "l", "e", "Space", "z", "ß", "Backspace", "u", "Enter"):
-            e.press("button", k)
-        check(wait(lambda: (d.home / "typed").read_text() == "Öle zu\n", 4), "what is pressed arrives", (d.home / "typed").read_text())
-        e.press("button", "Alt")
-        e.press("button", "Shift")
-        e.press("button", "Ctrl")
-        e.press("button", "Ctrl")
-        e.press("button", "Shift")
-        e.press("button", "Alt")
-        e.press("button", "Ctrl")
-        e.press("button", "d")
+            key(k)
+        good = wait(lambda: (d.home / "typed").read_text() == "Öle zu\n", 4)
+        if not good:
+            d.picture(Path("out") / "keyboard-wrong.png")
+        check(good, "what is pressed arrives", (repr((d.home / "typed").read_text()), d.focused(), t["id"]))
+        key("Alt")
+        key("Shift")
+        key("Ctrl")
+        key("Ctrl")
+        key("Shift")
+        key("Alt")
+        key("Ctrl")
+        key("d")
         check(wait(lambda: not d.window(t["id"]), 4), "Ctrl and a letter belong together: the file ends and the window closes")
         e.press("button", "Close the keyboard")
         check(wait(lambda: not e.all("button", "Backspace"), 4), "and it goes away again")
@@ -1225,4 +1284,4 @@ def resting(check):
 
 
 if __name__ == "__main__":
-    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, in_use, screen_keyboard, screen_colors, addons, safe_mode, sound_kept, small_menus, screenshots, tray, mac, first_start, recording, visual_editor, tour, from_hyprland, locking, resting])
+    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, in_use, screen_keyboard, screen_colors, screen_reader, addons, safe_mode, sound_kept, small_menus, screenshots, tray, mac, first_start, recording, visual_editor, tour, from_hyprland, locking, resting])

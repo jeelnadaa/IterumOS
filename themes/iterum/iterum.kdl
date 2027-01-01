@@ -149,6 +149,7 @@ bind "Ctrl+Shift+Esc" action="open" app="org.iterum.TaskManager" name="Task mana
 bind "Ctrl+Alt+Delete" action="power-menu" always=#true name="Lock, sign out or shut down"
 bind "Alt+Space" action="window-menu" name="Window menu"
 bind "Super+Alt+Space" action="keyboard-layout" to="next" name="Next keyboard layout"
+bind "Super+Ctrl+Enter" action="screen-reader" name="Read the screen aloud"
 bind "Super++" action="zoom" to="in" name="Magnify"
 bind "Super+=" action="zoom" to="in" name="Magnify"
 bind "Super+-" action="zoom" to="out" name="Magnify less"

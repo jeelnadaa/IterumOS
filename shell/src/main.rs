@@ -23,6 +23,7 @@ mod notify;
 mod panel;
 mod permit;
 mod quick;
+mod reader;
 mod record;
 mod safe;
 mod search;
@@ -135,6 +136,7 @@ impl Shell {
         sound::follow_settings();
         drives::start();
         using::start();
+        reader::start();
         addons::start();
         memory::start();
         if let Some(monitors) = gdk::Display::default().map(|d| d.monitors()) {

@@ -532,7 +532,7 @@ In the visual editor these controls sit under **Advanced** on each page, so they
 
 ### 6.1 One look for all programs
 
-**Any program you install gets the current design by itself, as far as it allows.** Nobody has to set anything up, and it happens again when the design, the colours or the wallpaper change. An open program follows at once where its toolkit allows it: GTK 3, GTK 4 and Qt do. libadwaita reads its colours only when a program starts, so there only light and dark change at once, and the rest with the next start. This is true for every part of the design, not only for glass.
+**Any program you install gets the current design by itself, as far as it allows.** Nobody has to set anything up, and it happens again when the design, the colours or the wallpaper change. An open program follows at once where its toolkit allows it: GTK 3 and GTK 4 do. libadwaita reads its colours only when a program starts, so there only light and dark change at once, and the rest with the next start. Kvantum, which draws the glass for Qt, reads its pictures only at the start too, so an open Qt program keeps its whole old look until then: new colours on old pictures could be unreadable. Settings offers to start such a program again. This is true for every part of the design, not only for glass.
 
 | Part of the design | How other programs get it | Works with |
 |---|---|---|
@@ -687,7 +687,7 @@ It is measured in a virtual machine made this weak on purpose: two cores held at
 | Start menu or Alt+Tab visible | ≤ 150 ms |
 | Drawing one frame while a window moves, processor only | ≤ 33 ms |
 
-**Effects fit the PC.** `theme.effects` is `auto` by default. It starts from what the graphics can do, and steps down by itself when frames come late: first live blur, then shadows, then movement. It never drops a function, only decoration, and the user can fix it at any level.
+**Effects fit the PC.** `theme.effects` is `auto` by default. It starts from what the graphics can do, and steps down by itself when more than two in five pictures of a movement come late: first live blur, then shadows, then movement. After ten minutes it tries one step up again, and waits three times as long after each try that didn't go well. `iterumctl speed` says where it is. It never drops a function, only decoration, and the user can fix it at any level.
 
 ### How we reach them
 
@@ -839,12 +839,12 @@ Snapshots are **not** backups, since they are on the same disk. The backup is fo
 
 These are built in from the first shell component, because adding them later is much harder.
 
-- Screen reader support in every Iterum app, through AT-SPI.
+- Screen reader support in every Iterum app, through AT-SPI. Orca is on the image and can be started before anything is installed, with `Win+Ctrl+Enter` or `Cmd+F5`. The compositor gives it the keys it asks for (`org.freedesktop.a11y.Manager`), and only while it is switched on.
 - Full keyboard use, visible focus, magnifier, high contrast, colour filters, text scaling, sticky keys and an on-screen keyboard.
 - Reduced motion turns off all non-essential animation.
 - Contrast: at least 4.5:1 for text. The theme editor warns when a user's colours are hard to read.
 - Right-to-left layouts, complex scripts, and input methods for Chinese, Japanese, Korean and Indic languages.
-- All text is translatable from the start.
+- All text is translatable from the start. German and Spanish come with it; see [po/README.md](po/README.md).
 
 ## 14. Suggestions to win users
 
@@ -973,7 +973,7 @@ Daily work without a terminal.
 | 3.4 | App adapters | Firefox and VS Code can be customized visually |
 | 3.5 | Add-ons and gallery | An add-on can't use anything it wasn't allowed to |
 | 3.6 | Hyprland import | A sample set of real configs converts, with a list of what didn't |
-| 3.7 | Every app in the design | GTK 3, GTK 4, libadwaita and Qt programs that nobody prepared have the glass, colours, corners, icons and fonts of the design in all three designs, follow a change while they are open, and stay readable |
+| 3.7 | Every app in the design | GTK 3, GTK 4, libadwaita and Qt programs that nobody prepared have the glass, colours, corners, icons and fonts of the design in all three designs, follow a change while they are open where their toolkit allows it (6.1), and stay readable |
 | 3.8 | Change one program, one part | The look can be changed for everything, one design, one program, one part or one window, in Settings, in files and by command; the narrowest wins; tests do it with GTK 3, GTK 4, libadwaita and Qt programs |
 
 ### Phase 4: Install and protect

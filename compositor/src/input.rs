@@ -40,6 +40,9 @@ type Under = Option<(WlSurface, Point<f64, Logical>)>;
 #[derive(Default)]
 pub struct Input {
     sticky: crate::sticky::Sticky,
+    /// Keys of the keyboard on the screen that are down.
+    screen_keys: Vec<Keycode>,
+    screen_keys_end: Option<smithay::reexports::calloop::RegistrationToken>,
     /// Keys typed after a menu was asked for and before it is there. They belong to the menu.
     kept_keys: Option<Vec<(Keycode, KeyState, smithay::backend::input::InputTime)>>,
     /// Ends the waiting if no menu comes.
@@ -348,19 +351,33 @@ impl State {
         }
     }
 
-    /// For the keyboard on the screen.
+    /// For the keyboard on the screen. The keys stay down for a moment, as under a finger: programs that look at
+    /// the keyboard once for each picture, such as games, would never see one that is up again at once.
     pub fn press_keys(&mut self, keys: &[u32]) {
         use smithay::backend::input::InputTime;
-        // Nobody types behind the lock screen, and no real keyboard has other keys.
+        // No real keyboard has other keys, and nobody types behind the lock screen.
         let keys: Vec<Keycode> = keys.iter().filter(|k| (9..=255).contains(*k)).take(6).map(|k| Keycode::new(*k)).collect();
+        self.let_go_of_screen_keys();
         if self.lock.active {
             return;
         }
         for k in &keys {
             self.key_now(*k, KeyState::Pressed, InputTime::now());
         }
-        for k in keys.iter().rev() {
-            self.key_now(*k, KeyState::Released, InputTime::now());
+        self.input.screen_keys = keys;
+        self.input.screen_keys_end = self.after(Duration::from_millis(35), |s| {
+            s.input.screen_keys_end = None;
+            s.let_go_of_screen_keys();
+        });
+    }
+
+    /// In the opposite order, so that Shift is there until the letter is done.
+    fn let_go_of_screen_keys(&mut self) {
+        if let Some(t) = self.input.screen_keys_end.take() {
+            self.handle.remove(t);
+        }
+        for k in std::mem::take(&mut self.input.screen_keys).into_iter().rev() {
+            self.key_now(k, KeyState::Released, smithay::backend::input::InputTime::now());
         }
     }
 
@@ -394,6 +411,10 @@ impl State {
         let cx = Context { locked: self.lock.active, grabbed: grabbed.is_some_and(|i| i.is_active()) };
         let cmd = self.set.keyboard.cmd_key != CmdKey::None && !cx.grabbed;
 
+        // What a screen reader asked for goes to it alone. Its keys change nothing else, such as Caps Lock.
+        let before = keyboard.modifier_state();
+        let mut for_reader = false;
+
         let mut actions = Vec::new();
         let mut repeat = false;
         let mut wait = None;
@@ -402,6 +423,20 @@ impl State {
         let mut power = false;
         keyboard.input::<(), _>(self, code, state, serial, time, |s, mods, key| {
             let sym = key.raw_latin_sym_or_raw_current_sym().unwrap_or_else(|| key.modified_sym());
+            let now = key.modified_sym();
+            let on = [mods.shift, mods.caps_lock, mods.ctrl, mods.alt, mods.num_lock, false, mods.logo, mods.iso_level3_shift];
+            let k = crate::reader::Key {
+                released: !pressed,
+                state: on.iter().enumerate().map(|(i, on)| u32::from(*on) << i).sum(),
+                sym: now.raw(),
+                letter: now.key_char().map_or(0, u32::from),
+                code: code.raw(),
+            };
+            if s.reader.key(k, s.lock.active) {
+                for_reader = true;
+                s.input.ignored.push(key.raw_code());
+                return FilterResult::Intercept(());
+            }
             let held: Held = [mods.logo, mods.ctrl, mods.alt, mods.shift];
             // xkb counts a modifier as held from its own press on. We want what was held besides it.
             let name = key_name(&xkb::keysym_get_name(sym), sym.key_char());
@@ -452,6 +487,9 @@ impl State {
         });
         if !pressed {
             self.input.ignored.retain(|c| *c != code);
+        }
+        if for_reader && keyboard.modifier_state().caps_lock != before.caps_lock {
+            keyboard.set_modifier_state(before);
         }
         if translate {
             self.press_as_ctrl(code, time);

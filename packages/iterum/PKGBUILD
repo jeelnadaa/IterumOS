@@ -11,10 +11,10 @@ depends=(
   gtk4 gtk4-layer-shell vte4 libinput seatd libxkbcommon libdisplay-info mesa pango cairo
   dbus systemd pam xcursor-themes adw-gtk-theme qt6ct kvantum gsettings-desktop-schemas dconf adwaita-cursors papirus-icon-theme inter-font ttf-dejavu
   xwayland-satellite xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr
-  pipewire pipewire-pulse libpulse wireplumber networkmanager networkmanager-openvpn udisks2 util-linux polkit upower power-profiles-daemon fwupd libnotify wl-clipboard wf-recorder restic earlyoom apparmor sudo-rs v4l-utils gst-plugins-good gst-plugin-gtk4 gvfs libarchive
+  pipewire pipewire-pulse libpulse wireplumber networkmanager networkmanager-openvpn dnsmasq udisks2 util-linux polkit upower power-profiles-daemon fwupd libnotify wl-clipboard wf-recorder restic earlyoom apparmor sudo-rs v4l-utils gst-plugins-good gst-plugin-gtk4 gvfs libarchive
   archlinux-appstream-data arch-install-scripts nftables cups ghostscript avahi ipp-usb curl flatpak xdg-utils bubblewrap git btrfs-progs
 )
-backup=(etc/pam.d/iterum-lock)
+backup=(etc/pam.d/iterum-lock etc/systemd/system/systemd-user-sessions.service)
 optdepends=("plymouth: the boot animation"
             "kvantum-qt5: the design in older Qt programs"
             "qt5ct: colours and icons in older Qt programs")

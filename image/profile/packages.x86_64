@@ -52,7 +52,14 @@ gnome-calculator
 gnome-disk-utility
 # Scanners of the last ten years need no driver, like printers.
 simple-scan
+# For `iter secure-boot on`, also without a network.
+sbctl
+systemd-ukify
 sane-airscan
+# Reads the screen aloud, also while installing.
+orca
+speech-dispatcher
+espeak-ng
 foot
 gvfs
 xdg-user-dirs

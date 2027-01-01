@@ -56,6 +56,7 @@ impl Speeds {
             worst_ms: ms(self.worst),
             menu: self.menu.as_ref().map(|(n, _)| n.clone()),
             menu_ms: self.menu.as_ref().map(|(_, d)| ms(*d)),
+            effects: String::new(),
         };
         // A menu that is still opening is counted next time.
         *self = Self { asked: self.asked, arrived: self.arrived.take(), ..Self::default() };

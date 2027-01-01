@@ -290,6 +290,27 @@ impl Wizard {
                 m.set(|a| a.time_zone = z.clone());
             }
         });
+        // Whoever already has IterumOS on this PC may be here because it doesn't start any more.
+        let to = b.downgrade();
+        glib::spawn_future_local(async move {
+            let there = gio::spawn_blocking(|| iterum_install::disks::read().map(|d| !iterum_install::repair::find(&d).is_empty())).await;
+            if let (Ok(Ok(true)), Some(b)) = (there, to.upgrade()) {
+                let words =
+                    tr("IterumOS is already on this PC. If it doesn't start any more, it can be repaired, and nobody's files are touched.");
+                let line = gtk::Box::new(gtk::Orientation::Horizontal, 14);
+                line.append(&gtk::Label::builder().label(words).wrap(true).xalign(0.0).hexpand(true).build());
+                let fix = iterum_ui::controls::named_button(&tr("Repair it"), &tr("Repair the IterumOS on this PC"));
+                fix.connect_clicked(|_| {
+                    // The same as in a terminal, because it is one: the questions are few, and its answers matter.
+                    let ask = "sudo iterum-install repair; echo; read -r -p 'Enter closes this window. ' _";
+                    if let Err(e) = std::process::Command::new("iterum-terminal").args(["--", "bash", "-c", ask]).spawn() {
+                        eprintln!("The terminal doesn't start: {e}");
+                    }
+                });
+                line.append(&fix);
+                b.append(&line);
+            }
+        });
         // Start from the first language, which also sets the other two.
         language.notify("selected");
         w.upcast()

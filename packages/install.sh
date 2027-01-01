@@ -28,6 +28,8 @@ install -Dm644 -t "$to/usr/lib/systemd/system" "$files"/systemd/*
 # Avahi only looks for others, and tells nobody about this PC.
 install -Dm644 -t "$to/usr/lib/systemd/system/avahi-daemon.service.d" "$files/avahi/iterum.conf"
 install -Dm644 -t "$to/usr/lib/systemd/system/earlyoom.service.d" "$files/earlyoom/iterum.conf"
+install -Dm644 -t "$to/usr/lib/systemd/system/plymouth-quit.service.d" "$files/plymouth/iterum.conf"
+install -Dm644 -t "$to/etc/systemd/system" "$files/login/systemd-user-sessions.service"
 # The Rust version of sudo answers to the usual names. The other one stays for packages that ask for it.
 mkdir -p "$to/usr/local/bin"
 for p in sudo sudoedit visudo; do ln -sfn "/usr/bin/$p-rs" "$to/usr/local/bin/$p"; done
@@ -41,6 +43,10 @@ install -Dm644 -t "$to/usr/share/icons/hicolor/scalable/apps" "$repo"/brand/icon
 install -Dm644 -t "$to/usr/share/xdg-desktop-portal" "$files"/portal/*.conf
 install -Dm644 "$files/flatpak/global" "$to/usr/share/iterum/flatpak/global"
 install -Dm644 -t "$to/usr/lib/tmpfiles.d" "$files/flatpak/iterum-flatpak.conf"
+for t in "$repo"/po/*.po; do
+  folder=$to/usr/share/locale/$(basename "$t" .po)/LC_MESSAGES
+  mkdir -p "$folder" && msgfmt -o "$folder/iterum.mo" "$t"
+done
 install -Dm644 "$files/shell/bashrc" "$to/usr/share/iterum/bashrc"
 install -Dm644 -t "$to/etc/pam.d" "$files"/pam/*
 install -Dm644 "$files/iterum.desktop" "$to/usr/share/wayland-sessions/iterum.desktop"

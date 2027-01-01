@@ -26,6 +26,10 @@ began=$(date +%s)
 # Logging out and switching the PC off end this script too. That is no failure.
 trap 'asked=1' TERM HUP INT
 
+# Large pieces of memory, such as a wallpaper while it is read, go back to the system at once. Without this, 16 MB
+# stay with the compositor for good. The programs it starts don't get this setting.
+export MALLOC_MMAP_THRESHOLD_=262144
+
 # Messages go to the journal:  journalctl --user -t iterum
 # Without this, systemd would turn the PC off at once when the power button is
 # pressed. The desktop does what the user chose in Settings instead.

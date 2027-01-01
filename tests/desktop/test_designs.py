@@ -3,6 +3,9 @@
 
 Run on Linux:  python3 tests/desktop/test_designs.py [NAME OF ONE GROUP]
 """
+import shutil
+import subprocess
+import tempfile
 import sys
 import time
 from pathlib import Path
@@ -20,8 +23,8 @@ PROGRAMS = {"iterum-files": "org.iterum.Files", "iterum-guide": "org.iterum.Guid
 class Design(Desktop):
     """A desktop as a fresh install has it, in one design."""
 
-    def __init__(self, name, scheme="dark", more="", size=(W, H)):
-        super().__init__(f'theme {{ base "{name}"; scheme "{scheme}"; }}\n{more}', size=size, shell=True, env={"ITERUM_NO_WELCOME": "1", "ITERUM_CHECK_TEXT": "1"})
+    def __init__(self, name, scheme="dark", more="", size=(W, H), env=None):
+        super().__init__(f'theme {{ base "{name}"; scheme "{scheme}"; }}\n{more}', size=size, shell=True, env={"ITERUM_NO_WELCOME": "1", "ITERUM_CHECK_TEXT": "1", **(env or {})})
         # Its own wallpaper, not the one other tests use.
         (self.user / "wallpaper.kdl").unlink()
         wait(lambda: self.panels(), 10)
@@ -186,9 +189,9 @@ def new_look(check):
         check(steps and (steps[-1] - steps[0]) / 20 <= 0.35, "with less motion it is over at once", [n / 20 for n in steps])
 
 
-def fits(check, name, scheme):
+def fits(check, name, scheme, env=None, says=None):
     """Every word of ours is shown whole, at every window size from 380 × 260."""
-    with Design(name, scheme) as d:
+    with Design(name, scheme, env=env) as d:
         for program in PROGRAMS:
             w = d.launch(program)
             for size in ((1000, 640), (720, 480), (520, 380), (380, 260)):
@@ -197,7 +200,10 @@ def fits(check, name, scheme):
                 now = d.window(w["id"])
                 check((now["width"], now["height"]) == size, f"{name}: {program} can be {size[0]} × {size[1]}", (now["width"], now["height"])) if size[0] == 380 else None
                 time.sleep(1.2)
-                d.picture(OUT / f"fit-{name}-{program}-{size[0]}.png")
+                d.picture(OUT / f"fit-{'german-' if says else ''}{name}-{program}-{size[0]}.png")
+            if says:
+                e = Eyes(d, program)
+                check(wait(lambda e=e, p=program: any(says[p] in n for n in e.names()), 5), f"{program} speaks German", e.names()[:20])
             d.do("close", window=w["id"])
             wait(lambda i=w["id"]: not d.window(i), 4)
         for panel, action in [("menu-start", "start-menu"), ("menu-quick", "quick-settings"), ("menu-center", "notification-center"), ("menu-power", "power-menu"), ("menu-screens", "display-mode")]:
@@ -220,6 +226,21 @@ def text_iterum(check):
     fits(check, "iterum", "dark")
 
 
+def text_german(check):
+    """The same in German, whose words are long. The computer needs no German of its own for it."""
+    folder = Path(tempfile.mkdtemp(prefix="iterum-german-"))
+    (folder / "locales").mkdir()
+    texts = folder / "texts/de/LC_MESSAGES"
+    texts.mkdir(parents=True)
+    # It warns about the names of some signs, which is no failure.
+    subprocess.run(["localedef", "-i", "de_DE", "-f", "UTF-8", str(folder / "locales/de_DE.UTF-8")], capture_output=True)
+    subprocess.run(["msgfmt", "-o", str(texts / "iterum.mo"), str(ROOT / "po/de.po")], check=True)
+    says = {"iterum-files": "Papierkorb", "iterum-guide": "In der Anleitung suchen", "iterum-settings": "Einstellung suchen", "iterum-store": "Programme suchen", "iterum-tasks": "Leistung", "iterum-terminal": "Neuer Tab"}
+    env = {"LANG": "de_DE.UTF-8", "LC_ALL": "de_DE.UTF-8", "LOCPATH": str(folder / "locales"), "TEXTDOMAINDIR": str(folder / "texts")}
+    fits(check, "windows", "dark", env, says)
+    shutil.rmtree(folder, ignore_errors=True)
+
+
 if __name__ == "__main__":
     assert (ROOT / "brand/fonts").is_dir()
-    main([windows, mac, iterum, new_look, text_windows, text_mac, text_iterum])
+    main([windows, mac, iterum, new_look, text_windows, text_mac, text_iterum, text_german])

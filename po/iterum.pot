@@ -1,0 +1,6582 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Every text of the desktop. Made by tools/texts.py.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: \n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: apps/files/src/ask.rs
+msgid "Cancel"
+msgstr ""
+
+#: apps/files/src/ask.rs
+msgid "Open with"
+msgstr ""
+
+#: apps/files/src/ask.rs
+msgid "Programs"
+msgstr ""
+
+#: apps/files/src/ask.rs
+msgid "Always use it for this kind of file"
+msgstr ""
+
+#: apps/files/src/ask.rs
+msgid "Open"
+msgstr ""
+
+#: apps/files/src/item.rs
+msgid "Folder"
+msgstr ""
+
+#: apps/files/src/item.rs
+msgid "Today"
+msgstr ""
+
+#: apps/files/src/item.rs
+msgid "Yesterday"
+msgstr ""
+
+#: apps/files/src/item.rs
+msgid "thing"
+msgstr ""
+
+#: apps/files/src/item.rs
+msgid "things"
+msgstr ""
+
+#: apps/files/src/jobs.rs
+msgid "Stop"
+msgstr ""
+
+#: apps/files/src/jobs.rs
+msgid "Something went wrong."
+msgstr ""
+
+#: apps/files/src/ops.rs
+msgid "A folder can't go into itself."
+msgstr ""
+
+#: apps/files/src/ops.rs
+msgid "There is a folder with this name, and a file can't replace it."
+msgstr ""
+
+#: apps/files/src/ops.rs
+msgid "There is a file with this name, and a folder can't replace it."
+msgstr ""
+
+#: apps/files/src/ops.rs
+msgid "It isn't in the trash any more."
+msgstr ""
+
+#: apps/files/src/ops.rs
+msgid "There is already something with this name."
+msgstr ""
+
+#: apps/files/src/ops.rs
+msgid "A name is needed."
+msgstr ""
+
+#: apps/files/src/ops.rs
+msgid "This name means a folder itself."
+msgstr ""
+
+#: apps/files/src/ops.rs
+msgid "A name can't contain \"/\"."
+msgstr ""
+
+#: apps/files/src/ops.rs
+msgid "This name is too long."
+msgstr ""
+
+#: apps/files/src/pane.rs
+msgid "Files"
+msgstr ""
+
+#: apps/files/src/pane.rs
+msgid "Name"
+msgstr ""
+
+#: apps/files/src/pane.rs
+msgid "Changed"
+msgstr ""
+
+#: apps/files/src/pane.rs
+msgid "Type"
+msgstr ""
+
+#: apps/files/src/pane.rs
+msgid "Size"
+msgstr ""
+
+#: apps/files/src/pane.rs
+msgid "Nothing found"
+msgstr ""
+
+#: apps/files/src/pane.rs
+msgid "The trash is empty"
+msgstr ""
+
+#: apps/files/src/pane.rs
+msgid "This folder is empty"
+msgstr ""
+
+#: apps/files/src/places.rs
+msgid "Places"
+msgstr ""
+
+#: apps/files/src/places.rs
+msgid "Home"
+msgstr ""
+
+#: apps/files/src/places.rs
+msgid "This PC"
+msgstr ""
+
+#: apps/files/src/places.rs
+msgid "Network"
+msgstr ""
+
+#: apps/files/src/places.rs
+msgid "Trash"
+msgstr ""
+
+#: apps/files/src/places.rs
+msgid "Remove safely:"
+msgstr ""
+
+#: apps/files/src/preview.rs
+msgid "Made"
+msgstr ""
+
+#: apps/files/src/preview.rs
+msgid "In"
+msgstr ""
+
+#: apps/files/src/preview.rs
+msgid "Was in"
+msgstr ""
+
+#: apps/files/src/preview.rs
+msgid "Link to"
+msgstr ""
+
+#: apps/files/src/preview.rs
+msgid "Choose a file to see it here"
+msgstr ""
+
+#: apps/files/src/preview.rs
+msgid "Start of the file"
+msgstr ""
+
+#: apps/files/src/preview.rs
+msgid "Holds"
+msgstr ""
+
+#: apps/files/src/preview.rs
+msgid "Kind"
+msgstr ""
+
+#: apps/files/src/preview.rs
+msgid "Share"
+msgstr ""
+
+#: apps/files/src/preview.rs
+msgid "Move to the trash"
+msgstr ""
+
+#: apps/files/src/preview.rs
+msgid "Content"
+msgstr ""
+
+#: apps/files/src/preview.rs
+msgid "Counting…"
+msgstr ""
+
+#: apps/files/src/preview.rs
+msgid "You"
+msgstr ""
+
+#: apps/files/src/preview.rs
+msgid "Group"
+msgstr ""
+
+#: apps/files/src/preview.rs
+msgid "Everyone"
+msgstr ""
+
+#: apps/files/src/preview.rs
+msgid "Nothing"
+msgstr ""
+
+#: apps/files/src/preview.rs
+msgid "Look only"
+msgstr ""
+
+#: apps/files/src/preview.rs
+msgid "Look and change"
+msgstr ""
+
+#: apps/files/src/preview.rs
+msgid "may"
+msgstr ""
+
+#: apps/files/src/preview.rs
+msgid "May be started as a program"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Back"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Forward"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Where you are"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Type where to go"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Search"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Search in this folder"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "List"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Icons"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Columns"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Menu"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Things in the trash can be put back where they were."
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Empty the trash"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "How full the drive is"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "This drive can't be used"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "There is no such folder"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Close tab"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "free"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "more"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "There is already something with this name"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "names are already taken"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "No letter could be started"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Install and set up a program for e-mail first, such as Thunderbird."
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Only start programs from places you trust."
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Start"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "This program didn't start"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "This can't be opened"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Rename"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "New folder"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "New text file"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "New file"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Make"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "This couldn't be made"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Delete for good:"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "This can't be taken back."
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Move to the trash:"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Moving to the trash"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "There is no trash here. Delete for good?"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Not everything could be moved to the trash"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Empty the trash?"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Everything in it is deleted for good."
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Taking back"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "This couldn't be taken back completely"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Picture"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "The picture couldn't be saved"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "This couldn't be unpacked"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Pack into one file"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "Pack"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "This couldn't be packed"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "The terminal didn't start"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "This picture can't be used"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "This folder can't be marked"
+msgstr ""
+
+#: apps/files/src/window.rs
+msgid "chosen"
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "Shortcuts"
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "These work on this PC now. Change them under [Shortcuts](setting:shortcuts)."
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "Keys"
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "What they do"
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "Every part and setting"
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "Each part has a page with all its settings, what they accept, and lines to copy."
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "Open in Settings"
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "Accepts"
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "Change it"
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "one of these"
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "one to four colours, and an angle"
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "a colour such as `#F2B01E`"
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "keys such as `Super+E`"
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "a program"
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "a file"
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "a command"
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "a font"
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "text"
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "several of these"
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "a list"
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "several entries with"
+msgstr ""
+
+#: apps/guide/src/main.rs
+msgid "Guide"
+msgstr ""
+
+#: apps/guide/src/main.rs
+msgid "Pages"
+msgstr ""
+
+#: apps/guide/src/main.rs
+msgid "Search the guide"
+msgstr ""
+
+#: apps/guide/src/main.rs
+msgid "Results"
+msgstr ""
+
+#: apps/guide/src/main.rs
+msgid "From Windows"
+msgstr ""
+
+#: apps/guide/src/main.rs
+msgid "From a Mac"
+msgstr ""
+
+#: apps/guide/src/main.rs
+msgid "From Linux"
+msgstr ""
+
+#: apps/guide/src/main.rs
+msgid "Windows"
+msgstr ""
+
+#: apps/guide/src/main.rs
+msgid "Safety"
+msgstr ""
+
+#: apps/guide/src/main.rs
+msgid "Trouble"
+msgstr ""
+
+#: apps/guide/src/main.rs
+msgid "Look"
+msgstr ""
+
+#: apps/guide/src/main.rs
+msgid "All settings"
+msgstr ""
+
+#: apps/guide/src/text.rs
+msgid "Copy"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Install IterumOS"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "_Back"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "_Next"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "_Install"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Welcome"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Nothing on this PC changes until you say so on the last page."
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Language"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Keyboard"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Type here to try the keyboard"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Try it"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Time zone"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "IterumOS is already on this PC. If it doesn't start any more, it can be repaired, and nobody's files are touched."
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Repair it"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Repair the IterumOS on this PC"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "The disks can't be read"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Where should IterumOS go?"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Disk"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Next to what is there"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Keeps the other system and all its files. You choose at every start."
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Use the whole disk"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Erases everything on this disk."
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Use one partition"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Erases only the partition you choose."
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Partitions"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Space for IterumOS in GB"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Space for IterumOS"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Now"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Afterwards"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Who are you?"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Your name"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Name to log in"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Name of this PC"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Password"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Password again"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Encrypt the disk"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "If the PC is lost or stolen, nobody can read your files. It asks for your password at every start."
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Go to the desktop without asking again"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "With an encrypted disk this is still safe: the PC asks once when it starts."
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "The passwords are different."
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "This will happen"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "No files are lost."
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "I know that this is erased and can't be brought back:"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Installing"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "This takes a few minutes. Keep the PC plugged in, and don't switch it off."
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Progress"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "The installer stopped."
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "IterumOS is installed"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Restart, and take the USB stick out when the screen goes dark."
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "That didn't work"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "What went wrong is below. A complete record is in /var/log/iterum-install.log."
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "_Restart now"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Your recovery key. It opens the disk if you forget the password. Write it on paper; it is never shown again."
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Recovery key"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "I wrote it down"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Keep trying IterumOS"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "Close"
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "works, but slowly in games. Afterwards, Drivers in Settings offers the fast driver."
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "works for the desktop. NVIDIA doesn't make fast drivers for it any more."
+msgstr ""
+
+#: apps/installer/src/pages.rs
+msgid "has no driver, so it won't work."
+msgstr ""
+
+#: apps/lock/src/check.rs
+msgid "That password isn't right."
+msgstr ""
+
+#: apps/lock/src/check.rs
+msgid "Too many tries. Wait a moment."
+msgstr ""
+
+#: apps/lock/src/check.rs
+msgid "This account has expired."
+msgstr ""
+
+#: apps/lock/src/check.rs
+msgid "This password has expired."
+msgstr ""
+
+#: apps/lock/src/check.rs
+msgid "The password can't be checked."
+msgstr ""
+
+#: apps/lock/src/face.rs
+msgid "Lock screen"
+msgstr ""
+
+#: apps/lock/src/face.rs
+msgid "Unlock"
+msgstr ""
+
+#: apps/lock/src/face.rs
+msgid "Caps Lock is on"
+msgstr ""
+
+#: apps/lock/src/face.rs
+msgid "Who logs in"
+msgstr ""
+
+#: apps/lock/src/face.rs
+msgid "Sleep"
+msgstr ""
+
+#: apps/lock/src/face.rs
+msgid "Restart"
+msgstr ""
+
+#: apps/lock/src/face.rs
+msgid "Shut down"
+msgstr ""
+
+#: apps/lock/src/face.rs
+msgid "Nobody can log in on this PC."
+msgstr ""
+
+#: apps/lock/src/face.rs
+msgid "Checking…"
+msgstr ""
+
+#: apps/settings/src/addons.rs
+msgid "Add"
+msgstr ""
+
+#: apps/settings/src/addons.rs
+msgid "Add an add-on from a folder"
+msgstr ""
+
+#: apps/settings/src/addons.rs
+msgid "Small extras for the bar, made by anyone. Each can do only what you allow."
+msgstr ""
+
+#: apps/settings/src/addons.rs
+msgid "Add one"
+msgstr ""
+
+#: apps/settings/src/addons.rs
+msgid "wants to:"
+msgstr ""
+
+#: apps/settings/src/addons.rs
+msgid "Allow and switch on"
+msgstr ""
+
+#: apps/settings/src/addons.rs
+msgid "The folder of the add-on"
+msgstr ""
+
+#: apps/settings/src/addons.rs
+msgid "That is no add-on"
+msgstr ""
+
+#: apps/settings/src/backup.rs
+msgid "Get files back"
+msgstr ""
+
+#: apps/settings/src/backup.rs
+msgid "Nothing is stored yet"
+msgstr ""
+
+#: apps/settings/src/backup.rs
+msgid "A password for the backup"
+msgstr ""
+
+#: apps/settings/src/backup.rs
+msgid "Choose a folder"
+msgstr ""
+
+#: apps/settings/src/backup.rs
+msgid "Choose a folder on another drive"
+msgstr ""
+
+#: apps/settings/src/backup.rs
+msgid "Where the backup goes"
+msgstr ""
+
+#: apps/settings/src/backup.rs
+msgid "No backup yet"
+msgstr ""
+
+#: apps/settings/src/backup.rs
+msgid "Your files go to another drive, encrypted, and by themselves whenever it is connected. Remember the password: without it nobody can open the backup, not even you."
+msgstr ""
+
+#: apps/settings/src/backup.rs
+msgid "How far the backup is"
+msgstr ""
+
+#: apps/settings/src/backup.rs
+msgid "Back up now"
+msgstr ""
+
+#: apps/settings/src/backup.rs
+msgid "Last time:"
+msgstr ""
+
+#: apps/settings/src/backup.rs
+msgid "were new"
+msgstr ""
+
+#: apps/settings/src/backup.rs
+msgid "Get it back"
+msgstr ""
+
+#: apps/settings/src/backup.rs
+msgid "Copying…"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "Bluetooth"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "This PC has none, or its service isn't running"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "This PC is called"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "Let others find this PC"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "For three minutes, to pair from a phone"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "Your devices"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "New devices"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "Switch the device on and make it ready for pairing. Often a button has to be held."
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "A new name"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "Forget"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "Disconnect"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "Connect"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "Connected"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "Battery"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "Not connected"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "Pair"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "Is the same number there?"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "Yes"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "Pair with this device?"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "The code of the device"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "It is on its label or in its manual. Often it is 0000."
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "Type this on the device"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "Then press Enter there."
+msgstr ""
+
+#: apps/settings/src/boot.rs
+msgid "Enter the password for your disk"
+msgstr ""
+
+#: apps/settings/src/boot.rs
+msgid "How it looks while the PC starts"
+msgstr ""
+
+#: apps/settings/src/boot.rs
+msgid "With password"
+msgstr ""
+
+#: apps/settings/src/boot.rs
+msgid "Play again"
+msgstr ""
+
+#: apps/settings/src/boot.rs
+msgid "Use it"
+msgstr ""
+
+#: apps/settings/src/boot.rs
+msgid "Preview"
+msgstr ""
+
+#: apps/settings/src/boot.rs
+msgid "As it will be when the PC starts"
+msgstr ""
+
+#: apps/settings/src/boot.rs
+msgid "On the start screen"
+msgstr ""
+
+#: apps/settings/src/boot.rs
+msgid "Takes some seconds and an administrator's password. If it ever fails, the usual one comes back."
+msgstr ""
+
+#: apps/settings/src/boot.rs
+msgid "In use"
+msgstr ""
+
+#: apps/settings/src/boot.rs
+msgid "Working…"
+msgstr ""
+
+#: apps/settings/src/boot.rs
+msgid "This couldn't be changed"
+msgstr ""
+
+#: apps/settings/src/look.rs
+msgid "Accent colour"
+msgstr ""
+
+#: apps/settings/src/look.rs
+msgid "Another colour"
+msgstr ""
+
+#: apps/settings/src/look.rs
+msgid "Colours"
+msgstr ""
+
+#: apps/settings/src/look.rs
+msgid "Light"
+msgstr ""
+
+#: apps/settings/src/look.rs
+msgid "Dark"
+msgstr ""
+
+#: apps/settings/src/look.rs
+msgid "Sun"
+msgstr ""
+
+#: apps/settings/src/look.rs
+msgid "Glass"
+msgstr ""
+
+#: apps/settings/src/look.rs
+msgid "Corners"
+msgstr ""
+
+#: apps/settings/src/look.rs
+msgid "How much shines through panels"
+msgstr ""
+
+#: apps/settings/src/look.rs
+msgid "For buttons and what is chosen"
+msgstr ""
+
+#: apps/settings/src/look.rs
+msgid "Light, dark, or with the sun"
+msgstr ""
+
+#: apps/settings/src/look.rs
+msgid "How round windows are"
+msgstr ""
+
+#: apps/settings/src/look.rs
+msgid "Colours from the wallpaper"
+msgstr ""
+
+#: apps/settings/src/look.rs
+msgid "Arrange windows by themselves"
+msgstr ""
+
+#: apps/settings/src/look.rs
+msgid "Any set works with any design"
+msgstr ""
+
+#: apps/settings/src/look.rs
+msgid "They follow the picture"
+msgstr ""
+
+#: apps/settings/src/look.rs
+msgid "Tiles instead of overlapping"
+msgstr ""
+
+#: apps/settings/src/main.rs
+msgid "Find a setting"
+msgstr ""
+
+#: apps/settings/src/main.rs
+msgid "Undo"
+msgstr ""
+
+#: apps/settings/src/main.rs
+msgid "Take back the last change (Ctrl+Z)"
+msgstr ""
+
+#: apps/settings/src/main.rs
+msgid "Redo"
+msgstr ""
+
+#: apps/settings/src/main.rs
+msgid "Make it again (Ctrl+Shift+Z)"
+msgstr ""
+
+#: apps/settings/src/main.rs
+msgid "Settings"
+msgstr ""
+
+#: apps/settings/src/main.rs
+msgid "Show code"
+msgstr ""
+
+#: apps/settings/src/main.rs
+msgid "Undone:"
+msgstr ""
+
+#: apps/settings/src/main.rs
+msgid "Done again:"
+msgstr ""
+
+#: apps/settings/src/main.rs
+msgid "Applies to"
+msgstr ""
+
+#: apps/settings/src/main.rs
+msgid "Everything, one design, or only one program"
+msgstr ""
+
+#: apps/settings/src/main.rs
+msgid "Set"
+msgstr ""
+
+#: apps/settings/src/main.rs
+msgid "Works with any design"
+msgstr ""
+
+#: apps/settings/src/main.rs
+msgid "Advanced"
+msgstr ""
+
+#: apps/settings/src/main.rs
+msgid "Fonts, icons and more"
+msgstr ""
+
+#: apps/settings/src/main.rs
+msgid "// Nothing on this page is in a file."
+msgstr ""
+
+#: apps/settings/src/main.rs
+msgid "line"
+msgstr ""
+
+#: apps/settings/src/main.rs
+msgid "Settings for"
+msgstr ""
+
+#: apps/settings/src/main.rs
+msgid "Nothing found. Try another word."
+msgstr ""
+
+#: apps/settings/src/move_in.rs
+msgid "Nobody found"
+msgstr ""
+
+#: apps/settings/src/move_in.rs
+msgid "Connect the drive of the other system first, such as the one of Windows, and come back."
+msgstr ""
+
+#: apps/settings/src/move_in.rs
+msgid "Another drive isn't connected"
+msgstr ""
+
+#: apps/settings/src/move_in.rs
+msgid "Somebody else's files may be on it"
+msgstr ""
+
+#: apps/settings/src/move_in.rs
+msgid "Drives"
+msgstr ""
+
+#: apps/settings/src/move_in.rs
+msgid "Show the drives"
+msgstr ""
+
+#: apps/settings/src/move_in.rs
+msgid "Bring over"
+msgstr ""
+
+#: apps/settings/src/move_in.rs
+msgid "Bring over the bookmarks"
+msgstr ""
+
+#: apps/settings/src/move_in.rs
+msgid "There are none"
+msgstr ""
+
+#: apps/settings/src/move_in.rs
+msgid "In Documents. Import them in Firefox: Bookmarks, Manage, Import."
+msgstr ""
+
+#: apps/settings/src/move_in.rs
+msgid "Bookmarks"
+msgstr ""
+
+#: apps/settings/src/move_in.rs
+msgid "Use the wallpaper"
+msgstr ""
+
+#: apps/settings/src/move_in.rs
+msgid "Done"
+msgstr ""
+
+#: apps/settings/src/move_in.rs
+msgid "Wallpaper"
+msgstr ""
+
+#: apps/settings/src/move_in.rs
+msgid "The picture that is behind everything there"
+msgstr ""
+
+#: apps/settings/src/move_in.rs
+msgid "Copy the files"
+msgstr ""
+
+#: apps/settings/src/move_in.rs
+msgid "files copied"
+msgstr ""
+
+#: apps/settings/src/move_in.rs
+msgid "were here already"
+msgstr ""
+
+#: apps/settings/src/move_in.rs
+msgid "couldn't be read. The first one"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "Layouts"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "Notifications"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "PC"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "Screens"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "Sound"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "Camera"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "Printers"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "Storage"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "Backup"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "Power"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "Security"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "People"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "Time"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "Easier to use"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "Drivers"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "About"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "More"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "Bars and menus"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "Add-ons"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "Boot animation"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "Devices"
+msgstr ""
+
+#: apps/settings/src/pages.rs
+msgid "Move in"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Graphics"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "The new driver is used after the next start"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "NVIDIA's own driver is faster, and games need it. It is about 350 MB."
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "NVIDIA doesn't make drivers for this card any more. This is the best there is."
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Nothing drives it. An update may help."
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Install"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Install the driver"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Installing…"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Restart to use it"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "No driver"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Go back"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Back to the driver that came with the system"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "NVIDIA's own driver is installed"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "If something doesn't work with it, use the one that came with the system"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Look for new firmware"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "The program that is built into the PC itself. Some makers offer newer versions."
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Firmware"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Nothing could be found out"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "There is no newer firmware for this PC"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Install the new firmware"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Install them"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Part of it happens when the PC starts the next time. Keep it plugged in."
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Standard programs"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "The time service isn't running"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Set the time by itself"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "From a time server"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "For everyone on this PC, from the next login on"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Cameras"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Switched off, no program at all can use a camera. While one does, a sign stands on the bar."
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "There is no camera"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Connect one, and open this page again"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "See its picture"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Brightness"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Contrast"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Strength of colours"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Sharpness"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Zoom"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Name:"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "password:"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Gives the network of this PC to others over Wi-Fi. A Wi-Fi card that is connected usually has to leave its own network."
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Hotspot"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "The hotspot doesn't work"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "There is no code"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Code with name and password of the network"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Point the camera of a phone at it to join."
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Share the network"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Of the network"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Name servers"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Who turns a name such as wikipedia.org into an address. They can see which sites you open."
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "The network service isn't running"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Off"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Connected to"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Not connected. Networks are in quick settings."
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Wi-Fi"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Hide this PC"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "An address of its own in this network, from the next connection on"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Cable"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Network over a cable"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Costs by the amount"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "For a phone or a network with a limit. Programs then wait with big downloads."
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Show"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Show the code for a phone"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Share with a phone"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "A code with the name and the password, so nobody has to type them"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Hides what you do from the network you are in"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Add a VPN from a file"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "A WireGuard or OpenVPN file"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "VPN"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "None yet"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "From a file of your provider or your work"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Charging"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Full"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Plugged in"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Longer battery"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Balanced"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Speed"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Mode"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Speed or a longer battery"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Stop charging at 80 %"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "A battery that is always full gets old sooner"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "On"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Not known"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Disk encryption"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Your files can't be read without the password. Chosen when installing."
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "The PC starts only what is signed, so nobody can change it while the PC is off"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Secure Boot"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Turn on"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Turn on Secure Boot"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Programs from the store"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Those from Flathub run in a sandbox"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Firewall"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Nothing from outside gets in, except what is switched on below"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Opened by number"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Processor"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "threads"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Memory"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "in use"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Choose"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Go back to how it was before"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "To how it was before the last update"
+msgstr ""
+
+#: apps/settings/src/people.rs
+msgid "Add somebody"
+msgstr ""
+
+#: apps/settings/src/people.rs
+msgid "New password"
+msgstr ""
+
+#: apps/settings/src/people.rs
+msgid "New password for"
+msgstr ""
+
+#: apps/settings/src/people.rs
+msgid "Change"
+msgstr ""
+
+#: apps/settings/src/people.rs
+msgid "Administrator"
+msgstr ""
+
+#: apps/settings/src/people.rs
+msgid "Remove"
+msgstr ""
+
+#: apps/settings/src/people.rs
+msgid "Administrator: may install programs and change the PC"
+msgstr ""
+
+#: apps/settings/src/people.rs
+msgid "Uses the PC, can't change it"
+msgstr ""
+
+#: apps/settings/src/people.rs
+msgid "you"
+msgstr ""
+
+#: apps/settings/src/people.rs
+msgid "May install programs and change the PC"
+msgstr ""
+
+#: apps/settings/src/people.rs
+msgid "Name to log in with"
+msgstr ""
+
+#: apps/settings/src/people.rs
+msgid "The same password again"
+msgstr ""
+
+#: apps/settings/src/people.rs
+msgid "A password is needed."
+msgstr ""
+
+#: apps/settings/src/people.rs
+msgid "The two passwords aren't the same."
+msgstr ""
+
+#: apps/settings/src/people.rs
+msgid "Their files can stay in /home, or go for good."
+msgstr ""
+
+#: apps/settings/src/people.rs
+msgid "Remove, keep the files"
+msgstr ""
+
+#: apps/settings/src/people.rs
+msgid "Remove with all files"
+msgstr ""
+
+#: apps/settings/src/printers.rs
+msgid "Switch it on. In the same network, or on a cable, it shows up here by itself and needs no driver."
+msgstr ""
+
+#: apps/settings/src/printers.rs
+msgid "No printer found"
+msgstr ""
+
+#: apps/settings/src/printers.rs
+msgid "Waiting"
+msgstr ""
+
+#: apps/settings/src/printers.rs
+msgid "Go on"
+msgstr ""
+
+#: apps/settings/src/printers.rs
+msgid "Test page"
+msgstr ""
+
+#: apps/settings/src/printers.rs
+msgid "Use always"
+msgstr ""
+
+#: apps/settings/src/printers.rs
+msgid "Ready"
+msgstr ""
+
+#: apps/settings/src/printers.rs
+msgid "Printing"
+msgstr ""
+
+#: apps/settings/src/printers.rs
+msgid "Stopped"
+msgstr ""
+
+#: apps/settings/src/printers.rs
+msgid "Used always"
+msgstr ""
+
+#: apps/settings/src/printers.rs
+msgid "Don't print"
+msgstr ""
+
+#: apps/settings/src/printers.rs
+msgid "Name of the printer"
+msgstr ""
+
+#: apps/settings/src/printers.rs
+msgid "Address of the printer"
+msgstr ""
+
+#: apps/settings/src/printers.rs
+msgid "By its address"
+msgstr ""
+
+#: apps/settings/src/printers.rs
+msgid "Only when it isn't found by itself"
+msgstr ""
+
+#: apps/settings/src/scope.rs
+msgid "Everything"
+msgstr ""
+
+#: apps/settings/src/scope.rs
+msgid "Only the design"
+msgstr ""
+
+#: apps/settings/src/scope.rs
+msgid "Start again"
+msgstr ""
+
+#: apps/settings/src/scope.rs
+msgid "Close its windows first"
+msgstr ""
+
+#: apps/settings/src/scope.rs
+msgid "This program is open"
+msgstr ""
+
+#: apps/settings/src/scope.rs
+msgid "It shows a changed look after it starts again"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Where your screens stand. Drag them, or move them with the arrow keys."
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Screen"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Switch on"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Main screen"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Programs and messages open here"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Best"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Resolution"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Best is the sharpest"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Pictures in a second"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "More looks smoother and needs more power"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Automatic"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Size of everything"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Larger is easier to read, smaller has more room"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Not turned"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "To the left"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "To the right"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Upside down"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Mirrored"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Turned"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "When the screen itself stands on its side"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Switch off"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Use this screen"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Its windows go to another one until it is on again"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Can you see this?"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Without an answer it goes back in"
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "seconds."
+msgstr ""
+
+#: apps/settings/src/screens.rs
+msgid "Keep it"
+msgstr ""
+
+#: apps/settings/src/sound.rs
+msgid "Speakers and headphones"
+msgstr ""
+
+#: apps/settings/src/sound.rs
+msgid "Microphones"
+msgstr ""
+
+#: apps/settings/src/sound.rs
+msgid "No speaker is connected"
+msgstr ""
+
+#: apps/settings/src/sound.rs
+msgid "No microphone is connected"
+msgstr ""
+
+#: apps/settings/src/sound.rs
+msgid "Hidden:"
+msgstr ""
+
+#: apps/settings/src/sound.rs
+msgid "Show again"
+msgstr ""
+
+#: apps/settings/src/sound.rs
+msgid "Programs appear here while they play or record."
+msgstr ""
+
+#: apps/settings/src/sound.rs
+msgid "Test"
+msgstr ""
+
+#: apps/settings/src/sound.rs
+msgid "Play a test sound"
+msgstr ""
+
+#: apps/settings/src/sound.rs
+msgid "Mute"
+msgstr ""
+
+#: apps/settings/src/sound.rs
+msgid "Hide"
+msgstr ""
+
+#: apps/settings/src/sound.rs
+msgid "Volume"
+msgstr ""
+
+#: apps/settings/src/sound.rs
+msgid "Balance"
+msgstr ""
+
+#: apps/settings/src/sound.rs
+msgid "not plugged in"
+msgstr ""
+
+#: apps/settings/src/sound.rs
+msgid "Connection"
+msgstr ""
+
+#: apps/settings/src/sound.rs
+msgid "Level"
+msgstr ""
+
+#: apps/settings/src/sound.rs
+msgid "Say something. The bar moves when this microphone hears you."
+msgstr ""
+
+#: apps/settings/src/sound.rs
+msgid "Remove noise"
+msgstr ""
+
+#: apps/settings/src/sound.rs
+msgid "Remove noise such as fans and hum from the microphone"
+msgstr ""
+
+#: apps/settings/src/sound.rs
+msgid "Standard device"
+msgstr ""
+
+#: apps/settings/src/sound.rs
+msgid "Device"
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "What takes space"
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "Used"
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "free of"
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "not connected"
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "Remove safely"
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "Clean up"
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "The files in it are gone for good."
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "Empty"
+msgstr ""
+
+#: apps/store/src/cards.rs
+msgid "Sandboxed"
+msgstr ""
+
+#: apps/store/src/cards.rs
+msgid "Full access"
+msgstr ""
+
+#: apps/store/src/cards.rs
+msgid "It only reaches what it asks for"
+msgstr ""
+
+#: apps/store/src/cards.rs
+msgid "It may do everything you may do. The packages are tested by Arch Linux."
+msgstr ""
+
+#: apps/store/src/cards.rs
+msgid "Get"
+msgstr ""
+
+#: apps/store/src/cards.rs
+msgid "Installed"
+msgstr ""
+
+#: apps/store/src/main.rs
+msgid "Store"
+msgstr ""
+
+#: apps/store/src/main.rs
+msgid "Search programs"
+msgstr ""
+
+#: apps/store/src/main.rs
+msgid "Discover"
+msgstr ""
+
+#: apps/store/src/main.rs
+msgid "Open with Bottles"
+msgstr ""
+
+#: apps/store/src/main.rs
+msgid "Get Bottles"
+msgstr ""
+
+#: apps/store/src/main.rs
+msgid "is made for Windows"
+msgstr ""
+
+#: apps/store/src/main.rs
+msgid "Many such programs run with Bottles, which keeps each in a space of its own. Not all do, and games with cheat protection usually don't. If the same program exists for Linux, that is the better choice."
+msgstr ""
+
+#: apps/store/src/main.rs
+msgid "Look for it here"
+msgstr ""
+
+#: apps/store/src/main.rs
+msgid "This week"
+msgstr ""
+
+#: apps/store/src/main.rs
+msgid "This program couldn't be installed"
+msgstr ""
+
+#: apps/store/src/main.rs
+msgid "This program couldn't be removed"
+msgstr ""
+
+#: apps/store/src/main.rs
+msgid "The updates couldn't be installed"
+msgstr ""
+
+#: apps/store/src/main.rs
+msgid "The server can't be reached"
+msgstr ""
+
+#: apps/store/src/pages.rs
+msgid "The list of programs isn't there yet. It comes with the first look for updates."
+msgstr ""
+
+#: apps/store/src/pages.rs
+msgid "Good to begin with"
+msgstr ""
+
+#: apps/store/src/pages.rs
+msgid "Your own files stay."
+msgstr ""
+
+#: apps/store/src/pages.rs
+msgid "Looking…"
+msgstr ""
+
+#: apps/store/src/pages.rs
+msgid "Look for updates"
+msgstr ""
+
+#: apps/store/src/pages.rs
+msgid "Never looked"
+msgstr ""
+
+#: apps/store/src/pages.rs
+msgid "Last look:"
+msgstr ""
+
+#: apps/store/src/pages.rs
+msgid "Everything is up to date"
+msgstr ""
+
+#: apps/store/src/pages.rs
+msgid "updates are ready"
+msgstr ""
+
+#: apps/store/src/pages.rs
+msgid "Install all"
+msgstr ""
+
+#: apps/store/src/pages.rs
+msgid "The state before is kept. If something doesn't work afterwards, the PC can go back to it."
+msgstr ""
+
+#: apps/store/src/pages.rs
+msgid "After these updates the PC should be restarted."
+msgstr ""
+
+#: apps/store/src/pages.rs
+msgid "From"
+msgstr ""
+
+#: apps/store/src/pages.rs
+msgid "Licence"
+msgstr ""
+
+#: apps/store/src/pages.rs
+msgid "Website"
+msgstr ""
+
+#: apps/store/src/pages.rs
+msgid "Version"
+msgstr ""
+
+#: apps/store/src/pages.rs
+msgid "Nothing outside of itself"
+msgstr ""
+
+#: apps/store/src/pages.rs
+msgid "It may use"
+msgstr ""
+
+#: apps/tasks/src/list.rs
+msgid "Find a program"
+msgstr ""
+
+#: apps/tasks/src/list.rs
+msgid "End"
+msgstr ""
+
+#: apps/tasks/src/list.rs
+msgid "End program"
+msgstr ""
+
+#: apps/tasks/src/list.rs
+msgid "System programs too"
+msgstr ""
+
+#: apps/tasks/src/list.rs
+msgid "windows"
+msgstr ""
+
+#: apps/tasks/src/list.rs
+msgid "What isn't saved in it is lost."
+msgstr ""
+
+#: apps/tasks/src/list.rs
+msgid "This program can't be ended"
+msgstr ""
+
+#: apps/tasks/src/list.rs
+msgid "doesn't react"
+msgstr ""
+
+#: apps/tasks/src/list.rs
+msgid "It can be ended by force. It gets no chance to save anything."
+msgstr ""
+
+#: apps/tasks/src/list.rs
+msgid "Wait"
+msgstr ""
+
+#: apps/tasks/src/list.rs
+msgid "End by force"
+msgstr ""
+
+#: apps/tasks/src/main.rs
+msgid "Task Manager"
+msgstr ""
+
+#: apps/tasks/src/main.rs
+msgid "Performance"
+msgstr ""
+
+#: apps/tasks/src/main.rs
+msgid "Startup"
+msgstr ""
+
+#: apps/tasks/src/pages.rs
+msgid "Disks"
+msgstr ""
+
+#: apps/tasks/src/pages.rs
+msgid "cores"
+msgstr ""
+
+#: apps/tasks/src/pages.rs
+msgid "programs and services"
+msgstr ""
+
+#: apps/tasks/src/pages.rs
+msgid "moved out of memory"
+msgstr ""
+
+#: apps/tasks/src/pages.rs
+msgid "of"
+msgstr ""
+
+#: apps/tasks/src/pages.rs
+msgid "kept for speed, free when needed"
+msgstr ""
+
+#: apps/tasks/src/pages.rs
+msgid "Read"
+msgstr ""
+
+#: apps/tasks/src/pages.rs
+msgid "Written"
+msgstr ""
+
+#: apps/tasks/src/pages.rs
+msgid "Received"
+msgstr ""
+
+#: apps/tasks/src/pages.rs
+msgid "Sent"
+msgstr ""
+
+#: apps/tasks/src/pages.rs
+msgid "These programs start by themselves when you log in. Switching one off doesn't remove it."
+msgstr ""
+
+#: apps/tasks/src/pages.rs
+msgid "Programs that start by themselves"
+msgstr ""
+
+#: apps/tasks/src/pages.rs
+msgid "Nothing starts by itself"
+msgstr ""
+
+#: apps/tasks/src/pages.rs
+msgid "This can't be changed"
+msgstr ""
+
+#: apps/terminal/src/window.rs
+msgid "New tab"
+msgstr ""
+
+#: apps/terminal/src/window.rs
+msgid "Find"
+msgstr ""
+
+#: apps/terminal/src/window.rs
+msgid "Find in the terminal"
+msgstr ""
+
+#: apps/terminal/src/window.rs
+msgid "Previous"
+msgstr ""
+
+#: apps/terminal/src/window.rs
+msgid "Next"
+msgstr ""
+
+#: apps/terminal/src/window.rs
+msgid "Terminal"
+msgstr ""
+
+#: apps/terminal/src/window.rs
+msgid "Open link"
+msgstr ""
+
+#: apps/terminal/src/window.rs
+msgid "Copy link"
+msgstr ""
+
+#: apps/terminal/src/window.rs
+msgid "Close and end what is running?"
+msgstr ""
+
+#: shell/src/addons.rs
+msgid "was stopped"
+msgstr ""
+
+#: shell/src/addons.rs
+msgid "Show add-ons"
+msgstr ""
+
+#: shell/src/addons.rs
+msgid "Reason"
+msgstr ""
+
+#: shell/src/apps.rs
+msgid "Program"
+msgstr ""
+
+#: shell/src/bar.rs
+msgid "Taskbar"
+msgstr ""
+
+#: shell/src/bar.rs
+msgid "Customize the taskbar"
+msgstr ""
+
+#: shell/src/bar.rs
+msgid "Task manager"
+msgstr ""
+
+#: shell/src/bar.rs
+msgid "Show the desktop"
+msgstr ""
+
+#: shell/src/bar.rs
+msgid "All windows and desktops"
+msgstr ""
+
+#: shell/src/bar.rs
+msgid "Control centre"
+msgstr ""
+
+#: shell/src/bar.rs
+msgid "Weather"
+msgstr ""
+
+#: shell/src/bar.rs
+msgid "Weather data by Open-Meteo.com"
+msgstr ""
+
+#: shell/src/bar.rs
+msgid "Time and calendar"
+msgstr ""
+
+#: shell/src/bar.rs
+msgid "open the calendar"
+msgstr ""
+
+#: shell/src/bar.rs
+msgid "Network, sound and battery"
+msgstr ""
+
+#: shell/src/bar.rs
+msgid "Sound off"
+msgstr ""
+
+#: shell/src/bar.rs
+msgid "Keyboard layout"
+msgstr ""
+
+#: shell/src/bar.rs
+msgid "Desktop"
+msgstr ""
+
+#: shell/src/bar.rs
+msgid "Let windows lie free"
+msgstr ""
+
+#: shell/src/bar.rs
+msgid "Processor and memory"
+msgstr ""
+
+#: shell/src/bar.rs
+msgid "Unpin"
+msgstr ""
+
+#: shell/src/bar.rs
+msgid "Pin"
+msgstr ""
+
+#: shell/src/bar.rs
+msgid "Close the window"
+msgstr ""
+
+#: shell/src/bar.rs
+msgid "Close all windows"
+msgstr ""
+
+#: shell/src/bar.rs
+msgid "{} notification"
+msgid_plural "{} notifications"
+msgstr[0] ""
+msgstr[1] ""
+
+#: shell/src/dock.rs
+msgid "Dock"
+msgstr ""
+
+#: shell/src/drives.rs
+msgid "The backup didn't work"
+msgstr ""
+
+#: shell/src/drives.rs
+msgid "There is a faster driver for your graphics card"
+msgstr ""
+
+#: shell/src/drives.rs
+msgid "Games need it"
+msgstr ""
+
+#: shell/src/drives.rs
+msgid "Can't be opened:"
+msgstr ""
+
+#: shell/src/drives.rs
+msgid "are left. Settings shows what takes the space."
+msgstr ""
+
+#: shell/src/drives.rs
+msgid "is nearly full"
+msgstr ""
+
+#: shell/src/drives.rs
+msgid "Plugged in and ready"
+msgstr ""
+
+#: shell/src/drives.rs
+msgid "You can pull it out now"
+msgstr ""
+
+#: shell/src/edit.rs
+msgid "Change the desktop"
+msgstr ""
+
+#: shell/src/edit.rs
+msgid "Click what you want to change"
+msgstr ""
+
+#: shell/src/edit.rs
+msgid "Take it all back"
+msgstr ""
+
+#: shell/src/edit.rs
+msgid "Everything about it"
+msgstr ""
+
+#: shell/src/keys.rs
+msgid "Backspace"
+msgstr ""
+
+#: shell/src/keys.rs
+msgid "Tab"
+msgstr ""
+
+#: shell/src/keys.rs
+msgid "Enter"
+msgstr ""
+
+#: shell/src/keys.rs
+msgid "Shift"
+msgstr ""
+
+#: shell/src/keys.rs
+msgid "Start key"
+msgstr ""
+
+#: shell/src/keys.rs
+msgid "Space"
+msgstr ""
+
+#: shell/src/keys.rs
+msgid "Up"
+msgstr ""
+
+#: shell/src/keys.rs
+msgid "Left"
+msgstr ""
+
+#: shell/src/keys.rs
+msgid "Right"
+msgstr ""
+
+#: shell/src/keys.rs
+msgid "Down"
+msgstr ""
+
+#: shell/src/keys.rs
+msgid "Delete"
+msgstr ""
+
+#: shell/src/keys.rs
+msgid "Close the keyboard"
+msgstr ""
+
+#: shell/src/memory.rs
+msgid "was ended, because the memory was full"
+msgstr ""
+
+#: shell/src/memory.rs
+msgid "It used the most. Close something you don't need before you open it again."
+msgstr ""
+
+#: shell/src/menubar.rs
+msgid "Menu bar"
+msgstr ""
+
+#: shell/src/menubar.rs
+msgid "System"
+msgstr ""
+
+#: shell/src/menubar.rs
+msgid "Window"
+msgstr ""
+
+#: shell/src/menubar.rs
+msgid "Help"
+msgstr ""
+
+#: shell/src/notify.rs
+msgid "Dismiss"
+msgstr ""
+
+#: shell/src/notify.rs
+msgid "Clear all"
+msgstr ""
+
+#: shell/src/notify.rs
+msgid "Notifications and calendar"
+msgstr ""
+
+#: shell/src/notify.rs
+msgid "No new notifications"
+msgstr ""
+
+#: shell/src/notify.rs
+msgid "Calendar"
+msgstr ""
+
+#: shell/src/notify.rs
+msgid "today"
+msgstr ""
+
+#: shell/src/permit.rs
+msgid "Allow this?"
+msgstr ""
+
+#: shell/src/permit.rs
+msgid "Allow"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Connected by cable"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Connecting…"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Quick settings"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "charging"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "hours left"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "min left"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Screenshot"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Choose speakers"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Choose a microphone"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Mic"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Microphone"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Airplane mode"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Quiet"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Evening light"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Save battery"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Tiles"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Stay awake"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Capture"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "connected"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Choose a Wi-Fi network"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Sound on or off"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Microphone on or off"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Wi-Fi networks"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Looking for networks…"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "No networks found"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Password for"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Play or pause"
+msgstr ""
+
+#: shell/src/quick.rs
+msgid "Next track"
+msgstr ""
+
+#: shell/src/reader.rs
+msgid "The screen reader doesn't start"
+msgstr ""
+
+#: shell/src/record.rs
+msgid "Nothing was recorded"
+msgstr ""
+
+#: shell/src/record.rs
+msgid "Play"
+msgstr ""
+
+#: shell/src/record.rs
+msgid "Show in Files"
+msgstr ""
+
+#: shell/src/record.rs
+msgid "The recording is saved"
+msgstr ""
+
+#: shell/src/record.rs
+msgid "The screen is being recorded. Click to end."
+msgstr ""
+
+#: shell/src/record.rs
+msgid "Recording. End it:"
+msgstr ""
+
+#: shell/src/safe.rs
+msgid "Show my settings files"
+msgstr ""
+
+#: shell/src/safe.rs
+msgid "Log out"
+msgstr ""
+
+#: shell/src/safe.rs
+msgid "Your own settings are switched off, and nothing in them was changed. After you log out, the desktop tries them again. What you change now lasts until then."
+msgstr ""
+
+#: shell/src/safe.rs
+msgid "Safe mode"
+msgstr ""
+
+#: shell/src/search.rs
+msgid "File"
+msgstr ""
+
+#: shell/src/search.rs
+msgid "in"
+msgstr ""
+
+#: shell/src/search.rs
+msgid "Setting"
+msgstr ""
+
+#: shell/src/search.rs
+msgid "Press Enter to copy"
+msgstr ""
+
+#: shell/src/search.rs
+msgid "Press Enter to copy the result"
+msgstr ""
+
+#: shell/src/search.rs
+msgid "Open window"
+msgstr ""
+
+#: shell/src/search.rs
+msgid "Command"
+msgstr ""
+
+#: shell/src/search.rs
+msgid "Run this command"
+msgstr ""
+
+#: shell/src/shot.rs
+msgid "Copied, and saved as"
+msgstr ""
+
+#: shell/src/shot.rs
+msgid "Saved as"
+msgstr ""
+
+#: shell/src/shot.rs
+msgid "Copied"
+msgstr ""
+
+#: shell/src/shot.rs
+msgid "Screenshot taken"
+msgstr ""
+
+#: shell/src/shot.rs
+msgid "Drag over the area to capture. Esc cancels."
+msgstr ""
+
+#: shell/src/shot.rs
+msgid "Drag over an area, or click a window"
+msgstr ""
+
+#: shell/src/shot.rs
+msgid "Video"
+msgstr ""
+
+#: shell/src/shot.rs
+msgid "Whole screen"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Run"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Type a program, folder, file or web address."
+msgstr ""
+
+#: shell/src/small.rs
+msgid "What to run"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Lock"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "About this PC"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Run…"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Shut down or log out…"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Restore"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Maximize"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Minimize"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Leave fullscreen"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Fullscreen"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "No longer on top"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Always on top"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Only on this desktop"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Show on all desktops"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Move to the next desktop"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Move to the next screen"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Change the look of this program…"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Clipboard"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Copied things"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "What you copy appears here. It is forgotten when you log out."
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Snap layouts"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Layout"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "part"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Choose a window for this side"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Only one screen is connected."
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Only"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "The same on both"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "One large desktop"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Try IterumOS, or install it?"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "You can try everything first. Nothing on this PC changes, and \"Install IterumOS\" is always in the Start menu."
+msgstr ""
+
+#: shell/src/small.rs
+msgid "How should your desktop feel?"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "All three do the same. You can change it at any time."
+msgstr ""
+
+#: shell/src/small.rs
+msgid "A taskbar and a start menu"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Mac"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "A menu bar and a Dock"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "IterumOS"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "One bar, and colours from your picture"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "I already use Linux"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Skip"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Your Hyprland config is here too"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "shown by:"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Your Hyprland config couldn't be read"
+msgstr ""
+
+#: shell/src/sound.rs
+msgid "Play on"
+msgstr ""
+
+#: shell/src/sound.rs
+msgid "Record from"
+msgstr ""
+
+#: shell/src/sound.rs
+msgid "Play on several at once"
+msgstr ""
+
+#: shell/src/start.rs
+msgid "now"
+msgstr ""
+
+#: shell/src/start.rs
+msgid "min ago"
+msgstr ""
+
+#: shell/src/start.rs
+msgid "h ago"
+msgstr ""
+
+#: shell/src/start.rs
+msgid "Start menu"
+msgstr ""
+
+#: shell/src/start.rs
+msgid "All programs"
+msgstr ""
+
+#: shell/src/start.rs
+msgid "Open or find"
+msgstr ""
+
+#: shell/src/start.rs
+msgid "Search for programs, settings and files"
+msgstr ""
+
+#: shell/src/start.rs
+msgid "Pinned"
+msgstr ""
+
+#: shell/src/start.rs
+msgid "Recent"
+msgstr ""
+
+#: shell/src/start.rs
+msgid "Lately"
+msgstr ""
+
+#: shell/src/start.rs
+msgid "Playing"
+msgstr ""
+
+#: shell/src/strip.rs
+msgid "Desktops"
+msgstr ""
+
+#: shell/src/strip.rs
+msgid "Clock"
+msgstr ""
+
+#: shell/src/switcher.rs
+msgid "Window switcher"
+msgstr ""
+
+#: shell/src/switcher.rs
+msgid "No windows are open"
+msgstr ""
+
+#: shell/src/switcher.rs
+msgid "New desktop"
+msgstr ""
+
+#: shell/src/tour.rs
+msgid "A short tour"
+msgstr ""
+
+#: shell/src/tour.rs
+msgid "Tour"
+msgstr ""
+
+#: shell/src/tour.rs
+msgid "Press"
+msgstr ""
+
+#: shell/src/tour.rs
+msgid "Everything starts here"
+msgstr ""
+
+#: shell/src/tour.rs
+msgid "Then just type what you are looking for: a program, a file, a setting or a sum."
+msgstr ""
+
+#: shell/src/tour.rs
+msgid "Two windows side by side"
+msgstr ""
+
+#: shell/src/tour.rs
+msgid "Open a program, and it goes to the left half. You can also drag a window to the edge of the screen."
+msgstr ""
+
+#: shell/src/tour.rs
+msgid "Make it yours"
+msgstr ""
+
+#: shell/src/tour.rs
+msgid "Choose a colour. It changes everywhere at once."
+msgstr ""
+
+#: shell/src/tour.rs
+msgid "That was your first change"
+msgstr ""
+
+#: shell/src/tour.rs
+msgid "Right-click the desktop or the bar to change more. Every setting says what it does, and can be taken back."
+msgstr ""
+
+#: shell/src/tour.rs
+msgid "End the tour"
+msgstr ""
+
+#: shell/src/tour.rs
+msgid "Open the guide"
+msgstr ""
+
+#: shell/src/tray.rs
+msgid "Background programs"
+msgstr ""
+
+#: shell/src/tray.rs
+msgid "Background program"
+msgstr ""
+
+#: shell/src/using.rs
+msgid "The microphone is used by"
+msgstr ""
+
+#: shell/src/using.rs
+msgid "A program uses the camera"
+msgstr ""
+
+#: ui/src/about.rs
+msgid "What is this?"
+msgstr ""
+
+#: ui/src/about.rs
+msgid "Show me"
+msgstr ""
+
+#: ui/src/about.rs
+msgid "Show me for a moment"
+msgstr ""
+
+#: ui/src/about.rs
+msgid "Changes it on this PC for three seconds, and then back"
+msgstr ""
+
+#: ui/src/about.rs
+msgid "More in the guide"
+msgstr ""
+
+#: ui/src/controls.rs
+msgid "Use this"
+msgstr ""
+
+#: ui/src/controls.rs
+msgid "Use"
+msgstr ""
+
+#: ui/src/controls.rs
+msgid "Add a colour"
+msgstr ""
+
+#: ui/src/controls.rs
+msgid "Remove the last colour"
+msgstr ""
+
+#: ui/src/controls.rs
+msgid "Angle"
+msgstr ""
+
+#: ui/src/controls.rs
+msgid "Suggestions"
+msgstr ""
+
+#: ui/src/controls.rs
+msgid "Choose a program"
+msgstr ""
+
+#: ui/src/controls.rs
+msgid "Choose a file"
+msgstr ""
+
+#: ui/src/controls.rs
+msgid "Choose a font"
+msgstr ""
+
+#: ui/src/controls.rs
+msgid "Press keys to record"
+msgstr ""
+
+#: ui/src/controls.rs
+msgid "Press keys…"
+msgstr ""
+
+#: ui/src/controls.rs
+msgid "Add…"
+msgstr ""
+
+#: ui/src/controls.rs
+msgid "Add to"
+msgstr ""
+
+#: ui/src/controls.rs
+msgid "Move up"
+msgstr ""
+
+#: ui/src/controls.rs
+msgid "Move down"
+msgstr ""
+
+#: ui/src/controls.rs
+msgid "Back to the theme's value"
+msgstr ""
+
+#: ui/src/controls.rs
+msgid "Show the code"
+msgstr ""
+
+#: ui/src/controls.rs
+msgid "Or by command:"
+msgstr ""
+
+#: ui/src/controls.rs
+msgid "Copy the code"
+msgstr ""
+
+#: ui/src/pictures.rs
+msgid "Silk"
+msgstr ""
+
+#: ui/src/pictures.rs
+msgid "Snow"
+msgstr ""
+
+#: ui/src/pictures.rs
+msgid "Moonrise"
+msgstr ""
+
+#: ui/src/pictures.rs
+msgid "Apricot"
+msgstr ""
+
+#: ui/src/pictures.rs
+msgid "Dune"
+msgstr ""
+
+#: ui/src/pictures.rs
+msgid "Evening"
+msgstr ""
+
+#: ui/src/pictures.rs
+msgid "Cello"
+msgstr ""
+
+#: ui/src/pictures.rs
+msgid "Piano"
+msgstr ""
+
+#: ui/src/pictures.rs
+msgid "Horn"
+msgstr ""
+
+#: ui/src/pictures.rs
+msgid "Wallpapers"
+msgstr ""
+
+#: ui/src/pictures.rs
+msgid "Your own picture"
+msgstr ""
+
+#: ui/src/records.rs
+msgid "off"
+msgstr ""
+
+#: setting theme
+msgid "Theme"
+msgstr ""
+
+#: setting theme
+msgid "The overall look: which desktop you start from, colours and text."
+msgstr ""
+
+#: setting theme
+msgid "Desktop style"
+msgstr ""
+
+#: setting theme
+msgid "The layout and shortcuts everything starts from."
+msgstr ""
+
+#: setting theme
+msgid "The shortcuts you know, if they aren't those of the desktop style. Empty uses the ones that belong to it."
+msgstr ""
+
+#: setting theme
+msgid "An extra look on top of the desktop style. \"light-pc\" is for older PCs. Empty for none."
+msgstr ""
+
+#: setting theme
+msgid "Light or dark."
+msgstr ""
+
+#: setting theme
+msgid "The colour for buttons, selections and the current item. \"wallpaper\" takes it from the picture."
+msgstr ""
+
+#: setting theme
+msgid "Material"
+msgstr ""
+
+#: setting theme
+msgid "What panels and windows are made of."
+msgstr ""
+
+#: setting theme
+msgid "Effects"
+msgstr ""
+
+#: setting theme
+msgid "How much work the look may make."
+msgstr ""
+
+#: setting theme
+msgid "Font"
+msgstr ""
+
+#: setting theme
+msgid "The font for menus and windows."
+msgstr ""
+
+#: setting theme
+msgid "Font for headings"
+msgstr ""
+
+#: setting theme
+msgid "The font for headings and large numbers. Empty uses the one for text."
+msgstr ""
+
+#: setting theme
+msgid "Code font"
+msgstr ""
+
+#: setting theme
+msgid "The font for code and the terminal."
+msgstr ""
+
+#: setting theme
+msgid "Text size"
+msgstr ""
+
+#: setting theme
+msgid "Size of normal text."
+msgstr ""
+
+#: setting theme
+msgid "Icon set. \"Iterum\" is ours; in the flat material it takes the colours of the wallpaper."
+msgstr ""
+
+#: setting theme
+msgid "Panel corners"
+msgstr ""
+
+#: setting theme
+msgid "How round the corners of buttons and panels are."
+msgstr ""
+
+#: setting theme
+msgid "Panel opacity"
+msgstr ""
+
+#: setting theme
+msgid "Lets what is behind panels shine through."
+msgstr ""
+
+#: setting theme
+msgid "High contrast"
+msgstr ""
+
+#: setting theme
+msgid "Stronger contrast between text and background."
+msgstr ""
+
+#: setting theme
+msgid "Reduce motion"
+msgstr ""
+
+#: setting theme
+msgid "Turns off movement that isn't needed."
+msgstr ""
+
+#: setting theme
+msgid "Other programs too"
+msgstr ""
+
+#: setting theme
+msgid "Gives programs from elsewhere this look too: glass, colours, corners, icons and fonts, as far as they allow it."
+msgstr ""
+
+#: setting wallpaper
+msgid "The picture or colour behind your windows."
+msgstr ""
+
+#: setting wallpaper
+msgid "A picture file, or the name of one that comes with the system. Those have a light and a dark version. Empty shows only the colour."
+msgstr ""
+
+#: setting wallpaper
+msgid "Fit"
+msgstr ""
+
+#: setting wallpaper
+msgid "How the picture fits the screen."
+msgstr ""
+
+#: setting wallpaper
+msgid "Color"
+msgstr ""
+
+#: setting wallpaper
+msgid "The colour behind the picture."
+msgstr ""
+
+#: setting desktop-frame
+msgid "Desktop frame"
+msgstr ""
+
+#: setting desktop-frame
+msgid "A frame around the desktop. The bar and the panels are part of it."
+msgstr ""
+
+#: setting desktop-frame
+msgid "Enabled"
+msgstr ""
+
+#: setting desktop-frame
+msgid "Draws the frame."
+msgstr ""
+
+#: setting desktop-frame
+msgid "How wide it is where there is no bar."
+msgstr ""
+
+#: setting desktop-frame
+msgid "Radius"
+msgstr ""
+
+#: setting desktop-frame
+msgid "How round the corners of the picture inside are."
+msgstr ""
+
+#: setting desktop-frame
+msgid "Its colour. \"wallpaper\" takes it from the picture."
+msgstr ""
+
+#: setting screen-colors
+msgid "Screen colours"
+msgstr ""
+
+#: setting screen-colors
+msgid "Warmer colours in the evening, and filters for people who see colours differently."
+msgstr ""
+
+#: setting screen-colors
+msgid "Warm"
+msgstr ""
+
+#: setting screen-colors
+msgid "When the screen shows less blue light."
+msgstr ""
+
+#: setting screen-colors
+msgid "Warmth"
+msgstr ""
+
+#: setting screen-colors
+msgid "How warm it becomes. 100 is like a candle."
+msgstr ""
+
+#: setting screen-colors
+msgid "When the evening begins. It becomes warmer slowly, over half an hour."
+msgstr ""
+
+#: setting screen-colors
+msgid "Until"
+msgstr ""
+
+#: setting screen-colors
+msgid "When it ends."
+msgstr ""
+
+#: setting screen-colors
+msgid "Filter"
+msgstr ""
+
+#: setting screen-colors
+msgid "Changes colours that are hard to tell apart."
+msgstr ""
+
+#: setting taskbar
+msgid "The bar with the Start button, your programs and the clock."
+msgstr ""
+
+#: setting taskbar
+msgid "Shows the taskbar."
+msgstr ""
+
+#: setting taskbar
+msgid "Position"
+msgstr ""
+
+#: setting taskbar
+msgid "Which edge of the screen it sits on."
+msgstr ""
+
+#: setting taskbar
+msgid "Height"
+msgstr ""
+
+#: setting taskbar
+msgid "How thick the bar is."
+msgstr ""
+
+#: setting taskbar
+msgid "Align"
+msgstr ""
+
+#: setting taskbar
+msgid "Where the programs are."
+msgstr ""
+
+#: setting taskbar
+msgid "Icon size"
+msgstr ""
+
+#: setting taskbar
+msgid "Size of program icons."
+msgstr ""
+
+#: setting taskbar
+msgid "Slides away when not used."
+msgstr ""
+
+#: setting taskbar
+msgid "Combine windows"
+msgstr ""
+
+#: setting taskbar
+msgid "One button per program or per window."
+msgstr ""
+
+#: setting taskbar
+msgid "Labels"
+msgstr ""
+
+#: setting taskbar
+msgid "Shows window titles beside the icons."
+msgstr ""
+
+#: setting taskbar
+msgid "Which screens show it."
+msgstr ""
+
+#: setting taskbar
+msgid "Margin"
+msgstr ""
+
+#: setting taskbar
+msgid "Space between the bar and the edge of the screen. More than 0 makes it float."
+msgstr ""
+
+#: setting taskbar
+msgid "Previews"
+msgstr ""
+
+#: setting taskbar
+msgid "Shows a preview when pointing at a program."
+msgstr ""
+
+#: setting taskbar
+msgid "Time format"
+msgstr ""
+
+#: setting taskbar
+msgid "The time. %H:%M is 24-hour, %I:%M %p is 12-hour."
+msgstr ""
+
+#: setting taskbar
+msgid "Date format"
+msgstr ""
+
+#: setting taskbar
+msgid "The date under the time. Empty hides it."
+msgstr ""
+
+#: setting taskbar
+msgid "Item"
+msgstr ""
+
+#: setting taskbar
+msgid "What is on the bar, in order."
+msgstr ""
+
+#: setting taskbar
+msgid "Pinned programs"
+msgstr ""
+
+#: setting taskbar
+msgid "Programs that always have a button."
+msgstr ""
+
+#: setting desktop-strip
+msgid "Desktop strip"
+msgstr ""
+
+#: setting desktop-strip
+msgid "A thin bar beside the taskbar with one piece for each desktop. It widens under the pointer and shows what is on them."
+msgstr ""
+
+#: setting desktop-strip
+msgid "Shows the strip."
+msgstr ""
+
+#: setting desktop-strip
+msgid "Width"
+msgstr ""
+
+#: setting desktop-strip
+msgid "How wide it is."
+msgstr ""
+
+#: setting desktop-strip
+msgid "Width under the pointer"
+msgstr ""
+
+#: setting desktop-strip
+msgid "How wide it gets under the pointer."
+msgstr ""
+
+#: setting desktop-clock
+msgid "Desktop clock"
+msgstr ""
+
+#: setting desktop-clock
+msgid "A large clock on the wallpaper. Windows hide it."
+msgstr ""
+
+#: setting desktop-clock
+msgid "Shows the clock."
+msgstr ""
+
+#: setting desktop-clock
+msgid "The line under it. Empty hides it."
+msgstr ""
+
+#: setting desktop-clock
+msgid "Height of the letters."
+msgstr ""
+
+#: setting weather
+msgid "The weather on the bar and under the clock on the desktop."
+msgstr ""
+
+#: setting weather
+msgid "Place"
+msgstr ""
+
+#: setting weather
+msgid "Where. Empty shows no weather and asks nobody. With a place, Open-Meteo is asked every half hour; it learns the place and your internet address, nothing else."
+msgstr ""
+
+#: setting weather
+msgid "Unit"
+msgstr ""
+
+#: setting weather
+msgid "How warmth is written."
+msgstr ""
+
+#: setting dock
+msgid "A row of programs that grows under the pointer, as on a Mac."
+msgstr ""
+
+#: setting dock
+msgid "Shows the Dock."
+msgstr ""
+
+#: setting dock
+msgid "Size of icons."
+msgstr ""
+
+#: setting dock
+msgid "Magnify"
+msgstr ""
+
+#: setting dock
+msgid "Makes icons grow under the pointer."
+msgstr ""
+
+#: setting dock
+msgid "Magnified size"
+msgstr ""
+
+#: setting dock
+msgid "Size of the icon under the pointer."
+msgstr ""
+
+#: setting dock
+msgid "Indicators"
+msgstr ""
+
+#: setting dock
+msgid "Shows a dot under running programs."
+msgstr ""
+
+#: setting dock
+msgid "Shows the trash at the end."
+msgstr ""
+
+#: setting dock
+msgid "Programs that are always in the Dock."
+msgstr ""
+
+#: setting menu-bar
+msgid "The bar at the top with the menus of the current program, as on a Mac."
+msgstr ""
+
+#: setting menu-bar
+msgid "Shows the menu bar."
+msgstr ""
+
+#: setting menu-bar
+msgid "Clock format"
+msgstr ""
+
+#: setting menu-bar
+msgid "Time and date."
+msgstr ""
+
+#: setting menu-bar
+msgid "What is on the right side, in order."
+msgstr ""
+
+#: setting start-menu
+msgid "The menu behind the Start button."
+msgstr ""
+
+#: setting start-menu
+msgid "Style"
+msgstr ""
+
+#: setting start-menu
+msgid "How it is laid out."
+msgstr ""
+
+#: setting start-menu
+msgid "Width of the panel."
+msgstr ""
+
+#: setting start-menu
+msgid "Height of the panel."
+msgstr ""
+
+#: setting start-menu
+msgid "Programs in one row."
+msgstr ""
+
+#: setting start-menu
+msgid "Show recent"
+msgstr ""
+
+#: setting start-menu
+msgid "Shows programs you used last."
+msgstr ""
+
+#: setting start-menu
+msgid "Programs at the top. Empty uses the pins of the taskbar."
+msgstr ""
+
+#: setting search
+msgid "Finding programs, settings and files by typing."
+msgstr ""
+
+#: setting search
+msgid "At edge"
+msgstr ""
+
+#: setting search
+msgid "Opens at the upper edge of the screen instead of a little below it."
+msgstr ""
+
+#: setting search
+msgid "Width of the search box."
+msgstr ""
+
+#: setting search
+msgid "The most results to show."
+msgstr ""
+
+#: setting search
+msgid "Source"
+msgstr ""
+
+#: setting search
+msgid "Where to look, in order of importance."
+msgstr ""
+
+#: setting switcher
+msgid "What appears when you hold Alt and press Tab."
+msgstr ""
+
+#: setting switcher
+msgid "How windows are shown."
+msgstr ""
+
+#: setting switcher
+msgid "Scope"
+msgstr ""
+
+#: setting switcher
+msgid "Which windows are shown."
+msgstr ""
+
+#: setting switcher
+msgid "Height of the pictures or icons."
+msgstr ""
+
+#: setting switcher
+msgid "Delay"
+msgstr ""
+
+#: setting switcher
+msgid "Waits this long before showing, so a quick press switches without a flash."
+msgstr ""
+
+#: setting switcher
+msgid "Minimized"
+msgstr ""
+
+#: setting switcher
+msgid "Includes minimized windows."
+msgstr ""
+
+#: setting switcher
+msgid "Opens at the lower edge of the screen instead of in the middle."
+msgstr ""
+
+#: setting overview
+msgid "Overview"
+msgstr ""
+
+#: setting overview
+msgid "All windows and desktops at a glance."
+msgstr ""
+
+#: setting overview
+msgid "Shows your desktops in a row."
+msgstr ""
+
+#: setting overview
+msgid "Desktops position"
+msgstr ""
+
+#: setting overview
+msgid "Where the row of desktops is."
+msgstr ""
+
+#: setting overview
+msgid "Gap"
+msgstr ""
+
+#: setting overview
+msgid "Space between windows."
+msgstr ""
+
+#: setting overview
+msgid "Dim"
+msgstr ""
+
+#: setting overview
+msgid "How much darker the wallpaper gets."
+msgstr ""
+
+#: setting overview
+msgid "Blur"
+msgstr ""
+
+#: setting overview
+msgid "Makes the wallpaper soft behind the windows."
+msgstr ""
+
+#: setting overview
+msgid "Lets you type to search."
+msgstr ""
+
+#: setting notifications
+msgid "Messages from programs."
+msgstr ""
+
+#: setting notifications
+msgid "Where they appear."
+msgstr ""
+
+#: setting notifications
+msgid "Show for"
+msgstr ""
+
+#: setting notifications
+msgid "How long they stay."
+msgstr ""
+
+#: setting notifications
+msgid "At once"
+msgstr ""
+
+#: setting notifications
+msgid "The most that are shown at once."
+msgstr ""
+
+#: setting notifications
+msgid "Width of a notification."
+msgstr ""
+
+#: setting notifications
+msgid "List width"
+msgstr ""
+
+#: setting notifications
+msgid "Width of the list with all of them and the calendar."
+msgstr ""
+
+#: setting notifications
+msgid "Do not disturb"
+msgstr ""
+
+#: setting notifications
+msgid "Keeps them quiet. They still collect in the notification centre."
+msgstr ""
+
+#: setting notifications
+msgid "Quiet from"
+msgstr ""
+
+#: setting notifications
+msgid "Quiet from this time, such as 22:00. Empty for never."
+msgstr ""
+
+#: setting notifications
+msgid "Quiet until"
+msgstr ""
+
+#: setting notifications
+msgid "Quiet until this time, such as 07:00."
+msgstr ""
+
+#: setting notifications
+msgid "Always shown"
+msgstr ""
+
+#: setting notifications
+msgid "Programs that may interrupt quiet times too, such as the one your family uses."
+msgstr ""
+
+#: setting notifications
+msgid "Never shown"
+msgstr ""
+
+#: setting notifications
+msgid "Programs that never show anything. It still collects in the notification centre."
+msgstr ""
+
+#: setting notifications
+msgid "On lock screen"
+msgstr ""
+
+#: setting notifications
+msgid "Shows the text on the lock screen."
+msgstr ""
+
+#: setting quick-settings
+msgid "The panel with network, sound and brightness."
+msgstr ""
+
+#: setting quick-settings
+msgid "Buttons in one row."
+msgstr ""
+
+#: setting quick-settings
+msgid "Round signs"
+msgstr ""
+
+#: setting quick-settings
+msgid "Puts the sign of each button in a circle with the name beside it."
+msgstr ""
+
+#: setting quick-settings
+msgid "Mixer"
+msgstr ""
+
+#: setting quick-settings
+msgid "Shows volume and brightness as upright sliders, like a mixing desk, with the switches beside them."
+msgstr ""
+
+#: setting quick-settings
+msgid "Tile"
+msgstr ""
+
+#: setting quick-settings
+msgid "Buttons, in order."
+msgstr ""
+
+#: setting lock-screen
+msgid "What you see when the PC is locked."
+msgstr ""
+
+#: setting lock-screen
+msgid "Where the parts are."
+msgstr ""
+
+#: setting lock-screen
+msgid "Picture file. Empty uses your wallpaper."
+msgstr ""
+
+#: setting lock-screen
+msgid "The big clock."
+msgstr ""
+
+#: setting lock-screen
+msgid "Date"
+msgstr ""
+
+#: setting lock-screen
+msgid "The date under the clock."
+msgstr ""
+
+#: setting lock-screen
+msgid "Darkens the picture so text is easy to read."
+msgstr ""
+
+#: setting lock-screen
+msgid "Show name"
+msgstr ""
+
+#: setting lock-screen
+msgid "Shows your name."
+msgstr ""
+
+#: setting boot-animation
+msgid "What you see while the PC starts."
+msgstr ""
+
+#: setting boot-animation
+msgid "Which animation. \"still\" shows the logo without moving."
+msgstr ""
+
+#: setting boot-animation
+msgid "Background"
+msgstr ""
+
+#: setting boot-animation
+msgid "Colour behind everything."
+msgstr ""
+
+#: setting boot-animation
+msgid "Foreground"
+msgstr ""
+
+#: setting boot-animation
+msgid "Colour of the logo and text."
+msgstr ""
+
+#: setting boot-animation
+msgid "Accent"
+msgstr ""
+
+#: setting boot-animation
+msgid "Colour of the square in the logo."
+msgstr ""
+
+#: setting boot-animation
+msgid "Logo"
+msgstr ""
+
+#: setting boot-animation
+msgid "Your own picture instead of the name. \"default\" keeps the IterumOS name."
+msgstr ""
+
+#: setting boot-animation
+msgid "How fast it moves. 1 is normal."
+msgstr ""
+
+#: setting boot-animation
+msgid "Motion"
+msgstr ""
+
+#: setting boot-animation
+msgid "Turn off to show the logo without moving."
+msgstr ""
+
+#: setting windows
+msgid "Borders, corners, gaps, shadow and see-through windows."
+msgstr ""
+
+#: setting windows
+msgid "Corner radius"
+msgstr ""
+
+#: setting windows
+msgid "How round window corners are."
+msgstr ""
+
+#: setting windows
+msgid "Border width"
+msgstr ""
+
+#: setting windows
+msgid "Thickness of the border."
+msgstr ""
+
+#: setting windows
+msgid "Border, current window"
+msgstr ""
+
+#: setting windows
+msgid "Border of the current window. Several colours make a gradient. \"accent\" is the accent colour."
+msgstr ""
+
+#: setting windows
+msgid "Border, other windows"
+msgstr ""
+
+#: setting windows
+msgid "Border of the other windows."
+msgstr ""
+
+#: setting windows
+msgid "Gap between windows"
+msgstr ""
+
+#: setting windows
+msgid "Space between tiled windows."
+msgstr ""
+
+#: setting windows
+msgid "Gap around windows"
+msgstr ""
+
+#: setting windows
+msgid "Space between tiled windows and the edge of the screen."
+msgstr ""
+
+#: setting windows
+msgid "Smart gaps"
+msgstr ""
+
+#: setting windows
+msgid "Leaves out gaps, border and round corners when there is only one tiled window."
+msgstr ""
+
+#: setting windows
+msgid "Opacity, current window"
+msgstr ""
+
+#: setting windows
+msgid "How solid the current window is."
+msgstr ""
+
+#: setting windows
+msgid "Opacity, other windows"
+msgstr ""
+
+#: setting windows
+msgid "How solid other windows are."
+msgstr ""
+
+#: setting windows
+msgid "Opacity, fullscreen"
+msgstr ""
+
+#: setting windows
+msgid "How solid fullscreen windows are."
+msgstr ""
+
+#: setting windows
+msgid "Dim inactive"
+msgstr ""
+
+#: setting windows
+msgid "Darkens windows that aren't in use."
+msgstr ""
+
+#: setting windows
+msgid "Dim behind dialog"
+msgstr ""
+
+#: setting windows
+msgid "Darkens the window behind a question or dialog."
+msgstr ""
+
+#: setting windows
+msgid "Shadow"
+msgstr ""
+
+#: setting windows
+msgid "Draws a shadow around windows."
+msgstr ""
+
+#: setting windows
+msgid "Shadow size"
+msgstr ""
+
+#: setting windows
+msgid "How far the shadow reaches."
+msgstr ""
+
+#: setting windows
+msgid "Shadow colour"
+msgstr ""
+
+#: setting windows
+msgid "Colour and strength of the shadow. The last two digits are the strength."
+msgstr ""
+
+#: setting windows
+msgid "Shadow colour, other windows"
+msgstr ""
+
+#: setting windows
+msgid "Shadow of windows that aren't in use."
+msgstr ""
+
+#: setting windows
+msgid "Shadow sideways"
+msgstr ""
+
+#: setting windows
+msgid "Moves the shadow sideways."
+msgstr ""
+
+#: setting windows
+msgid "Shadow down"
+msgstr ""
+
+#: setting windows
+msgid "Moves the shadow down."
+msgstr ""
+
+#: setting windows
+msgid "Glow"
+msgstr ""
+
+#: setting windows
+msgid "Lights up the edge of the current window."
+msgstr ""
+
+#: setting windows
+msgid "Glow colour"
+msgstr ""
+
+#: setting windows
+msgid "Colour of that light."
+msgstr ""
+
+#: setting windows
+msgid "Blurs what is behind see-through windows and panels."
+msgstr ""
+
+#: setting windows
+msgid "Blur passes"
+msgstr ""
+
+#: setting windows
+msgid "How strong the blur is. More passes cost more power."
+msgstr ""
+
+#: setting windows
+msgid "Blur size"
+msgstr ""
+
+#: setting windows
+msgid "How wide the blur spreads."
+msgstr ""
+
+#: setting windows
+msgid "Blur noise"
+msgstr ""
+
+#: setting windows
+msgid "Fine grain that hides colour steps in the blur."
+msgstr ""
+
+#: setting windows
+msgid "Blur saturation"
+msgstr ""
+
+#: setting windows
+msgid "Colour strength of the blur."
+msgstr ""
+
+#: setting windows
+msgid "Focus follows"
+msgstr ""
+
+#: setting windows
+msgid "Whether windows need a click to get the focus."
+msgstr ""
+
+#: setting windows
+msgid "Raise on focus"
+msgstr ""
+
+#: setting windows
+msgid "Brings a window to the front when it gets the focus."
+msgstr ""
+
+#: setting windows
+msgid "Allow focus stealing"
+msgstr ""
+
+#: setting windows
+msgid "Lets a program take the focus by itself. Otherwise its button lights up."
+msgstr ""
+
+#: setting windows
+msgid "Resize on border"
+msgstr ""
+
+#: setting windows
+msgid "Resizes by dragging the border."
+msgstr ""
+
+#: setting windows
+msgid "Resize area"
+msgstr ""
+
+#: setting windows
+msgid "How close to the border counts."
+msgstr ""
+
+#: setting windows
+msgid "Allow tearing"
+msgstr ""
+
+#: setting windows
+msgid "Lets fullscreen games show frames at once. Less delay, but the picture can tear."
+msgstr ""
+
+#: setting windows
+msgid "Swallow terminals"
+msgstr ""
+
+#: setting windows
+msgid "Hides a terminal while a program started from it is open."
+msgstr ""
+
+#: setting title-bar
+msgid "Title bar"
+msgstr ""
+
+#: setting title-bar
+msgid "The bar at the top of a window with its title and buttons."
+msgstr ""
+
+#: setting title-bar
+msgid "Shows title bars. Turn off for a tiling desktop."
+msgstr ""
+
+#: setting title-bar
+msgid "How high it is."
+msgstr ""
+
+#: setting title-bar
+msgid "One row with the program"
+msgstr ""
+
+#: setting title-bar
+msgid "Leaves out the bar on the programs that come with the system. Their own top row takes its place, with the buttons on it."
+msgstr ""
+
+#: setting title-bar
+msgid "Buttons side"
+msgstr ""
+
+#: setting title-bar
+msgid "Which side the buttons are on."
+msgstr ""
+
+#: setting title-bar
+msgid "Button style"
+msgstr ""
+
+#: setting title-bar
+msgid "How the buttons look."
+msgstr ""
+
+#: setting title-bar
+msgid "Center title"
+msgstr ""
+
+#: setting title-bar
+msgid "Puts the title in the middle."
+msgstr ""
+
+#: setting title-bar
+msgid "Icon"
+msgstr ""
+
+#: setting title-bar
+msgid "Shows the program's icon."
+msgstr ""
+
+#: setting title-bar
+msgid "Double click"
+msgstr ""
+
+#: setting title-bar
+msgid "What a double click does."
+msgstr ""
+
+#: setting title-bar
+msgid "Button"
+msgstr ""
+
+#: setting title-bar
+msgid "The buttons, in order."
+msgstr ""
+
+#: setting snapping
+msgid "Snapping"
+msgstr ""
+
+#: setting snapping
+msgid "Snapping windows to edges and corners."
+msgstr ""
+
+#: setting snapping
+msgid "Snap to the edges"
+msgstr ""
+
+#: setting snapping
+msgid "Snaps a window when you drag it to an edge."
+msgstr ""
+
+#: setting snapping
+msgid "Distance"
+msgstr ""
+
+#: setting snapping
+msgid "How close to the edge the pointer must be."
+msgstr ""
+
+#: setting snapping
+msgid "Top maximizes"
+msgstr ""
+
+#: setting snapping
+msgid "Fills the screen when you drag to the top."
+msgstr ""
+
+#: setting snapping
+msgid "Suggest"
+msgstr ""
+
+#: setting snapping
+msgid "Offers your other windows for the empty half."
+msgstr ""
+
+#: setting snapping
+msgid "Gap between snapped windows"
+msgstr ""
+
+#: setting snapping
+msgid "Space around snapped windows."
+msgstr ""
+
+#: setting snapping
+msgid "To windows"
+msgstr ""
+
+#: setting snapping
+msgid "Makes floating windows stick to other windows while you move them."
+msgstr ""
+
+#: setting desktops
+msgid "Several desktops for different work."
+msgstr ""
+
+#: setting desktops
+msgid "Count"
+msgstr ""
+
+#: setting desktops
+msgid "How many desktops there are at the start."
+msgstr ""
+
+#: setting desktops
+msgid "Wrap"
+msgstr ""
+
+#: setting desktops
+msgid "Going past the last desktop goes to the first."
+msgstr ""
+
+#: setting desktops
+msgid "Makes a new desktop when a window moves past the last one, and removes empty ones."
+msgstr ""
+
+#: setting desktops
+msgid "Back and forth"
+msgstr ""
+
+#: setting desktops
+msgid "Going to the desktop you are on goes back to the one before."
+msgstr ""
+
+#: setting desktops
+msgid "Names, in order."
+msgstr ""
+
+#: setting tiling
+msgid "Tiling"
+msgstr ""
+
+#: setting tiling
+msgid "Arranging windows automatically."
+msgstr ""
+
+#: setting tiling
+msgid "How new desktops arrange windows."
+msgstr ""
+
+#: setting tiling
+msgid "Single aspect"
+msgstr ""
+
+#: setting tiling
+msgid "Limits how wide a single window gets on a wide screen, as width divided by height. 0 for no limit."
+msgstr ""
+
+#: setting tiling
+msgid "Float dialogs"
+msgstr ""
+
+#: setting tiling
+msgid "Dialogs and small fixed windows float above the tiles."
+msgstr ""
+
+#: setting tiling
+msgid "Hidden desktop dim"
+msgstr ""
+
+#: setting tiling
+msgid "How dark the desktop gets behind a hidden desktop."
+msgstr ""
+
+#: setting tiling
+msgid "Hidden desktop size"
+msgstr ""
+
+#: setting tiling
+msgid "Size of a hidden desktop."
+msgstr ""
+
+#: setting dwindle
+msgid "Dwindle layout"
+msgstr ""
+
+#: setting dwindle
+msgid "The layout where each window splits the space of the current one."
+msgstr ""
+
+#: setting dwindle
+msgid "New window"
+msgstr ""
+
+#: setting dwindle
+msgid "Where a new window goes."
+msgstr ""
+
+#: setting dwindle
+msgid "Split"
+msgstr ""
+
+#: setting dwindle
+msgid "Share of the first window. 0.5 is even."
+msgstr ""
+
+#: setting dwindle
+msgid "Keep direction"
+msgstr ""
+
+#: setting dwindle
+msgid "Keeps the direction of a split when sizes change."
+msgstr ""
+
+#: setting dwindle
+msgid "Width factor"
+msgstr ""
+
+#: setting dwindle
+msgid "Splits side by side only when the space is this many times wider than high."
+msgstr ""
+
+#: setting master
+msgid "Main window layout"
+msgstr ""
+
+#: setting master
+msgid "The layout with one large main window."
+msgstr ""
+
+#: setting master
+msgid "Main"
+msgstr ""
+
+#: setting master
+msgid "Where the main window is."
+msgstr ""
+
+#: setting master
+msgid "How much of the screen it takes."
+msgstr ""
+
+#: setting master
+msgid "How many windows are in the main area."
+msgstr ""
+
+#: setting master
+msgid "Keep when alone"
+msgstr ""
+
+#: setting master
+msgid "Keeps the main window's size when it is alone."
+msgstr ""
+
+#: setting scrolling
+msgid "Scrolling layout"
+msgstr ""
+
+#: setting scrolling
+msgid "The layout with columns on an endless strip."
+msgstr ""
+
+#: setting scrolling
+msgid "Column width"
+msgstr ""
+
+#: setting scrolling
+msgid "Width of a new column, as a share of the screen."
+msgstr ""
+
+#: setting scrolling
+msgid "Follow"
+msgstr ""
+
+#: setting scrolling
+msgid "How the strip moves to the current column."
+msgstr ""
+
+#: setting scrolling
+msgid "Fill single"
+msgstr ""
+
+#: setting scrolling
+msgid "A single column fills the screen."
+msgstr ""
+
+#: setting tabs
+msgid "Tabs"
+msgstr ""
+
+#: setting tabs
+msgid "Windows joined into tabs."
+msgstr ""
+
+#: setting tabs
+msgid "Height of the row of tabs."
+msgstr ""
+
+#: setting tabs
+msgid "Titles"
+msgstr ""
+
+#: setting tabs
+msgid "Shows titles on the tabs."
+msgstr ""
+
+#: setting tabs
+msgid "Active"
+msgstr ""
+
+#: setting tabs
+msgid "Colour of the current tab."
+msgstr ""
+
+#: setting tabs
+msgid "Inactive"
+msgstr ""
+
+#: setting tabs
+msgid "Colour of the other tabs."
+msgstr ""
+
+#: setting tabs
+msgid "Locked"
+msgstr ""
+
+#: setting tabs
+msgid "Colour of the current tab when the tabs are locked."
+msgstr ""
+
+#: setting tabs
+msgid "Text active"
+msgstr ""
+
+#: setting tabs
+msgid "Text on the current tab."
+msgstr ""
+
+#: setting tabs
+msgid "Text inactive"
+msgstr ""
+
+#: setting tabs
+msgid "Text on the other tabs."
+msgstr ""
+
+#: setting tabs
+msgid "Join new"
+msgstr ""
+
+#: setting tabs
+msgid "New windows join the tabs of the current window."
+msgstr ""
+
+#: setting tabs
+msgid "Middle click close"
+msgstr ""
+
+#: setting tabs
+msgid "Closes a tab with a middle click."
+msgstr ""
+
+#: setting animations
+msgid "Animations"
+msgstr ""
+
+#: setting animations
+msgid "How windows, desktops and panels move."
+msgstr ""
+
+#: setting animations
+msgid "Turns all movement on or off."
+msgstr ""
+
+#: setting animations
+msgid "Speed of everything. 2 is twice as fast."
+msgstr ""
+
+#: setting animations
+msgid "Animation"
+msgstr ""
+
+#: setting animations
+msgid "Settings for one kind of movement."
+msgstr ""
+
+#: setting animations
+msgid "Moment"
+msgstr ""
+
+#: setting animations
+msgid "When it plays."
+msgstr ""
+
+#: setting animations
+msgid "How it moves."
+msgstr ""
+
+#: setting animations
+msgid "Duration"
+msgstr ""
+
+#: setting animations
+msgid "How long it takes."
+msgstr ""
+
+#: setting animations
+msgid "Curve"
+msgstr ""
+
+#: setting animations
+msgid "How the speed changes: a built-in name or one of your own curves."
+msgstr ""
+
+#: setting animations
+msgid "For \"grow\": the size it starts from."
+msgstr ""
+
+#: setting animations
+msgid "Your own curves."
+msgstr ""
+
+#: setting animations
+msgid "The name to use in an animation."
+msgstr ""
+
+#: setting animations
+msgid "X1"
+msgstr ""
+
+#: setting animations
+msgid "First point, across."
+msgstr ""
+
+#: setting animations
+msgid "Y1"
+msgstr ""
+
+#: setting animations
+msgid "First point, up. Outside 0 to 1 overshoots."
+msgstr ""
+
+#: setting animations
+msgid "X2"
+msgstr ""
+
+#: setting animations
+msgid "Second point, across."
+msgstr ""
+
+#: setting animations
+msgid "Y2"
+msgstr ""
+
+#: setting animations
+msgid "Second point, up."
+msgstr ""
+
+#: setting animations
+msgid "Spring"
+msgstr ""
+
+#: setting animations
+msgid "Your own springs."
+msgstr ""
+
+#: setting animations
+msgid "Stiffness"
+msgstr ""
+
+#: setting animations
+msgid "How strongly it pulls to the end."
+msgstr ""
+
+#: setting animations
+msgid "Damping"
+msgstr ""
+
+#: setting animations
+msgid "1 stops without swinging. Less swings more."
+msgstr ""
+
+#: setting animations
+msgid "Mass"
+msgstr ""
+
+#: setting animations
+msgid "How heavy it feels."
+msgstr ""
+
+#: setting parts
+msgid "Single parts"
+msgstr ""
+
+#: setting parts
+msgid "Single parts that look different from the theme, in all programs or in one."
+msgstr ""
+
+#: setting parts
+msgid "Part"
+msgstr ""
+
+#: setting parts
+msgid "One kind of part and how it looks."
+msgstr ""
+
+#: setting parts
+msgid "Which part."
+msgstr ""
+
+#: setting parts
+msgid "Its colour."
+msgstr ""
+
+#: setting parts
+msgid "Text"
+msgstr ""
+
+#: setting parts
+msgid "The colour of the text in it."
+msgstr ""
+
+#: setting parts
+msgid "How round its corners are."
+msgstr ""
+
+#: setting parts
+msgid "Space between its edge and what is in it."
+msgstr ""
+
+#: setting parts
+msgid "Border"
+msgstr ""
+
+#: setting parts
+msgid "Thickness of a line around it."
+msgstr ""
+
+#: setting parts
+msgid "Border color"
+msgstr ""
+
+#: setting parts
+msgid "Colour of that line."
+msgstr ""
+
+#: setting parts
+msgid "Font of the text in it."
+msgstr ""
+
+#: setting parts
+msgid "Size of the text in it."
+msgstr ""
+
+#: setting rules
+msgid "Rules"
+msgstr ""
+
+#: setting rules
+msgid "Special treatment for some windows, panels and desktops."
+msgstr ""
+
+#: setting rules
+msgid "Window rule"
+msgstr ""
+
+#: setting rules
+msgid "A rule for windows. When several fit, later ones win."
+msgstr ""
+
+#: setting rules
+msgid "App"
+msgstr ""
+
+#: setting rules
+msgid "The program. `*` stands for anything, and /…/ is a regular expression."
+msgstr ""
+
+#: setting rules
+msgid "Title"
+msgstr ""
+
+#: setting rules
+msgid "The window title. `*` stands for anything."
+msgstr ""
+
+#: setting rules
+msgid "Tagged"
+msgstr ""
+
+#: setting rules
+msgid "Only windows with this tag."
+msgstr ""
+
+#: setting rules
+msgid "X11"
+msgstr ""
+
+#: setting rules
+msgid "Only older programs that use X11, or only the others."
+msgstr ""
+
+#: setting rules
+msgid "Focused"
+msgstr ""
+
+#: setting rules
+msgid "Only the current window, or only the others."
+msgstr ""
+
+#: setting rules
+msgid "Is floating"
+msgstr ""
+
+#: setting rules
+msgid "Only floating windows, or only tiled ones."
+msgstr ""
+
+#: setting rules
+msgid "On desktop"
+msgstr ""
+
+#: setting rules
+msgid "Only windows on this desktop."
+msgstr ""
+
+#: setting rules
+msgid "Floating"
+msgstr ""
+
+#: setting rules
+msgid "Opens floating, or tiled when off."
+msgstr ""
+
+#: setting rules
+msgid "Width when it opens."
+msgstr ""
+
+#: setting rules
+msgid "Height when it opens."
+msgstr ""
+
+#: setting rules
+msgid "X"
+msgstr ""
+
+#: setting rules
+msgid "Distance from the left when it opens."
+msgstr ""
+
+#: setting rules
+msgid "Y"
+msgstr ""
+
+#: setting rules
+msgid "Distance from the top when it opens."
+msgstr ""
+
+#: setting rules
+msgid "Center"
+msgstr ""
+
+#: setting rules
+msgid "Opens in the middle."
+msgstr ""
+
+#: setting rules
+msgid "Min width"
+msgstr ""
+
+#: setting rules
+msgid "Smallest width."
+msgstr ""
+
+#: setting rules
+msgid "Min height"
+msgstr ""
+
+#: setting rules
+msgid "Smallest height."
+msgstr ""
+
+#: setting rules
+msgid "Max width"
+msgstr ""
+
+#: setting rules
+msgid "Largest width."
+msgstr ""
+
+#: setting rules
+msgid "Max height"
+msgstr ""
+
+#: setting rules
+msgid "Largest height."
+msgstr ""
+
+#: setting rules
+msgid "Opens on this desktop."
+msgstr ""
+
+#: setting rules
+msgid "Hidden desktop"
+msgstr ""
+
+#: setting rules
+msgid "Opens on this hidden desktop."
+msgstr ""
+
+#: setting rules
+msgid "Opens on this screen."
+msgstr ""
+
+#: setting rules
+msgid "Maximized"
+msgstr ""
+
+#: setting rules
+msgid "Opens filling the screen."
+msgstr ""
+
+#: setting rules
+msgid "Opens fullscreen."
+msgstr ""
+
+#: setting rules
+msgid "Focus on open"
+msgstr ""
+
+#: setting rules
+msgid "Gets the focus when it opens."
+msgstr ""
+
+#: setting rules
+msgid "Focusable"
+msgstr ""
+
+#: setting rules
+msgid "Can get the focus at all."
+msgstr ""
+
+#: setting rules
+msgid "May take the focus by itself later."
+msgstr ""
+
+#: setting rules
+msgid "Stays above other windows."
+msgstr ""
+
+#: setting rules
+msgid "All desktops"
+msgstr ""
+
+#: setting rules
+msgid "Shows on every desktop."
+msgstr ""
+
+#: setting rules
+msgid "Opacity"
+msgstr ""
+
+#: setting rules
+msgid "How solid the window is."
+msgstr ""
+
+#: setting rules
+msgid "Opacity inactive"
+msgstr ""
+
+#: setting rules
+msgid "How solid it is when not in use."
+msgstr ""
+
+#: setting rules
+msgid "Border thickness."
+msgstr ""
+
+#: setting rules
+msgid "Border active"
+msgstr ""
+
+#: setting rules
+msgid "Border colour when in use."
+msgstr ""
+
+#: setting rules
+msgid "Border inactive"
+msgstr ""
+
+#: setting rules
+msgid "Border colour when not in use."
+msgstr ""
+
+#: setting rules
+msgid "How round the corners are."
+msgstr ""
+
+#: setting rules
+msgid "Shows a title bar."
+msgstr ""
+
+#: setting rules
+msgid "Has a shadow."
+msgstr ""
+
+#: setting rules
+msgid "Blurs what is behind it."
+msgstr ""
+
+#: setting rules
+msgid "Can be darkened when not in use."
+msgstr ""
+
+#: setting rules
+msgid "Dim around"
+msgstr ""
+
+#: setting rules
+msgid "Darkens everything around it."
+msgstr ""
+
+#: setting rules
+msgid "Animate"
+msgstr ""
+
+#: setting rules
+msgid "Moves when it opens and closes."
+msgstr ""
+
+#: setting rules
+msgid "Hide from sharing"
+msgstr ""
+
+#: setting rules
+msgid "Is left out when the screen is recorded or shared."
+msgstr ""
+
+#: setting rules
+msgid "Keep awake"
+msgstr ""
+
+#: setting rules
+msgid "Keeps the screen on while it is visible."
+msgstr ""
+
+#: setting rules
+msgid "May show frames at once in fullscreen. Less delay, but the picture can tear."
+msgstr ""
+
+#: setting rules
+msgid "Keep aspect"
+msgstr ""
+
+#: setting rules
+msgid "Keeps its shape when you resize it."
+msgstr ""
+
+#: setting rules
+msgid "Allow grabbing keys"
+msgstr ""
+
+#: setting rules
+msgid "May take all shortcuts, as virtual machines do."
+msgstr ""
+
+#: setting rules
+msgid "Scroll speed"
+msgstr ""
+
+#: setting rules
+msgid "Scroll speed in this window."
+msgstr ""
+
+#: setting rules
+msgid "Tag"
+msgstr ""
+
+#: setting rules
+msgid "Gives the window a tag that other rules and commands can use."
+msgstr ""
+
+#: setting rules
+msgid "Panel rule"
+msgstr ""
+
+#: setting rules
+msgid "A rule for panels."
+msgstr ""
+
+#: setting rules
+msgid "The panel's name. `iterumctl panels` lists them. `*` stands for anything."
+msgstr ""
+
+#: setting rules
+msgid "Blur from opacity"
+msgstr ""
+
+#: setting rules
+msgid "Leaves out the blur where the panel is less solid than this."
+msgstr ""
+
+#: setting rules
+msgid "Dim behind"
+msgstr ""
+
+#: setting rules
+msgid "Darkens everything behind it."
+msgstr ""
+
+#: setting rules
+msgid "Order"
+msgstr ""
+
+#: setting rules
+msgid "Higher panels take their space first."
+msgstr ""
+
+#: setting rules
+msgid "Desktop rule"
+msgstr ""
+
+#: setting rules
+msgid "A rule for one desktop."
+msgstr ""
+
+#: setting rules
+msgid "The desktop's number or name."
+msgstr ""
+
+#: setting rules
+msgid "How it arranges windows."
+msgstr ""
+
+#: setting rules
+msgid "Gap inner"
+msgstr ""
+
+#: setting rules
+msgid "Gap outer"
+msgstr ""
+
+#: setting rules
+msgid "Space around tiled windows."
+msgstr ""
+
+#: setting rules
+msgid "Windows have a shadow."
+msgstr ""
+
+#: setting rules
+msgid "Windows have title bars."
+msgstr ""
+
+#: setting rules
+msgid "The screen it is on."
+msgstr ""
+
+#: setting rules
+msgid "When empty"
+msgstr ""
+
+#: setting rules
+msgid "A command that runs the first time you go there while it is empty."
+msgstr ""
+
+#: setting shortcuts
+msgid "Keys and mouse buttons that do something everywhere."
+msgstr ""
+
+#: setting shortcuts
+msgid "Input"
+msgstr ""
+
+#: setting shortcuts
+msgid "Shortcut"
+msgstr ""
+
+#: setting shortcuts
+msgid "One shortcut."
+msgstr ""
+
+#: setting shortcuts
+msgid "The keys, such as Super+E. Super is the Windows key."
+msgstr ""
+
+#: setting shortcuts
+msgid "When it happens."
+msgstr ""
+
+#: setting shortcuts
+msgid "Only works in this mode. Empty for the normal one."
+msgstr ""
+
+#: setting shortcuts
+msgid "Action"
+msgstr ""
+
+#: setting shortcuts
+msgid "What it does."
+msgstr ""
+
+#: setting shortcuts
+msgid "To"
+msgstr ""
+
+#: setting shortcuts
+msgid "Direction, desktop or name the action uses."
+msgstr ""
+
+#: setting shortcuts
+msgid "The program to open."
+msgstr ""
+
+#: setting shortcuts
+msgid "The command to run."
+msgstr ""
+
+#: setting shortcuts
+msgid "Amount"
+msgstr ""
+
+#: setting shortcuts
+msgid "How much, for actions that need a number."
+msgstr ""
+
+#: setting shortcuts
+msgid "Repeat"
+msgstr ""
+
+#: setting shortcuts
+msgid "Repeats while the keys are held."
+msgstr ""
+
+#: setting shortcuts
+msgid "Also works on the lock screen."
+msgstr ""
+
+#: setting shortcuts
+msgid "Pass"
+msgstr ""
+
+#: setting shortcuts
+msgid "The program gets the keys too."
+msgstr ""
+
+#: setting shortcuts
+msgid "Always"
+msgstr ""
+
+#: setting shortcuts
+msgid "Works even when a program, such as a virtual machine, takes all keys."
+msgstr ""
+
+#: setting shortcuts
+msgid "Your own words for it, shown in the list of shortcuts."
+msgstr ""
+
+#: setting gestures
+msgid "Gestures"
+msgstr ""
+
+#: setting gestures
+msgid "Touchpad gestures."
+msgstr ""
+
+#: setting gestures
+msgid "Gesture"
+msgstr ""
+
+#: setting gestures
+msgid "One gesture."
+msgstr ""
+
+#: setting gestures
+msgid "The movement."
+msgstr ""
+
+#: setting gestures
+msgid "Fingers"
+msgstr ""
+
+#: setting gestures
+msgid "Number of fingers."
+msgstr ""
+
+#: setting gestures
+msgid "Keys that must be held, such as Super. Empty for none."
+msgstr ""
+
+#: setting hot-corners
+msgid "Hot corners"
+msgstr ""
+
+#: setting hot-corners
+msgid "Starts something when the pointer touches a corner of the screen."
+msgstr ""
+
+#: setting hot-corners
+msgid "Top left"
+msgstr ""
+
+#: setting hot-corners
+msgid "Top left corner."
+msgstr ""
+
+#: setting hot-corners
+msgid "Top right"
+msgstr ""
+
+#: setting hot-corners
+msgid "Top right corner."
+msgstr ""
+
+#: setting hot-corners
+msgid "Bottom left"
+msgstr ""
+
+#: setting hot-corners
+msgid "Bottom left corner."
+msgstr ""
+
+#: setting hot-corners
+msgid "Bottom right"
+msgstr ""
+
+#: setting hot-corners
+msgid "Bottom right corner."
+msgstr ""
+
+#: setting hot-corners
+msgid "How long the pointer must stay there."
+msgstr ""
+
+#: setting sound
+msgid "Speakers and microphones: what the system remembers about them. The devices themselves are above."
+msgstr ""
+
+#: setting sound
+msgid "Pause when unplugged"
+msgstr ""
+
+#: setting sound
+msgid "Pauses music when the headphones in use are unplugged, so that it doesn't go on through the speakers."
+msgstr ""
+
+#: setting sound
+msgid "Noise removal"
+msgstr ""
+
+#: setting sound
+msgid "Takes steady noise out of the microphone, each time you log in."
+msgstr ""
+
+#: setting sound
+msgid "Together"
+msgstr ""
+
+#: setting sound
+msgid "Outputs that play the same sound together, each time you log in. The names are in `iterumctl sound --json`."
+msgstr ""
+
+#: setting sound
+msgid "Hidden devices"
+msgstr ""
+
+#: setting sound
+msgid "Devices that aren't shown."
+msgstr ""
+
+#: setting drives
+msgid "USB sticks, cards and disks on a cable."
+msgstr ""
+
+#: setting drives
+msgid "When plugged in"
+msgstr ""
+
+#: setting drives
+msgid "What happens when one is plugged in."
+msgstr ""
+
+#: setting drives
+msgid "Warn when nearly full"
+msgstr ""
+
+#: setting drives
+msgid "Says so in time, before a drive is full."
+msgstr ""
+
+#: setting backup
+msgid "Copies of your files on another drive."
+msgstr ""
+
+#: setting backup
+msgid "By itself"
+msgstr ""
+
+#: setting backup
+msgid "How often it runs by itself, whenever the drive is connected."
+msgstr ""
+
+#: setting backup
+msgid "What is kept. Folders are in your home folder, unless they begin with a stroke."
+msgstr ""
+
+#: setting backup
+msgid "Leave out"
+msgstr ""
+
+#: setting backup
+msgid "What isn't kept, such as *.iso. Caches and the trash never are."
+msgstr ""
+
+#: setting backup
+msgid "Where it goes: a folder on another drive, or an address for restic such as sftp:me@server:/backup."
+msgstr ""
+
+#: setting addons
+msgid "Small extras for the bar that anyone can make. Each can do only what you allowed."
+msgstr ""
+
+#: setting addons
+msgid "Switched on"
+msgstr ""
+
+#: setting addons
+msgid "The add-ons that are switched on, in the order they stand on the bar."
+msgstr ""
+
+#: setting addons
+msgid "Allowed"
+msgstr ""
+
+#: setting addons
+msgid "What each may do: its name, a kind and what it is for, such as \"weather network api.example.org\"."
+msgstr ""
+
+#: setting screen-reader
+msgid "Screen reader"
+msgstr ""
+
+#: setting screen-reader
+msgid "Reads aloud what is on the screen. It is Orca, the one most people on Linux use."
+msgstr ""
+
+#: setting screen-reader
+msgid "Reads aloud where you are, what you type and what changes."
+msgstr ""
+
+#: setting keyboard
+msgid "Layout and repeat of the keyboard."
+msgstr ""
+
+#: setting keyboard
+msgid "Layouts, separated by commas, such as us,de."
+msgstr ""
+
+#: setting keyboard
+msgid "Variant"
+msgstr ""
+
+#: setting keyboard
+msgid "Variant of each layout, such as dvorak. Usually empty."
+msgstr ""
+
+#: setting keyboard
+msgid "Options"
+msgstr ""
+
+#: setting keyboard
+msgid "Extra options, such as ctrl:nocaps to use Caps Lock as Ctrl."
+msgstr ""
+
+#: setting keyboard
+msgid "Repeat delay"
+msgstr ""
+
+#: setting keyboard
+msgid "How long to hold a key before it repeats."
+msgstr ""
+
+#: setting keyboard
+msgid "Repeat rate"
+msgstr ""
+
+#: setting keyboard
+msgid "How often a held key repeats each second. 0 turns it off."
+msgstr ""
+
+#: setting keyboard
+msgid "Num lock"
+msgstr ""
+
+#: setting keyboard
+msgid "Turns Num Lock on at the start."
+msgstr ""
+
+#: setting keyboard
+msgid "Mac Cmd key"
+msgstr ""
+
+#: setting keyboard
+msgid "Makes one key next to the space bar work like Cmd on a Mac: Cmd+C copies, Cmd+V pastes."
+msgstr ""
+
+#: setting keyboard
+msgid "Sticky keys"
+msgstr ""
+
+#: setting keyboard
+msgid "Ctrl, Alt and Shift stay pressed after a tap until the next key, so that nobody has to hold two at once."
+msgstr ""
+
+#: setting mouse
+msgid "Mouse"
+msgstr ""
+
+#: setting mouse
+msgid "Pointer speed, buttons and wheel."
+msgstr ""
+
+#: setting mouse
+msgid "Pointer speed. 0 is normal."
+msgstr ""
+
+#: setting mouse
+msgid "Acceleration"
+msgstr ""
+
+#: setting mouse
+msgid "Whether faster movement goes further."
+msgstr ""
+
+#: setting mouse
+msgid "Natural scroll"
+msgstr ""
+
+#: setting mouse
+msgid "Scrolling moves the page like paper, as on a Mac."
+msgstr ""
+
+#: setting mouse
+msgid "How far one wheel step scrolls. 1 is normal."
+msgstr ""
+
+#: setting mouse
+msgid "Left handed"
+msgstr ""
+
+#: setting mouse
+msgid "Swaps the left and right button."
+msgstr ""
+
+#: setting mouse
+msgid "Middle click paste"
+msgstr ""
+
+#: setting mouse
+msgid "The middle button pastes selected text."
+msgstr ""
+
+#: setting touchpad
+msgid "Touchpad"
+msgstr ""
+
+#: setting touchpad
+msgid "Tapping, scrolling and speed of the touchpad."
+msgstr ""
+
+#: setting touchpad
+msgid "Turns the touchpad on."
+msgstr ""
+
+#: setting touchpad
+msgid "Off with mouse"
+msgstr ""
+
+#: setting touchpad
+msgid "Turns the touchpad off while a mouse is connected."
+msgstr ""
+
+#: setting touchpad
+msgid "Tap to click"
+msgstr ""
+
+#: setting touchpad
+msgid "A light tap is a click."
+msgstr ""
+
+#: setting touchpad
+msgid "Tap and drag"
+msgstr ""
+
+#: setting touchpad
+msgid "Tap, then move to drag."
+msgstr ""
+
+#: setting touchpad
+msgid "Scrolling moves the page like paper."
+msgstr ""
+
+#: setting touchpad
+msgid "How far scrolling goes. 1 is normal."
+msgstr ""
+
+#: setting touchpad
+msgid "Scroll"
+msgstr ""
+
+#: setting touchpad
+msgid "How to scroll."
+msgstr ""
+
+#: setting touchpad
+msgid "Click"
+msgstr ""
+
+#: setting touchpad
+msgid "How to right click."
+msgstr ""
+
+#: setting touchpad
+msgid "Off while typing"
+msgstr ""
+
+#: setting touchpad
+msgid "Ignores the touchpad while you type."
+msgstr ""
+
+#: setting touchpad
+msgid "Swipe distance"
+msgstr ""
+
+#: setting touchpad
+msgid "How far fingers must swipe for a gesture."
+msgstr ""
+
+#: setting devices
+msgid "Different settings for one device."
+msgstr ""
+
+#: setting devices
+msgid "One device."
+msgstr ""
+
+#: setting devices
+msgid "The name of the device. `iterumctl devices` lists them."
+msgstr ""
+
+#: setting devices
+msgid "Turns the device on or off."
+msgstr ""
+
+#: setting devices
+msgid "Keyboard layout."
+msgstr ""
+
+#: setting devices
+msgid "Keyboard layout variant."
+msgstr ""
+
+#: setting devices
+msgid "Keyboard options."
+msgstr ""
+
+#: setting devices
+msgid "Pointer speed."
+msgstr ""
+
+#: setting devices
+msgid "How far scrolling goes."
+msgstr ""
+
+#: setting devices
+msgid "Swaps the buttons."
+msgstr ""
+
+#: setting pointer
+msgid "Pointer"
+msgstr ""
+
+#: setting pointer
+msgid "How the pointer looks and behaves."
+msgstr ""
+
+#: setting pointer
+msgid "Pointer set."
+msgstr ""
+
+#: setting pointer
+msgid "Size of the pointer."
+msgstr ""
+
+#: setting pointer
+msgid "Hide after"
+msgstr ""
+
+#: setting pointer
+msgid "Hides the pointer after this many seconds without moving. 0 for never."
+msgstr ""
+
+#: setting pointer
+msgid "Hide while typing"
+msgstr ""
+
+#: setting pointer
+msgid "Hides the pointer while you type."
+msgstr ""
+
+#: setting pointer
+msgid "Follow focus"
+msgstr ""
+
+#: setting pointer
+msgid "Moves the pointer to a window when the keyboard changes the focus."
+msgstr ""
+
+#: setting pointer
+msgid "Zoom step"
+msgstr ""
+
+#: setting pointer
+msgid "How much larger one zoom step makes the screen."
+msgstr ""
+
+#: setting screens
+msgid "Resolution, size and place of your screens."
+msgstr ""
+
+#: setting screens
+msgid "One screen."
+msgstr ""
+
+#: setting screens
+msgid "The connection, such as DP-1, or the maker and model. `*` is every other screen."
+msgstr ""
+
+#: setting screens
+msgid "Turns the screen on."
+msgstr ""
+
+#: setting screens
+msgid "Resolution and refresh rate, such as 1920x1080@144. \"best\" chooses for you."
+msgstr ""
+
+#: setting screens
+msgid "Scale"
+msgstr ""
+
+#: setting screens
+msgid "Size of everything. 0 chooses for you."
+msgstr ""
+
+#: setting screens
+msgid "Place, such as 1920,0. \"auto\" puts it to the right of the others."
+msgstr ""
+
+#: setting screens
+msgid "Rotation"
+msgstr ""
+
+#: setting screens
+msgid "Turns the picture."
+msgstr ""
+
+#: setting screens
+msgid "Mirror"
+msgstr ""
+
+#: setting screens
+msgid "Shows the same as this screen."
+msgstr ""
+
+#: setting screens
+msgid "Variable refresh"
+msgstr ""
+
+#: setting screens
+msgid "Lets the screen follow the speed of games and video."
+msgstr ""
+
+#: setting screens
+msgid "Uses this screen as the main one."
+msgstr ""
+
+#: setting screens
+msgid "Reserve top"
+msgstr ""
+
+#: setting screens
+msgid "Keeps this many pixels free at the top."
+msgstr ""
+
+#: setting screens
+msgid "Reserve bottom"
+msgstr ""
+
+#: setting screens
+msgid "Keeps this many pixels free at the bottom."
+msgstr ""
+
+#: setting screens
+msgid "Reserve left"
+msgstr ""
+
+#: setting screens
+msgid "Keeps this many pixels free on the left."
+msgstr ""
+
+#: setting screens
+msgid "Reserve right"
+msgstr ""
+
+#: setting screens
+msgid "Keeps this many pixels free on the right."
+msgstr ""
+
+#: setting power
+msgid "When the screen turns off and the PC sleeps."
+msgstr ""
+
+#: setting power
+msgid "Lock after"
+msgstr ""
+
+#: setting power
+msgid "Locks after this many minutes without use. 0 for never."
+msgstr ""
+
+#: setting power
+msgid "Screen off after"
+msgstr ""
+
+#: setting power
+msgid "Turns the screen off after this many minutes. 0 for never."
+msgstr ""
+
+#: setting power
+msgid "Sleep after, plugged in"
+msgstr ""
+
+#: setting power
+msgid "Sleeps after this many minutes when plugged in. 0 for never."
+msgstr ""
+
+#: setting power
+msgid "Sleep after, on battery"
+msgstr ""
+
+#: setting power
+msgid "Sleeps after this many minutes on battery. 0 for never."
+msgstr ""
+
+#: setting power
+msgid "Lid"
+msgstr ""
+
+#: setting power
+msgid "What closing the lid does."
+msgstr ""
+
+#: setting power
+msgid "What the power button does."
+msgstr ""
+
+#: setting automation
+msgid "Automation"
+msgstr ""
+
+#: setting automation
+msgid "Things that happen by themselves."
+msgstr ""
+
+#: setting automation
+msgid "When something happens, do something."
+msgstr ""
+
+#: setting automation
+msgid "Event"
+msgstr ""
+
+#: setting automation
+msgid "What must happen."
+msgstr ""
+
+#: setting automation
+msgid "Only for this program. `*` stands for anything."
+msgstr ""
+
+#: setting automation
+msgid "Only for this window title."
+msgstr ""
+
+#: setting automation
+msgid "Only for this desktop."
+msgstr ""
+
+#: setting automation
+msgid "Only for this screen."
+msgstr ""
+
+#: setting automation
+msgid "What to do."
+msgstr ""
+
+#: setting automation
+msgid "A command that runs once after login."
+msgstr ""
+
+#: setting automation
+msgid "Environment"
+msgstr ""
+
+#: setting automation
+msgid "A value for programs you start."
+msgstr ""
+
+#: setting automation
+msgid "Its name."
+msgstr ""
+
+#: setting automation
+msgid "Value"
+msgstr ""
+
+#: setting automation
+msgid "Its value."
+msgstr ""
+
+#: setting file-manager
+msgid "The file manager."
+msgstr ""
+
+#: setting file-manager
+msgid "View"
+msgstr ""
+
+#: setting file-manager
+msgid "How folders are shown."
+msgstr ""
+
+#: setting file-manager
+msgid "Sort"
+msgstr ""
+
+#: setting file-manager
+msgid "Order of files."
+msgstr ""
+
+#: setting file-manager
+msgid "Folders first"
+msgstr ""
+
+#: setting file-manager
+msgid "Puts folders before files."
+msgstr ""
+
+#: setting file-manager
+msgid "Hidden"
+msgstr ""
+
+#: setting file-manager
+msgid "Shows hidden files."
+msgstr ""
+
+#: setting file-manager
+msgid "Extensions"
+msgstr ""
+
+#: setting file-manager
+msgid "Shows the end of the name, such as .txt."
+msgstr ""
+
+#: setting file-manager
+msgid "Size of icons in the icon view."
+msgstr ""
+
+#: setting file-manager
+msgid "Shows the preview panel."
+msgstr ""
+
+#: setting file-manager
+msgid "Preview width"
+msgstr ""
+
+#: setting file-manager
+msgid "Width of the preview panel."
+msgstr ""
+
+#: setting file-manager
+msgid "Sidebar"
+msgstr ""
+
+#: setting file-manager
+msgid "Shows the places on the left."
+msgstr ""
+
+#: setting file-manager
+msgid "How many clicks open a file."
+msgstr ""
+
+#: setting file-manager
+msgid "Confirm trash"
+msgstr ""
+
+#: setting file-manager
+msgid "Asks before moving files to the trash."
+msgstr ""
+
+#: setting terminal
+msgid "The terminal."
+msgstr ""
+
+#: setting terminal
+msgid "Font size"
+msgstr ""
+
+#: setting terminal
+msgid "Text size."
+msgstr ""
+
+#: setting terminal
+msgid "Font. Empty uses the code font from the theme."
+msgstr ""
+
+#: setting terminal
+msgid "Cursor"
+msgstr ""
+
+#: setting terminal
+msgid "Shape of the cursor."
+msgstr ""
+
+#: setting terminal
+msgid "Blink"
+msgstr ""
+
+#: setting terminal
+msgid "Makes the cursor blink."
+msgstr ""
+
+#: setting terminal
+msgid "Scrollback"
+msgstr ""
+
+#: setting terminal
+msgid "Lines that can be scrolled back. More uses more memory."
+msgstr ""
+
+#: setting terminal
+msgid "Padding"
+msgstr ""
+
+#: setting terminal
+msgid "Space around the text."
+msgstr ""
+
+#: setting terminal
+msgid "Background colour. Empty follows the theme."
+msgstr ""
+
+#: setting terminal
+msgid "Text colour. Empty follows the theme."
+msgstr ""
+
+#: setting terminal
+msgid "Shell"
+msgstr ""
+
+#: setting terminal
+msgid "The program that runs inside. Empty uses your normal shell."
+msgstr ""
+
+#: setting terminal
+msgid "Copy on select"
+msgstr ""
+
+#: setting terminal
+msgid "Copies text as soon as it is selected."
+msgstr ""
+
+#: setting terminal
+msgid "Confirm close"
+msgstr ""
+
+#: setting terminal
+msgid "Asks before closing while a program is running."
+msgstr ""
+
+#: setting task-manager
+msgid "Running programs and what they use."
+msgstr ""
+
+#: setting task-manager
+msgid "Interval"
+msgstr ""
+
+#: setting task-manager
+msgid "How often numbers are updated."
+msgstr ""
+
+#: setting task-manager
+msgid "All processes"
+msgstr ""
+
+#: setting task-manager
+msgid "Also shows programs of the system."
+msgstr ""
+
+#: setting task-manager
+msgid "Confirm end"
+msgstr ""
+
+#: setting task-manager
+msgid "Asks before ending a program."
+msgstr ""
+
+#: setting screenshots
+msgid "Screenshots"
+msgstr ""
+
+#: setting screenshots
+msgid "Pictures of the screen."
+msgstr ""
+
+#: setting screenshots
+msgid "Where they are saved."
+msgstr ""
+
+#: setting screenshots
+msgid "Name of the file, using the time."
+msgstr ""
+
+#: setting screenshots
+msgid "Save"
+msgstr ""
+
+#: setting screenshots
+msgid "Saves a file."
+msgstr ""
+
+#: setting screenshots
+msgid "Copies the picture, ready to paste."
+msgstr ""
+
+#: setting screenshots
+msgid "Includes the pointer."
+msgstr ""
+
+#: setting firefox
+msgid "Firefox"
+msgstr ""
+
+#: setting firefox
+msgid "Firefox: its tabs, bars and first page. Changes count from its next start. Tested with Firefox 162."
+msgstr ""
+
+#: setting firefox
+msgid "Lets IterumOS set up Firefox. Switched off again, Firefox has the settings from before."
+msgstr ""
+
+#: setting firefox
+msgid "Where the tabs are."
+msgstr ""
+
+#: setting firefox
+msgid "Compact"
+msgstr ""
+
+#: setting firefox
+msgid "Makes tabs and bars thinner, so that more of the page fits."
+msgstr ""
+
+#: setting firefox
+msgid "Design"
+msgstr ""
+
+#: setting firefox
+msgid "The colours of the design, and glass behind the bars."
+msgstr ""
+
+#: setting firefox
+msgid "Bookmarks bar"
+msgstr ""
+
+#: setting firefox
+msgid "The bar with your bookmarks."
+msgstr ""
+
+#: setting firefox
+msgid "First page"
+msgstr ""
+
+#: setting firefox
+msgid "The page it starts with, such as https://example.org. Empty for its own."
+msgstr ""
+
+#: setting firefox
+msgid "Go on where you stopped"
+msgstr ""
+
+#: setting firefox
+msgid "Opens the pages that were open before."
+msgstr ""
+
+#: setting firefox
+msgid "No advertising"
+msgstr ""
+
+#: setting firefox
+msgid "Leaves out advertising and suggestions on the first page."
+msgstr ""
+
+#: setting vscode
+msgid "VS Code"
+msgstr ""
+
+#: setting vscode
+msgid "Visual Studio Code, Code - OSS and VSCodium. Open windows change at once. Tested with version 1.138."
+msgstr ""
+
+#: setting vscode
+msgid "Lets IterumOS set it up. Switched off again, it has the settings from before."
+msgstr ""
+
+#: setting vscode
+msgid "The accent, light or dark, and the font of the design."
+msgstr ""
+
+#: setting vscode
+msgid "Size of the text."
+msgstr ""
+
+#: setting vscode
+msgid "The menus."
+msgstr ""
+
+#: setting vscode
+msgid "Side icons"
+msgstr ""
+
+#: setting vscode
+msgid "The icons that change what the side shows."
+msgstr ""
+
+#: setting vscode
+msgid "Overview of the file"
+msgstr ""
+
+#: setting vscode
+msgid "A small picture of the whole file on the right."
+msgstr ""
+
+#: setting vscode
+msgid "Save by itself"
+msgstr ""
+
+#: setting vscode
+msgid "Saves by itself, a moment after the last change."
+msgstr ""

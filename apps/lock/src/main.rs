@@ -7,6 +7,7 @@
 
 mod check;
 mod face;
+mod reader;
 
 use std::rc::Rc;
 
@@ -54,13 +55,20 @@ fn main() -> glib::ExitCode {
                 if let Some(d) = gdk::Display::default() {
                     d.sync();
                 }
+                reader::stop();
                 std::process::exit(0);
             })
         };
+        if mode == Mode::Login {
+            reader::start(&live);
+        }
         let faces = face::Faces::new(mode, &live, done);
-        let (a, f) = (app.clone(), faces.clone());
+        let (a, f, l) = (app.clone(), faces.clone(), live.clone());
         instance.connect_monitor(move |i, monitor| {
             let w = f.window(&a);
+            if mode == Mode::Login {
+                reader::listen(&w, &l);
+            }
             i.assign_window_to_monitor(&w, monitor);
         });
         instance.connect_failed(|_| {

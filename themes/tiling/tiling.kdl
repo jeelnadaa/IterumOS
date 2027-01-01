@@ -50,6 +50,7 @@ notifications {
     position "top-right"
 }
 
+bind "Super+Ctrl+Enter" action="screen-reader" name="Read the screen aloud"
 bind "Super+Enter" action="open" app="org.iterum.Terminal" name="Terminal"
 bind "Super+E" action="open" app="org.iterum.Files" name="Files"
 bind "Super+R" action="search" name="Search"

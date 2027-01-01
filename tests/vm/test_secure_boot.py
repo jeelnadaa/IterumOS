@@ -9,6 +9,7 @@ import traceback
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).parents[1] / "desktop"))
 from desktop import Checks  # noqa: E402
 from test_install import WHO, Bench, install  # noqa: E402
 from test_updates import off  # noqa: E402

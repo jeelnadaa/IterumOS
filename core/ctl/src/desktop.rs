@@ -94,6 +94,7 @@ pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
                 if let (Some(m), Some(t)) = (s.menu, s.menu_ms) {
                     println!("{m} was on the screen after {t} ms");
                 }
+                println!("decoration: {}", s.effects);
                 Ok(())
             }
             Ok(_) => Err("The desktop gave an unexpected answer.".into()),

@@ -357,6 +357,9 @@ pub struct State {
 
     pub drawing: Drawing,
     pub speeds: crate::speed::Speeds,
+    pub reader: crate::reader::Reader,
+    /// How much decoration this PC can do.
+    pub fit: crate::fit::Fit,
     pub ipc: Ipc,
     pub captures: Captures,
     pub x11: Option<X11>,
@@ -521,6 +524,8 @@ impl State {
             spread: None,
             drawing: Drawing::default(),
             speeds: Default::default(),
+            reader: Default::default(),
+            fit: crate::fit::Fit::new(std::time::Instant::now()),
             ipc,
             captures: Captures::default(),
             x11: None,
@@ -551,6 +556,7 @@ impl State {
     pub fn ready(&mut self, command: &[String]) {
         self.x11 = X11::start(&self.handle);
         self.follow_daylight();
+        self.reader.switch(self.config.get::<iterum_components::ScreenReader>().enabled);
         // Services started by systemd and D-Bus need to know where the desktop is.
         let mut names = vec!["WAYLAND_DISPLAY", "ITERUM_SOCKET", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE"];
         let mut update = Command::new("dbus-update-activation-environment");
@@ -587,7 +593,9 @@ impl State {
             .env("MOZ_ENABLE_WAYLAND", "1")
             .env("QT_QPA_PLATFORM", "wayland;xcb")
             // Qt 5 knows it by this name, and Qt 6 answers to it too. See `shell/src/dress.rs`.
-            .env("QT_QPA_PLATFORMTHEME", "qt5ct");
+            .env("QT_QPA_PLATFORMTHEME", "qt5ct")
+            // Ours alone, see `iterum-session`.
+            .env_remove("MALLOC_MMAP_THRESHOLD_");
         if crate::backend::screen::NO_GPU.load(std::sync::atomic::Ordering::Relaxed) {
             // Imitating a graphics chip for every program costs each a lot of memory.
             c.env("GSK_RENDERER", "cairo");
@@ -713,6 +721,9 @@ impl State {
                 self.redraw_all();
             }
             return;
+        }
+        if changed.contains(&"screen-reader") {
+            self.reader.switch(self.config.get::<iterum_components::ScreenReader>().enabled);
         }
         self.hold_look(&new);
         let old = std::mem::replace(&mut self.set, new);

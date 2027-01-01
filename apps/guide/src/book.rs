@@ -18,7 +18,7 @@ pub struct Page {
     pub blocks: Vec<Block>,
 }
 
-const WRITTEN: [(&str, &str, &str); 13] = [
+const WRITTEN: [(&str, &str, &str); 14] = [
     ("welcome", "Begin", include_str!("../pages/welcome.md")),
     ("from-windows", "Begin", include_str!("../pages/from-windows.md")),
     ("from-mac", "Begin", include_str!("../pages/from-mac.md")),
@@ -28,6 +28,7 @@ const WRITTEN: [(&str, &str, &str); 13] = [
     ("sound", "Every day", include_str!("../pages/sound.md")),
     ("bluetooth", "Every day", include_str!("../pages/bluetooth.md")),
     ("devices", "Every day", include_str!("../pages/devices.md")),
+    ("easier", "Every day", include_str!("../pages/easier.md")),
     ("safety", "Every day", include_str!("../pages/safety.md")),
     ("trouble", "Every day", include_str!("../pages/trouble.md")),
     ("look", "Change it", include_str!("../pages/look.md")),

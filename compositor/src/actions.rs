@@ -488,7 +488,7 @@ impl State {
         let home = self.desktop_rule(n).screen.filter(|s| self.screen(s).is_some());
         let way = if n > now { 1 } else { -1 };
         let time = self.now();
-        let t = play(Moment::Desktop, &self.set.animations, self.set.theme.reduce_motion).map(|p| Tween::new(time, p));
+        let t = play(Moment::Desktop, &self.set.animations, self.no_movement()).map(|p| Tween::new(time, p));
         for s in &mut self.screens {
             // All screens change together, as in Windows, unless a desktop has its own screen.
             if home.as_ref().is_none_or(|h| *h == s.name) && s.desktop != n {
@@ -591,7 +591,7 @@ impl State {
 
     pub fn show_hidden(&mut self, name: &str, screen: &str, on: bool) {
         let now = self.now();
-        let t = play(Moment::HiddenDesktop, &self.set.animations, self.set.theme.reduce_motion).map(|p| Tween::new(now, p));
+        let t = play(Moment::HiddenDesktop, &self.set.animations, self.no_movement()).map(|p| Tween::new(now, p));
         for s in &mut self.screens {
             if s.name == screen {
                 s.hidden_slide = t.map(|t| (name.to_string(), on, t));

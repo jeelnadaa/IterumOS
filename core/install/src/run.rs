@@ -16,7 +16,7 @@ use crate::plan::{Plan, Role, Step};
 const LIMITS: &str = "lsm=landlock,lockdown,yama,integrity,apparmor,bpf";
 
 /// Where the new system is put together.
-const TARGET: &str = "/run/iterum-install";
+pub(crate) const TARGET: &str = "/run/iterum-install";
 pub const LOG: &str = "/var/log/iterum-install.log";
 const MAPPED: &str = "iterum-root";
 const OPTIONS: &str = "noatime,compress=zstd:1";
@@ -40,22 +40,34 @@ pub enum News {
     Failed(String),
 }
 
-type Tell<'a> = &'a mut dyn FnMut(News);
+pub(crate) type Tell<'a> = &'a mut dyn FnMut(News);
 
-struct Work<'a> {
+pub(crate) struct Work<'a> {
     log: fs::File,
     tell: Tell<'a>,
 }
 
-type Done<T = ()> = Result<T, String>;
+pub(crate) type Done<T = ()> = Result<T, String>;
 
 fn show(c: &Command) -> String {
     let all: Vec<String> = std::iter::once(c.get_program()).chain(c.get_args()).map(|a| a.to_string_lossy().into_owned()).collect();
     all.join(" ")
 }
 
-impl Work<'_> {
-    fn note(&mut self, text: &str) {
+impl<'a> Work<'a> {
+    pub(crate) fn new(tell: Tell<'a>) -> Done<Self> {
+        let log = fs::File::create(LOG).map_err(|e| format!("{LOG}: {e}"))?;
+        Ok(Self { log, tell })
+    }
+
+    /// Opens a disk that is locked with a password, and says where what is in it can be found.
+    pub(crate) fn unlock(&mut self, part: &str, password: &str) -> Done<String> {
+        self.feed(Command::new("cryptsetup").args(["open", "--key-file", "-", part, MAPPED]), password)
+            .map_err(|e| if e.contains("No key") { "That isn't the password of this disk.".into() } else { e })?;
+        Ok(format!("/dev/mapper/{MAPPED}"))
+    }
+
+    pub(crate) fn note(&mut self, text: &str) {
         let _ = writeln!(self.log, "{text}");
     }
 
@@ -80,12 +92,12 @@ impl Work<'_> {
         Err(format!("{name} failed: {}", why.last().unwrap_or(&"it gave no reason")))
     }
 
-    fn run(&mut self, program: &str, args: &[&str]) -> Done<String> {
+    pub(crate) fn run(&mut self, program: &str, args: &[&str]) -> Done<String> {
         self.feed(Command::new(program).args(args), "")
     }
 
     /// Runs a program inside the new system.
-    fn inside(&mut self, args: &[&str], input: &str) -> Done<String> {
+    pub(crate) fn inside(&mut self, args: &[&str], input: &str) -> Done<String> {
         self.feed(Command::new("arch-chroot").arg(TARGET).args(args), input)
     }
 
@@ -95,13 +107,13 @@ impl Work<'_> {
         fs::create_dir_all(p.parent().unwrap_or(Path::new("/"))).and_then(|()| fs::write(&p, text)).map_err(|e| format!("{path}: {e}"))
     }
 
-    fn stage(&mut self, name: &'static str, percent: u32) {
+    pub(crate) fn stage(&mut self, name: &'static str, percent: u32) {
         self.note(&format!("\n== {name}"));
         (self.tell)(News::Stage { name, percent });
     }
 }
 
-fn at(path: &str) -> PathBuf {
+pub(crate) fn at(path: &str) -> PathBuf {
     Path::new(TARGET).join(path.trim_start_matches('/'))
 }
 
@@ -165,8 +177,7 @@ pub fn install(plan: &Plan, a: &Install, tell: Tell) -> Done {
         return Err("Installing needs administrator rights.".into());
     }
     let image = image().ok_or("This only works from the IterumOS USB stick: the system to install isn't here.")?;
-    let log = fs::File::create(LOG).map_err(|e| format!("{LOG}: {e}"))?;
-    let mut w = Work { log, tell };
+    let mut w = Work::new(tell)?;
     // Left over from an earlier try.
     clean_up(&mut w);
     let result = everything(&mut w, plan, a, &image);
@@ -186,7 +197,7 @@ fn image() -> Option<PathBuf> {
         .find(|p| p.exists())
 }
 
-fn clean_up(w: &mut Work) {
+pub(crate) fn clean_up(w: &mut Work) {
     let _ = w.run("sync", &[]);
     if Path::new(TARGET).exists() {
         let _ = w.run("umount", &["--recursive", "--quiet", TARGET]);
@@ -216,7 +227,7 @@ fn everything(w: &mut Work, plan: &Plan, a: &Install, image: &Path) -> Done {
     set_up(w, plan, a, &facts, &disk)?;
 
     w.stage("Making it start", 88);
-    starter(w, plan, a, &facts, &disk)?;
+    starter(w, plan, &facts, &disk)?;
 
     w.stage("Finishing", 97);
     let _ = fs::copy(LOG, at(LOG));
@@ -530,7 +541,8 @@ fn set_up(w: &mut Work, plan: &Plan, a: &Install, facts: &Facts, disk: &Disk) ->
         files.retain(|(n, _)| n != "theme.kdl");
         files.push(("theme.kdl".into(), format!("theme {{\n    base \"{}\"\n}}\n", a.theme)));
     }
-    let chosen = files.iter().any(|(n, _)| n == "theme.kdl");
+    // The usual style isn't in any file, because only changes are. The mark says that the question was answered.
+    let chosen = files.iter().any(|(n, _)| n == "theme.kdl") || Path::new("/home/live/.local/state/iterum/welcomed").exists();
     for home in [format!("/home/{}", a.user), "/var/lib/greetd".into()] {
         for (name, text) in &files {
             w.write(&format!("{home}/.config/iterum/{name}"), text)?;
@@ -564,6 +576,9 @@ fn set_up(w: &mut Work, plan: &Plan, a: &Install, facts: &Facts, disk: &Disk) ->
     if let Ok(t) = fs::read_to_string(&rules) {
         w.write("/etc/apparmor/parser.conf", &format!("{}\n\n# IterumOS\nwrite-cache\nOptimize=compress-fast\n", t.trim_end()))?;
     }
+    // The system is copied as it lies on the stick, where services are switched on only while it starts: the
+    // firewall, printing, the watch over the memory. Here they are switched on for good.
+    w.inside(&["systemctl", "preset-all"], "")?;
     w.inside(
         &["systemctl", "enable", "fstrim.timer", "btrfs-scrub@-.timer", "iterum-started-well.service", "iterum-check-updates.timer"],
         "",
@@ -620,8 +635,8 @@ fn console_layout(layout: &str, variant: &str) -> String {
     name.into()
 }
 
-fn starter(w: &mut Work, plan: &Plan, a: &Install, facts: &Facts, disk: &Disk) -> Done {
-    // The kernel comes with its modules. In the live system it was started from elsewhere.
+/// The kernel comes with its modules, and has to be where the PC starts from.
+pub(crate) fn copy_kernel() -> Done {
     let modules = fs::read_dir(at("/usr/lib/modules"))
         .map_err(|e| e.to_string())?
         .filter_map(Result::ok)
@@ -629,6 +644,11 @@ fn starter(w: &mut Work, plan: &Plan, a: &Install, facts: &Facts, disk: &Disk) -
         .find(|p| p.join("vmlinuz").exists())
         .ok_or("The kernel is missing.")?;
     fs::copy(modules.join("vmlinuz"), at("/boot/vmlinuz-linux")).map_err(|e| format!("The kernel couldn't be copied: {e}"))?;
+    Ok(())
+}
+
+fn starter(w: &mut Work, plan: &Plan, facts: &Facts, disk: &Disk) -> Done {
+    copy_kernel()?;
     w.write("/etc/mkinitcpio.conf.d/iterum.conf", "# What is needed before the disk can be read. Made by the installer.\nHOOKS=(base systemd plymouth autodetect microcode modconf kms keyboard sd-vconsole block sd-encrypt filesystems fsck)\nCOMPRESSION=\"zstd\"\nCOMPRESSION_OPTIONS=(-3 -T0)\n")?;
     w.write(
         "/etc/mkinitcpio.d/linux.preset",
@@ -638,10 +658,13 @@ fn starter(w: &mut Work, plan: &Plan, a: &Install, facts: &Facts, disk: &Disk) -
     w.write("/etc/kernel/cmdline", &format!("{}\n", facts.command_line()))?;
     let shared = plan.efi.is_some();
     // Alone, the PC starts at once. A key brings the menu when it is needed.
-    let wait = if shared { 5 } else { 0 };
-    match plan.firmware {
+    boot_loader(w, plan.firmware, if shared { "/efi" } else { "/boot" }, &facts.command_line(), &disk.path, if shared { 5 } else { 0 })
+}
+
+/// The starter, its menu, and the entry for the system.
+pub(crate) fn boot_loader(w: &mut Work, firmware: Firmware, esp: &str, line: &str, disk: &str, wait: u32) -> Done {
+    match firmware {
         Firmware::Uefi => {
-            let esp = if shared { "/efi" } else { "/boot" };
             w.inside(
                 &[
                     "bootctl",
@@ -656,21 +679,17 @@ fn starter(w: &mut Work, plan: &Plan, a: &Install, facts: &Facts, disk: &Disk) -
             w.write(&format!("{esp}/loader/loader.conf"), &format!("# Hold the space bar while the PC starts to see the menu.\ndefault iterum*\ntimeout {wait}\nconsole-mode keep\neditor no\n"))?;
             w.write(
                 "/boot/loader/entries/iterum.conf",
-                &format!(
-                    "title    IterumOS\nsort-key iterum-0\nlinux    /vmlinuz-linux\ninitrd   /initramfs-linux.img\noptions  {}\n",
-                    facts.command_line()
-                ),
+                &format!("title    IterumOS\nsort-key iterum-0\nlinux    /vmlinuz-linux\ninitrd   /initramfs-linux.img\noptions  {line}\n"),
             )?;
             w.inside(&["systemctl", "enable", "systemd-boot-update.service"], "")?;
         }
         Firmware::Bios => {
             fs::create_dir_all(at("/boot/limine")).map_err(|e| e.to_string())?;
             fs::copy(at("/usr/share/limine/limine-bios.sys"), at("/boot/limine/limine-bios.sys")).map_err(|e| format!("limine: {e}"))?;
-            w.run("limine", &["bios-install", &disk.path])?;
-            w.write("/boot/limine/limine.conf", &format!("timeout: {}\nquiet: yes\n\n/IterumOS\n    protocol: linux\n    kernel_path: boot():/vmlinuz-linux\n    module_path: boot():/initramfs-linux.img\n    cmdline: {}\n", wait.max(1), facts.command_line()))?;
+            w.run("limine", &["bios-install", disk])?;
+            w.write("/boot/limine/limine.conf", &format!("timeout: {}\nquiet: yes\n\n/IterumOS\n    protocol: linux\n    kernel_path: boot():/vmlinuz-linux\n    module_path: boot():/initramfs-linux.img\n    cmdline: {line}\n", wait.max(1)))?;
         }
     }
-    let _ = a;
     Ok(())
 }
 

@@ -29,7 +29,7 @@ ExecStart=/bin/bash -c 'plymouth ask-for-password --prompt="Disk password" > /ru
 def start_checks(iso, out, uefi):
     check = Checks("uefi" if uefi else "bios")
     with VM(iso=iso, uefi=uefi, memory=1536) as vm:
-        amber, frames, done = 0, 0, False
+        amber, frames, black, done = 0, 0, 0, False
         while time.monotonic() - vm.started < 90 and not done:
             im = vm.screenshot()
             animated = near(im, BACKGROUND) > 0.8 * im.width * im.height and near(im, FOREGROUND) > 500
@@ -38,6 +38,8 @@ def start_checks(iso, out, uefi):
                 if near(im, ACCENT) > 300:
                     amber += 1
                     im.save(out / f"{check.name}-animation.png")
+            elif frames and not im.getbbox():
+                black += 1
             try:
                 vm._read_until(b"__READY__\n", 0.01)
                 vm.agent_ready = True
@@ -48,6 +50,7 @@ def start_checks(iso, out, uefi):
                 done = vm.run("pgrep -u live -x iterum-shell", check=False)[0] == 0
         check(frames >= 3, "the boot animation is on screen while starting", f"{frames} pictures")
         check(amber >= 1, "the logo reaches its finished shape", f"{amber} pictures")
+        check(black <= 1, "no black screen between the animation and the desktop", f"{black} of the pictures")
         check(done, "the desktop appears", f"{time.monotonic() - vm.started:.0f} s after power on")
         vm.wait("systemctl is-system-running | grep -qE 'running|degraded'", 60)
         check(vm.run("cat /sys/firmware/efi/fw_platform_size 2>/dev/null || echo none") == ("64" if uefi else "none"), "started with the right firmware type")
@@ -64,8 +67,9 @@ def start_checks(iso, out, uefi):
         except Exception as e:
             check(False, "the network works", e)
         # udp 68 and 546 are how the PC gets its network address. Avahi (5353) hears of printers, and its
-        # own ports are for answers to its questions; the firewall lets nobody else in.
-        listening = vm.run("ss -Hltnup | grep -vE '127\\.0\\.0\\.|\\[::1\\]|%lo|:68 |:546 ' | grep -v avahi || true")
+        # own ports are for answers to its questions; the firewall lets nobody else in. The clock asks a time server
+        # now and then, and holds a port for the answer that long.
+        listening = vm.run("ss -Hltnup | grep -vE '127\\.0\\.0\\.|\\[::1\\]|%lo|:68 |:546 ' | grep -vE 'avahi|systemd-timesyn' || true")
         check(listening == "", "no program accepts connections from the network", listening.replace("\n", " | "))
         print(vm.run("systemd-analyze; free -m | head -2; df -h / | tail -1"), flush=True)
         vm.run("systemctl poweroff", check=False)
