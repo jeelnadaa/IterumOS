@@ -688,7 +688,7 @@ It is measured in a virtual machine made this weak on purpose: two cores held at
 | Start menu or Alt+Tab visible | ≤ 150 ms |
 | Drawing one frame while a window moves, processor only | ≤ 33 ms |
 
-**The bar and the login screen wait for nobody.** They are there even when a service they would like to use never answers: accessibility is asked for at most 3 s, or 15 s when a screen reader is switched on, drives are looked for once the bar is there, and network folders are left to the programs.
+**The bar and the login screen wait for nobody.** They are there even when a service they would like to use never answers: accessibility is asked for at most 3 s, or 15 s when a screen reader is switched on, the one for drives and network folders just as long, and drives are looked for once the bar is there. What didn't answer in time is left out, and drives come as soon as it does.
 
 **Effects fit the PC.** `theme.effects` is `auto` by default. It starts from what the graphics can do, and steps down by itself when more than two in five pictures of a movement come late: first live blur, then shadows, then movement. After ten minutes it tries one step up again, and waits three times as long after each try that didn't go well. `iterumctl speed` says where it is. It never drops a function, only decoration, and the user can fix it at any level.
 

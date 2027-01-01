@@ -20,15 +20,8 @@ pub struct Watch {
 }
 
 pub fn start() {
-    // Getting the list waits for two services that may only be starting, and the bar would stand still meanwhile. So
-    // they are asked first without waiting, with the question that it would ask.
-    iterum_ui::alone::when_answered(
-        "org.gtk.vfs.UDisks2VolumeMonitor",
-        "/org/gtk/Private/RemoteVolumeMonitor",
-        "org.gtk.Private.RemoteVolumeMonitor",
-        "IsSupported",
-        watch,
-    );
+    // Getting the list waits for services that may only be starting, and the bar would stand still meanwhile.
+    iterum_ui::alone::when_drives_answer(watch);
     glib::timeout_add_local_once(Duration::from_secs(12), better_driver);
     // A while after the login, so that it doesn't compete with starting, and then every quarter of an hour.
     glib::timeout_add_local_once(Duration::from_secs(180), back_up_if_due);

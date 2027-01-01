@@ -37,7 +37,7 @@ fn main() -> glib::ExitCode {
             return if o == "--help" || o == "-h" { glib::ExitCode::SUCCESS } else { 2.into() };
         }
     };
-    iterum_ui::alone::start();
+    iterum_ui::alone::start(false);
     // The portal is for programs in a sandbox. Only asking it for settings would start it, and the lock screen knows them
     // better. That saves 24 MB until a program really needs it.
     gtk::disable_portals();

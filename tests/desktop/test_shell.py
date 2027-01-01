@@ -718,15 +718,17 @@ def stuck_services(check):
     folder = Path(tempfile.mkdtemp(prefix="iterum-stuck-"))
     services = folder / "dbus-1/services"
     services.mkdir(parents=True)
-    for n in ("org.a11y.Bus", "org.gtk.vfs.Daemon", "org.gtk.vfs.Metadata", "org.gtk.vfs.UDisks2VolumeMonitor", "ca.desrt.dconf", "org.freedesktop.portal.Desktop", "org.freedesktop.portal.Documents"):
+    for n in ("org.gtk.vfs.UDisks2VolumeMonitor", "ca.desrt.dconf", "org.freedesktop.portal.Desktop", "org.freedesktop.portal.Documents"):
         (services / f"{n}.service").write_text(f"[D-BUS Service]\nName={n}\nExec=/usr/bin/sleep 300\n")
-    # The one for screen readers can be told to work after all.
-    real = next(line[5:] for line in Path("/usr/share/dbus-1/services/org.a11y.Bus.service").read_text().splitlines() if line.startswith("Exec="))
-    (folder / "a11y").write_text(f"#!/bin/sh\necho $$ > {folder}/pid\n[ -e {folder}/answers ] && exec {real}\nexec sleep 300\n")
+    # These can be told to work after all.
+    for n in ("org.a11y.Bus", "org.gtk.vfs.Daemon", "org.gtk.vfs.Metadata"):
+        real = next(line[5:] for line in Path(f"/usr/share/dbus-1/services/{n}.service").read_text().splitlines() if line.startswith("Exec="))
+        (folder / n).write_text(f"#!/bin/sh\necho $$ > {folder}/{n}.pid\n[ -e {folder}/answers ] && exec {real}\nexec sleep 300\n")
+        (folder / n).chmod(0o755)
+        (services / f"{n}.service").write_text(f"[D-BUS Service]\nName={n}\nExec={folder}/{n}\n")
     (folder / "orca").write_text("#!/bin/sh\nexec sleep 300\n")
-    for f in ("a11y", "orca"):
-        (folder / f).chmod(0o755)
-    (services / "org.a11y.Bus.service").write_text(f"[D-BUS Service]\nName=org.a11y.Bus\nExec={folder}/a11y\n")
+    (folder / "orca").chmod(0o755)
+    give_way = lambda n: os.kill(int((folder / f"{n}.pid").read_text()), signal.SIGTERM)  # noqa: E731
     # Asked by the compositor, because nobody can read the names of things without the service for it.
     with Desktop(shell=True, env={**QUIET, "XDG_DATA_HOME": str(folder), "PATH": f"{folder}:{BIN}:{os.environ['PATH']}"}) as d:
         began = time.monotonic()
@@ -745,14 +747,19 @@ def stuck_services(check):
             inherited = Path(f"/proc/{d.windows()[0]['pid']}/environ").read_bytes()
             check(not any(v in inherited for v in (b"ITERUM_ALONE", b"GTK_A11Y", b"GIO_USE_VFS")), "which doesn't inherit what is only for the bar")
         shell = next(p for p in Path("/proc").glob("[0-9]*") if (p / "comm").exists() and (p / "comm").read_text() == "iterum-shell\n" and str(d.home).encode() in (p / "environ").read_bytes())
-        check(b"GTK_A11Y=none" in (shell / "environ").read_bytes(), "without screen readers, as they can't listen")
+        env = lambda: (shell / "environ").read_bytes()  # noqa: E731
+        check(b"GTK_A11Y=none" in env() and b"GIO_USE_VFS=local" in env(), "without screen readers and drives, as nobody answers")
         d.do("lock")
         # Somebody who needs a screen reader after all: the bar begins again, this time with more patience.
         (folder / "answers").touch()
-        os.kill(int((folder / "pid").read_text()), signal.SIGTERM)
+        give_way("org.a11y.Bus")
         subprocess.run([BIN / "iterumctl", "set", "screen-reader.enabled", "#true"], env=d.env, capture_output=True, text=True, timeout=20, check=True)
-        check(wait(lambda: b"GTK_A11Y=none" not in (shell / "environ").read_bytes() and "iterum-taskbar" in panels(), 20), "switched on, a screen reader can read the bar", panels())
+        check(wait(lambda: b"GTK_A11Y=none" not in env() and "iterum-taskbar" in panels(), 20), "switched on, a screen reader can read the bar", panels())
         check(wait(lambda: Eyes(d).all("button", "Start"), 8), "and finds its buttons")
+        time.sleep(1)
+        give_way("org.gtk.vfs.Daemon")
+        give_way("org.gtk.vfs.Metadata")
+        check(wait(lambda: b"GIO_USE_VFS" not in env() and "iterum-taskbar" in panels(), 20), "once their service answers, the bar has drives too", panels())
         # The screen is closed off at once, and then it is nearly black. The lock screen has the clock and the wallpaper.
         colors = lambda: len(set(d.picture().resize((160, 100)).get_flattened_data()))  # noqa: E731
         check(wait(lambda: d.under(W / 2, H / 2) == "lock screen" and colors() > 100, 10), "and the lock screen comes", (d.under(W / 2, H / 2), colors()))

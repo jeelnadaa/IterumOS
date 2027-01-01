@@ -21,7 +21,7 @@ class CleanChildren(unittest.TestCase):
     def test_both_begin_with_it(self):
         for f in ("shell/src/main.rs", "apps/lock/src/main.rs"):
             main = (ROOT / f).read_text(encoding="utf-8").split("fn main()")[1].split("\n}\n")[0]
-            self.assertIn("iterum_ui::alone::start();", main.split("gtk::")[0], f)
+            self.assertIn("iterum_ui::alone::start(", main.split("gtk::")[0], f)
 
 
 if __name__ == "__main__":

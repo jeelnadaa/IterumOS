@@ -81,7 +81,7 @@ pub fn shell() -> Rc<Shell> {
 }
 
 fn main() -> glib::ExitCode {
-    iterum_ui::alone::start();
+    iterum_ui::alone::start(true);
     // The portal is for programs in a sandbox. Only asking it for settings would start it, and the bar knows them
     // better. That saves 24 MB until a program really needs it.
     gtk::disable_portals();
