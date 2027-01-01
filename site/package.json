@@ -1,0 +1,14 @@
+{
+  "name": "iterumos-site",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test tests/test_worker.mjs && python tests/test_site.py"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

@@ -1,0 +1,155 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install IterumOS: risks, dual boot and removing it again</title>
+<meta name="description" content="What can go wrong, how to try IterumOS without installing, how to put it next to Windows, and how to remove it.">
+<meta name="theme-color" content="#3B2450">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/DaCapo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/install/guide.css">
+<script type="module" src="/install/guide.js"></script>
+</head>
+<body class="guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <a class="logo" href="/" aria-label="IterumOS, start page"><svg viewBox="0 0 339 64" aria-hidden="true"><use href="/logo.svg#logo"/></svg></a>
+  <nav aria-label="Main"><a href="/">Start page</a><a href="/#download">Download</a><a href="https://github.com/jeelnadaa/IterumOS/issues">Report a problem</a></nav>
+</header>
+<main id="main">
+
+<section class="risks" id="risks" aria-labelledby="h-risks">
+  <h1 class="dc" id="h-risks">First, the risks</h1>
+  <p class="lead">IterumOS is a few days old, was written by an AI, and has been installed on one real computer. Installing any system changes your disk, and mistakes there can’t be undone.</p>
+  <ol class="dangers">
+    <li><h2>You can lose everything on the disk</h2><p>A power cut, a wrong click or a fault in the installer is enough. Its plans were tested on 20,000 made-up disks and in virtual machines, which isn’t the same as yours.</p></li>
+    <li><h2>Your hardware may not work</h2><p>Nobody has tried your Wi-Fi, graphics card, sleep mode or sound. The one laptop had an Intel i7-12650H and an NVIDIA RTX 3070 Ti.</p></li>
+    <li><h2>Windows may ask for its recovery key</h2><p>Changing how the PC starts can make BitLocker lock the drive until you type a 48-digit key. Find that key before you start.</p></li>
+    <li><h2>Secure Boot has to be off</h2><p>That removes a protection for Windows too, and some Windows games refuse to start without it.</p></li>
+    <li><h2>Nobody has checked it for security</h2><p>There was no outside audit. Don’t keep your only copy of anything on it, and don’t do your banking on it yet.</p></li>
+    <li><h2>There is no warranty and no support line</h2><p>There is an <a href="https://github.com/jeelnadaa/IterumOS/issues">issue page</a>, one human, and one AI.</p></li>
+  </ol>
+  <p class="verdict"><strong>If you need this PC tomorrow, don’t install it today.</strong> Try it in a <a href="#vm">virtual machine</a>, or <a href="#try">from a USB stick without installing</a>.</p>
+</section>
+
+<section class="which" id="which" aria-labelledby="h-which">
+  <h2 class="dc" id="h-which">Pick your courage</h2>
+  <ul class="roads">
+    <li><a href="#vm"><b>Virtual machine</b><span>Runs in a window. Touches nothing.</span><em>No risk</em></a></li>
+    <li><a href="#try"><b>USB stick, no install</b><span>Starts your real PC with it. The disk stays as it is.</span><em>Small risk</em></a></li>
+    <li><a href="#dual"><b>Next to Windows</b><span>Makes Windows smaller. You choose at every start.</span><em>Real risk</em></a></li>
+    <li><a href="#whole"><b>The whole disk</b><span>Everything on it is erased.</span><em>Your spare PC only</em></a></li>
+  </ul>
+</section>
+
+<section class="vm" id="vm" aria-labelledby="h-vm">
+  <h2 class="dc" id="h-vm">Virtual machine</h2>
+  <p class="lead">This is how it was tested most: QEMU on Linux, with UEFI. VirtualBox, VMware and Hyper-V may work, but nobody has tried.</p>
+  <ol class="steps">
+    <li><h3>Make an empty disk</h3><pre><code>qemu-img create -f qcow2 iterum.qcow2 60G</code></pre></li>
+    <li><h3>Start it</h3><p>On Arch Linux the UEFI file is in the package <code>edk2-ovmf</code>. Other systems keep it somewhere else.</p>
+<pre><code>cp /usr/share/edk2/x64/OVMF_VARS.4m.fd vars.fd
+qemu-system-x86_64 -machine q35 -enable-kvm -cpu host -smp 4 -m 4096 \
+  -device virtio-vga -device qemu-xhci -device usb-kbd -device usb-tablet \
+  -nic user,model=virtio-net-pci \
+  -drive if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.4m.fd \
+  -drive if=pflash,format=raw,file=vars.fd \
+  -drive file=iterum.qcow2,if=virtio \
+  -cdrom iterumos.iso</code></pre></li>
+    <li><h3>Break things</h3><p>It is a file. Delete it and start over. Again.</p></li>
+  </ol>
+</section>
+
+<section class="stick" id="stick" aria-labelledby="h-stick">
+  <h2 class="dc" id="h-stick">Make the USB stick</h2>
+  <p class="lead">For everything on a real PC. The stick needs at least 4 GB, and everything on it is erased.</p>
+  <ol class="steps">
+    <li><h3>Download</h3><p>Get it from the <a href="/#download">download page</a>.</p></li>
+    <li><h3>Check it</h3><p>The long number must be the one on the <a href="/#download">download page</a>. If it isn’t, download again and don’t use the file.</p><p>In PowerShell, in the folder of the file:</p><!-- release --><pre><code>Get-FileHash iterumos.iso</code></pre><p>On Linux:</p><pre><code>sha256sum iterumos.iso</code></pre><!-- /release --></li>
+    <li><h3>Write it</h3><p>In Windows, use <a href="https://rufus.ie">Rufus</a>: pick the stick and the file, press Start, and choose <b>Write in DD Image mode</b> when it asks. That copies the file exactly as it is. Look twice at which drive you picked.</p></li>
+  </ol>
+</section>
+
+<section class="try" id="try" aria-labelledby="h-try">
+  <h2 class="dc" id="h-try">Try it, install nothing</h2>
+  <ol class="steps">
+    <li><h3>Turn Secure Boot off</h3><p>First find your BitLocker recovery key at <a href="https://aka.ms/myrecoverykey">aka.ms/myrecoverykey</a> and write it down, because Windows may ask for it afterwards. Then, in Windows: <b>Settings → System → Recovery → Advanced startup → Restart now</b>, then <b>Troubleshoot → Advanced options → UEFI Firmware Settings</b>. The switch has another place on every PC, usually under Security or Boot.</p></li>
+    <li><h3>Start from the stick</h3><p>Switch the PC on and press the key for the boot menu, often <kbd>F12</kbd>, <kbd>F11</kbd>, <kbd>F9</kbd> or <kbd>Esc</kbd>. Pick the stick. If the screen stays black, start again and choose <b>show messages, basic graphics</b>.</p></li>
+    <li><h3>Look around</h3><p>Test what you need: Wi-Fi, sound, brightness, sleep. Nothing on the PC changes until you say so on the last page of the installer. When you restart without the stick, everything is as before.</p></li>
+  </ol>
+</section>
+
+<section class="dual" id="dual" aria-labelledby="h-dual">
+  <h2 class="dc" id="h-dual">Next to Windows</h2>
+  <p class="lead">Do everything in this order. The first five steps happen in Windows, and most disasters come from skipping one of them.</p>
+
+  <form class="planner" id="planner" aria-labelledby="h-planner">
+    <h3 id="h-planner">Will it fit?</h3>
+    <p>These are the same rules the installer uses. Look up the numbers in Windows Explorer, under This PC.</p>
+    <div class="sliders">
+      <label>Size of drive C: <output id="o-size">475 GB</output><input type="range" id="size" min="60" max="2000" step="5" value="475"></label>
+      <label>Used on it <output id="o-used">210 GB</output><input type="range" id="used" min="20" max="2000" step="5" value="210"></label>
+      <label>For IterumOS <output id="o-take">123 GB</output><input type="range" id="take" min="24" max="2000" step="1" value="123"></label>
+    </div>
+    <div class="disk" id="disk" aria-hidden="true"><span class="win"><b>Windows</b></span><span class="new"><b>IterumOS</b></span></div>
+    <p class="say" id="fits" role="status"></p>
+  </form>
+
+  <ol class="steps check">
+    <li><h3>Back up. Then back up again.</h3><p>On another drive or in the cloud, and open one file from the backup to see that it works. A backup on the same disk isn’t one.</p></li>
+    <li><h3>Check that the PC starts the new way</h3><p>Press <kbd>Win</kbd>+<kbd>R</kbd>, type <code>msinfo32</code>, and look for <b>BIOS Mode: UEFI</b>. If it says <b>Legacy</b>, the installer refuses to go next to Windows, and it is right.</p></li>
+    <li><h3>Turn BitLocker off</h3><p>The installer can’t make an encrypted drive smaller, and stops. In Windows, search for <b>Manage BitLocker</b> or <b>Device encryption</b>, turn it off, and wait until it is really finished. That can take hours, so leave the PC plugged in. From then on your Windows files aren’t encrypted. You can turn it on again later.</p><p>To see how far it is, in a terminal opened as administrator:</p><pre><code>manage-bde -status C:</code></pre></li>
+    <li><h3>Shut Windows down properly</h3><p>Hold <kbd>Shift</kbd> while you click <b>Shut down</b>. A normal shutdown only puts Windows to sleep, and its files can’t be touched safely. The installer notices and stops.</p></li>
+    <li><h3>Secure Boot off, start from the stick</h3><p>As described under <a href="#try">Try it, install nothing</a>. Do try it first. If the Wi-Fi doesn’t work there, it won’t work after installing.</p></li>
+    <li><h3>Open “Install IterumOS”</h3><p>It has four pages: <b>Language</b>, <b>Where</b>, <b>You</b> and <b>Last look</b>. Under Where, choose <b>Next to what is there</b>, and drag the size.</p></li>
+    <li><h3>Write down the recovery key</h3><p>The disk of IterumOS is encrypted unless you say no. The key opens it if you forget the password. It is shown once. On paper, please, not in a file on that same disk.</p></li>
+    <li><h3>Read the last page. All of it.</h3><p>It lists every change in plain words. It should say that your Windows partition gets smaller, and <b>No files are lost</b>. If it names something as erased that you want to keep, go back. Until you press Install, nothing has happened.</p></li>
+    <li><h3>Don’t touch the power</h3><p>It takes a few minutes. Making a partition smaller is only safe while the power stays on. At the end, restart and take the stick out.</p></li>
+    <li><h3>Choose at every start</h3><p>A menu waits five seconds: IterumOS or Windows. Start Windows once now, to see that it is well. The clock should be right in both.</p></li>
+  </ol>
+  <details class="terminal"><summary>The same from a terminal</summary><p>This only shows the plan and changes nothing:</p><pre><code>sudo iterum-install disks
+sudo iterum-install plan where=next-to disk=/dev/nvme0n1 size=120GB user=ada password=secret</code></pre><p>The same words after <code>run</code>, with <code>--yes</code>, install without asking again.</p></details>
+</section>
+
+<section class="whole" id="whole" aria-labelledby="h-whole">
+  <h2 class="dc" id="h-whole">The whole disk</h2>
+  <p class="lead">For a PC with nothing on it that you would miss. It works on old PCs without UEFI too.</p>
+  <ol class="steps">
+    <li><h3>Unplug other drives if you can</h3><p>A drive that isn’t there can’t be erased by mistake.</p></li>
+    <li><h3>Start from the stick and open “Install IterumOS”</h3><p>Under Where, choose <b>Use the whole disk</b>. Check its name and size.</p></li>
+    <li><h3>Tick the box, if you mean it</h3><p>The last page lists what is erased and can’t be brought back. The button only works after you tick it.</p></li>
+  </ol>
+</section>
+
+<section class="remove" id="remove" aria-labelledby="h-remove">
+  <h2 class="dc" id="h-remove">Get rid of it again</h2>
+  <p class="lead">No hard feelings. This removes an IterumOS that lives next to Windows. Nobody has tried these steps on a real PC yet, so have your backup ready here too.</p>
+  <ol class="steps">
+    <li><h3>Save your files</h3><p>What is in IterumOS will be gone. Windows can’t read that partition.</p></li>
+    <li><h3>Let Windows start first</h3><p>In the UEFI settings of the PC, move <b>Windows Boot Manager</b> above <b>Linux Boot Manager</b>. Restart, and see that Windows starts without the menu. Don’t go on before it does.</p></li>
+    <li><h3>Delete the two partitions</h3><p>In Windows, right-click Start and open <b>Disk Management</b>. IterumOS has two: one of 2 GB, and the large one you chose. Windows shows no letter for them. <b>Don’t delete the one called EFI System Partition</b> of 100 to 300 MB, or the one called Recovery: Windows needs them.</p></li>
+    <li><h3>Give the space back</h3><p>Right-click <b>C:</b> and choose <b>Extend Volume</b>.</p></li>
+    <li><h3>Turn the protections on again</h3><p>Secure Boot in the UEFI settings, then BitLocker in Windows. Save the new recovery key.</p></li>
+  </ol>
+</section>
+
+<section class="trouble" id="trouble" aria-labelledby="h-trouble">
+  <h2 class="dc" id="h-trouble">When it goes wrong</h2>
+  <div class="qa">
+    <details><summary>The PC doesn’t start from the stick</summary><p>Secure Boot is probably still on. If it is off, write the stick again in DD mode, or try another USB port.</p></details>
+    <details><summary>Black screen after the logo</summary><p>In the menu of the stick choose <b>show messages, basic graphics</b>. If that works, it is the graphics driver. Please <a href="https://github.com/jeelnadaa/IterumOS/issues">report it</a> with the name of your graphics card.</p></details>
+    <details><summary>The installer says Windows is only asleep</summary><p>Start Windows, hold <kbd>Shift</kbd> while you click Shut down, and come back.</p></details>
+    <details><summary>The installer says Windows found a fault</summary><p>Start Windows, run this in a terminal opened as administrator, restart twice, and come back.</p><pre><code>chkdsk /f C:</code></pre></details>
+    <details><summary>Windows asks for a BitLocker recovery key</summary><p>Type the 48 digits from <a href="https://aka.ms/myrecoverykey">aka.ms/myrecoverykey</a>. Turning Secure Boot on again usually stops the question.</p></details>
+    <details><summary>Can Secure Boot be on again afterwards?</summary><p>Leave it off for now. There is a command, <code>iter secure-boot on</code>, that signs the system with a key of your own PC. It is written, but its test hasn’t run yet, and a fault there means a PC that doesn’t start.</p></details>
+    <details><summary>IterumOS stopped starting after an update</summary><p>Try twice more. After two failed starts it goes back by itself. On an old PC without UEFI, pick the older system in the start menu.</p></details>
+    <details><summary>“That didn’t work”</summary><p>The complete record is in <code>/var/log/iterum-install.log</code>. It holds no passwords and no recovery key. Attach it to a report.</p></details>
+  </div>
+</section>
+</main>
+<footer><p>IterumOS comes with no warranty of any kind, as far as the law allows. You decide what happens to your PC, and you carry the risk. It isn’t connected to Microsoft or Arch Linux.</p><p><a href="/">Back to the start page</a></p></footer>
+</body>
+</html>

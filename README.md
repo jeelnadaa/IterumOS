@@ -7,7 +7,7 @@
 
 <p align="center">A Linux desktop that starts out the way you know, and becomes whatever you want.</p>
 
-> **Early development.** There is a working desktop with its own programs and an installer. All of it is tested in virtual machines only, so don't put it on a PC you need yet. **8 of 35 tasks done**, see [PROGRESS.md](PROGRESS.md).
+> **Early development.** There is a working desktop with its own programs and an installer. It has been installed on one real PC. Everything else is tested in virtual machines only, so don't put it on a PC you need yet. **8 of 36 tasks done**, see [PROGRESS.md](PROGRESS.md).
 
 ## The idea
 
@@ -59,6 +59,7 @@ To try it, [build the ISO](image/README.md) and start it in a virtual machine. T
 | [DECISIONS.md](DECISIONS.md) | Choices made while building, and why |
 | [AGENTS.md](AGENTS.md) | Rules for everyone who changes the code |
 | [DESIGN.md](DESIGN.md) | Logo, colours and wording |
+| [site/README.md](site/README.md) | The website and the trailer |
 
 ## Checking a change
 

@@ -76,7 +76,7 @@ def check():
             errors.append(f"{name}: should say {claim}")
     for path in sorted(ROOT.rglob("*.md")):
         rel = path.relative_to(ROOT)
-        if not any(part.startswith(".") or part == "target" for part in rel.parts):
+        if not any(part.startswith(".") or part in {"target", "node_modules"} for part in rel.parts):
             errors += link_errors(rel.as_posix())
     return errors
 

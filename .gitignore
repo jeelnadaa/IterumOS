@@ -5,3 +5,7 @@ target/
 boot/theme/
 image/out/
 out/
+
+# Website
+node_modules/
+.wrangler/

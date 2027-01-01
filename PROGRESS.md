@@ -1,6 +1,6 @@
 # Progress
 
-**8 of 35 tasks done** · Current phase: 2 · Updated: 2027-01-01
+**8 of 36 tasks done** · Current phase: 2 · Updated: 2027-01-01
 
 The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finished, tested and documented, as [AGENTS.md](AGENTS.md) requires.
 
@@ -71,11 +71,13 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 | 5.6 | Version 1.0 | Not started | – |
 | 5.7 | Three complete designs | Done | In `design/prototype/`, checked by `design/check/`. Approved by the owner on 2026-12-31. |
 | 5.8 | Build the approved designs | In progress | Every screen stands beside its twin in the prototype in all three designs, and `tests/desktop/test_pictures.py` compares 27 scenes by itself: 0.5 to 10.5 % of the screen differ, against 68 to 92 % for the wrong design. What stays different, and why, is in [design/DIFFERENCES.md](design/DIFFERENCES.md). **Open:** the change of look isn't compared with the prototype, and the budgets of section 9 have to be measured again. |
+| 5.9 | Website and trailer | In progress | In [site/](site/README.md). 12 groups of tests pass, on phones and large screens. The numbers on the page are compared with this repository. **Open:** publishing it, which the owner does. **Not tested:** Safari and Firefox, a real screen reader, and the steps for removing IterumOS on a real PC. |
 
 ## Log
 
 Newest first.
 
+- **2027-01-01:** New task 5.9: the website and a trailer, in `site/`. Everything in them is made by code: a typeface built from the parts of the logo, the music, the voice and every picture. The photographs show the real desktop.
 - **2026-12-31:** Rebuilt the panels and the four programs after the prototype. Found on the way: every change of the look waited 0.65 s too long, for a picture in a size that no screen had any more.
 - **2027-01-01:** Twelfth run, on `60bbd5f`, ended early: the window (11), a whole disk (48) and beside Windows (35) passed, but the desktop didn't notice USB sticks any more (150 of 157). That came from the change before: a program that leaves out `gvfs` has no drives at all. The bar now asks `gvfs` briefly, as it does for screen readers, and only leaves it out when it is silent; once it answers, the bar begins again with drives. The tests for sticks pass again in a virtual machine (12), and the one with silent services covers this too (9).
 - **2027-01-01:** "Settings closes an open program and starts it again" failed a second time on GitHub, and now the test said why: the program hadn't closed 15 s after it was asked to, and Settings gave up with "Close its windows first". It still says so then, but goes on waiting for two minutes and starts the program again once it has closed, as after a question whether to save. Tested with a program that is frozen for that long.
