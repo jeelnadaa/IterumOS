@@ -115,8 +115,8 @@ def caps_checks(iso, out):
         vm.type("\n")
         vm.wait("test -s /run/answer", 10)
         check(vm.run("cat /run/answer") == "Again 42!", "the typed password arrives unchanged", vm.run("cat /run/answer"))
-        vm.wait("systemctl is-active getty@tty1.service", 60)
-        check(True, "the start continues afterwards")
+        vm.wait("pgrep -u live -x iterum-shell", 60)
+        check(True, "the start continues afterwards, to the desktop")
     return check.finish()
 
 
@@ -125,6 +125,8 @@ def guarded(job, *args):
         return job(*args)
     except Exception:
         traceback.print_exc()
+        # One that broke off has to be seen in every count, not only in the last line.
+        print(f"[{job.__name__}] FAIL ran to the end", flush=True)
         return False
 
 

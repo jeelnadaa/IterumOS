@@ -168,7 +168,8 @@ def follow(check):
         check("/* mine */" in css.read_text() and css.read_text().count("@import") == 1, "what the user wrote stays", css.read_text())
         d.configure(d.text("other-programs #false;"))
         check(wait(lambda: css.read_text() == "/* mine */\n", 4), "one switch takes our part away again", css.read_text())
-        check(d.gnome("gtk-theme") == "Adwaita", "and programs look as they were made", d.gnome("gtk-theme"))
+        # The setting follows right after the file, not at the same moment.
+        check(wait(lambda: d.gnome("gtk-theme") == "Adwaita", 4), "and programs look as they were made", d.gnome("gtk-theme"))
 
 
 # The same programs by the names they have in the Start menu.
