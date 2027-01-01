@@ -83,7 +83,27 @@ pub fn package_lists() -> Done {
     wait_online();
     let there =
         std::fs::read_dir("/var/lib/pacman/sync").is_ok_and(|d| d.flatten().any(|f| f.path().extension().is_some_and(|e| e == "db")));
-    if there { Ok(()) } else { as_root("pacman", &["--sync", "--refresh"]) }
+    if there { Ok(()) } else { patiently(|| as_root("pacman", &["--sync", "--refresh"])) }
+}
+
+/// For fetching the list of packages. Its server on the internet doesn't always answer at once, and a look for updates
+/// that fails would only come again the next day. Without a network there is nothing to wait for.
+pub fn patiently<T>(fetch: impl FnMut() -> Done<T>) -> Done<T> {
+    let online = || Command::new("nm-online").args(["--quiet", "--exit", "--timeout", "1"]).status().is_ok_and(|s| s.success());
+    again(fetch, &[3, 10], online)
+}
+
+/// Tries once more after each of these pauses in seconds, as long as it is `worth` it.
+fn again<T>(mut f: impl FnMut() -> Done<T>, pauses: &[u64], worth: impl Fn() -> bool) -> Done<T> {
+    let mut last = f();
+    for p in pauses {
+        if last.is_ok() || !worth() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_secs(*p));
+        last = f();
+    }
+    last
 }
 
 /// Does one step as administrator. It asks for the password if it has to.
@@ -93,4 +113,29 @@ pub fn as_root(program: &str, args: &[&str]) -> Done {
     }
     let all: Vec<&str> = std::iter::once(program).chain(args.iter().copied()).collect();
     show("sudo", &all)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_server_gets_three_chances_but_only_with_a_network() {
+        let count = |works_at: u32, online: bool| {
+            let mut n = 0;
+            let r = again(
+                || {
+                    n += 1;
+                    if n >= works_at { Ok(n) } else { Err("no answer".into()) }
+                },
+                &[0, 0],
+                || online,
+            );
+            (r.is_ok(), n)
+        };
+        assert_eq!(count(1, true), (true, 1));
+        assert_eq!(count(3, true), (true, 3));
+        assert_eq!(count(9, true), (false, 3), "then it says so");
+        assert_eq!(count(3, false), (false, 1), "without a network at once");
+    }
 }

@@ -3,6 +3,8 @@
 
 Run on Linux:  python3 tests/desktop/test_windows.py [NAME OF ONE GROUP]
 """
+import os
+import signal
 import subprocess
 import sys
 import time
@@ -206,6 +208,49 @@ def desktops(check):
         check(d.window(b)["visible"] and d.focused() == b, "which slides in with its window focused")
         d.do("hidden-desktop", "notes")
         check(not d.window(b)["visible"], "and out again")
+
+
+def slow_program(check):
+    """A program that draws its new size late. The edge that isn't held must not move all the same."""
+    with Desktop() as d:
+        w = d.terminal("slow", size=(500, 330))
+        pid, now = w["pid"], lambda: box(d.window(w["id"]))
+        for name, grip, by in (("left", lambda b: (b[0], b[1] + 150), (-93, 0)), ("top", lambda b: (b[0] + 200, b[1]), (0, -61))):
+            i = 0 if name == "left" else 1
+            before = now()
+            at = grip(before)
+            d.move(*at)
+            d.xdo("mousedown", 1)
+            d.move(at[0] + by[0] // 3, at[1] + by[1] // 3)
+            time.sleep(0.3)
+            # From here on it does nothing for more than a second, as on a PC that is busy.
+            os.kill(pid, signal.SIGSTOP)
+            try:
+                d.move(at[0] + by[0], at[1] + by[1])
+                d.xdo("mouseup", 1)
+                time.sleep(1.2)
+            finally:
+                os.kill(pid, signal.SIGCONT)
+            check(wait(lambda: now()[i + 2] > before[i + 2] + 40, 5), f"it draws the new size in the end ({name})", (before, now()))
+            d.settle()
+            check(now()[i] + now()[i + 2] == before[i] + before[i + 2], f"and the opposite edge hasn't moved ({name})", (before, now()))
+        # Moved elsewhere before it has drawn: then that counts.
+        before = now()
+        at = (before[0], before[1] + 150)
+        d.move(*at)
+        d.xdo("mousedown", 1)
+        d.move(at[0] + 20, at[1])
+        time.sleep(0.3)
+        os.kill(pid, signal.SIGSTOP)
+        try:
+            d.move(at[0] + 70, at[1])
+            d.xdo("mouseup", 1)
+            d.keys("super+Left")
+            time.sleep(0.5)
+        finally:
+            os.kill(pid, signal.SIGCONT)
+        d.settle()
+        check(wait(lambda: now()[:2] == (0, 0) and near(now(), (0, 0, W // 2, H), 18), 5), "snapped meanwhile, it is where it was snapped to", now())
 
 
 def overlapping(check):
@@ -443,7 +488,7 @@ def firefox(check):
         check(wait(lambda: d.window(w["id"]) is None, 10), "and closes")
 
 
-GROUPS = [snapping, overlapping, focus, desktops, tiling, rules, programs, firefox]
+GROUPS = [snapping, slow_program, overlapping, focus, desktops, tiling, rules, programs, firefox]
 
 
 if __name__ == "__main__":

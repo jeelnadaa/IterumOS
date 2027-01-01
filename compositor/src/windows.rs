@@ -9,7 +9,7 @@ use smithay::desktop::{Window, WindowSurfaceType};
 use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::{self, State as Toplevel};
 use smithay::reexports::wayland_server::Resource;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
-use smithay::utils::{IsAlive, Logical, Point, SERIAL_COUNTER, Size};
+use smithay::utils::{IsAlive, Logical, Point, SERIAL_COUNTER, Serial, Size};
 use smithay::wayland::compositor::with_states;
 use smithay::wayland::foreign_toplevel_list::ForeignToplevelHandle;
 use smithay::wayland::shell::xdg::{SurfaceCachedState, ToplevelSurface, XdgToplevelSurfaceData};
@@ -39,6 +39,10 @@ pub struct Resizing {
     /// The edge that must not move.
     pub right_edge: i32,
     pub bottom_edge: i32,
+    /// Where it was put last. When it is somewhere else, something other than this has moved it.
+    pub at: Point<i32, Logical>,
+    /// The button was let go, and with this the program was told its last size.
+    pub last: Option<Serial>,
 }
 
 pub struct Win {

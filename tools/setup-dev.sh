@@ -52,15 +52,17 @@ install=(pacman -Syyuu --noconfirm --needed "${build[@]}" "${machines[@]}")
 # The fast mirror drops old versions. If one is missing, take all from the archive.
 # The archive is one server for everybody and sometimes stands still for minutes. What arrived is kept, so each
 # try goes on where the last one stopped. Nothing is installed before every file is there and its signature is right.
-"${install[@]}" || {
+patiently() {
+  "$@" && return
   sed -i '/^CacheServer/d' "$mirrors"
   for wait in 20 60 120 0; do
-    "${install[@]}" --disable-download-timeout && break
+    "$@" --disable-download-timeout && return
     [ "$wait" -gt 0 ] || exit 1
     echo "The package server didn't answer. Another try in $wait seconds." >&2
     sleep "$wait"
   done
 }
-[ -z "${again:-}" ] || pacman -S --noconfirm "${again[@]}"
+patiently "${install[@]}"
+[ -z "${again:-}" ] || patiently pacman -S --noconfirm "${again[@]}"
 
 echo "Ready. Snapshot: $snapshot"

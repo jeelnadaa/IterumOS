@@ -211,21 +211,29 @@ impl State {
                 return;
             }
             let size = w.window.geometry().size;
+            let mut resized = false;
             if size != w.rect.size && size.w > 0 && size.h > 0 {
                 let free = w.place == Place::Free && !w.fullscreen;
-                if let Some(r) = w.resizing {
+                if let Some(r) = w.resizing.as_mut().filter(|r| r.at == w.rect.loc) {
                     if r.left {
                         w.rect.loc.x = r.right_edge - size.w;
                     }
                     if r.top {
                         w.rect.loc.y = r.bottom_edge - size.h;
                     }
+                    r.at = w.rect.loc;
                 }
                 if free {
                     w.rect.size = size;
-                    self.dirty = true;
+                    resized = true;
                 }
             }
+            if let Some(last) = w.resizing.and_then(|r| r.last)
+                && w.toplevel().with_cached_state(|s| s.last_acked.as_ref().is_some_and(|c| c.serial.is_no_older_than(&last)))
+            {
+                w.resizing = None;
+            }
+            self.dirty |= resized;
         }
         self.redraw_window(id);
     }

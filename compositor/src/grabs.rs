@@ -176,6 +176,8 @@ impl State {
                 top: edges.top,
                 right_edge: from.loc.x + from.size.w,
                 bottom_edge: from.loc.y + from.size.h,
+                at: from.loc,
+                last: None,
             });
             w.moving = None;
             w.toplevel().with_pending_state(|s| s.states.set(Toplevel::Resizing));
@@ -335,9 +337,13 @@ impl State {
 
     fn end_resize(&mut self, id: u64) {
         self.input.resized = (0, 0);
+        let mut last = None;
         if let Some(w) = self.win_mut(id) {
             w.toplevel().with_pending_state(|s| s.states.unset(Toplevel::Resizing));
-            w.toplevel().send_pending_configure();
+            last = w.toplevel().send_pending_configure();
+            if let Some(r) = &mut w.resizing {
+                r.last = last;
+            }
             if let Place::Snapped(_) = w.place {
                 // It has a size of its own now.
                 w.place = Place::Free;
@@ -345,12 +351,12 @@ impl State {
         }
         self.restyle(id);
         self.tell_edges(id);
-        // `resizing` stays until the program draws the last size, so the fixed edge doesn't jump.
-        self.after(std::time::Duration::from_millis(400), move |state| {
-            if state.pointer.is_grabbed() {
-                return;
-            }
-            if let Some(w) = state.win_mut(id) {
+        // `resizing` stays until the program has drawn the last size, so the fixed edge doesn't jump. One that never
+        // answers must not keep it.
+        self.after(std::time::Duration::from_secs(5), move |state| {
+            if let Some(w) = state.win_mut(id)
+                && w.resizing.is_some_and(|r| r.last == last)
+            {
                 w.resizing = None;
             }
         });

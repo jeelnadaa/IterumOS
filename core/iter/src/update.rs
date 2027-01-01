@@ -7,7 +7,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::system::{Done, Root, run, show};
+use crate::system::{Done, Root, patiently, run, show};
 
 const PLACE: &str = "https://raw.githubusercontent.com/jeelnadaa/IterumOS/main/channels";
 const SETTINGS: &str = "/etc/iterum/updates.json";
@@ -159,7 +159,7 @@ pub fn check(root: &Root) -> Done<News> {
     let servers = wanted(root, c.as_ref()).or_else(|| root.read(MIRRORS)).unwrap_or_default();
     std::fs::write(&list, servers).map_err(|e| e.to_string())?;
     std::fs::write(&conf, with_mirrors(&root.read("/etc/pacman.conf").unwrap_or_default(), &list)).map_err(|e| e.to_string())?;
-    run("pacman", &["--sync", "--refresh", "--config", &conf, "--dbpath", &path, "--logfile", "/dev/null"])?;
+    patiently(|| run("pacman", &["--sync", "--refresh", "--config", &conf, "--dbpath", &path, "--logfile", "/dev/null"]))?;
     // "Nothing to do" is an error for pacman.
     let text = run("pacman", &["--query", "--upgrades", "--config", &conf, "--dbpath", &path]).unwrap_or_default();
     let mut news = News {
@@ -229,7 +229,8 @@ pub fn update(root: &Root, ask: bool) -> Done<bool> {
     let before = run("pacman", &["--query"])?;
     // Signatures of new packagers first, or nothing they signed could be checked.
     let quiet: &[&str] = if ask { &[] } else { &["--noconfirm"] };
-    show("pacman", &[&["--sync", "--refresh", "--needed", "archlinux-keyring"], quiet].concat())?;
+    patiently(|| show("pacman", &["--sync", "--refresh"]))?;
+    show("pacman", &[&["--sync", "--needed", "archlinux-keyring"], quiet].concat())?;
     show("pacman", &[&["--sync", "--sysupgrade"], quiet].concat())?;
     if let Some(r) = c.and_then(|c| c.iterum) {
         own(root, &r, quiet)?;

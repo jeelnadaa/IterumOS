@@ -99,8 +99,15 @@ def usual(vm, check):
     user = "systemctl --user -M ada@"
     run(f"{user} start xdg-document-portal")
     check("fuse.portal" in run("findmnt -n -t fuse.portal"), "files can be handed to programs in a sandbox", run("findmnt -n -t fuse.portal"))
-    run(f"{user} stop xdg-document-portal; sleep 1")
-    check(not run("findmnt -n -t fuse.portal"), "and the folder for it goes away again", run("findmnt -n -t fuse.portal"))
+    # Any program may ask for it again at once, and then there is a new folder. The old one has to be gone, which its
+    # number in the kernel tells.
+    there = lambda: run("findmnt --kernel=listmount -n -r -o UNIQ-ID,TARGET | grep '/doc$' | cut -d' ' -f1").split()  # noqa: E731
+    old, end = there(), time.monotonic() + 5
+    run(f"{user} stop xdg-document-portal")
+    while set(old) & set(there()) and time.monotonic() < end:
+        time.sleep(0.2)
+    left = 5 - (end - time.monotonic())
+    check(old and not set(old) & set(there()), "and the folder for it goes away again", f"{old}, {left:.1f} s later {there()}, {run(f'{user} is-active xdg-document-portal')}")
     denied = run("journalctl -b -k --no-pager -o cat | grep 'apparmor=\"DENIED\"' | grep -oE '(profile|name|requested_mask)=\"[^\"]*\"' | paste -d' ' - - - | sort | uniq -c")
     check(not denied, "AppArmor stops nothing that belongs to a usual start", denied)
     check(run("test -e /etc/sudoers.d/live; echo $?") == "1", "the live system's open door is gone")
