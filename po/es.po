@@ -440,8 +440,24 @@ msgid "Shortcuts"
 msgstr "Atajos"
 
 #: apps/guide/src/book.rs
-msgid "These work on this PC now. Change them under [Shortcuts](setting:shortcuts)."
-msgstr "Estos funcionan ahora en este PC. Cámbialos en [Atajos](setting:shortcuts)."
+msgid "These work on this PC now."
+msgstr "Estos funcionan ahora en este PC."
+
+#: apps/guide/src/book.rs
+msgid "shows all of them over the desktop, and finds them by typing."
+msgstr "los muestra todos sobre el escritorio y los encuentra al escribir."
+
+#: apps/guide/src/book.rs
+msgid "Change them under [Shortcuts](setting:shortcuts): click the keys and press new ones."
+msgstr "Cámbialos en [Atajos](setting:shortcuts): haz clic en las teclas y pulsa otras."
+
+#: apps/guide/src/book.rs
+msgid "\"New shortcut\" there makes your own: a program, a web page, a command, a text, or several things in a row."
+msgstr "«Nuevo atajo» crea allí los tuyos: un programa, una página web, un comando, un texto o varias cosas seguidas."
+
+#: apps/guide/src/book.rs
+msgid "Another theme never changes them. Another set does, and asks what becomes of your own."
+msgstr "Otro tema nunca los cambia. Otro conjunto sí, y pregunta qué pasa con los tuyos."
 
 #: apps/guide/src/book.rs
 msgid "Keys"
@@ -856,6 +872,10 @@ msgid "Shut down"
 msgstr "Apagar"
 
 #: apps/lock/src/face.rs
+msgid "Not now."
+msgstr "Ahora no."
+
+#: apps/lock/src/face.rs
 msgid "Nobody can log in on this PC."
 msgstr "Nadie puede entrar en este PC."
 
@@ -1091,6 +1111,308 @@ msgstr "Trabajando…"
 msgid "This couldn't be changed"
 msgstr "No se ha podido cambiar"
 
+#: apps/settings/src/gallery.rs
+msgid "Getting the list…"
+msgstr "Obteniendo la lista…"
+
+#: apps/settings/src/gallery.rs
+msgid "Search the gallery"
+msgstr "Buscar en la galería"
+
+#: apps/settings/src/gallery.rs
+msgid "Nothing in the gallery fits."
+msgstr "No hay nada en la galería que encaje."
+
+#: apps/settings/src/gallery.rs
+msgid "A look changes only what things look like. An add-on can do only what you allow."
+msgstr "Un aspecto solo cambia cómo se ven las cosas. Un complemento solo puede hacer lo que permitas."
+
+#: apps/settings/src/gallery.rs
+msgid "Get"
+msgstr "Obtener"
+
+#: apps/settings/src/gallery.rs
+msgid "Update"
+msgstr "Actualizar"
+
+#: apps/settings/src/gallery.rs
+msgid "Stop using"
+msgstr "Dejar de usar"
+
+#: apps/settings/src/gallery.rs
+msgid "Use"
+msgstr "Usar"
+
+#: apps/settings/src/gallery.rs
+msgid "Add-ons"
+msgstr "Complementos"
+
+#: apps/settings/src/gallery.rs
+msgid "Show add-ons"
+msgstr "Ver complementos"
+
+#: apps/settings/src/gallery.rs
+msgid "Remove"
+msgstr "Quitar"
+
+#: apps/settings/src/gallery.rs
+msgid "Add-on"
+msgstr "Complemento"
+
+#: apps/settings/src/gallery.rs
+msgid "What it changes"
+msgstr "Lo que cambia"
+
+#: apps/settings/src/gallery.rs
+msgid "What it wants to do"
+msgstr "Lo que quiere hacer"
+
+#: apps/settings/src/gallery.rs
+msgid "Nothing. It only shows something."
+msgstr "Nada. Solo muestra algo."
+
+#: apps/settings/src/keys.rs
+msgid "New shortcut"
+msgstr "Nuevo atajo"
+
+#: apps/settings/src/keys.rs
+msgid "Search the shortcuts"
+msgstr "Buscar en los atajos"
+
+#: apps/settings/src/keys.rs
+msgid "Set"
+msgstr "Conjunto"
+
+#: apps/settings/src/keys.rs
+msgid "Another theme never changes them"
+msgstr "Otro tema nunca los cambia"
+
+#: apps/settings/src/keys.rs
+msgid "Your own"
+msgstr "Tuyos"
+
+#: apps/settings/src/keys.rs
+msgid "Opens a program, runs a command or does anything the desktop can"
+msgstr "Abre un programa, ejecuta un comando o hace cualquier cosa que sepa el escritorio"
+
+#: apps/settings/src/keys.rs
+msgid "Reset all"
+msgstr "Restablecer todo"
+
+#: apps/settings/src/keys.rs
+msgid "Changed by you"
+msgstr "Cambiados por ti"
+
+#: apps/settings/src/keys.rs
+msgid "Together with"
+msgstr "Junto con"
+
+#: apps/settings/src/keys.rs
+msgid "Free"
+msgstr "Libre"
+
+#: apps/settings/src/keys.rs
+msgid "Without keys"
+msgstr "Sin teclas"
+
+#: apps/settings/src/keys.rs
+msgid "Click, then press the new keys"
+msgstr "Haz clic y pulsa las teclas nuevas"
+
+#: apps/settings/src/keys.rs
+msgid "Back to the set"
+msgstr "Volver al del conjunto"
+
+#: apps/settings/src/keys.rs
+msgid "Edit"
+msgstr "Editar"
+
+#: apps/settings/src/keys.rs
+msgid "Take the keys away"
+msgstr "Quitar las teclas"
+
+#: apps/settings/src/keys.rs
+msgid "Bring back"
+msgstr "Recuperar"
+
+#: apps/settings/src/keys.rs
+msgid "already does something"
+msgstr "ya hace algo"
+
+#: apps/settings/src/keys.rs
+msgid "It loses these keys if you take them."
+msgstr "Pierde estas teclas si las tomas."
+
+#: apps/settings/src/keys.rs
+msgid "Take the keys"
+msgstr "Tomar las teclas"
+
+#: apps/settings/src/keys.rs
+msgid "Click, then press the keys"
+msgstr "Haz clic y pulsa las teclas"
+
+#: apps/settings/src/keys.rs
+msgid "How it is called in the menu"
+msgstr "Cómo se llama en el menú"
+
+#: apps/settings/src/keys.rs
+msgid "And then"
+msgstr "Y después"
+
+#: apps/settings/src/keys.rs
+msgid "Leave this step out"
+msgstr "Omitir este paso"
+
+#: apps/settings/src/keys.rs
+msgid "Then do something else"
+msgstr "Hacer algo más después"
+
+#: apps/settings/src/keys.rs
+msgid "When they are pressed"
+msgstr "Al pulsarlas"
+
+#: apps/settings/src/keys.rs
+msgid "When they are let go"
+msgstr "Al soltarlas"
+
+#: apps/settings/src/keys.rs
+msgid "When they are held for half a second"
+msgstr "Al mantenerlas medio segundo"
+
+#: apps/settings/src/keys.rs
+msgid "Always"
+msgstr "Siempre"
+
+#: apps/settings/src/keys.rs
+msgid "Advanced"
+msgstr "Avanzado"
+
+#: apps/settings/src/keys.rs
+msgid "When"
+msgstr "Cuándo"
+
+#: apps/settings/src/keys.rs
+msgid "Repeats while the keys are held"
+msgstr "Se repite mientras se mantienen las teclas"
+
+#: apps/settings/src/keys.rs
+msgid "Also works on the lock screen"
+msgstr "Funciona también en la pantalla de bloqueo"
+
+#: apps/settings/src/keys.rs
+msgid "The program gets the keys too"
+msgstr "El programa también recibe las teclas"
+
+#: apps/settings/src/keys.rs
+msgid "Works even in a program that takes all keys"
+msgstr "Funciona también en un programa que toma todas las teclas"
+
+#: apps/settings/src/keys.rs
+msgid "Only in this mode"
+msgstr "Solo en este modo"
+
+#: apps/settings/src/keys.rs
+msgid "How much"
+msgstr "Cuánto"
+
+#: apps/settings/src/keys.rs
+msgid "Save"
+msgstr "Guardar"
+
+#: apps/settings/src/keys.rs
+msgid "Change a shortcut"
+msgstr "Cambiar un atajo"
+
+#: apps/settings/src/keys.rs
+msgid "These keys already do:"
+msgstr "Estas teclas ya hacen:"
+
+#: apps/settings/src/keys.rs
+msgid "It loses these keys if you save."
+msgstr "Pierde estas teclas si guardas."
+
+#: apps/settings/src/keys.rs
+msgid "Press the keys for it first."
+msgstr "Pulsa primero las teclas."
+
+#: apps/settings/src/keys.rs
+msgid "Say what it should do."
+msgstr "Indica qué debe hacer."
+
+#: apps/settings/src/keys.rs
+msgid "Open a program"
+msgstr "Abrir un programa"
+
+#: apps/settings/src/keys.rs
+msgid "Open a folder, file or web page"
+msgstr "Abrir una carpeta, un archivo o una página web"
+
+#: apps/settings/src/keys.rs
+msgid "Run a command"
+msgstr "Ejecutar un comando"
+
+#: apps/settings/src/keys.rs
+msgid "Type a text"
+msgstr "Escribir un texto"
+
+#: apps/settings/src/keys.rs
+msgid "Press other keys"
+msgstr "Pulsar otras teclas"
+
+#: apps/settings/src/keys.rs
+msgid "Something of the desktop"
+msgstr "Algo del escritorio"
+
+#: apps/settings/src/keys.rs
+msgid "Wait"
+msgstr "Esperar"
+
+#: apps/settings/src/keys.rs
+msgid "What it does"
+msgstr "Qué hace"
+
+#: apps/settings/src/keys.rs
+msgid "Program"
+msgstr "Programa"
+
+#: apps/settings/src/keys.rs
+msgid "What"
+msgstr "Qué"
+
+#: apps/settings/src/keys.rs
+msgid "Action"
+msgstr "Acción"
+
+#: apps/settings/src/keys.rs
+msgid "With"
+msgstr "Con"
+
+#: apps/settings/src/keys.rs
+msgid "Seconds"
+msgstr "Segundos"
+
+#: apps/settings/src/keys.rs
+msgid "~/Documents or https://example.org"
+msgstr "~/Documentos o https://example.org"
+
+#: apps/settings/src/keys.rs
+msgid "As in the terminal"
+msgstr "Como en la terminal"
+
+#: apps/settings/src/keys.rs
+msgid "Such as an address you write often"
+msgstr "Por ejemplo, una dirección que escribes a menudo"
+
+#: apps/settings/src/keys.rs
+msgid "Such as Ctrl+C"
+msgstr "Por ejemplo, Ctrl+C"
+
+#: apps/settings/src/keys.rs
+msgid "One is different from the set"
+msgid_plural "{} are different from the set"
+msgstr[0] "Uno es distinto del conjunto"
+msgstr[1] "{} son distintos del conjunto"
+
 #: apps/settings/src/look.rs
 msgid "Accent colour"
 msgstr "Color de acento"
@@ -1202,18 +1524,6 @@ msgstr "Se aplica a"
 #: apps/settings/src/main.rs
 msgid "Everything, one design, or only one program"
 msgstr "Todo, un diseño o solo un programa"
-
-#: apps/settings/src/main.rs
-msgid "Set"
-msgstr "Conjunto"
-
-#: apps/settings/src/main.rs
-msgid "Works with any design"
-msgstr "Sirve para cualquier diseño"
-
-#: apps/settings/src/main.rs
-msgid "Advanced"
-msgstr "Avanzado"
 
 #: apps/settings/src/main.rs
 msgid "Fonts, icons and more"
@@ -1384,8 +1694,8 @@ msgid "Bars and menus"
 msgstr "Barras y menús"
 
 #: apps/settings/src/pages.rs
-msgid "Add-ons"
-msgstr "Complementos"
+msgid "Gallery"
+msgstr "Galería"
 
 #: apps/settings/src/pages.rs
 msgid "Boot animation"
@@ -1820,10 +2130,6 @@ msgid "Administrator"
 msgstr "Administrador"
 
 #: apps/settings/src/people.rs
-msgid "Remove"
-msgstr "Quitar"
-
-#: apps/settings/src/people.rs
 msgid "Administrator: may install programs and change the PC"
 msgstr "Administrador: puede instalar programas y cambiar el PC"
 
@@ -2192,10 +2498,6 @@ msgid "It may do everything you may do. The packages are tested by Arch Linux."
 msgstr "Puede hacer todo lo que tú puedes. Arch Linux prueba los paquetes."
 
 #: apps/store/src/cards.rs
-msgid "Get"
-msgstr "Obtener"
-
-#: apps/store/src/cards.rs
 msgid "Installed"
 msgstr "Instalado"
 
@@ -2360,10 +2662,6 @@ msgid "It can be ended by force. It gets no chance to save anything."
 msgstr "Se puede terminar a la fuerza. No podrá guardar nada."
 
 #: apps/tasks/src/list.rs
-msgid "Wait"
-msgstr "Esperar"
-
-#: apps/tasks/src/list.rs
 msgid "End by force"
 msgstr "Terminar a la fuerza"
 
@@ -2471,21 +2769,117 @@ msgstr "Copiar enlace"
 msgid "Close and end what is running?"
 msgstr "¿Cerrar y terminar lo que está en marcha?"
 
+#: core/components/src/action.rs
+msgid "1 to 10"
+msgstr "1 a 10"
+
+#: core/components/src/action.rs
+msgid "left, right, up, down, top-left, top-right, bottom-left, bottom-right"
+msgstr "left, right, up, down, top-left, top-right, bottom-left, bottom-right"
+
+#: core/components/src/action.rs
+msgid "left, right, up, down, next, previous, last, urgent"
+msgstr "left, right, up, down, next, previous, last, urgent"
+
+#: core/components/src/action.rs
+msgid "left, right, up, down, or a place such as 240,120"
+msgstr "left, right, up, down o un lugar como 240,120"
+
+#: core/components/src/action.rs
+msgid "left, right, up, down, 800x600"
+msgstr "left, right, up, down, 800x600"
+
+#: core/components/src/action.rs
+msgid "left, right, up, down, next, previous"
+msgstr "left, right, up, down, next, previous"
+
+#: core/components/src/action.rs
+msgid "1, 2, 3, next, previous, last, or a name"
+msgstr "1, 2, 3, next, previous, last o un nombre"
+
+#: core/components/src/action.rs
+msgid "1, 2, 3, next, previous, or a name"
+msgstr "1, 2, 3, next, previous o un nombre"
+
+#: core/components/src/action.rs
+msgid "a name"
+msgstr "un nombre"
+
+#: core/components/src/action.rs
+msgid "left, right, up, down, next, or a screen name"
+msgstr "left, right, up, down, next o el nombre de una pantalla"
+
+#: core/components/src/action.rs
+msgid "floating, dwindle, master, scrolling, single, next"
+msgstr "floating, dwindle, master, scrolling, single, next"
+
+#: core/components/src/action.rs
+msgid "left, right, up, down"
+msgstr "left, right, up, down"
+
+#: core/components/src/action.rs
+msgid "next, previous"
+msgstr "next, previous"
+
+#: core/components/src/action.rs
+msgid "screen, area, window, tools"
+msgstr "screen, area, window, tools"
+
+#: core/components/src/action.rs
+msgid "a page name"
+msgstr "el nombre de una página"
+
+#: core/components/src/action.rs
+msgid "nothing, or a part such as taskbar"
+msgstr "nada, o una parte como taskbar"
+
+#: core/components/src/action.rs
+msgid "nothing, or a place such as 240,120"
+msgstr "nada, o un lugar como 240,120"
+
+#: core/components/src/action.rs
+msgid "next, previous, or a number"
+msgstr "next, previous o un número"
+
+#: core/components/src/action.rs
+msgid "in, out, reset"
+msgstr "in, out, reset"
+
+#: core/components/src/action.rs
+msgid "a mode name"
+msgstr "el nombre de un modo"
+
+#: core/components/src/action.rs
+msgid "keys, such as Ctrl+C"
+msgstr "teclas, como Ctrl+C"
+
+#: core/components/src/action.rs
+msgid "the text"
+msgstr "el texto"
+
+#: shell/src/add.rs
+msgid "On the bar"
+msgstr "En la barra"
+
+#: shell/src/add.rs
+msgid "On the desktop"
+msgstr "En el escritorio"
+
+#: shell/src/add.rs
+msgid "Add something"
+msgstr "Añadir algo"
+
+#: shell/src/add.rs
+msgid "Drag it to the bar or to the desktop, or press it."
+msgstr "Arrástralo a la barra o al escritorio, o púlsalo."
+
 #: shell/src/addons.rs
 msgid "was stopped"
 msgstr "se ha detenido"
 
 #: shell/src/addons.rs
-msgid "Show add-ons"
-msgstr "Ver complementos"
-
-#: shell/src/addons.rs
 msgid "Reason"
 msgstr "Motivo"
-
-#: shell/src/apps.rs
-msgid "Program"
-msgstr "Programa"
 
 #: shell/src/bar.rs
 msgid "Taskbar"
@@ -2572,6 +2966,30 @@ msgid "{} notification"
 msgid_plural "{} notifications"
 msgstr[0] "{} aviso"
 msgstr[1] "{} avisos"
+
+#: shell/src/cheat.rs
+msgid "Groups"
+msgstr "Grupos"
+
+#: shell/src/cheat.rs
+msgid "Change or add"
+msgstr "Cambiar o añadir"
+
+#: shell/src/cheat.rs
+msgid "Change or add shortcuts"
+msgstr "Cambiar o añadir atajos"
+
+#: shell/src/cheat.rs
+msgid "No shortcut does that."
+msgstr "Ningún atajo hace eso."
+
+#: shell/src/cheat.rs
+msgid "All"
+msgstr "Todos"
+
+#: shell/src/cheat.rs
+msgid "or"
+msgstr "o"
 
 #: shell/src/dock.rs
 msgid "Dock"
@@ -2966,6 +3384,38 @@ msgid "Lock"
 msgstr "Bloquear"
 
 #: shell/src/small.rs
+msgid "Not finished yet"
+msgstr "Aún no ha terminado"
+
+#: shell/src/small.rs
+msgid "Restart later?"
+msgstr "¿Reiniciar más tarde?"
+
+#: shell/src/small.rs
+msgid "If the PC stops now, programs may be left half changed."
+msgstr "Si el PC se detiene ahora, puede que algunos programas queden a medio cambiar."
+
+#: shell/src/small.rs
+msgid "Shut down when it is done"
+msgstr "Apagar cuando termine"
+
+#: shell/src/small.rs
+msgid "Restart when it is done"
+msgstr "Reiniciar cuando termine"
+
+#: shell/src/small.rs
+msgid "Shut down anyway"
+msgstr "Apagar de todos modos"
+
+#: shell/src/small.rs
+msgid "Restart anyway"
+msgstr "Reiniciar de todos modos"
+
+#: shell/src/small.rs
+msgid "Stay on"
+msgstr "Seguir encendido"
+
+#: shell/src/small.rs
 msgid "About this PC"
 msgstr "Acerca de este PC"
 
@@ -3294,10 +3744,6 @@ msgid "Use this"
 msgstr "Usar esto"
 
 #: ui/src/controls.rs
-msgid "Use"
-msgstr "Usar"
-
-#: ui/src/controls.rs
 msgid "Add a colour"
 msgstr "Añadir un color"
 
@@ -3365,6 +3811,96 @@ msgstr "O con un comando:"
 msgid "Copy the code"
 msgstr "Copiar el código"
 
+#: ui/src/keys.rs
+msgid "Left click"
+msgstr "Clic izquierdo"
+
+#: ui/src/keys.rs
+msgid "Right click"
+msgstr "Clic derecho"
+
+#: ui/src/keys.rs
+msgid "Middle click"
+msgstr "Clic central"
+
+#: ui/src/keys.rs
+msgid "Back button"
+msgstr "Botón atrás"
+
+#: ui/src/keys.rs
+msgid "Forward button"
+msgstr "Botón adelante"
+
+#: ui/src/keys.rs
+msgid "Wheel"
+msgstr "Rueda"
+
+#: ui/src/keys.rs
+msgid "Open and find"
+msgstr "Abrir y buscar"
+
+#: ui/src/keys.rs
+msgid "Switch windows"
+msgstr "Cambiar de ventana"
+
+#: ui/src/keys.rs
+msgid "Arrange windows"
+msgstr "Ordenar ventanas"
+
+#: ui/src/keys.rs
+msgid "Close and hide"
+msgstr "Cerrar y ocultar"
+
+#: ui/src/keys.rs
+msgid "Tiling"
+msgstr "Mosaico"
+
+#: ui/src/keys.rs
+msgid "Screenshots"
+msgstr "Capturas de pantalla"
+
+#: ui/src/keys.rs
+msgid "Typing"
+msgstr "Escribir"
+
+#: ui/src/keys.rs
+msgid "Sound and light"
+msgstr "Sonido y luz"
+
+#: ui/src/keys.rs
+msgid "Seeing and hearing"
+msgstr "Ver y oír"
+
+#: ui/src/keys.rs
+msgid "This key is needed for typing. Hold Win, Ctrl or Alt together with it."
+msgstr "Esta tecla hace falta para escribir. Mantén también Win, Ctrl o Alt."
+
+#: ui/src/keys.rs
+msgid "Shortcuts of"
+msgstr "Atajos de"
+
+#: ui/src/keys.rs
+msgid "Replace all"
+msgstr "Reemplazar todos"
+
+#: ui/src/keys.rs
+msgid "Keep mine"
+msgstr "Conservar los míos"
+
+#: ui/src/keys.rs
+msgid "Your shortcuts stayed as they are."
+msgstr "Tus atajos siguen como estaban."
+
+#: ui/src/keys.rs
+msgid "Use those of"
+msgstr "Usar los de"
+
+#: ui/src/keys.rs
+msgid "You changed one shortcut. Should it stay?"
+msgid_plural "You changed {} shortcuts. Should they stay?"
+msgstr[0] "Has cambiado un atajo. ¿Debe quedarse?"
+msgstr[1] "Has cambiado {} atajos. ¿Deben quedarse?"
+
 #: ui/src/pictures.rs
 msgid "Silk"
 msgstr "Seda"
@@ -3413,3170 +3949,5602 @@ msgstr "Tu propia imagen"
 msgid "off"
 msgstr "desactivado"
 
+#: themes/iterum/iterum.kdl
+msgid "All shortcuts"
+msgstr "Todos los atajos"
+
+#: themes/iterum/iterum.kdl
+msgid "Controls"
+msgstr "Controles"
+
+#: themes/iterum/iterum.kdl
+msgid "Next window"
+msgstr "Ventana siguiente"
+
+#: themes/iterum/iterum.kdl
+msgid "Previous window"
+msgstr "Ventana anterior"
+
+#: themes/iterum/iterum.kdl
+msgid "Snap left"
+msgstr "Ajustar a la izquierda"
+
+#: themes/iterum/iterum.kdl
+msgid "Snap right"
+msgstr "Ajustar a la derecha"
+
+#: themes/iterum/iterum.kdl
+msgid "End the program"
+msgstr "Terminar el programa"
+
+#: themes/iterum/iterum.kdl
+msgid "Free windows, or the next layout"
+msgstr "Ventanas libres o la siguiente disposición"
+
+#: themes/iterum/iterum.kdl
+msgid "Float or tile this window"
+msgstr "Ventana libre o en mosaico"
+
+#: themes/iterum/iterum.kdl
+msgid "Turn the split"
+msgstr "Girar la división"
+
+#: themes/iterum/iterum.kdl
+msgid "Join into tabs"
+msgstr "Unir en pestañas"
+
+#: themes/iterum/iterum.kdl
+msgid "Choose a place for the window"
+msgstr "Elegir un lugar para la ventana"
+
+#: themes/iterum/iterum.kdl
+msgid "Hidden desktop"
+msgstr "Escritorio oculto"
+
+#: themes/iterum/iterum.kdl
+msgid "Screenshot of an area"
+msgstr "Captura de una zona"
+
+#: themes/iterum/iterum.kdl
+msgid "Screenshot tools"
+msgstr "Herramientas de captura"
+
+#: themes/iterum/iterum.kdl
+msgid "Screenshot of the screen"
+msgstr "Captura de la pantalla"
+
+#: themes/iterum/iterum.kdl
+msgid "Screenshot of the window"
+msgstr "Captura de la ventana"
+
+#: themes/iterum/iterum.kdl
+msgid "Clipboard history"
+msgstr "Historial del portapapeles"
+
+#: themes/iterum/iterum.kdl
+msgid "Emoji"
+msgstr "Emoji"
+
+#: themes/iterum/iterum.kdl
+msgid "System menu"
+msgstr "Menú del sistema"
+
+#: themes/iterum/iterum.kdl
+msgid "Choose what screens show"
+msgstr "Elegir qué muestran las pantallas"
+
+#: themes/iterum/iterum.kdl
+msgid "Lock, sign out or shut down"
+msgstr "Bloquear, cerrar sesión o apagar"
+
+#: themes/iterum/iterum.kdl
+msgid "Window menu"
+msgstr "Menú de la ventana"
+
+#: themes/iterum/iterum.kdl
+msgid "Next keyboard layout"
+msgstr "Siguiente distribución del teclado"
+
+#: themes/iterum/iterum.kdl
+msgid "Read the screen aloud"
+msgstr "Leer la pantalla en voz alta"
+
+#: themes/iterum/iterum.kdl
+msgid "Magnify"
+msgstr "Ampliar"
+
+#: themes/iterum/iterum.kdl
+msgid "Magnify less"
+msgstr "Ampliar menos"
+
+#: themes/iterum/iterum.kdl
+msgid "Stop magnifying"
+msgstr "Dejar de ampliar"
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window"
+msgstr "Mover la ventana"
+
+#: themes/iterum/iterum.kdl
+msgid "Resize the window"
+msgstr "Cambiar el tamaño de la ventana"
+
+#: themes/iterum/iterum.kdl
+msgid "Next desktop"
+msgstr "Escritorio siguiente"
+
+#: themes/iterum/iterum.kdl
+msgid "Previous desktop"
+msgstr "Escritorio anterior"
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window left"
+msgstr "Mover la ventana a la izquierda"
+
+#: themes/iterum/iterum.kdl
+msgid "Resize left"
+msgstr "Cambiar tamaño por la izquierda"
+
+#: themes/iterum/iterum.kdl
+msgid "Go to the window left"
+msgstr "Ir a la ventana de la izquierda"
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window right"
+msgstr "Mover la ventana a la derecha"
+
+#: themes/iterum/iterum.kdl
+msgid "Resize right"
+msgstr "Cambiar tamaño por la derecha"
+
+#: themes/iterum/iterum.kdl
+msgid "Go to the window right"
+msgstr "Ir a la ventana de la derecha"
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window up"
+msgstr "Mover la ventana hacia arriba"
+
+#: themes/iterum/iterum.kdl
+msgid "Resize up"
+msgstr "Cambiar tamaño por arriba"
+
+#: themes/iterum/iterum.kdl
+msgid "Go to the window up"
+msgstr "Ir a la ventana de arriba"
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window down"
+msgstr "Mover la ventana hacia abajo"
+
+#: themes/iterum/iterum.kdl
+msgid "Resize down"
+msgstr "Cambiar tamaño por abajo"
+
+#: themes/iterum/iterum.kdl
+msgid "Go to the window down"
+msgstr "Ir a la ventana de abajo"
+
+#: themes/iterum/iterum.kdl
+msgid "Desktop 1"
+msgstr "Escritorio 1"
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window to desktop 1"
+msgstr "Mover la ventana al escritorio 1"
+
+#: themes/iterum/iterum.kdl
+msgid "Desktop 2"
+msgstr "Escritorio 2"
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window to desktop 2"
+msgstr "Mover la ventana al escritorio 2"
+
+#: themes/iterum/iterum.kdl
+msgid "Desktop 3"
+msgstr "Escritorio 3"
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window to desktop 3"
+msgstr "Mover la ventana al escritorio 3"
+
+#: themes/iterum/iterum.kdl
+msgid "Desktop 4"
+msgstr "Escritorio 4"
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window to desktop 4"
+msgstr "Mover la ventana al escritorio 4"
+
+#: themes/iterum/iterum.kdl
+msgid "Desktop 5"
+msgstr "Escritorio 5"
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window to desktop 5"
+msgstr "Mover la ventana al escritorio 5"
+
+#: themes/iterum/iterum.kdl
+msgid "Desktop 6"
+msgstr "Escritorio 6"
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window to desktop 6"
+msgstr "Mover la ventana al escritorio 6"
+
+#: themes/iterum/iterum.kdl
+msgid "Desktop 7"
+msgstr "Escritorio 7"
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window to desktop 7"
+msgstr "Mover la ventana al escritorio 7"
+
+#: themes/iterum/iterum.kdl
+msgid "Desktop 8"
+msgstr "Escritorio 8"
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window to desktop 8"
+msgstr "Mover la ventana al escritorio 8"
+
+#: themes/iterum/iterum.kdl
+msgid "Desktop 9"
+msgstr "Escritorio 9"
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window to desktop 9"
+msgstr "Mover la ventana al escritorio 9"
+
+#: themes/iterum/iterum.kdl
+msgid "Louder"
+msgstr "Más alto"
+
+#: themes/iterum/iterum.kdl
+msgid "Quieter"
+msgstr "Más bajo"
+
+#: themes/iterum/iterum.kdl
+msgid "Microphone off"
+msgstr "Micrófono apagado"
+
+#: themes/iterum/iterum.kdl
+msgid "Brighter"
+msgstr "Más brillo"
+
+#: themes/iterum/iterum.kdl
+msgid "Darker"
+msgstr "Menos brillo"
+
+#: themes/iterum/iterum.kdl
+msgid "Previous track"
+msgstr "Pista anterior"
+
+#: themes/mac/mac.kdl
+msgid "Next program"
+msgstr "Programa siguiente"
+
+#: themes/mac/mac.kdl
+msgid "Previous program"
+msgstr "Programa anterior"
+
+#: themes/mac/mac.kdl
+msgid "Next window of this program"
+msgstr "Ventana siguiente de este programa"
+
+#: themes/mac/mac.kdl
+msgid "Previous window of this program"
+msgstr "Ventana anterior de este programa"
+
+#: themes/mac/mac.kdl
+msgid "All windows"
+msgstr "Todas las ventanas"
+
+#: themes/mac/mac.kdl
+msgid "Windows of this program"
+msgstr "Ventanas de este programa"
+
+#: themes/mac/mac.kdl
+msgid "Quit the program"
+msgstr "Cerrar el programa"
+
+#: themes/mac/mac.kdl
+msgid "Hide the program"
+msgstr "Ocultar el programa"
+
+#: themes/mac/mac.kdl
+msgid "Hide other programs"
+msgstr "Ocultar los demás programas"
+
+#: themes/mac/mac.kdl
+msgid "Force quit"
+msgstr "Forzar cierre"
+
+#: themes/mac/mac.kdl
+msgid "Left half"
+msgstr "Mitad izquierda"
+
+#: themes/mac/mac.kdl
+msgid "Right half"
+msgstr "Mitad derecha"
+
+#: themes/mac/mac.kdl
+msgid "Show or hide the Dock"
+msgstr "Mostrar u ocultar el Dock"
+
+#: themes/tiling/tiling.kdl
+msgid "Float or tile"
+msgstr "Libre o en mosaico"
+
+#: themes/tiling/tiling.kdl
+msgid "Show on every desktop"
+msgstr "Mostrar en todos los escritorios"
+
+#: themes/tiling/tiling.kdl
+msgid "Next tab"
+msgstr "Pestaña siguiente"
+
+#: themes/tiling/tiling.kdl
+msgid "Previous tab"
+msgstr "Pestaña anterior"
+
+#: themes/tiling/tiling.kdl
+msgid "Next layout"
+msgstr "Siguiente disposición"
+
+#: themes/tiling/tiling.kdl
+msgid "Make it the main window"
+msgstr "Convertir en ventana principal"
+
+#: themes/tiling/tiling.kdl
+msgid "Move to the hidden desktop"
+msgstr "Mover al escritorio oculto"
+
+#: themes/tiling/tiling.kdl
+msgid "Focus left"
+msgstr "Foco a la izquierda"
+
+#: themes/tiling/tiling.kdl
+msgid "Move left"
+msgstr "Mover a la izquierda"
+
+#: themes/tiling/tiling.kdl
+msgid "Focus right"
+msgstr "Foco a la derecha"
+
+#: themes/tiling/tiling.kdl
+msgid "Move right"
+msgstr "Mover a la derecha"
+
+#: themes/tiling/tiling.kdl
+msgid "Focus up"
+msgstr "Foco arriba"
+
+#: themes/tiling/tiling.kdl
+msgid "Focus down"
+msgstr "Foco abajo"
+
+#: themes/tiling/tiling.kdl
+msgid "Move to desktop 1"
+msgstr "Mover al escritorio 1"
+
+#: themes/tiling/tiling.kdl
+msgid "Move to desktop 2"
+msgstr "Mover al escritorio 2"
+
+#: themes/tiling/tiling.kdl
+msgid "Move to desktop 3"
+msgstr "Mover al escritorio 3"
+
+#: themes/tiling/tiling.kdl
+msgid "Move to desktop 4"
+msgstr "Mover al escritorio 4"
+
+#: themes/tiling/tiling.kdl
+msgid "Move to desktop 5"
+msgstr "Mover al escritorio 5"
+
+#: themes/tiling/tiling.kdl
+msgid "Move to desktop 6"
+msgstr "Mover al escritorio 6"
+
+#: themes/tiling/tiling.kdl
+msgid "Move to desktop 7"
+msgstr "Mover al escritorio 7"
+
+#: themes/tiling/tiling.kdl
+msgid "Move to desktop 8"
+msgstr "Mover al escritorio 8"
+
+#: themes/tiling/tiling.kdl
+msgid "Move to desktop 9"
+msgstr "Mover al escritorio 9"
+
+#: themes/tiling/tiling.kdl
+msgid "Desktop 10"
+msgstr "Escritorio 10"
+
+#: themes/tiling/tiling.kdl
+msgid "Move to desktop 10"
+msgstr "Mover al escritorio 10"
+
+#: themes/tiling/tiling.kdl
+msgid "Resize mode"
+msgstr "Modo de tamaño"
+
+#: themes/windows/windows.kdl
+msgid "Maximize or snap up"
+msgstr "Maximizar o ajustar arriba"
+
+#: themes/windows/windows.kdl
+msgid "Restore, minimize or snap down"
+msgstr "Restaurar, minimizar o ajustar abajo"
+
+#: themes/windows/windows.kdl
+msgid "Minimize all windows"
+msgstr "Minimizar todas las ventanas"
+
+#: themes/windows/windows.kdl
+msgid "Minimize other windows"
+msgstr "Minimizar las demás ventanas"
+
+#: themes/windows/windows.kdl
+msgid "Connect devices"
+msgstr "Conectar dispositivos"
+
+#: themes/windows/windows.kdl
+msgid "Close the desktop"
+msgstr "Cerrar el escritorio"
+
+#: themes/windows/windows.kdl
+msgid "Move the window to the left screen"
+msgstr "Mover la ventana a la pantalla izquierda"
+
+#: themes/windows/windows.kdl
+msgid "Move the window to the right screen"
+msgstr "Mover la ventana a la pantalla derecha"
+
+#: themes/windows/windows.kdl
+msgid "Pinned program 1"
+msgstr "Programa anclado 1"
+
+#: themes/windows/windows.kdl
+msgid "Pinned program 2"
+msgstr "Programa anclado 2"
+
+#: themes/windows/windows.kdl
+msgid "Pinned program 3"
+msgstr "Programa anclado 3"
+
+#: themes/windows/windows.kdl
+msgid "Pinned program 4"
+msgstr "Programa anclado 4"
+
+#: themes/windows/windows.kdl
+msgid "Pinned program 5"
+msgstr "Programa anclado 5"
+
+#: themes/windows/windows.kdl
+msgid "Pinned program 6"
+msgstr "Programa anclado 6"
+
+#: themes/windows/windows.kdl
+msgid "Pinned program 7"
+msgstr "Programa anclado 7"
+
+#: themes/windows/windows.kdl
+msgid "Pinned program 8"
+msgstr "Programa anclado 8"
+
+#: themes/windows/windows.kdl
+msgid "Pinned program 9"
+msgstr "Programa anclado 9"
+
+#: themes/windows/windows.kdl
+msgid "Pinned program 10"
+msgstr "Programa anclado 10"
+
 #: setting theme
 msgid "Theme"
-msgstr ""
+msgstr "Tema"
 
 #: setting theme
 msgid "The overall look: which desktop you start from, colours and text."
-msgstr ""
+msgstr "El aspecto general: de qué escritorio partes, los colores y el texto."
 
 #: setting theme
 msgid "Desktop style"
-msgstr ""
+msgstr "Estilo de escritorio"
 
 #: setting theme
 msgid "The layout and shortcuts everything starts from."
-msgstr ""
+msgstr "La disposición y los atajos de los que parte todo."
 
 #: setting theme
 msgid "The shortcuts you know, if they aren't those of the desktop style. Empty uses the ones that belong to it."
-msgstr ""
+msgstr "Los atajos que conoces, si no son los del estilo de escritorio. Vacío usa los que le corresponden."
 
 #: setting theme
 msgid "An extra look on top of the desktop style. \"light-pc\" is for older PCs. Empty for none."
-msgstr ""
+msgstr "Un aspecto adicional sobre el estilo de escritorio. \"light-pc\" es para PC antiguos. Vacío para ninguno."
 
 #: setting theme
 msgid "Light or dark."
-msgstr ""
+msgstr "Claro u oscuro."
+
+#: setting theme
+msgid "Light windows and panels."
+msgstr "Ventanas y paneles claros."
+
+#: setting theme
+msgid "Dark windows and panels."
+msgstr "Ventanas y paneles oscuros."
+
+#: setting theme
+msgid "Auto"
+msgstr "Automático"
+
+#: setting theme
+msgid "Light by day, dark in the evening."
+msgstr "Claro de día, oscuro por la noche."
 
 #: setting theme
 msgid "The colour for buttons, selections and the current item. \"wallpaper\" takes it from the picture."
-msgstr ""
+msgstr "El color de los botones, las selecciones y el elemento actual. \"wallpaper\" lo toma de la imagen."
 
 #: setting theme
 msgid "Material"
-msgstr ""
+msgstr "Material"
 
 #: setting theme
 msgid "What panels and windows are made of."
-msgstr ""
+msgstr "De qué están hechos los paneles y las ventanas."
+
+#: setting theme
+msgid "Clear, with light on its edges. Shows softly what is behind."
+msgstr "Transparente, con luz en los bordes. Muestra suavemente lo que hay detrás."
+
+#: setting theme
+msgid "Flat"
+msgstr "Plano"
+
+#: setting theme
+msgid "One flat colour, taken from the wallpaper."
+msgstr "Un color plano, tomado del fondo de pantalla."
+
+#: setting theme
+msgid "Plain"
+msgstr "Sencillo"
+
+#: setting theme
+msgid "Plain grey, light or dark."
+msgstr "Gris sencillo, claro u oscuro."
 
 #: setting theme
 msgid "Effects"
-msgstr ""
+msgstr "Efectos"
 
 #: setting theme
 msgid "How much work the look may make."
-msgstr ""
+msgstr "Cuánto trabajo puede dar el aspecto."
+
+#: setting theme
+msgid "Everything the graphics chip can do easily."
+msgstr "Todo lo que el chip gráfico puede hacer con facilidad."
+
+#: setting theme
+msgid "Glass always shows what lies behind it, windows too."
+msgstr "El cristal muestra siempre lo que hay detrás, también las ventanas."
+
+#: setting theme
+msgid "Glass shows only the wallpaper. For weak PCs and longer battery."
+msgstr "El cristal muestra solo el fondo de pantalla. Para PC modestos y más batería."
 
 #: setting theme
 msgid "Font"
-msgstr ""
+msgstr "Fuente"
 
 #: setting theme
 msgid "The font for menus and windows."
-msgstr ""
+msgstr "La fuente de los menús y las ventanas."
 
 #: setting theme
 msgid "Font for headings"
-msgstr ""
+msgstr "Fuente de los títulos"
 
 #: setting theme
 msgid "The font for headings and large numbers. Empty uses the one for text."
-msgstr ""
+msgstr "La fuente de los títulos y los números grandes. Vacío usa la del texto."
 
 #: setting theme
 msgid "Code font"
-msgstr ""
+msgstr "Fuente de código"
 
 #: setting theme
 msgid "The font for code and the terminal."
-msgstr ""
+msgstr "La fuente del código y del terminal."
 
 #: setting theme
 msgid "Text size"
-msgstr ""
+msgstr "Tamaño del texto"
 
 #: setting theme
 msgid "Size of normal text."
-msgstr ""
+msgstr "Tamaño del texto normal."
 
 #: setting theme
 msgid "Icon set. \"Iterum\" is ours; in the flat material it takes the colours of the wallpaper."
-msgstr ""
+msgstr "Conjunto de iconos. \"Iterum\" es el nuestro; con el material plano toma los colores del fondo de pantalla."
 
 #: setting theme
 msgid "Panel corners"
-msgstr ""
+msgstr "Esquinas de los paneles"
 
 #: setting theme
 msgid "How round the corners of buttons and panels are."
-msgstr ""
+msgstr "Cuánto se redondean las esquinas de los botones y los paneles."
 
 #: setting theme
 msgid "Panel opacity"
-msgstr ""
+msgstr "Opacidad de los paneles"
 
 #: setting theme
 msgid "Lets what is behind panels shine through."
-msgstr ""
+msgstr "Deja ver a través de los paneles lo que hay detrás."
 
 #: setting theme
 msgid "High contrast"
-msgstr ""
+msgstr "Contraste alto"
 
 #: setting theme
 msgid "Stronger contrast between text and background."
-msgstr ""
+msgstr "Contraste más fuerte entre el texto y el fondo."
 
 #: setting theme
 msgid "Reduce motion"
-msgstr ""
+msgstr "Reducir el movimiento"
 
 #: setting theme
 msgid "Turns off movement that isn't needed."
-msgstr ""
+msgstr "Desactiva el movimiento que no es necesario."
 
 #: setting theme
 msgid "Other programs too"
-msgstr ""
+msgstr "También otros programas"
 
 #: setting theme
 msgid "Gives programs from elsewhere this look too: glass, colours, corners, icons and fonts, as far as they allow it."
-msgstr ""
+msgstr "Da también este aspecto a los programas ajenos: cristal, colores, esquinas, iconos y fuentes, hasta donde lo permitan."
 
 #: setting wallpaper
 msgid "The picture or colour behind your windows."
-msgstr ""
+msgstr "La imagen o el color que hay detrás de tus ventanas."
 
 #: setting wallpaper
 msgid "A picture file, or the name of one that comes with the system. Those have a light and a dark version. Empty shows only the colour."
-msgstr ""
+msgstr "Un archivo de imagen, o el nombre de una de las que trae el sistema. Esas tienen una versión clara y otra oscura. Vacío muestra solo el color."
 
 #: setting wallpaper
 msgid "Fit"
-msgstr ""
+msgstr "Ajuste"
 
 #: setting wallpaper
 msgid "How the picture fits the screen."
-msgstr ""
+msgstr "Cómo se ajusta la imagen a la pantalla."
+
+#: setting wallpaper
+msgid "Fill"
+msgstr "Rellenar"
+
+#: setting wallpaper
+msgid "Covers the screen. Edges may be cut off."
+msgstr "Cubre la pantalla. Los bordes pueden quedar cortados."
+
+#: setting wallpaper
+msgid "Shows the whole picture. Bars may appear."
+msgstr "Muestra la imagen entera. Pueden aparecer franjas."
+
+#: setting wallpaper
+msgid "Stretch"
+msgstr "Estirar"
+
+#: setting wallpaper
+msgid "Stretches the picture to the screen."
+msgstr "Estira la imagen hasta llenar la pantalla."
+
+#: setting wallpaper
+msgid "Center"
+msgstr "Centrar"
+
+#: setting wallpaper
+msgid "Original size in the middle."
+msgstr "Tamaño original en el centro."
+
+#: setting wallpaper
+msgid "Tile"
+msgstr "Mosaico"
+
+#: setting wallpaper
+msgid "Repeats a small picture."
+msgstr "Repite una imagen pequeña."
 
 #: setting wallpaper
 msgid "Color"
-msgstr ""
+msgstr "Color"
 
 #: setting wallpaper
 msgid "The colour behind the picture."
-msgstr ""
+msgstr "El color que hay detrás de la imagen."
 
 #: setting desktop-frame
 msgid "Desktop frame"
-msgstr ""
+msgstr "Marco del escritorio"
 
 #: setting desktop-frame
 msgid "A frame around the desktop. The bar and the panels are part of it."
-msgstr ""
+msgstr "Un marco alrededor del escritorio. La barra y los paneles forman parte de él."
 
 #: setting desktop-frame
 msgid "Enabled"
-msgstr ""
+msgstr "Activado"
 
 #: setting desktop-frame
 msgid "Draws the frame."
-msgstr ""
+msgstr "Dibuja el marco."
 
 #: setting desktop-frame
 msgid "How wide it is where there is no bar."
-msgstr ""
+msgstr "Qué ancho tiene donde no hay barra."
 
 #: setting desktop-frame
 msgid "Radius"
-msgstr ""
+msgstr "Radio"
 
 #: setting desktop-frame
 msgid "How round the corners of the picture inside are."
-msgstr ""
+msgstr "Cuánto se redondean las esquinas de la imagen del interior."
 
 #: setting desktop-frame
 msgid "Its colour. \"wallpaper\" takes it from the picture."
-msgstr ""
+msgstr "Su color. \"wallpaper\" lo toma de la imagen."
 
 #: setting screen-colors
 msgid "Screen colours"
-msgstr ""
+msgstr "Colores de la pantalla"
 
 #: setting screen-colors
 msgid "Warmer colours in the evening, and filters for people who see colours differently."
-msgstr ""
+msgstr "Colores más cálidos por la noche y filtros para quienes ven los colores de otra manera."
 
 #: setting screen-colors
 msgid "Warm"
-msgstr ""
+msgstr "Cálido"
 
 #: setting screen-colors
 msgid "When the screen shows less blue light."
-msgstr ""
+msgstr "Cuándo muestra la pantalla menos luz azul."
+
+#: setting screen-colors
+msgid "Never"
+msgstr "Nunca"
+
+#: setting screen-colors
+msgid "Colours stay as they are."
+msgstr "Los colores se quedan como están."
+
+#: setting screen-colors
+msgid "Between the two times below."
+msgstr "Entre las dos horas de abajo."
+
+#: setting screen-colors
+msgid "All day."
+msgstr "Todo el día."
 
 #: setting screen-colors
 msgid "Warmth"
-msgstr ""
+msgstr "Calidez"
 
 #: setting screen-colors
 msgid "How warm it becomes. 100 is like a candle."
-msgstr ""
+msgstr "Lo cálida que se vuelve. 100 es como una vela."
 
 #: setting screen-colors
 msgid "When the evening begins. It becomes warmer slowly, over half an hour."
-msgstr ""
+msgstr "Cuándo empieza la noche. Se vuelve más cálida poco a poco, durante media hora."
 
 #: setting screen-colors
 msgid "Until"
-msgstr ""
+msgstr "Hasta"
 
 #: setting screen-colors
 msgid "When it ends."
-msgstr ""
+msgstr "Cuándo termina."
 
 #: setting screen-colors
 msgid "Filter"
-msgstr ""
+msgstr "Filtro"
 
 #: setting screen-colors
 msgid "Changes colours that are hard to tell apart."
-msgstr ""
+msgstr "Cambia los colores que cuesta distinguir."
+
+#: setting screen-colors
+msgid "None"
+msgstr "Ninguno"
+
+#: setting screen-colors
+msgid "Every colour as it is."
+msgstr "Cada color como es."
+
+#: setting screen-colors
+msgid "Red"
+msgstr "Rojo"
+
+#: setting screen-colors
+msgid "For people who hardly see red."
+msgstr "Para quien apenas ve el rojo."
+
+#: setting screen-colors
+msgid "Green"
+msgstr "Verde"
+
+#: setting screen-colors
+msgid "For people who hardly see green. The most common one."
+msgstr "Para quien apenas ve el verde. Es lo más común."
+
+#: setting screen-colors
+msgid "Blue"
+msgstr "Azul"
+
+#: setting screen-colors
+msgid "For people who hardly see blue."
+msgstr "Para quien apenas ve el azul."
+
+#: setting screen-colors
+msgid "Grey"
+msgstr "Gris"
+
+#: setting screen-colors
+msgid "No colours at all."
+msgstr "Sin ningún color."
+
+#: setting screen-colors
+msgid "Inverted"
+msgstr "Invertido"
+
+#: setting screen-colors
+msgid "Dark becomes light and light becomes dark."
+msgstr "Lo oscuro se vuelve claro y lo claro, oscuro."
 
 #: setting taskbar
 msgid "The bar with the Start button, your programs and the clock."
-msgstr ""
+msgstr "La barra con el botón Inicio, tus programas y el reloj."
 
 #: setting taskbar
 msgid "Shows the taskbar."
-msgstr ""
+msgstr "Muestra la barra de tareas."
 
 #: setting taskbar
 msgid "Position"
-msgstr ""
+msgstr "Posición"
 
 #: setting taskbar
 msgid "Which edge of the screen it sits on."
-msgstr ""
+msgstr "En qué borde de la pantalla está."
+
+#: setting taskbar
+msgid "Bottom"
+msgstr "Abajo"
+
+#: setting taskbar
+msgid "Bottom edge."
+msgstr "Borde inferior."
+
+#: setting taskbar
+msgid "Top"
+msgstr "Arriba"
+
+#: setting taskbar
+msgid "Top edge."
+msgstr "Borde superior."
+
+#: setting taskbar
+msgid "Left edge."
+msgstr "Borde izquierdo."
+
+#: setting taskbar
+msgid "Right edge."
+msgstr "Borde derecho."
 
 #: setting taskbar
 msgid "Height"
-msgstr ""
+msgstr "Altura"
 
 #: setting taskbar
 msgid "How thick the bar is."
-msgstr ""
+msgstr "El grosor de la barra."
 
 #: setting taskbar
 msgid "Align"
-msgstr ""
+msgstr "Alineación"
 
 #: setting taskbar
 msgid "Where the programs are."
-msgstr ""
+msgstr "Dónde están los programas."
+
+#: setting taskbar
+msgid "At the start: left, or top on an upright bar."
+msgstr "Al principio: a la izquierda, o arriba en una barra vertical."
+
+#: setting taskbar
+msgid "In the middle."
+msgstr "En el centro."
 
 #: setting taskbar
 msgid "Icon size"
-msgstr ""
+msgstr "Tamaño de los iconos"
 
 #: setting taskbar
 msgid "Size of program icons."
-msgstr ""
+msgstr "Tamaño de los iconos de los programas."
 
 #: setting taskbar
 msgid "Slides away when not used."
-msgstr ""
+msgstr "Se desliza fuera cuando no se usa."
+
+#: setting taskbar
+msgid "Always visible."
+msgstr "Siempre visible."
+
+#: setting taskbar
+msgid "Slides away until the pointer touches the edge."
+msgstr "Se aparta hasta que el puntero toca el borde."
+
+#: setting taskbar
+msgid "When covered"
+msgstr "Al quedar tapada"
+
+#: setting taskbar
+msgid "Slides away only when a window needs the space."
+msgstr "Se aparta solo cuando una ventana necesita el sitio."
 
 #: setting taskbar
 msgid "Combine windows"
-msgstr ""
+msgstr "Agrupar ventanas"
 
 #: setting taskbar
 msgid "One button per program or per window."
-msgstr ""
+msgstr "Un botón por programa o por ventana."
+
+#: setting taskbar
+msgid "One button per program."
+msgstr "Un botón por programa."
+
+#: setting taskbar
+msgid "One button per window."
+msgstr "Un botón por ventana."
 
 #: setting taskbar
 msgid "Labels"
-msgstr ""
+msgstr "Etiquetas"
 
 #: setting taskbar
 msgid "Shows window titles beside the icons."
-msgstr ""
+msgstr "Muestra los títulos de las ventanas junto a los iconos."
 
 #: setting taskbar
 msgid "Which screens show it."
-msgstr ""
+msgstr "En qué pantallas aparece."
+
+#: setting taskbar
+msgid "On every screen."
+msgstr "En todas las pantallas."
+
+#: setting taskbar
+msgid "Main"
+msgstr "Principal"
+
+#: setting taskbar
+msgid "Only on the main screen."
+msgstr "Solo en la pantalla principal."
 
 #: setting taskbar
 msgid "Margin"
-msgstr ""
+msgstr "Margen"
 
 #: setting taskbar
 msgid "Space between the bar and the edge of the screen. More than 0 makes it float."
-msgstr ""
+msgstr "Espacio entre la barra y el borde de la pantalla. Con más de 0 queda flotando."
 
 #: setting taskbar
 msgid "Previews"
-msgstr ""
+msgstr "Vistas previas"
 
 #: setting taskbar
 msgid "Shows a preview when pointing at a program."
-msgstr ""
+msgstr "Muestra una vista previa al señalar un programa."
 
 #: setting taskbar
 msgid "Time format"
-msgstr ""
+msgstr "Formato de la hora"
 
 #: setting taskbar
 msgid "The time. %H:%M is 24-hour, %I:%M %p is 12-hour."
-msgstr ""
+msgstr "La hora. %H:%M es de 24 horas, %I:%M %p es de 12 horas."
 
 #: setting taskbar
 msgid "Date format"
-msgstr ""
+msgstr "Formato de la fecha"
 
 #: setting taskbar
 msgid "The date under the time. Empty hides it."
-msgstr ""
+msgstr "La fecha debajo de la hora. Vacío la oculta."
 
 #: setting taskbar
 msgid "Item"
-msgstr ""
+msgstr "Elemento"
 
 #: setting taskbar
 msgid "What is on the bar, in order."
-msgstr ""
+msgstr "Lo que hay en la barra, en orden."
+
+#: setting taskbar
+msgid "The Start button."
+msgstr "El botón Inicio."
+
+#: setting taskbar
+msgid "A search button."
+msgstr "Un botón para buscar."
+
+#: setting taskbar
+msgid "Overview"
+msgstr "Vista general"
+
+#: setting taskbar
+msgid "Shows all desktops."
+msgstr "Muestra todos los escritorios."
+
+#: setting taskbar
+msgid "Arranges the windows of this desktop by themselves, or lets them lie free."
+msgstr "Ordena solas las ventanas de este escritorio, o las deja libres."
+
+#: setting taskbar
+msgid "Apps"
+msgstr "Programas"
+
+#: setting taskbar
+msgid "Pinned programs and open windows."
+msgstr "Programas anclados y ventanas abiertas."
+
+#: setting taskbar
+msgid "Buttons for each desktop."
+msgstr "Botones para cada escritorio."
+
+#: setting taskbar
+msgid "Title"
+msgstr "Título"
+
+#: setting taskbar
+msgid "The title of the current window."
+msgstr "El título de la ventana actual."
+
+#: setting taskbar
+msgid "Empty space that pushes the rest apart."
+msgstr "Espacio vacío que separa lo demás."
+
+#: setting taskbar
+msgid "Tray"
+msgstr "Bandeja"
+
+#: setting taskbar
+msgid "Small icons of programs running in the background."
+msgstr "Iconos pequeños de programas que funcionan en segundo plano."
+
+#: setting taskbar
+msgid "Status"
+msgstr "Estado"
+
+#: setting taskbar
+msgid "Network, sound and battery."
+msgstr "Red, sonido y batería."
+
+#: setting taskbar
+msgid "Opens the control centre."
+msgstr "Abre el centro de control."
+
+#: setting taskbar
+msgid "The keyboard layout, when you use more than one."
+msgstr "La distribución del teclado, si usas más de una."
+
+#: setting taskbar
+msgid "Monitor"
+msgstr "Monitor"
+
+#: setting taskbar
+msgid "Processor and memory use."
+msgstr "Uso de procesador y memoria."
+
+#: setting taskbar
+msgid "Time and date."
+msgstr "Hora y fecha."
+
+#: setting taskbar
+msgid "The weather, once you have named a place."
+msgstr "El tiempo, cuando hayas indicado un lugar."
+
+#: setting taskbar
+msgid "The bell for notifications."
+msgstr "La campana de las notificaciones."
+
+#: setting taskbar
+msgid "Show desktop"
+msgstr "Mostrar el escritorio"
+
+#: setting taskbar
+msgid "A thin area at the end that shows the desktop."
+msgstr "Una franja fina al final que muestra el escritorio."
 
 #: setting taskbar
 msgid "Pinned programs"
-msgstr ""
+msgstr "Programas anclados"
 
 #: setting taskbar
 msgid "Programs that always have a button."
-msgstr ""
+msgstr "Programas que siempre tienen un botón."
 
 #: setting desktop-strip
 msgid "Desktop strip"
-msgstr ""
+msgstr "Tira de escritorios"
 
 #: setting desktop-strip
 msgid "A thin bar beside the taskbar with one piece for each desktop. It widens under the pointer and shows what is on them."
-msgstr ""
+msgstr "Una barra fina junto a la barra de tareas con una parte para cada escritorio. Se ensancha bajo el puntero y muestra lo que hay en ellos."
 
 #: setting desktop-strip
 msgid "Shows the strip."
-msgstr ""
+msgstr "Muestra la tira."
 
 #: setting desktop-strip
 msgid "Width"
-msgstr ""
+msgstr "Anchura"
 
 #: setting desktop-strip
 msgid "How wide it is."
-msgstr ""
+msgstr "Qué ancha es."
 
 #: setting desktop-strip
 msgid "Width under the pointer"
-msgstr ""
+msgstr "Anchura bajo el puntero"
 
 #: setting desktop-strip
 msgid "How wide it gets under the pointer."
-msgstr ""
+msgstr "Cuánto se ensancha bajo el puntero."
 
 #: setting desktop-clock
 msgid "Desktop clock"
-msgstr ""
+msgstr "Reloj del escritorio"
 
 #: setting desktop-clock
 msgid "A large clock on the wallpaper. Windows hide it."
-msgstr ""
+msgstr "Un reloj grande sobre el fondo de pantalla. Las ventanas lo tapan."
 
 #: setting desktop-clock
 msgid "Shows the clock."
-msgstr ""
+msgstr "Muestra el reloj."
 
 #: setting desktop-clock
 msgid "The line under it. Empty hides it."
-msgstr ""
+msgstr "La línea que hay debajo. Vacío la oculta."
 
 #: setting desktop-clock
 msgid "Height of the letters."
-msgstr ""
+msgstr "Altura de las letras."
 
 #: setting weather
 msgid "The weather on the bar and under the clock on the desktop."
-msgstr ""
+msgstr "El tiempo en la barra y debajo del reloj del escritorio."
 
 #: setting weather
 msgid "Place"
-msgstr ""
+msgstr "Lugar"
 
 #: setting weather
 msgid "Where. Empty shows no weather and asks nobody. With a place, Open-Meteo is asked every half hour; it learns the place and your internet address, nothing else."
-msgstr ""
+msgstr "Dónde. Vacío no muestra el tiempo ni pregunta a nadie. Con un lugar se consulta Open-Meteo cada media hora; conoce el lugar y tu dirección de internet, nada más."
 
 #: setting weather
 msgid "Unit"
-msgstr ""
+msgstr "Unidad"
 
 #: setting weather
 msgid "How warmth is written."
-msgstr ""
+msgstr "Cómo se escribe la temperatura."
+
+#: setting weather
+msgid "Celsius"
+msgstr "Celsius"
+
+#: setting weather
+msgid "Degrees Celsius."
+msgstr "Grados Celsius."
+
+#: setting weather
+msgid "Fahrenheit"
+msgstr "Fahrenheit"
+
+#: setting weather
+msgid "Degrees Fahrenheit."
+msgstr "Grados Fahrenheit."
 
 #: setting dock
 msgid "A row of programs that grows under the pointer, as on a Mac."
-msgstr ""
+msgstr "Una fila de programas que crece bajo el puntero, como en un Mac."
 
 #: setting dock
 msgid "Shows the Dock."
-msgstr ""
+msgstr "Muestra el Dock."
 
 #: setting dock
 msgid "Size of icons."
-msgstr ""
-
-#: setting dock
-msgid "Magnify"
-msgstr ""
+msgstr "Tamaño de los iconos."
 
 #: setting dock
 msgid "Makes icons grow under the pointer."
-msgstr ""
+msgstr "Hace crecer los iconos bajo el puntero."
 
 #: setting dock
 msgid "Magnified size"
-msgstr ""
+msgstr "Tamaño ampliado"
 
 #: setting dock
 msgid "Size of the icon under the pointer."
-msgstr ""
+msgstr "Tamaño del icono que está bajo el puntero."
 
 #: setting dock
 msgid "Indicators"
-msgstr ""
+msgstr "Indicadores"
 
 #: setting dock
 msgid "Shows a dot under running programs."
-msgstr ""
+msgstr "Muestra un punto debajo de los programas abiertos."
 
 #: setting dock
 msgid "Shows the trash at the end."
-msgstr ""
+msgstr "Muestra la papelera al final."
 
 #: setting dock
 msgid "Programs that are always in the Dock."
-msgstr ""
+msgstr "Programas que siempre están en el Dock."
 
 #: setting menu-bar
 msgid "The bar at the top with the menus of the current program, as on a Mac."
-msgstr ""
+msgstr "La barra de arriba con los menús del programa actual, como en un Mac."
 
 #: setting menu-bar
 msgid "Shows the menu bar."
-msgstr ""
+msgstr "Muestra la barra de menús."
 
 #: setting menu-bar
 msgid "Clock format"
-msgstr ""
-
-#: setting menu-bar
-msgid "Time and date."
-msgstr ""
+msgstr "Formato del reloj"
 
 #: setting menu-bar
 msgid "What is on the right side, in order."
-msgstr ""
+msgstr "Lo que hay en el lado derecho, en orden."
 
 #: setting start-menu
 msgid "The menu behind the Start button."
-msgstr ""
+msgstr "El menú que hay detrás del botón Inicio."
 
 #: setting start-menu
 msgid "Style"
-msgstr ""
+msgstr "Estilo"
 
 #: setting start-menu
 msgid "How it is laid out."
-msgstr ""
+msgstr "Cómo está dispuesto."
+
+#: setting start-menu
+msgid "Panel"
+msgstr "Panel"
+
+#: setting start-menu
+msgid "Pinned programs, all programs and recent files."
+msgstr "Programas anclados, todos los programas y archivos recientes."
+
+#: setting start-menu
+msgid "A simple list."
+msgstr "Una lista sencilla."
+
+#: setting start-menu
+msgid "Grid"
+msgstr "Cuadrícula"
+
+#: setting start-menu
+msgid "Every program on the whole screen."
+msgstr "Todos los programas a pantalla completa."
+
+#: setting start-menu
+msgid "Board"
+msgstr "Tablero"
+
+#: setting start-menu
+msgid "Every program as a large icon on one sheet in the middle."
+msgstr "Cada programa como un icono grande en una hoja en el centro."
+
+#: setting start-menu
+msgid "Index"
+msgstr "Índice"
+
+#: setting start-menu
+msgid "Programs by name in large letters, with what you used lately beside them. As high as the screen."
+msgstr "Programas por nombre en letras grandes, con lo último que usaste al lado. Tan alto como la pantalla."
 
 #: setting start-menu
 msgid "Width of the panel."
-msgstr ""
+msgstr "Anchura del panel."
 
 #: setting start-menu
 msgid "Height of the panel."
-msgstr ""
+msgstr "Altura del panel."
 
 #: setting start-menu
 msgid "Programs in one row."
-msgstr ""
+msgstr "Programas en una fila."
 
 #: setting start-menu
 msgid "Show recent"
-msgstr ""
+msgstr "Mostrar recientes"
 
 #: setting start-menu
 msgid "Shows programs you used last."
-msgstr ""
+msgstr "Muestra los programas que usaste por última vez."
 
 #: setting start-menu
 msgid "Programs at the top. Empty uses the pins of the taskbar."
-msgstr ""
+msgstr "Programas en la parte de arriba. Vacío usa los anclados de la barra de tareas."
 
 #: setting search
 msgid "Finding programs, settings and files by typing."
-msgstr ""
+msgstr "Encontrar programas, ajustes y archivos escribiendo."
 
 #: setting search
 msgid "At edge"
-msgstr ""
+msgstr "En el borde"
 
 #: setting search
 msgid "Opens at the upper edge of the screen instead of a little below it."
-msgstr ""
+msgstr "Se abre en el borde superior de la pantalla en lugar de un poco más abajo."
 
 #: setting search
 msgid "Width of the search box."
-msgstr ""
+msgstr "Anchura del cuadro de búsqueda."
 
 #: setting search
 msgid "The most results to show."
-msgstr ""
+msgstr "Cuántos resultados se muestran como máximo."
 
 #: setting search
 msgid "Source"
-msgstr ""
+msgstr "Origen"
 
 #: setting search
 msgid "Where to look, in order of importance."
-msgstr ""
+msgstr "Dónde buscar, por orden de importancia."
+
+#: setting search
+msgid "Installed programs."
+msgstr "Programas instalados."
+
+#: setting search
+msgid "Settings pages and single settings."
+msgstr "Páginas de Ajustes y ajustes sueltos."
+
+#: setting search
+msgid "Your files."
+msgstr "Tus archivos."
+
+#: setting search
+msgid "Calculator"
+msgstr "Calculadora"
+
+#: setting search
+msgid "Sums such as 12*3."
+msgstr "Cuentas como 12*3."
+
+#: setting search
+msgid "Open windows."
+msgstr "Ventanas abiertas."
+
+#: setting search
+msgid "Commands"
+msgstr "Comandos"
+
+#: setting search
+msgid "Commands you can run."
+msgstr "Comandos que puedes ejecutar."
 
 #: setting switcher
 msgid "What appears when you hold Alt and press Tab."
-msgstr ""
+msgstr "Lo que aparece cuando mantienes pulsada Alt y pulsas Tab."
 
 #: setting switcher
 msgid "How windows are shown."
-msgstr ""
+msgstr "Cómo se muestran las ventanas."
+
+#: setting switcher
+msgid "Thumbnails"
+msgstr "Miniaturas"
+
+#: setting switcher
+msgid "Pictures of the windows."
+msgstr "Imágenes de las ventanas."
+
+#: setting switcher
+msgid "Only icons."
+msgstr "Solo iconos."
+
+#: setting switcher
+msgid "Icons and titles, one per line."
+msgstr "Iconos y títulos, uno por línea."
 
 #: setting switcher
 msgid "Scope"
-msgstr ""
+msgstr "Alcance"
 
 #: setting switcher
 msgid "Which windows are shown."
-msgstr ""
+msgstr "Qué ventanas se muestran."
+
+#: setting switcher
+msgid "Windows on this desktop."
+msgstr "Ventanas de este escritorio."
+
+#: setting switcher
+msgid "All desktops"
+msgstr "Todos los escritorios"
+
+#: setting switcher
+msgid "Windows on every desktop."
+msgstr "Ventanas de todos los escritorios."
 
 #: setting switcher
 msgid "Height of the pictures or icons."
-msgstr ""
+msgstr "Altura de las imágenes o los iconos."
 
 #: setting switcher
 msgid "Delay"
-msgstr ""
+msgstr "Retardo"
 
 #: setting switcher
 msgid "Waits this long before showing, so a quick press switches without a flash."
-msgstr ""
+msgstr "Espera este tiempo antes de mostrarse, para que una pulsación rápida cambie sin destello."
 
 #: setting switcher
 msgid "Minimized"
-msgstr ""
+msgstr "Minimizadas"
 
 #: setting switcher
 msgid "Includes minimized windows."
-msgstr ""
+msgstr "Incluye las ventanas minimizadas."
 
 #: setting switcher
 msgid "Opens at the lower edge of the screen instead of in the middle."
-msgstr ""
-
-#: setting overview
-msgid "Overview"
-msgstr ""
+msgstr "Se abre en el borde inferior de la pantalla en lugar de en el centro."
 
 #: setting overview
 msgid "All windows and desktops at a glance."
-msgstr ""
+msgstr "Todas las ventanas y los escritorios de un vistazo."
 
 #: setting overview
 msgid "Shows your desktops in a row."
-msgstr ""
+msgstr "Muestra tus escritorios en una fila."
 
 #: setting overview
 msgid "Desktops position"
-msgstr ""
+msgstr "Posición de los escritorios"
 
 #: setting overview
 msgid "Where the row of desktops is."
-msgstr ""
+msgstr "Dónde está la fila de escritorios."
 
 #: setting overview
 msgid "Gap"
-msgstr ""
+msgstr "Separación"
 
 #: setting overview
 msgid "Space between windows."
-msgstr ""
+msgstr "Espacio entre las ventanas."
 
 #: setting overview
 msgid "Dim"
-msgstr ""
+msgstr "Oscurecer"
 
 #: setting overview
 msgid "How much darker the wallpaper gets."
-msgstr ""
+msgstr "Cuánto se oscurece el fondo de pantalla."
 
 #: setting overview
 msgid "Blur"
-msgstr ""
+msgstr "Desenfoque"
 
 #: setting overview
 msgid "Makes the wallpaper soft behind the windows."
-msgstr ""
+msgstr "Suaviza el fondo de pantalla detrás de las ventanas."
 
 #: setting overview
 msgid "Lets you type to search."
-msgstr ""
+msgstr "Te deja escribir para buscar."
 
 #: setting notifications
 msgid "Messages from programs."
-msgstr ""
+msgstr "Mensajes de los programas."
 
 #: setting notifications
 msgid "Where they appear."
-msgstr ""
+msgstr "Dónde aparecen."
+
+#: setting notifications
+msgid "Bottom right"
+msgstr "Abajo a la derecha"
+
+#: setting notifications
+msgid "Bottom right."
+msgstr "Abajo a la derecha."
+
+#: setting notifications
+msgid "Top right"
+msgstr "Arriba a la derecha"
+
+#: setting notifications
+msgid "Top right."
+msgstr "Arriba a la derecha."
+
+#: setting notifications
+msgid "Bottom left"
+msgstr "Abajo a la izquierda"
+
+#: setting notifications
+msgid "Bottom left."
+msgstr "Abajo a la izquierda."
+
+#: setting notifications
+msgid "Top left"
+msgstr "Arriba a la izquierda"
+
+#: setting notifications
+msgid "Top left."
+msgstr "Arriba a la izquierda."
+
+#: setting notifications
+msgid "Top, in the middle."
+msgstr "Arriba, en el centro."
 
 #: setting notifications
 msgid "Show for"
-msgstr ""
+msgstr "Mostrar durante"
 
 #: setting notifications
 msgid "How long they stay."
-msgstr ""
+msgstr "Cuánto tiempo se quedan."
 
 #: setting notifications
 msgid "At once"
-msgstr ""
+msgstr "A la vez"
 
 #: setting notifications
 msgid "The most that are shown at once."
-msgstr ""
+msgstr "Cuántas se muestran a la vez como máximo."
 
 #: setting notifications
 msgid "Width of a notification."
-msgstr ""
+msgstr "Anchura de una notificación."
 
 #: setting notifications
 msgid "List width"
-msgstr ""
+msgstr "Anchura de la lista"
 
 #: setting notifications
 msgid "Width of the list with all of them and the calendar."
-msgstr ""
+msgstr "Anchura de la lista con todas ellas y el calendario."
 
 #: setting notifications
 msgid "Do not disturb"
-msgstr ""
+msgstr "No molestar"
 
 #: setting notifications
 msgid "Keeps them quiet. They still collect in the notification centre."
-msgstr ""
+msgstr "Las mantiene en silencio. Siguen guardándose en el centro de notificaciones."
 
 #: setting notifications
 msgid "Quiet from"
-msgstr ""
+msgstr "Silencio desde"
 
 #: setting notifications
 msgid "Quiet from this time, such as 22:00. Empty for never."
-msgstr ""
+msgstr "Silencio a partir de esta hora, por ejemplo 22:00. Vacío para nunca."
 
 #: setting notifications
 msgid "Quiet until"
-msgstr ""
+msgstr "Silencio hasta"
 
 #: setting notifications
 msgid "Quiet until this time, such as 07:00."
-msgstr ""
+msgstr "Silencio hasta esta hora, por ejemplo 07:00."
 
 #: setting notifications
 msgid "Always shown"
-msgstr ""
+msgstr "Siempre visibles"
 
 #: setting notifications
 msgid "Programs that may interrupt quiet times too, such as the one your family uses."
-msgstr ""
+msgstr "Programas que pueden interrumpir también las horas de silencio, como el que usa tu familia."
 
 #: setting notifications
 msgid "Never shown"
-msgstr ""
+msgstr "Nunca visibles"
 
 #: setting notifications
 msgid "Programs that never show anything. It still collects in the notification centre."
-msgstr ""
+msgstr "Programas que nunca muestran nada. Siguen guardándose en el centro de notificaciones."
 
 #: setting notifications
 msgid "On lock screen"
-msgstr ""
+msgstr "En la pantalla de bloqueo"
 
 #: setting notifications
 msgid "Shows the text on the lock screen."
-msgstr ""
+msgstr "Muestra el texto en la pantalla de bloqueo."
 
 #: setting quick-settings
 msgid "The panel with network, sound and brightness."
-msgstr ""
+msgstr "El panel con la red, el sonido y el brillo."
 
 #: setting quick-settings
 msgid "Buttons in one row."
-msgstr ""
+msgstr "Botones en una fila."
 
 #: setting quick-settings
 msgid "Round signs"
-msgstr ""
+msgstr "Símbolos redondos"
 
 #: setting quick-settings
 msgid "Puts the sign of each button in a circle with the name beside it."
-msgstr ""
+msgstr "Pone el símbolo de cada botón en un círculo con el nombre al lado."
 
 #: setting quick-settings
 msgid "Mixer"
-msgstr ""
+msgstr "Mezclador"
 
 #: setting quick-settings
 msgid "Shows volume and brightness as upright sliders, like a mixing desk, with the switches beside them."
-msgstr ""
-
-#: setting quick-settings
-msgid "Tile"
-msgstr ""
+msgstr "Muestra el volumen y el brillo como controles verticales, como en una mesa de mezclas, con los interruptores al lado."
 
 #: setting quick-settings
 msgid "Buttons, in order."
-msgstr ""
+msgstr "Los botones, en orden."
+
+#: setting quick-settings
+msgid "Wifi"
+msgstr "Wi-Fi"
+
+#: setting quick-settings
+msgid "Wi-Fi."
+msgstr "Wi-Fi."
+
+#: setting quick-settings
+msgid "Bluetooth."
+msgstr "Bluetooth."
+
+#: setting quick-settings
+msgid "Turns off all radios."
+msgstr "Apaga todas las radios."
+
+#: setting quick-settings
+msgid "Quiet notifications."
+msgstr "Notificaciones en silencio."
+
+#: setting quick-settings
+msgid "Dark mode"
+msgstr "Modo oscuro"
+
+#: setting quick-settings
+msgid "Night light"
+msgstr "Luz nocturna"
+
+#: setting quick-settings
+msgid "Warmer colours in the evening."
+msgstr "Colores más cálidos por la noche."
+
+#: setting quick-settings
+msgid "Power saver"
+msgstr "Ahorro de energía"
+
+#: setting quick-settings
+msgid "Saves battery."
+msgstr "Ahorra batería."
+
+#: setting quick-settings
+msgid "Tiled windows on this desktop."
+msgstr "Ventanas en mosaico en este escritorio."
+
+#: setting quick-settings
+msgid "Keeps the screen on."
+msgstr "Mantiene la pantalla encendida."
+
+#: setting quick-settings
+msgid "Takes a picture of the screen."
+msgstr "Hace una imagen de la pantalla."
 
 #: setting lock-screen
 msgid "What you see when the PC is locked."
-msgstr ""
+msgstr "Lo que ves cuando el PC está bloqueado."
 
 #: setting lock-screen
 msgid "Where the parts are."
-msgstr ""
+msgstr "Dónde están las partes."
+
+#: setting lock-screen
+msgid "Middle"
+msgstr "Centro"
+
+#: setting lock-screen
+msgid "The clock large in the middle, the password below."
+msgstr "El reloj grande en el centro, la contraseña debajo."
+
+#: setting lock-screen
+msgid "The clock at the lower left, the password at the lower right."
+msgstr "El reloj abajo a la izquierda, la contraseña abajo a la derecha."
+
+#: setting lock-screen
+msgid "Top and bottom"
+msgstr "Arriba y abajo"
+
+#: setting lock-screen
+msgid "The clock at the top, the password at the bottom."
+msgstr "El reloj arriba, la contraseña abajo."
+
+#: setting lock-screen
+msgid "Bar"
+msgstr "Franja"
+
+#: setting lock-screen
+msgid "A bar over a third of the screen with everything on it."
+msgstr "Una franja de un tercio de la pantalla con todo en ella."
 
 #: setting lock-screen
 msgid "Picture file. Empty uses your wallpaper."
-msgstr ""
+msgstr "Archivo de imagen. Vacío usa tu fondo de pantalla."
 
 #: setting lock-screen
 msgid "The big clock."
-msgstr ""
+msgstr "El reloj grande."
 
 #: setting lock-screen
 msgid "Date"
-msgstr ""
+msgstr "Fecha"
 
 #: setting lock-screen
 msgid "The date under the clock."
-msgstr ""
+msgstr "La fecha debajo del reloj."
 
 #: setting lock-screen
 msgid "Darkens the picture so text is easy to read."
-msgstr ""
+msgstr "Oscurece la imagen para que el texto se lea bien."
 
 #: setting lock-screen
 msgid "Show name"
-msgstr ""
+msgstr "Mostrar el nombre"
 
 #: setting lock-screen
 msgid "Shows your name."
-msgstr ""
+msgstr "Muestra tu nombre."
 
 #: setting boot-animation
 msgid "What you see while the PC starts."
-msgstr ""
+msgstr "Lo que ves mientras arranca el PC."
 
 #: setting boot-animation
 msgid "Which animation. \"still\" shows the logo without moving."
-msgstr ""
+msgstr "Qué animación. \"still\" muestra el logotipo sin moverse."
 
 #: setting boot-animation
 msgid "Background"
-msgstr ""
+msgstr "Fondo"
 
 #: setting boot-animation
 msgid "Colour behind everything."
-msgstr ""
+msgstr "El color que hay detrás de todo."
 
 #: setting boot-animation
 msgid "Foreground"
-msgstr ""
+msgstr "Primer plano"
 
 #: setting boot-animation
 msgid "Colour of the logo and text."
-msgstr ""
+msgstr "Color del logotipo y del texto."
 
 #: setting boot-animation
 msgid "Accent"
-msgstr ""
+msgstr "Acento"
 
 #: setting boot-animation
 msgid "Colour of the square in the logo."
-msgstr ""
+msgstr "Color del cuadrado del logotipo."
 
 #: setting boot-animation
 msgid "Logo"
-msgstr ""
+msgstr "Logotipo"
 
 #: setting boot-animation
 msgid "Your own picture instead of the name. \"default\" keeps the IterumOS name."
-msgstr ""
+msgstr "Tu propia imagen en lugar del nombre. \"default\" conserva el nombre de IterumOS."
 
 #: setting boot-animation
 msgid "How fast it moves. 1 is normal."
-msgstr ""
+msgstr "A qué velocidad se mueve. 1 es lo normal."
 
 #: setting boot-animation
 msgid "Motion"
-msgstr ""
+msgstr "Movimiento"
 
 #: setting boot-animation
 msgid "Turn off to show the logo without moving."
-msgstr ""
+msgstr "Desactívalo para mostrar el logotipo sin moverse."
 
 #: setting windows
 msgid "Borders, corners, gaps, shadow and see-through windows."
-msgstr ""
+msgstr "Bordes, esquinas, separaciones, sombra y ventanas transparentes."
 
 #: setting windows
 msgid "Corner radius"
-msgstr ""
+msgstr "Radio de las esquinas"
 
 #: setting windows
 msgid "How round window corners are."
-msgstr ""
+msgstr "Cuánto se redondean las esquinas de las ventanas."
 
 #: setting windows
 msgid "Border width"
-msgstr ""
+msgstr "Anchura del borde"
 
 #: setting windows
 msgid "Thickness of the border."
-msgstr ""
+msgstr "Grosor del borde."
 
 #: setting windows
 msgid "Border, current window"
-msgstr ""
+msgstr "Borde, ventana actual"
 
 #: setting windows
 msgid "Border of the current window. Several colours make a gradient. \"accent\" is the accent colour."
-msgstr ""
+msgstr "Borde de la ventana actual. Varios colores forman un degradado. \"accent\" es el color de acento."
 
 #: setting windows
 msgid "Border, other windows"
-msgstr ""
+msgstr "Borde, otras ventanas"
 
 #: setting windows
 msgid "Border of the other windows."
-msgstr ""
+msgstr "Borde de las demás ventanas."
 
 #: setting windows
 msgid "Gap between windows"
-msgstr ""
+msgstr "Separación entre ventanas"
 
 #: setting windows
 msgid "Space between tiled windows."
-msgstr ""
+msgstr "Espacio entre las ventanas en mosaico."
 
 #: setting windows
 msgid "Gap around windows"
-msgstr ""
+msgstr "Separación alrededor de las ventanas"
 
 #: setting windows
 msgid "Space between tiled windows and the edge of the screen."
-msgstr ""
+msgstr "Espacio entre las ventanas en mosaico y el borde de la pantalla."
 
 #: setting windows
 msgid "Smart gaps"
-msgstr ""
+msgstr "Separaciones inteligentes"
 
 #: setting windows
 msgid "Leaves out gaps, border and round corners when there is only one tiled window."
-msgstr ""
+msgstr "Quita las separaciones, el borde y las esquinas redondas cuando solo hay una ventana en mosaico."
 
 #: setting windows
 msgid "Opacity, current window"
-msgstr ""
+msgstr "Opacidad, ventana actual"
 
 #: setting windows
 msgid "How solid the current window is."
-msgstr ""
+msgstr "Lo sólida que es la ventana actual."
 
 #: setting windows
 msgid "Opacity, other windows"
-msgstr ""
+msgstr "Opacidad, otras ventanas"
 
 #: setting windows
 msgid "How solid other windows are."
-msgstr ""
+msgstr "Lo sólidas que son las demás ventanas."
 
 #: setting windows
 msgid "Opacity, fullscreen"
-msgstr ""
+msgstr "Opacidad, pantalla completa"
 
 #: setting windows
 msgid "How solid fullscreen windows are."
-msgstr ""
+msgstr "Lo sólidas que son las ventanas a pantalla completa."
 
 #: setting windows
 msgid "Dim inactive"
-msgstr ""
+msgstr "Oscurecer las inactivas"
 
 #: setting windows
 msgid "Darkens windows that aren't in use."
-msgstr ""
+msgstr "Oscurece las ventanas que no se están usando."
 
 #: setting windows
 msgid "Dim behind dialog"
-msgstr ""
+msgstr "Oscurecer detrás de un diálogo"
 
 #: setting windows
 msgid "Darkens the window behind a question or dialog."
-msgstr ""
+msgstr "Oscurece la ventana que hay detrás de una pregunta o un diálogo."
 
 #: setting windows
 msgid "Shadow"
-msgstr ""
+msgstr "Sombra"
 
 #: setting windows
 msgid "Draws a shadow around windows."
-msgstr ""
+msgstr "Dibuja una sombra alrededor de las ventanas."
 
 #: setting windows
 msgid "Shadow size"
-msgstr ""
+msgstr "Tamaño de la sombra"
 
 #: setting windows
 msgid "How far the shadow reaches."
-msgstr ""
+msgstr "Hasta dónde llega la sombra."
 
 #: setting windows
 msgid "Shadow colour"
-msgstr ""
+msgstr "Color de la sombra"
 
 #: setting windows
 msgid "Colour and strength of the shadow. The last two digits are the strength."
-msgstr ""
+msgstr "Color y fuerza de la sombra. Las dos últimas cifras son la fuerza."
 
 #: setting windows
 msgid "Shadow colour, other windows"
-msgstr ""
+msgstr "Color de la sombra, otras ventanas"
 
 #: setting windows
 msgid "Shadow of windows that aren't in use."
-msgstr ""
+msgstr "Sombra de las ventanas que no se están usando."
 
 #: setting windows
 msgid "Shadow sideways"
-msgstr ""
+msgstr "Sombra hacia un lado"
 
 #: setting windows
 msgid "Moves the shadow sideways."
-msgstr ""
+msgstr "Mueve la sombra hacia un lado."
 
 #: setting windows
 msgid "Shadow down"
-msgstr ""
+msgstr "Sombra hacia abajo"
 
 #: setting windows
 msgid "Moves the shadow down."
-msgstr ""
+msgstr "Mueve la sombra hacia abajo."
 
 #: setting windows
 msgid "Glow"
-msgstr ""
+msgstr "Resplandor"
 
 #: setting windows
 msgid "Lights up the edge of the current window."
-msgstr ""
+msgstr "Ilumina el borde de la ventana actual."
 
 #: setting windows
 msgid "Glow colour"
-msgstr ""
+msgstr "Color del resplandor"
 
 #: setting windows
 msgid "Colour of that light."
-msgstr ""
+msgstr "Color de esa luz."
 
 #: setting windows
 msgid "Blurs what is behind see-through windows and panels."
-msgstr ""
+msgstr "Desenfoca lo que hay detrás de las ventanas transparentes y los paneles."
 
 #: setting windows
 msgid "Blur passes"
-msgstr ""
+msgstr "Pasadas de desenfoque"
 
 #: setting windows
 msgid "How strong the blur is. More passes cost more power."
-msgstr ""
+msgstr "La fuerza del desenfoque. Más pasadas gastan más energía."
 
 #: setting windows
 msgid "Blur size"
-msgstr ""
+msgstr "Tamaño del desenfoque"
 
 #: setting windows
 msgid "How wide the blur spreads."
-msgstr ""
+msgstr "Hasta dónde se extiende el desenfoque."
 
 #: setting windows
 msgid "Blur noise"
-msgstr ""
+msgstr "Ruido del desenfoque"
 
 #: setting windows
 msgid "Fine grain that hides colour steps in the blur."
-msgstr ""
+msgstr "Un grano fino que oculta los saltos de color en el desenfoque."
 
 #: setting windows
 msgid "Blur saturation"
-msgstr ""
+msgstr "Saturación del desenfoque"
 
 #: setting windows
 msgid "Colour strength of the blur."
-msgstr ""
+msgstr "Intensidad del color en el desenfoque."
 
 #: setting windows
 msgid "Focus follows"
-msgstr ""
+msgstr "El foco sigue"
 
 #: setting windows
 msgid "Whether windows need a click to get the focus."
-msgstr ""
+msgstr "Si las ventanas necesitan un clic para recibir el foco."
+
+#: setting windows
+msgid "Click"
+msgstr "Clic"
+
+#: setting windows
+msgid "A window gets the focus when you click it."
+msgstr "Una ventana recibe el foco cuando haces clic en ella."
+
+#: setting windows
+msgid "Hover"
+msgstr "Al pasar"
+
+#: setting windows
+msgid "A window gets the focus when the pointer enters it."
+msgstr "Una ventana recibe el foco cuando el puntero entra en ella."
 
 #: setting windows
 msgid "Raise on focus"
-msgstr ""
+msgstr "Traer al frente con el foco"
 
 #: setting windows
 msgid "Brings a window to the front when it gets the focus."
-msgstr ""
+msgstr "Trae una ventana al frente cuando recibe el foco."
 
 #: setting windows
 msgid "Allow focus stealing"
-msgstr ""
+msgstr "Permitir que roben el foco"
 
 #: setting windows
 msgid "Lets a program take the focus by itself. Otherwise its button lights up."
-msgstr ""
+msgstr "Deja que un programa tome el foco por su cuenta. Si no, se ilumina su botón."
 
 #: setting windows
 msgid "Resize on border"
-msgstr ""
+msgstr "Cambiar el tamaño en el borde"
 
 #: setting windows
 msgid "Resizes by dragging the border."
-msgstr ""
+msgstr "Cambia el tamaño arrastrando el borde."
 
 #: setting windows
 msgid "Resize area"
-msgstr ""
+msgstr "Zona para cambiar el tamaño"
 
 #: setting windows
 msgid "How close to the border counts."
-msgstr ""
+msgstr "A qué distancia del borde cuenta."
 
 #: setting windows
 msgid "Allow tearing"
-msgstr ""
+msgstr "Permitir cortes de imagen"
 
 #: setting windows
 msgid "Lets fullscreen games show frames at once. Less delay, but the picture can tear."
-msgstr ""
+msgstr "Deja que los juegos a pantalla completa muestren las imágenes al instante. Hay menos retardo, pero la imagen puede cortarse."
 
 #: setting windows
 msgid "Swallow terminals"
-msgstr ""
+msgstr "Esconder terminales"
 
 #: setting windows
 msgid "Hides a terminal while a program started from it is open."
-msgstr ""
+msgstr "Oculta un terminal mientras está abierto un programa iniciado desde él."
 
 #: setting title-bar
 msgid "Title bar"
-msgstr ""
+msgstr "Barra de título"
 
 #: setting title-bar
 msgid "The bar at the top of a window with its title and buttons."
-msgstr ""
+msgstr "La barra de arriba de una ventana, con su título y sus botones."
 
 #: setting title-bar
 msgid "Shows title bars. Turn off for a tiling desktop."
-msgstr ""
+msgstr "Muestra las barras de título. Desactívalo para un escritorio en mosaico."
 
 #: setting title-bar
 msgid "How high it is."
-msgstr ""
+msgstr "Qué altura tiene."
 
 #: setting title-bar
 msgid "One row with the program"
-msgstr ""
+msgstr "Una sola fila con el programa"
 
 #: setting title-bar
 msgid "Leaves out the bar on the programs that come with the system. Their own top row takes its place, with the buttons on it."
-msgstr ""
+msgstr "Quita la barra en los programas que vienen con el sistema. Su propia fila superior ocupa su lugar y lleva los botones."
 
 #: setting title-bar
 msgid "Buttons side"
-msgstr ""
+msgstr "Lado de los botones"
 
 #: setting title-bar
 msgid "Which side the buttons are on."
-msgstr ""
+msgstr "En qué lado están los botones."
+
+#: setting title-bar
+msgid "On the right, as in Windows."
+msgstr "A la derecha, como en Windows."
+
+#: setting title-bar
+msgid "On the left, as on a Mac."
+msgstr "A la izquierda, como en un Mac."
 
 #: setting title-bar
 msgid "Button style"
-msgstr ""
+msgstr "Estilo de los botones"
 
 #: setting title-bar
 msgid "How the buttons look."
-msgstr ""
+msgstr "Qué aspecto tienen los botones."
+
+#: setting title-bar
+msgid "Wide buttons with thin symbols."
+msgstr "Botones anchos con símbolos finos."
+
+#: setting title-bar
+msgid "Circles"
+msgstr "Círculos"
+
+#: setting title-bar
+msgid "Small coloured circles."
+msgstr "Pequeños círculos de color."
+
+#: setting title-bar
+msgid "Shapes"
+msgstr "Formas"
+
+#: setting title-bar
+msgid "The shapes of the logo: a thin bar, a square and a circle."
+msgstr "Las formas del logo: una barra fina, un cuadrado y un círculo."
 
 #: setting title-bar
 msgid "Center title"
-msgstr ""
+msgstr "Centrar el título"
 
 #: setting title-bar
 msgid "Puts the title in the middle."
-msgstr ""
+msgstr "Pone el título en el centro."
 
 #: setting title-bar
 msgid "Icon"
-msgstr ""
+msgstr "Icono"
 
 #: setting title-bar
 msgid "Shows the program's icon."
-msgstr ""
+msgstr "Muestra el icono del programa."
 
 #: setting title-bar
 msgid "Double click"
-msgstr ""
+msgstr "Doble clic"
 
 #: setting title-bar
 msgid "What a double click does."
-msgstr ""
+msgstr "Qué hace un doble clic."
+
+#: setting title-bar
+msgid "Makes the window fill the screen."
+msgstr "Hace que la ventana llene la pantalla."
+
+#: setting title-bar
+msgid "Hides the window."
+msgstr "Oculta la ventana."
+
+#: setting title-bar
+msgid "Nothing."
+msgstr "Nada."
 
 #: setting title-bar
 msgid "Button"
-msgstr ""
+msgstr "Botón"
 
 #: setting title-bar
 msgid "The buttons, in order."
-msgstr ""
+msgstr "Los botones, en orden."
+
+#: setting title-bar
+msgid "Fills the screen."
+msgstr "Llena la pantalla."
+
+#: setting title-bar
+msgid "Closes the window."
+msgstr "Cierra la ventana."
 
 #: setting snapping
 msgid "Snapping"
-msgstr ""
+msgstr "Acoplar"
 
 #: setting snapping
 msgid "Snapping windows to edges and corners."
-msgstr ""
+msgstr "Acoplar ventanas a los bordes y las esquinas."
 
 #: setting snapping
 msgid "Snap to the edges"
-msgstr ""
+msgstr "Acoplar a los bordes"
 
 #: setting snapping
 msgid "Snaps a window when you drag it to an edge."
-msgstr ""
+msgstr "Acopla una ventana cuando la arrastras a un borde."
 
 #: setting snapping
 msgid "Distance"
-msgstr ""
+msgstr "Distancia"
 
 #: setting snapping
 msgid "How close to the edge the pointer must be."
-msgstr ""
+msgstr "A qué distancia del borde tiene que estar el puntero."
 
 #: setting snapping
 msgid "Top maximizes"
-msgstr ""
+msgstr "Maximizar arriba"
 
 #: setting snapping
 msgid "Fills the screen when you drag to the top."
-msgstr ""
+msgstr "Llena la pantalla cuando arrastras hacia arriba."
 
 #: setting snapping
 msgid "Suggest"
-msgstr ""
+msgstr "Sugerir"
 
 #: setting snapping
 msgid "Offers your other windows for the empty half."
-msgstr ""
+msgstr "Ofrece tus otras ventanas para la mitad vacía."
 
 #: setting snapping
 msgid "Gap between snapped windows"
-msgstr ""
+msgstr "Separación entre ventanas acopladas"
 
 #: setting snapping
 msgid "Space around snapped windows."
-msgstr ""
+msgstr "Espacio alrededor de las ventanas acopladas."
 
 #: setting snapping
 msgid "To windows"
-msgstr ""
+msgstr "A las ventanas"
 
 #: setting snapping
 msgid "Makes floating windows stick to other windows while you move them."
-msgstr ""
+msgstr "Hace que las ventanas flotantes se peguen a otras mientras las mueves."
 
 #: setting desktops
 msgid "Several desktops for different work."
-msgstr ""
+msgstr "Varios escritorios para trabajos distintos."
 
 #: setting desktops
 msgid "Count"
-msgstr ""
+msgstr "Cantidad"
 
 #: setting desktops
 msgid "How many desktops there are at the start."
-msgstr ""
+msgstr "Cuántos escritorios hay al principio."
 
 #: setting desktops
 msgid "Wrap"
-msgstr ""
+msgstr "Dar la vuelta"
 
 #: setting desktops
 msgid "Going past the last desktop goes to the first."
-msgstr ""
+msgstr "Después del último escritorio se pasa al primero."
 
 #: setting desktops
 msgid "Makes a new desktop when a window moves past the last one, and removes empty ones."
-msgstr ""
+msgstr "Crea un escritorio nuevo cuando una ventana pasa del último y quita los vacíos."
 
 #: setting desktops
 msgid "Back and forth"
-msgstr ""
+msgstr "Ida y vuelta"
 
 #: setting desktops
 msgid "Going to the desktop you are on goes back to the one before."
-msgstr ""
+msgstr "Ir al escritorio en el que ya estás vuelve al anterior."
 
 #: setting desktops
 msgid "Names, in order."
-msgstr ""
-
-#: setting tiling
-msgid "Tiling"
-msgstr ""
+msgstr "Nombres, en orden."
 
 #: setting tiling
 msgid "Arranging windows automatically."
-msgstr ""
+msgstr "Ordenar las ventanas automáticamente."
 
 #: setting tiling
 msgid "How new desktops arrange windows."
-msgstr ""
+msgstr "Cómo ordenan las ventanas los escritorios nuevos."
+
+#: setting tiling
+msgid "Floating"
+msgstr "Flotante"
+
+#: setting tiling
+msgid "Windows go where you put them."
+msgstr "Las ventanas se quedan donde las pones."
+
+#: setting tiling
+msgid "Dwindle"
+msgstr "Espiral"
+
+#: setting tiling
+msgid "Each new window splits the space of the current one."
+msgstr "Cada ventana nueva divide el espacio de la actual."
+
+#: setting tiling
+msgid "Master"
+msgstr "Principal"
+
+#: setting tiling
+msgid "One large main window, the others beside it."
+msgstr "Una ventana principal grande y las demás al lado."
+
+#: setting tiling
+msgid "Scrolling"
+msgstr "Desplazable"
+
+#: setting tiling
+msgid "Columns on an endless strip."
+msgstr "Columnas en una tira sin fin."
+
+#: setting tiling
+msgid "Single"
+msgstr "Única"
+
+#: setting tiling
+msgid "One window at a time, filling the desktop."
+msgstr "Una ventana cada vez, que llena el escritorio."
 
 #: setting tiling
 msgid "Single aspect"
-msgstr ""
+msgstr "Proporción de una sola"
 
 #: setting tiling
 msgid "Limits how wide a single window gets on a wide screen, as width divided by height. 0 for no limit."
-msgstr ""
+msgstr "Limita la anchura de una única ventana en una pantalla ancha, como anchura dividida entre altura. 0 para no limitarla."
 
 #: setting tiling
 msgid "Float dialogs"
-msgstr ""
+msgstr "Diálogos flotantes"
 
 #: setting tiling
 msgid "Dialogs and small fixed windows float above the tiles."
-msgstr ""
+msgstr "Los diálogos y las ventanas pequeñas de tamaño fijo flotan sobre el mosaico."
 
 #: setting tiling
 msgid "Hidden desktop dim"
-msgstr ""
+msgstr "Oscurecer tras el escritorio oculto"
 
 #: setting tiling
 msgid "How dark the desktop gets behind a hidden desktop."
-msgstr ""
+msgstr "Cuánto se oscurece el escritorio detrás de un escritorio oculto."
 
 #: setting tiling
 msgid "Hidden desktop size"
-msgstr ""
+msgstr "Tamaño del escritorio oculto"
 
 #: setting tiling
 msgid "Size of a hidden desktop."
-msgstr ""
+msgstr "Tamaño de un escritorio oculto."
 
 #: setting dwindle
 msgid "Dwindle layout"
-msgstr ""
+msgstr "Disposición en espiral"
 
 #: setting dwindle
 msgid "The layout where each window splits the space of the current one."
-msgstr ""
+msgstr "La disposición en la que cada ventana divide el espacio de la actual."
 
 #: setting dwindle
 msgid "New window"
-msgstr ""
+msgstr "Ventana nueva"
 
 #: setting dwindle
 msgid "Where a new window goes."
-msgstr ""
+msgstr "Dónde se coloca una ventana nueva."
+
+#: setting dwindle
+msgid "Pointer"
+msgstr "Puntero"
+
+#: setting dwindle
+msgid "Where the pointer is."
+msgstr "Donde está el puntero."
+
+#: setting dwindle
+msgid "First"
+msgstr "Primero"
+
+#: setting dwindle
+msgid "Left or above."
+msgstr "A la izquierda o encima."
+
+#: setting dwindle
+msgid "Second"
+msgstr "Segundo"
+
+#: setting dwindle
+msgid "Right or below."
+msgstr "A la derecha o debajo."
 
 #: setting dwindle
 msgid "Split"
-msgstr ""
+msgstr "División"
 
 #: setting dwindle
 msgid "Share of the first window. 0.5 is even."
-msgstr ""
+msgstr "Parte de la primera ventana. 0.5 es a partes iguales."
 
 #: setting dwindle
 msgid "Keep direction"
-msgstr ""
+msgstr "Mantener la dirección"
 
 #: setting dwindle
 msgid "Keeps the direction of a split when sizes change."
-msgstr ""
+msgstr "Mantiene la dirección de una división cuando cambian los tamaños."
 
 #: setting dwindle
 msgid "Width factor"
-msgstr ""
+msgstr "Factor de anchura"
 
 #: setting dwindle
 msgid "Splits side by side only when the space is this many times wider than high."
-msgstr ""
+msgstr "Divide en horizontal solo cuando el espacio es tantas veces más ancho que alto."
 
 #: setting master
 msgid "Main window layout"
-msgstr ""
+msgstr "Disposición con ventana principal"
 
 #: setting master
 msgid "The layout with one large main window."
-msgstr ""
-
-#: setting master
-msgid "Main"
-msgstr ""
+msgstr "La disposición con una ventana principal grande."
 
 #: setting master
 msgid "Where the main window is."
-msgstr ""
+msgstr "Dónde está la ventana principal."
+
+#: setting master
+msgid "On the left."
+msgstr "En el lado izquierdo."
+
+#: setting master
+msgid "On the right."
+msgstr "En el lado derecho."
+
+#: setting master
+msgid "At the top."
+msgstr "En la parte de arriba."
+
+#: setting master
+msgid "At the bottom."
+msgstr "En la parte de abajo."
+
+#: setting master
+msgid "In the middle, others on both sides."
+msgstr "En el centro, con otras a ambos lados."
 
 #: setting master
 msgid "How much of the screen it takes."
-msgstr ""
+msgstr "Qué parte de la pantalla ocupa."
 
 #: setting master
 msgid "How many windows are in the main area."
-msgstr ""
+msgstr "Cuántas ventanas hay en la zona principal."
+
+#: setting master
+msgid "Becomes the main window."
+msgstr "Pasa a ser la ventana principal."
+
+#: setting master
+msgid "Goes to the top of the others."
+msgstr "Se pone encima de las demás."
+
+#: setting master
+msgid "Last"
+msgstr "Al final"
+
+#: setting master
+msgid "Goes to the end."
+msgstr "Va al final."
+
+#: setting master
+msgid "After current"
+msgstr "Tras la actual"
+
+#: setting master
+msgid "Goes after the current window."
+msgstr "Va detrás de la ventana actual."
 
 #: setting master
 msgid "Keep when alone"
-msgstr ""
+msgstr "Mantener si está sola"
 
 #: setting master
 msgid "Keeps the main window's size when it is alone."
-msgstr ""
+msgstr "Mantiene el tamaño de la ventana principal cuando está sola."
 
 #: setting scrolling
 msgid "Scrolling layout"
-msgstr ""
+msgstr "Disposición deslizante"
 
 #: setting scrolling
 msgid "The layout with columns on an endless strip."
-msgstr ""
+msgstr "La disposición con columnas en una tira sin fin."
 
 #: setting scrolling
 msgid "Column width"
-msgstr ""
+msgstr "Anchura de las columnas"
 
 #: setting scrolling
 msgid "Width of a new column, as a share of the screen."
-msgstr ""
+msgstr "Anchura de una columna nueva, como parte de la pantalla."
 
 #: setting scrolling
 msgid "Follow"
-msgstr ""
+msgstr "Seguir"
 
 #: setting scrolling
 msgid "How the strip moves to the current column."
-msgstr ""
+msgstr "Cómo se desplaza la tira hasta la columna actual."
+
+#: setting scrolling
+msgid "Only as far as needed."
+msgstr "Solo lo necesario."
+
+#: setting scrolling
+msgid "Always in the middle."
+msgstr "Siempre en el centro."
 
 #: setting scrolling
 msgid "Fill single"
-msgstr ""
+msgstr "Llenar con una sola"
 
 #: setting scrolling
 msgid "A single column fills the screen."
-msgstr ""
+msgstr "Una única columna llena la pantalla."
 
 #: setting tabs
 msgid "Tabs"
-msgstr ""
+msgstr "Pestañas"
 
 #: setting tabs
 msgid "Windows joined into tabs."
-msgstr ""
+msgstr "Ventanas unidas en pestañas."
 
 #: setting tabs
 msgid "Height of the row of tabs."
-msgstr ""
+msgstr "Altura de la fila de pestañas."
 
 #: setting tabs
 msgid "Titles"
-msgstr ""
+msgstr "Títulos"
 
 #: setting tabs
 msgid "Shows titles on the tabs."
-msgstr ""
+msgstr "Muestra títulos en las pestañas."
 
 #: setting tabs
 msgid "Active"
-msgstr ""
+msgstr "Activa"
 
 #: setting tabs
 msgid "Colour of the current tab."
-msgstr ""
+msgstr "Color de la pestaña actual."
 
 #: setting tabs
 msgid "Inactive"
-msgstr ""
+msgstr "Inactiva"
 
 #: setting tabs
 msgid "Colour of the other tabs."
-msgstr ""
+msgstr "Color de las demás pestañas."
 
 #: setting tabs
 msgid "Locked"
-msgstr ""
+msgstr "Bloqueadas"
 
 #: setting tabs
 msgid "Colour of the current tab when the tabs are locked."
-msgstr ""
+msgstr "Color de la pestaña actual cuando las pestañas están bloqueadas."
 
 #: setting tabs
 msgid "Text active"
-msgstr ""
+msgstr "Texto de la activa"
 
 #: setting tabs
 msgid "Text on the current tab."
-msgstr ""
+msgstr "Texto de la pestaña actual."
 
 #: setting tabs
 msgid "Text inactive"
-msgstr ""
+msgstr "Texto de las inactivas"
 
 #: setting tabs
 msgid "Text on the other tabs."
-msgstr ""
+msgstr "Texto de las demás pestañas."
 
 #: setting tabs
 msgid "Join new"
-msgstr ""
+msgstr "Unir las nuevas"
 
 #: setting tabs
 msgid "New windows join the tabs of the current window."
-msgstr ""
+msgstr "Las ventanas nuevas se unen a las pestañas de la ventana actual."
 
 #: setting tabs
 msgid "Middle click close"
-msgstr ""
+msgstr "Cerrar con el botón central"
 
 #: setting tabs
 msgid "Closes a tab with a middle click."
-msgstr ""
+msgstr "Cierra una pestaña con un clic del botón central."
 
 #: setting animations
 msgid "Animations"
-msgstr ""
+msgstr "Animaciones"
 
 #: setting animations
 msgid "How windows, desktops and panels move."
-msgstr ""
+msgstr "Cómo se mueven las ventanas, los escritorios y los paneles."
 
 #: setting animations
 msgid "Turns all movement on or off."
-msgstr ""
+msgstr "Activa o desactiva todo el movimiento."
 
 #: setting animations
 msgid "Speed of everything. 2 is twice as fast."
-msgstr ""
+msgstr "Velocidad de todo. 2 es el doble de rápido."
 
 #: setting animations
 msgid "Animation"
-msgstr ""
+msgstr "Animación"
 
 #: setting animations
 msgid "Settings for one kind of movement."
-msgstr ""
+msgstr "Ajustes de un tipo de movimiento."
 
 #: setting animations
 msgid "Moment"
-msgstr ""
+msgstr "Momento"
 
 #: setting animations
 msgid "When it plays."
-msgstr ""
+msgstr "Cuándo se reproduce."
+
+#: setting animations
+msgid "Window open"
+msgstr "Abrir ventana"
+
+#: setting animations
+msgid "A window opens."
+msgstr "Se abre una ventana."
+
+#: setting animations
+msgid "Window close"
+msgstr "Cerrar ventana"
+
+#: setting animations
+msgid "A window closes."
+msgstr "Se cierra una ventana."
+
+#: setting animations
+msgid "Window move"
+msgstr "Mover ventana"
+
+#: setting animations
+msgid "A window changes place or size."
+msgstr "Una ventana cambia de sitio o de tamaño."
+
+#: setting animations
+msgid "Window minimize"
+msgstr "Minimizar ventana"
+
+#: setting animations
+msgid "A window is minimized or brought back."
+msgstr "Una ventana se minimiza o vuelve."
+
+#: setting animations
+msgid "Fade"
+msgstr "Fundido"
+
+#: setting animations
+msgid "Windows fade when the focus changes."
+msgstr "Las ventanas se funden cuando cambia el foco."
+
+#: setting animations
+msgid "Border"
+msgstr "Borde"
+
+#: setting animations
+msgid "The border changes colour."
+msgstr "El borde cambia de color."
+
+#: setting animations
+msgid "The desktop changes."
+msgstr "Cambia el escritorio."
+
+#: setting animations
+msgid "A hidden desktop slides in."
+msgstr "Entra deslizándose un escritorio oculto."
+
+#: setting animations
+msgid "The overview opens or closes."
+msgstr "La vista general se abre o se cierra."
+
+#: setting animations
+msgid "A button of the mouse is pressed."
+msgstr "Se pulsa un botón del ratón."
+
+#: setting animations
+msgid "A menu or panel opens or closes."
+msgstr "Un menú o panel se abre o se cierra."
+
+#: setting animations
+msgid "The design, the colours or the wallpaper change."
+msgstr "Cambian el diseño, los colores o el fondo de pantalla."
 
 #: setting animations
 msgid "How it moves."
-msgstr ""
+msgstr "Cómo se mueve."
+
+#: setting animations
+msgid "Default"
+msgstr "Predeterminado"
+
+#: setting animations
+msgid "The usual style for this moment."
+msgstr "El estilo habitual para este momento."
+
+#: setting animations
+msgid "Only gets more or less visible."
+msgstr "Solo se hace más o menos visible."
+
+#: setting animations
+msgid "Slide"
+msgstr "Deslizar"
+
+#: setting animations
+msgid "Slides in from the nearest side."
+msgstr "Entra deslizándose desde el lado más cercano."
+
+#: setting animations
+msgid "Slide horizontal"
+msgstr "Deslizar en horizontal"
+
+#: setting animations
+msgid "Slides from left or right."
+msgstr "Se desliza desde la izquierda o la derecha."
+
+#: setting animations
+msgid "Slide vertical"
+msgstr "Deslizar en vertical"
+
+#: setting animations
+msgid "Slides from top or bottom."
+msgstr "Se desliza desde arriba o abajo."
+
+#: setting animations
+msgid "Grow"
+msgstr "Crecer"
+
+#: setting animations
+msgid "Grows from a slightly smaller size."
+msgstr "Crece desde un tamaño algo menor."
+
+#: setting animations
+msgid "To icon"
+msgstr "Al icono"
+
+#: setting animations
+msgid "Shrinks into its button on the taskbar or Dock. For minimizing."
+msgstr "Encoge hasta su botón en la barra de tareas o el Dock. Para minimizar."
+
+#: setting animations
+msgid "Genie"
+msgstr "Genio"
+
+#: setting animations
+msgid "Is drawn into its button like smoke into a bottle. For minimizing."
+msgstr "Entra en su botón como humo en una botella. Para minimizar."
+
+#: setting animations
+msgid "Drawer"
+msgstr "Cajón"
+
+#: setting animations
+msgid "Slides all the way out from behind the edge or the bar."
+msgstr "Sale por completo de detrás del borde o de la barra."
+
+#: setting animations
+msgid "Unfold"
+msgstr "Desplegar"
+
+#: setting animations
+msgid "Is pulled open from the left. For opening and closing windows."
+msgstr "Se abre tirando desde la izquierda. Para abrir y cerrar ventanas."
+
+#: setting animations
+msgid "Panes"
+msgstr "Láminas"
+
+#: setting animations
+msgid "Slanted panes open side by side. For a new look."
+msgstr "Láminas inclinadas se abren una junto a otra. Para un aspecto nuevo."
+
+#: setting animations
+msgid "Drop"
+msgstr "Gota"
+
+#: setting animations
+msgid "A drop falls where the pointer is and spreads. For a new look."
+msgstr "Una gota cae donde está el puntero y se extiende. Para un aspecto nuevo."
+
+#: setting animations
+msgid "Repeat"
+msgstr "Repetir"
+
+#: setting animations
+msgid "The repeat sign crosses the screen. For a new look."
+msgstr "El signo de repetición cruza la pantalla. Para un aspecto nuevo."
+
+#: setting animations
+msgid "No movement."
+msgstr "Sin movimiento."
 
 #: setting animations
 msgid "Duration"
-msgstr ""
+msgstr "Duración"
 
 #: setting animations
 msgid "How long it takes."
-msgstr ""
+msgstr "Cuánto tarda."
 
 #: setting animations
 msgid "Curve"
-msgstr ""
+msgstr "Curva"
 
 #: setting animations
 msgid "How the speed changes: a built-in name or one of your own curves."
-msgstr ""
+msgstr "Cómo cambia la velocidad: un nombre incluido o una de tus curvas."
 
 #: setting animations
 msgid "For \"grow\": the size it starts from."
-msgstr ""
+msgstr "Para \"grow\": el tamaño del que parte."
 
 #: setting animations
 msgid "Your own curves."
-msgstr ""
+msgstr "Tus propias curvas."
 
 #: setting animations
 msgid "The name to use in an animation."
-msgstr ""
+msgstr "El nombre que se usa en una animación."
 
 #: setting animations
 msgid "X1"
-msgstr ""
+msgstr "X1"
 
 #: setting animations
 msgid "First point, across."
-msgstr ""
+msgstr "Primer punto, en horizontal."
 
 #: setting animations
 msgid "Y1"
-msgstr ""
+msgstr "Y1"
 
 #: setting animations
 msgid "First point, up. Outside 0 to 1 overshoots."
-msgstr ""
+msgstr "Primer punto, en vertical. Fuera de 0 a 1 se pasa del final."
 
 #: setting animations
 msgid "X2"
-msgstr ""
+msgstr "X2"
 
 #: setting animations
 msgid "Second point, across."
-msgstr ""
+msgstr "Segundo punto, en horizontal."
 
 #: setting animations
 msgid "Y2"
-msgstr ""
+msgstr "Y2"
 
 #: setting animations
 msgid "Second point, up."
-msgstr ""
+msgstr "Segundo punto, en vertical."
 
 #: setting animations
 msgid "Spring"
-msgstr ""
+msgstr "Muelle"
 
 #: setting animations
 msgid "Your own springs."
-msgstr ""
+msgstr "Tus propios muelles."
 
 #: setting animations
 msgid "Stiffness"
-msgstr ""
+msgstr "Rigidez"
 
 #: setting animations
 msgid "How strongly it pulls to the end."
-msgstr ""
+msgstr "Con qué fuerza tira hacia el final."
 
 #: setting animations
 msgid "Damping"
-msgstr ""
+msgstr "Amortiguación"
 
 #: setting animations
 msgid "1 stops without swinging. Less swings more."
-msgstr ""
+msgstr "1 se detiene sin oscilar. Con menos oscila más."
 
 #: setting animations
 msgid "Mass"
-msgstr ""
+msgstr "Masa"
 
 #: setting animations
 msgid "How heavy it feels."
-msgstr ""
+msgstr "Lo pesado que se siente."
 
 #: setting parts
 msgid "Single parts"
-msgstr ""
+msgstr "Partes sueltas"
 
 #: setting parts
 msgid "Single parts that look different from the theme, in all programs or in one."
-msgstr ""
+msgstr "Partes sueltas que se ven distintas del tema, en todos los programas o en uno."
 
 #: setting parts
 msgid "Part"
-msgstr ""
+msgstr "Parte"
 
 #: setting parts
 msgid "One kind of part and how it looks."
-msgstr ""
+msgstr "Un tipo de parte y qué aspecto tiene."
 
 #: setting parts
 msgid "Which part."
-msgstr ""
+msgstr "Qué parte."
+
+#: setting parts
+msgid "Buttons."
+msgstr "Botones."
+
+#: setting parts
+msgid "Field"
+msgstr "Campo"
+
+#: setting parts
+msgid "Boxes to type in, for text and for numbers."
+msgstr "Cuadros para escribir, de texto y de números."
+
+#: setting parts
+msgid "Switch"
+msgstr "Interruptor"
+
+#: setting parts
+msgid "Switches. The colour is the one when it is on."
+msgstr "Interruptores. El color es el de cuando está encendido."
+
+#: setting parts
+msgid "Check"
+msgstr "Marca"
+
+#: setting parts
+msgid "Ticks and circles to choose with."
+msgstr "Marcas y círculos para elegir."
+
+#: setting parts
+msgid "Slider"
+msgstr "Deslizador"
+
+#: setting parts
+msgid "The knob of sliders."
+msgstr "El tirador de los deslizadores."
+
+#: setting parts
+msgid "Bars that show how far something is."
+msgstr "Barras que muestran cuánto lleva algo."
+
+#: setting parts
+msgid "Rows of lists and side bars. The colour is that of the chosen row."
+msgstr "Filas de listas y barras laterales. El color es el de la fila elegida."
+
+#: setting parts
+msgid "Menus and what opens over a window."
+msgstr "Menús y lo que se abre sobre una ventana."
+
+#: setting parts
+msgid "Tabs, and groups of buttons of which one is chosen. The colour is that of the chosen one."
+msgstr "Pestañas y grupos de botones de los que se elige uno. El color es el del elegido."
+
+#: setting parts
+msgid "Card"
+msgstr "Tarjeta"
+
+#: setting parts
+msgid "Boxes that hold things that belong together."
+msgstr "Cuadros que reúnen cosas relacionadas."
+
+#: setting parts
+msgid "Tooltip"
+msgstr "Ayuda emergente"
+
+#: setting parts
+msgid "Small help texts under the pointer."
+msgstr "Pequeños textos de ayuda bajo el puntero."
+
+#: setting parts
+msgid "Scroll bar"
+msgstr "Barra de desplazamiento"
+
+#: setting parts
+msgid "Bars for scrolling."
+msgstr "Barras para desplazarse."
+
+#: setting parts
+msgid "Title row"
+msgstr "Fila del título"
+
+#: setting parts
+msgid "The row at the top of a window."
+msgstr "La fila de arriba de una ventana."
+
+#: setting parts
+msgid "Heading"
+msgstr "Encabezado"
+
+#: setting parts
+msgid "Titles and headings."
+msgstr "Títulos y encabezados."
 
 #: setting parts
 msgid "Its colour."
-msgstr ""
+msgstr "Su color."
 
 #: setting parts
 msgid "Text"
-msgstr ""
+msgstr "Texto"
 
 #: setting parts
 msgid "The colour of the text in it."
-msgstr ""
+msgstr "El color del texto que contiene."
 
 #: setting parts
 msgid "How round its corners are."
-msgstr ""
+msgstr "Cuánto se redondean sus esquinas."
 
 #: setting parts
 msgid "Space between its edge and what is in it."
-msgstr ""
-
-#: setting parts
-msgid "Border"
-msgstr ""
+msgstr "Espacio entre su borde y lo que contiene."
 
 #: setting parts
 msgid "Thickness of a line around it."
-msgstr ""
+msgstr "Grosor de una línea a su alrededor."
 
 #: setting parts
 msgid "Border color"
-msgstr ""
+msgstr "Color del borde"
 
 #: setting parts
 msgid "Colour of that line."
-msgstr ""
+msgstr "Color de esa línea."
 
 #: setting parts
 msgid "Font of the text in it."
-msgstr ""
+msgstr "Fuente del texto que contiene."
 
 #: setting parts
 msgid "Size of the text in it."
-msgstr ""
+msgstr "Tamaño del texto que contiene."
 
 #: setting rules
 msgid "Rules"
-msgstr ""
+msgstr "Reglas"
 
 #: setting rules
 msgid "Special treatment for some windows, panels and desktops."
-msgstr ""
+msgstr "Trato especial para algunas ventanas, paneles y escritorios."
 
 #: setting rules
 msgid "Window rule"
-msgstr ""
+msgstr "Regla de ventana"
 
 #: setting rules
 msgid "A rule for windows. When several fit, later ones win."
-msgstr ""
+msgstr "Una regla para ventanas. Si encajan varias, ganan las últimas."
 
 #: setting rules
 msgid "App"
-msgstr ""
+msgstr "Aplicación"
 
 #: setting rules
 msgid "The program. `*` stands for anything, and /…/ is a regular expression."
-msgstr ""
-
-#: setting rules
-msgid "Title"
-msgstr ""
+msgstr "El programa. `*` vale por cualquier cosa, y /…/ es una expresión regular."
 
 #: setting rules
 msgid "The window title. `*` stands for anything."
-msgstr ""
+msgstr "El título de la ventana. `*` vale por cualquier cosa."
 
 #: setting rules
 msgid "Tagged"
-msgstr ""
+msgstr "Con etiqueta"
 
 #: setting rules
 msgid "Only windows with this tag."
-msgstr ""
+msgstr "Solo las ventanas con esta etiqueta."
 
 #: setting rules
 msgid "X11"
-msgstr ""
+msgstr "X11"
 
 #: setting rules
 msgid "Only older programs that use X11, or only the others."
-msgstr ""
+msgstr "Solo los programas antiguos que usan X11, o solo los demás."
 
 #: setting rules
 msgid "Focused"
-msgstr ""
+msgstr "Con el foco"
 
 #: setting rules
 msgid "Only the current window, or only the others."
-msgstr ""
+msgstr "Solo la ventana actual, o solo las demás."
 
 #: setting rules
 msgid "Is floating"
-msgstr ""
+msgstr "Está flotando"
 
 #: setting rules
 msgid "Only floating windows, or only tiled ones."
-msgstr ""
+msgstr "Solo las ventanas flotantes, o solo las que están en mosaico."
 
 #: setting rules
 msgid "On desktop"
-msgstr ""
+msgstr "En el escritorio"
 
 #: setting rules
 msgid "Only windows on this desktop."
-msgstr ""
-
-#: setting rules
-msgid "Floating"
-msgstr ""
+msgstr "Solo las ventanas de este escritorio."
 
 #: setting rules
 msgid "Opens floating, or tiled when off."
-msgstr ""
+msgstr "Se abre flotando, o en mosaico si está desactivado."
 
 #: setting rules
 msgid "Width when it opens."
-msgstr ""
+msgstr "Anchura al abrirse."
 
 #: setting rules
 msgid "Height when it opens."
-msgstr ""
+msgstr "Altura al abrirse."
 
 #: setting rules
 msgid "X"
-msgstr ""
+msgstr "X"
 
 #: setting rules
 msgid "Distance from the left when it opens."
-msgstr ""
+msgstr "Distancia desde la izquierda al abrirse."
 
 #: setting rules
 msgid "Y"
-msgstr ""
+msgstr "Y"
 
 #: setting rules
 msgid "Distance from the top when it opens."
-msgstr ""
-
-#: setting rules
-msgid "Center"
-msgstr ""
+msgstr "Distancia desde arriba al abrirse."
 
 #: setting rules
 msgid "Opens in the middle."
-msgstr ""
+msgstr "Se abre en el centro."
 
 #: setting rules
 msgid "Min width"
-msgstr ""
+msgstr "Anchura mínima"
 
 #: setting rules
 msgid "Smallest width."
-msgstr ""
+msgstr "La anchura más pequeña."
 
 #: setting rules
 msgid "Min height"
-msgstr ""
+msgstr "Altura mínima"
 
 #: setting rules
 msgid "Smallest height."
-msgstr ""
+msgstr "La altura más pequeña."
 
 #: setting rules
 msgid "Max width"
-msgstr ""
+msgstr "Anchura máxima"
 
 #: setting rules
 msgid "Largest width."
-msgstr ""
+msgstr "La anchura más grande."
 
 #: setting rules
 msgid "Max height"
-msgstr ""
+msgstr "Altura máxima"
 
 #: setting rules
 msgid "Largest height."
-msgstr ""
+msgstr "La altura más grande."
 
 #: setting rules
 msgid "Opens on this desktop."
-msgstr ""
-
-#: setting rules
-msgid "Hidden desktop"
-msgstr ""
+msgstr "Se abre en este escritorio."
 
 #: setting rules
 msgid "Opens on this hidden desktop."
-msgstr ""
+msgstr "Se abre en este escritorio oculto."
 
 #: setting rules
 msgid "Opens on this screen."
-msgstr ""
+msgstr "Se abre en esta pantalla."
 
 #: setting rules
 msgid "Maximized"
-msgstr ""
+msgstr "Maximizada"
 
 #: setting rules
 msgid "Opens filling the screen."
-msgstr ""
+msgstr "Se abre llenando la pantalla."
 
 #: setting rules
 msgid "Opens fullscreen."
-msgstr ""
+msgstr "Se abre a pantalla completa."
 
 #: setting rules
 msgid "Focus on open"
-msgstr ""
+msgstr "Foco al abrirse"
 
 #: setting rules
 msgid "Gets the focus when it opens."
-msgstr ""
+msgstr "Recibe el foco cuando se abre."
 
 #: setting rules
 msgid "Focusable"
-msgstr ""
+msgstr "Puede tener el foco"
 
 #: setting rules
 msgid "Can get the focus at all."
-msgstr ""
+msgstr "Si puede recibir el foco en absoluto."
 
 #: setting rules
 msgid "May take the focus by itself later."
-msgstr ""
+msgstr "Puede tomar el foco por su cuenta más tarde."
 
 #: setting rules
 msgid "Stays above other windows."
-msgstr ""
-
-#: setting rules
-msgid "All desktops"
-msgstr ""
+msgstr "Se queda por encima de las demás ventanas."
 
 #: setting rules
 msgid "Shows on every desktop."
-msgstr ""
+msgstr "Aparece en todos los escritorios."
 
 #: setting rules
 msgid "Opacity"
-msgstr ""
+msgstr "Opacidad"
 
 #: setting rules
 msgid "How solid the window is."
-msgstr ""
+msgstr "Lo sólida que es la ventana."
 
 #: setting rules
 msgid "Opacity inactive"
-msgstr ""
+msgstr "Opacidad inactiva"
 
 #: setting rules
 msgid "How solid it is when not in use."
-msgstr ""
+msgstr "Lo sólida que es cuando no se usa."
 
 #: setting rules
 msgid "Border thickness."
-msgstr ""
+msgstr "Grosor del borde."
 
 #: setting rules
 msgid "Border active"
-msgstr ""
+msgstr "Borde activo"
 
 #: setting rules
 msgid "Border colour when in use."
-msgstr ""
+msgstr "Color del borde cuando se usa."
 
 #: setting rules
 msgid "Border inactive"
-msgstr ""
+msgstr "Borde inactivo"
 
 #: setting rules
 msgid "Border colour when not in use."
-msgstr ""
+msgstr "Color del borde cuando no se usa."
 
 #: setting rules
 msgid "How round the corners are."
-msgstr ""
+msgstr "Cuánto se redondean las esquinas."
 
 #: setting rules
 msgid "Shows a title bar."
-msgstr ""
+msgstr "Muestra una barra de título."
 
 #: setting rules
 msgid "Has a shadow."
-msgstr ""
+msgstr "Tiene sombra."
 
 #: setting rules
 msgid "Blurs what is behind it."
-msgstr ""
+msgstr "Desenfoca lo que hay detrás."
 
 #: setting rules
 msgid "Can be darkened when not in use."
-msgstr ""
+msgstr "Puede oscurecerse cuando no se usa."
 
 #: setting rules
 msgid "Dim around"
-msgstr ""
+msgstr "Oscurecer alrededor"
 
 #: setting rules
 msgid "Darkens everything around it."
-msgstr ""
+msgstr "Oscurece todo lo que hay a su alrededor."
 
 #: setting rules
 msgid "Animate"
-msgstr ""
+msgstr "Animar"
 
 #: setting rules
 msgid "Moves when it opens and closes."
-msgstr ""
+msgstr "Se mueve al abrirse y al cerrarse."
 
 #: setting rules
 msgid "Hide from sharing"
-msgstr ""
+msgstr "Ocultar al compartir"
 
 #: setting rules
 msgid "Is left out when the screen is recorded or shared."
-msgstr ""
+msgstr "No aparece cuando se graba o se comparte la pantalla."
 
 #: setting rules
 msgid "Keep awake"
-msgstr ""
+msgstr "Mantener despierto"
 
 #: setting rules
 msgid "Keeps the screen on while it is visible."
-msgstr ""
+msgstr "Mantiene la pantalla encendida mientras está visible."
 
 #: setting rules
 msgid "May show frames at once in fullscreen. Less delay, but the picture can tear."
-msgstr ""
+msgstr "Puede mostrar las imágenes al instante a pantalla completa. Hay menos retardo, pero la imagen puede cortarse."
 
 #: setting rules
 msgid "Keep aspect"
-msgstr ""
+msgstr "Mantener la proporción"
 
 #: setting rules
 msgid "Keeps its shape when you resize it."
-msgstr ""
+msgstr "Conserva su forma cuando cambias su tamaño."
 
 #: setting rules
 msgid "Allow grabbing keys"
-msgstr ""
+msgstr "Permitir que tome las teclas"
 
 #: setting rules
 msgid "May take all shortcuts, as virtual machines do."
-msgstr ""
+msgstr "Puede quedarse con todos los atajos, como hacen las máquinas virtuales."
 
 #: setting rules
 msgid "Scroll speed"
-msgstr ""
+msgstr "Velocidad de desplazamiento"
 
 #: setting rules
 msgid "Scroll speed in this window."
-msgstr ""
+msgstr "Velocidad de desplazamiento en esta ventana."
 
 #: setting rules
 msgid "Tag"
-msgstr ""
+msgstr "Etiqueta"
 
 #: setting rules
 msgid "Gives the window a tag that other rules and commands can use."
-msgstr ""
+msgstr "Da a la ventana una etiqueta que pueden usar otras reglas y órdenes."
 
 #: setting rules
 msgid "Panel rule"
-msgstr ""
+msgstr "Regla de panel"
 
 #: setting rules
 msgid "A rule for panels."
-msgstr ""
+msgstr "Una regla para paneles."
 
 #: setting rules
 msgid "The panel's name. `iterumctl panels` lists them. `*` stands for anything."
-msgstr ""
+msgstr "El nombre del panel. `iterumctl panels` los enumera. `*` vale por cualquier cosa."
 
 #: setting rules
 msgid "Blur from opacity"
-msgstr ""
+msgstr "Desenfocar a partir de la opacidad"
 
 #: setting rules
 msgid "Leaves out the blur where the panel is less solid than this."
-msgstr ""
+msgstr "Quita el desenfoque donde el panel es menos sólido que esto."
 
 #: setting rules
 msgid "Dim behind"
-msgstr ""
+msgstr "Oscurecer detrás"
 
 #: setting rules
 msgid "Darkens everything behind it."
-msgstr ""
+msgstr "Oscurece todo lo que hay detrás."
 
 #: setting rules
 msgid "Order"
-msgstr ""
+msgstr "Orden"
 
 #: setting rules
 msgid "Higher panels take their space first."
-msgstr ""
+msgstr "Los paneles con más prioridad ocupan su espacio primero."
 
 #: setting rules
 msgid "Desktop rule"
-msgstr ""
+msgstr "Regla de escritorio"
 
 #: setting rules
 msgid "A rule for one desktop."
-msgstr ""
+msgstr "Una regla para un escritorio."
 
 #: setting rules
 msgid "The desktop's number or name."
-msgstr ""
+msgstr "El número o el nombre del escritorio."
 
 #: setting rules
 msgid "How it arranges windows."
-msgstr ""
+msgstr "Cómo ordena las ventanas."
 
 #: setting rules
 msgid "Gap inner"
-msgstr ""
+msgstr "Separación interior"
 
 #: setting rules
 msgid "Gap outer"
-msgstr ""
+msgstr "Separación exterior"
 
 #: setting rules
 msgid "Space around tiled windows."
-msgstr ""
+msgstr "Espacio alrededor de las ventanas en mosaico."
 
 #: setting rules
 msgid "Windows have a shadow."
-msgstr ""
+msgstr "Las ventanas tienen sombra."
 
 #: setting rules
 msgid "Windows have title bars."
-msgstr ""
+msgstr "Las ventanas tienen barras de título."
 
 #: setting rules
 msgid "The screen it is on."
-msgstr ""
+msgstr "La pantalla en la que está."
 
 #: setting rules
 msgid "When empty"
-msgstr ""
+msgstr "Cuando está vacío"
 
 #: setting rules
 msgid "A command that runs the first time you go there while it is empty."
-msgstr ""
+msgstr "Una orden que se ejecuta la primera vez que vas allí mientras está vacío."
 
 #: setting shortcuts
 msgid "Keys and mouse buttons that do something everywhere."
-msgstr ""
+msgstr "Teclas y botones del ratón que hacen algo en todas partes."
 
 #: setting shortcuts
 msgid "Input"
-msgstr ""
+msgstr "Entrada"
 
 #: setting shortcuts
 msgid "Shortcut"
-msgstr ""
+msgstr "Atajo"
 
 #: setting shortcuts
 msgid "One shortcut."
-msgstr ""
+msgstr "Un atajo."
 
 #: setting shortcuts
 msgid "The keys, such as Super+E. Super is the Windows key."
-msgstr ""
+msgstr "Las teclas, por ejemplo Super+E. Super es la tecla Windows."
 
 #: setting shortcuts
 msgid "When it happens."
-msgstr ""
+msgstr "Cuándo ocurre."
+
+#: setting shortcuts
+msgid "When the keys go down."
+msgstr "Cuando se pulsan las teclas."
+
+#: setting shortcuts
+msgid "Release"
+msgstr "Soltar"
+
+#: setting shortcuts
+msgid "When the keys go up again."
+msgstr "Cuando se sueltan las teclas."
+
+#: setting shortcuts
+msgid "Long press"
+msgstr "Pulsación larga"
+
+#: setting shortcuts
+msgid "When the keys are held for half a second."
+msgstr "Cuando las teclas se mantienen medio segundo."
 
 #: setting shortcuts
 msgid "Only works in this mode. Empty for the normal one."
-msgstr ""
-
-#: setting shortcuts
-msgid "Action"
-msgstr ""
+msgstr "Solo funciona en este modo. Vacío para el normal."
 
 #: setting shortcuts
 msgid "What it does."
-msgstr ""
+msgstr "Lo que hace."
+
+#: setting shortcuts
+msgid "Does nothing. Turns off a shortcut from the theme."
+msgstr "No hace nada. Desactiva un atajo del tema."
+
+#: setting shortcuts
+msgid "Opens a program, or a new window of it. Uses `app`."
+msgstr "Abre un programa, o una ventana nueva de él. Usa `app`."
+
+#: setting shortcuts
+msgid "Open pinned"
+msgstr "Abrir anclado"
+
+#: setting shortcuts
+msgid "Opens, focuses or minimizes a program pinned to the taskbar or Dock."
+msgstr "Abre, muestra o minimiza un programa anclado a la barra de tareas o al Dock."
+
+#: setting shortcuts
+msgid "Runs a command. Uses `run`."
+msgstr "Ejecuta un comando. Usa `run`."
+
+#: setting shortcuts
+msgid "Quit app"
+msgstr "Cerrar el programa"
+
+#: setting shortcuts
+msgid "Closes every window of the program."
+msgstr "Cierra todas las ventanas del programa."
+
+#: setting shortcuts
+msgid "Ends a program that doesn't answer. Unsaved work is lost."
+msgstr "Termina un programa que no responde. Lo no guardado se pierde."
+
+#: setting shortcuts
+msgid "Hides the window. It stays in the taskbar."
+msgstr "Oculta la ventana. Sigue en la barra de tareas."
+
+#: setting shortcuts
+msgid "Hide app"
+msgstr "Ocultar el programa"
+
+#: setting shortcuts
+msgid "Hides every window of the program."
+msgstr "Oculta todas las ventanas del programa."
+
+#: setting shortcuts
+msgid "Hide others"
+msgstr "Ocultar las demás"
+
+#: setting shortcuts
+msgid "Hides all other windows."
+msgstr "Oculta todas las demás ventanas."
+
+#: setting shortcuts
+msgid "Makes the window fill the screen, or puts it back."
+msgstr "Hace que la ventana llene la pantalla, o la devuelve a su sitio."
+
+#: setting shortcuts
+msgid "Puts a snapped or maximized window back to its earlier size."
+msgstr "Devuelve a una ventana ajustada o maximizada su tamaño anterior."
+
+#: setting shortcuts
+msgid "Fills the screen without borders, title or taskbar."
+msgstr "Llena la pantalla sin bordes, título ni barra de tareas."
+
+#: setting shortcuts
+msgid "Snap"
+msgstr "Ajustar"
+
+#: setting shortcuts
+msgid "Snaps the window to a side. Pressing on moves it through halves and quarters."
+msgstr "Ajusta la ventana a un lado. Si sigues pulsando, pasa por mitades y cuartos."
+
+#: setting shortcuts
+msgid "Shows the layouts a window can snap into."
+msgstr "Muestra las disposiciones a las que se puede ajustar una ventana."
+
+#: setting shortcuts
+msgid "Puts the window in the middle of the screen."
+msgstr "Pone la ventana en el centro de la pantalla."
+
+#: setting shortcuts
+msgid "Toggle floating"
+msgstr "Libre o en mosaico"
+
+#: setting shortcuts
+msgid "Switches the window between floating and tiled."
+msgstr "Cambia la ventana entre libre y en mosaico."
+
+#: setting shortcuts
+msgid "Keeps the window above others."
+msgstr "Mantiene la ventana encima de las demás."
+
+#: setting shortcuts
+msgid "Shows the window on every desktop."
+msgstr "Muestra la ventana en todos los escritorios."
+
+#: setting shortcuts
+msgid "Focus"
+msgstr "Foco"
+
+#: setting shortcuts
+msgid "Moves the focus to another window."
+msgstr "Pasa el foco a otra ventana."
+
+#: setting shortcuts
+msgid "Move"
+msgstr "Mover"
+
+#: setting shortcuts
+msgid "Moves the window. Tiled windows change places. Uses `amount` in pixels when floating. A place such as 240,120, counted from the upper left corner of the screen, works for floating windows."
+msgstr "Mueve la ventana. Las que están en mosaico cambian de sitio. Las libres se mueven `amount` píxeles. Con las libres sirve también un lugar como 240,120, contado desde la esquina superior izquierda de la pantalla."
+
+#: setting shortcuts
+msgid "Resize"
+msgstr "Cambiar tamaño"
+
+#: setting shortcuts
+msgid "Makes the window larger or smaller on one side. Uses `amount` in pixels. A size such as 800x600 works for floating windows."
+msgstr "Agranda o encoge la ventana por un lado, `amount` píxeles. Con ventanas libres sirve también un tamaño como 800x600."
+
+#: setting shortcuts
+msgid "Swap"
+msgstr "Intercambiar"
+
+#: setting shortcuts
+msgid "Swaps the window with another one."
+msgstr "Intercambia la ventana con otra."
+
+#: setting shortcuts
+msgid "Drag move"
+msgstr "Mover con el ratón"
+
+#: setting shortcuts
+msgid "Moves the window with the mouse while the button is held. For mouse shortcuts."
+msgstr "Mueve la ventana con el ratón mientras se mantiene el botón. Para atajos de ratón."
+
+#: setting shortcuts
+msgid "Drag resize"
+msgstr "Cambiar tamaño con el ratón"
+
+#: setting shortcuts
+msgid "Resizes the window with the mouse while the button is held. For mouse shortcuts."
+msgstr "Cambia el tamaño de la ventana con el ratón mientras se mantiene el botón. Para atajos de ratón."
+
+#: setting shortcuts
+msgid "Goes to a desktop."
+msgstr "Va a un escritorio."
+
+#: setting shortcuts
+msgid "Makes a new desktop and goes there."
+msgstr "Crea un escritorio nuevo y va a él."
+
+#: setting shortcuts
+msgid "Close desktop"
+msgstr "Cerrar escritorio"
+
+#: setting shortcuts
+msgid "Closes the desktop. Its windows move to the one before it."
+msgstr "Cierra el escritorio. Sus ventanas pasan al anterior."
+
+#: setting shortcuts
+msgid "Move to desktop"
+msgstr "Llevar a un escritorio"
+
+#: setting shortcuts
+msgid "Moves the window to a desktop and follows it."
+msgstr "Lleva la ventana a un escritorio y va con ella."
+
+#: setting shortcuts
+msgid "Send to desktop"
+msgstr "Enviar a un escritorio"
+
+#: setting shortcuts
+msgid "Moves the window to a desktop and stays here."
+msgstr "Lleva la ventana a un escritorio y se queda aquí."
+
+#: setting shortcuts
+msgid "Shows or hides a named desktop that slides over the current one."
+msgstr "Muestra u oculta un escritorio con nombre que se desliza sobre el actual."
+
+#: setting shortcuts
+msgid "Move to hidden desktop"
+msgstr "Mover al escritorio oculto"
+
+#: setting shortcuts
+msgid "Moves the window to a hidden desktop."
+msgstr "Lleva la ventana a un escritorio oculto."
+
+#: setting shortcuts
+msgid "Focus screen"
+msgstr "Cambiar de pantalla"
+
+#: setting shortcuts
+msgid "Moves the focus to another screen."
+msgstr "Pasa el foco a otra pantalla."
+
+#: setting shortcuts
+msgid "Move to screen"
+msgstr "Mover a una pantalla"
+
+#: setting shortcuts
+msgid "Moves the window to another screen."
+msgstr "Lleva la ventana a otra pantalla."
+
+#: setting shortcuts
+msgid "Move desktop to screen"
+msgstr "Escritorio a otra pantalla"
+
+#: setting shortcuts
+msgid "Moves the whole desktop to another screen."
+msgstr "Lleva todo el escritorio a otra pantalla."
+
+#: setting shortcuts
+msgid "Minimizes everything, or brings it back."
+msgstr "Minimiza todo, o lo devuelve."
+
+#: setting shortcuts
+msgid "Changes how windows are arranged on this desktop."
+msgstr "Cambia cómo se ordenan las ventanas en este escritorio."
+
+#: setting shortcuts
+msgid "Toggle split"
+msgstr "Girar la división"
+
+#: setting shortcuts
+msgid "Turns the split next to the window from side by side to stacked, or back."
+msgstr "Cambia la división junto a la ventana de lado a lado a una sobre otra, o al revés."
+
+#: setting shortcuts
+msgid "Next split"
+msgstr "Próxima división"
+
+#: setting shortcuts
+msgid "Chooses where the next window opens."
+msgstr "Elige dónde se abre la próxima ventana."
+
+#: setting shortcuts
+msgid "Main size"
+msgstr "Tamaño principal"
+
+#: setting shortcuts
+msgid "Changes the share of the main area. Uses `amount`, such as 0.05 or -0.05."
+msgstr "Cambia la parte de la zona principal. Usa `amount`, como 0.05 o -0.05."
+
+#: setting shortcuts
+msgid "Main count"
+msgstr "Ventanas principales"
+
+#: setting shortcuts
+msgid "Puts one more, or one fewer, window in the main area. Uses `amount`."
+msgstr "Pone una ventana más, o una menos, en la zona principal. Usa `amount`."
+
+#: setting shortcuts
+msgid "Make main"
+msgstr "Hacer principal"
+
+#: setting shortcuts
+msgid "Makes this the main window."
+msgstr "Convierte esta en la ventana principal."
+
+#: setting shortcuts
+msgid "Makes a column wider or narrower in the scrolling layout. Uses `amount`."
+msgstr "Ensancha o estrecha una columna de la disposición desplazable. Usa `amount`."
+
+#: setting shortcuts
+msgid "Toggle tabs"
+msgstr "Activar pestañas"
+
+#: setting shortcuts
+msgid "Joins windows into tabs, or takes them apart."
+msgstr "Une ventanas en pestañas, o las separa."
+
+#: setting shortcuts
+msgid "Goes to the next tab."
+msgstr "Va a la pestaña siguiente."
+
+#: setting shortcuts
+msgid "Goes to the previous tab."
+msgstr "Va a la pestaña anterior."
+
+#: setting shortcuts
+msgid "Move into tabs"
+msgstr "Meter en pestañas"
+
+#: setting shortcuts
+msgid "Moves the window into the tabs beside it."
+msgstr "Mete la ventana en las pestañas de al lado."
+
+#: setting shortcuts
+msgid "Move out of tabs"
+msgstr "Sacar de pestañas"
+
+#: setting shortcuts
+msgid "Takes the window out of its tabs."
+msgstr "Saca la ventana de sus pestañas."
+
+#: setting shortcuts
+msgid "Lock tabs"
+msgstr "Bloquear pestañas"
+
+#: setting shortcuts
+msgid "Keeps other windows from joining these tabs."
+msgstr "Impide que otras ventanas entren en estas pestañas."
+
+#: setting shortcuts
+msgid "Switches to the next window, with previews while the key is held."
+msgstr "Cambia a la ventana siguiente, con vistas previas mientras se mantiene la tecla."
+
+#: setting shortcuts
+msgid "Switch apps"
+msgstr "Cambiar de programa"
+
+#: setting shortcuts
+msgid "Switches between programs instead of windows."
+msgstr "Cambia entre programas en lugar de ventanas."
+
+#: setting shortcuts
+msgid "Switch app windows"
+msgstr "Ventanas del programa"
+
+#: setting shortcuts
+msgid "Switches between windows of the current program."
+msgstr "Cambia entre ventanas del programa actual."
+
+#: setting shortcuts
+msgid "Shows all windows and desktops."
+msgstr "Muestra todas las ventanas y escritorios."
+
+#: setting shortcuts
+msgid "App overview"
+msgstr "Vista del programa"
+
+#: setting shortcuts
+msgid "Shows all windows of the current program."
+msgstr "Muestra todas las ventanas del programa actual."
+
+#: setting shortcuts
+msgid "Opens or closes the Start menu."
+msgstr "Abre o cierra el menú Inicio."
+
+#: setting shortcuts
+msgid "App grid"
+msgstr "Cuadrícula de programas"
+
+#: setting shortcuts
+msgid "Shows all programs on the whole screen."
+msgstr "Muestra todos los programas a pantalla completa."
+
+#: setting shortcuts
+msgid "Toggle dock"
+msgstr "Mostrar el Dock"
+
+#: setting shortcuts
+msgid "Shows or hides the Dock or taskbar."
+msgstr "Muestra u oculta el Dock o la barra de tareas."
+
+#: setting shortcuts
+msgid "Opens search."
+msgstr "Abre la búsqueda."
+
+#: setting shortcuts
+msgid "Run dialog"
+msgstr "Ejecutar"
+
+#: setting shortcuts
+msgid "Opens the box for running a command."
+msgstr "Abre el cuadro para ejecutar un comando."
+
+#: setting shortcuts
+msgid "Opens the panel with network, sound and brightness."
+msgstr "Abre el panel con red, sonido y brillo."
+
+#: setting shortcuts
+msgid "Notification center"
+msgstr "Notificaciones"
+
+#: setting shortcuts
+msgid "Opens notifications and the calendar."
+msgstr "Abre las notificaciones y el calendario."
+
+#: setting shortcuts
+msgid "Opens the list of copied things."
+msgstr "Abre la lista de lo copiado."
+
+#: setting shortcuts
+msgid "Emoji picker"
+msgstr "Selector de emoji"
+
+#: setting shortcuts
+msgid "Opens the emoji picker."
+msgstr "Abre el selector de emoji."
+
+#: setting shortcuts
+msgid "Opens the menu with system tools."
+msgstr "Abre el menú con herramientas del sistema."
+
+#: setting shortcuts
+msgid "Opens Settings."
+msgstr "Abre Ajustes."
+
+#: setting shortcuts
+msgid "Customize"
+msgstr "Personalizar"
+
+#: setting shortcuts
+msgid "Lets you select a part of the desktop and change it."
+msgstr "Te deja elegir una parte del escritorio y cambiarla."
+
+#: setting shortcuts
+msgid "Desktop menu"
+msgstr "Menú del escritorio"
+
+#: setting shortcuts
+msgid "Opens the menu of the empty desktop."
+msgstr "Abre el menú del escritorio vacío."
+
+#: setting shortcuts
+msgid "Shows every shortcut and what it does."
+msgstr "Muestra todos los atajos y lo que hacen."
+
+#: setting shortcuts
+msgid "Starts the short tour of the desktop again."
+msgstr "Empieza otra vez el recorrido breve por el escritorio."
+
+#: setting shortcuts
+msgid "Screen keyboard"
+msgstr "Teclado en pantalla"
+
+#: setting shortcuts
+msgid "Shows or hides a keyboard on the screen, for touch or a mouse."
+msgstr "Muestra u oculta un teclado en la pantalla, para usar con el dedo o el ratón."
+
+#: setting shortcuts
+msgid "Screen reader"
+msgstr "Lector de pantalla"
+
+#: setting shortcuts
+msgid "Reads aloud what is on the screen, or stops doing it."
+msgstr "Lee en voz alta lo que hay en la pantalla, o deja de hacerlo."
+
+#: setting shortcuts
+msgid "Display mode"
+msgstr "Modo de pantalla"
+
+#: setting shortcuts
+msgid "Chooses what several screens show."
+msgstr "Elige qué muestran varias pantallas."
+
+#: setting shortcuts
+msgid "Opens the menu for a window."
+msgstr "Abre el menú de una ventana."
+
+#: setting shortcuts
+msgid "Locks the PC."
+msgstr "Bloquea el PC."
+
+#: setting shortcuts
+msgid "Power menu"
+msgstr "Menú de apagado"
+
+#: setting shortcuts
+msgid "Shows sleep, restart and shut down."
+msgstr "Muestra suspender, reiniciar y apagar."
+
+#: setting shortcuts
+msgid "Puts the PC to sleep."
+msgstr "Suspende el PC."
+
+#: setting shortcuts
+msgid "Closes everything and goes back to the login screen."
+msgstr "Cierra todo y vuelve a la pantalla de inicio de sesión."
+
+#: setting shortcuts
+msgid "Volume up"
+msgstr "Subir volumen"
+
+#: setting shortcuts
+msgid "Makes sound louder."
+msgstr "Sube el sonido."
+
+#: setting shortcuts
+msgid "Volume down"
+msgstr "Bajar volumen"
+
+#: setting shortcuts
+msgid "Makes sound quieter."
+msgstr "Baja el sonido."
+
+#: setting shortcuts
+msgid "Volume mute"
+msgstr "Silenciar"
+
+#: setting shortcuts
+msgid "Turns sound off or on."
+msgstr "Apaga o enciende el sonido."
+
+#: setting shortcuts
+msgid "Microphone mute"
+msgstr "Silenciar micrófono"
+
+#: setting shortcuts
+msgid "Turns the microphone off or on."
+msgstr "Apaga o enciende el micrófono."
+
+#: setting shortcuts
+msgid "Brightness up"
+msgstr "Subir brillo"
+
+#: setting shortcuts
+msgid "Makes the screen brighter."
+msgstr "Da más brillo a la pantalla."
+
+#: setting shortcuts
+msgid "Brightness down"
+msgstr "Bajar brillo"
+
+#: setting shortcuts
+msgid "Makes the screen darker."
+msgstr "Quita brillo a la pantalla."
+
+#: setting shortcuts
+msgid "Media play"
+msgstr "Reproducir"
+
+#: setting shortcuts
+msgid "Plays or pauses music and video."
+msgstr "Reproduce o pausa música y vídeo."
+
+#: setting shortcuts
+msgid "Media next"
+msgstr "Pista siguiente"
+
+#: setting shortcuts
+msgid "Goes to the next track."
+msgstr "Va a la pista siguiente."
+
+#: setting shortcuts
+msgid "Media previous"
+msgstr "Pista anterior"
+
+#: setting shortcuts
+msgid "Goes to the previous track."
+msgstr "Va a la pista anterior."
+
+#: setting shortcuts
+msgid "Switches to the next keyboard layout."
+msgstr "Cambia a la siguiente distribución del teclado."
+
+#: setting shortcuts
+msgid "Makes everything on the screen larger, around the pointer. Uses `amount`."
+msgstr "Agranda todo en la pantalla, alrededor del puntero. Usa `amount`."
+
+#: setting shortcuts
+msgid "Screens off"
+msgstr "Apagar pantallas"
+
+#: setting shortcuts
+msgid "Turns screens off until a key is pressed."
+msgstr "Apaga las pantallas hasta que se pulse una tecla."
+
+#: setting shortcuts
+msgid "Switches to another set of shortcuts. No name goes back to the normal set."
+msgstr "Cambia a otro grupo de atajos. Sin nombre vuelve al normal."
+
+#: setting shortcuts
+msgid "Send keys"
+msgstr "Enviar teclas"
+
+#: setting shortcuts
+msgid "Presses other keys in the current program."
+msgstr "Pulsa otras teclas en el programa actual."
+
+#: setting shortcuts
+msgid "Type text"
+msgstr "Escribir texto"
+
+#: setting shortcuts
+msgid "Types a text into the current program."
+msgstr "Escribe un texto en el programa actual."
+
+#: setting shortcuts
+msgid "Reload config"
+msgstr "Recargar configuración"
+
+#: setting shortcuts
+msgid "Reads the config files again. Normally this happens by itself."
+msgstr "Lee otra vez los archivos de configuración. Normalmente ocurre solo."
 
 #: setting shortcuts
 msgid "To"
-msgstr ""
+msgstr "A"
 
 #: setting shortcuts
 msgid "Direction, desktop or name the action uses."
-msgstr ""
+msgstr "Dirección, escritorio o nombre que usa la acción."
 
 #: setting shortcuts
 msgid "The program to open."
-msgstr ""
+msgstr "El programa que se abre."
 
 #: setting shortcuts
 msgid "The command to run."
-msgstr ""
+msgstr "La orden que se ejecuta."
 
 #: setting shortcuts
 msgid "Amount"
-msgstr ""
+msgstr "Cantidad"
 
 #: setting shortcuts
 msgid "How much, for actions that need a number."
-msgstr ""
-
-#: setting shortcuts
-msgid "Repeat"
-msgstr ""
+msgstr "Cuánto, para las acciones que necesitan un número."
 
 #: setting shortcuts
 msgid "Repeats while the keys are held."
-msgstr ""
+msgstr "Se repite mientras se mantienen pulsadas las teclas."
 
 #: setting shortcuts
 msgid "Also works on the lock screen."
-msgstr ""
+msgstr "También funciona en la pantalla de bloqueo."
 
 #: setting shortcuts
 msgid "Pass"
-msgstr ""
+msgstr "Dejar pasar"
 
 #: setting shortcuts
 msgid "The program gets the keys too."
-msgstr ""
-
-#: setting shortcuts
-msgid "Always"
-msgstr ""
+msgstr "El programa también recibe las teclas."
 
 #: setting shortcuts
 msgid "Works even when a program, such as a virtual machine, takes all keys."
-msgstr ""
+msgstr "Funciona incluso cuando un programa, como una máquina virtual, toma todas las teclas."
 
 #: setting shortcuts
 msgid "Your own words for it, shown in the list of shortcuts."
-msgstr ""
+msgstr "Tus propias palabras para él, que aparecen en la lista de atajos."
+
+#: setting shortcuts
+msgid "Then"
+msgstr "Después"
+
+#: setting shortcuts
+msgid "What happens after it, one by one: an action and what it needs, such as \"desktop 2\", \"open firefox\", \"run make\" or \"wait 1\"."
+msgstr "Lo que pasa después, una cosa tras otra: una acción y lo que necesita, como «desktop 2», «open firefox», «run make» o «wait 1»."
 
 #: setting gestures
 msgid "Gestures"
-msgstr ""
+msgstr "Gestos"
 
 #: setting gestures
 msgid "Touchpad gestures."
-msgstr ""
+msgstr "Gestos del panel táctil."
 
 #: setting gestures
 msgid "Gesture"
-msgstr ""
+msgstr "Gesto"
 
 #: setting gestures
 msgid "One gesture."
-msgstr ""
+msgstr "Un gesto."
 
 #: setting gestures
 msgid "The movement."
-msgstr ""
+msgstr "El movimiento."
+
+#: setting gestures
+msgid "Swipe left"
+msgstr "Deslizar a la izquierda"
+
+#: setting gestures
+msgid "Fingers move left."
+msgstr "Los dedos van a la izquierda."
+
+#: setting gestures
+msgid "Swipe right"
+msgstr "Deslizar a la derecha"
+
+#: setting gestures
+msgid "Fingers move right."
+msgstr "Los dedos van a la derecha."
+
+#: setting gestures
+msgid "Swipe up"
+msgstr "Deslizar hacia arriba"
+
+#: setting gestures
+msgid "Fingers move up."
+msgstr "Los dedos van hacia arriba."
+
+#: setting gestures
+msgid "Swipe down"
+msgstr "Deslizar hacia abajo"
+
+#: setting gestures
+msgid "Fingers move down."
+msgstr "Los dedos van hacia abajo."
+
+#: setting gestures
+msgid "Pinch in"
+msgstr "Pellizcar"
+
+#: setting gestures
+msgid "Fingers come together."
+msgstr "Los dedos se juntan."
+
+#: setting gestures
+msgid "Pinch out"
+msgstr "Separar"
+
+#: setting gestures
+msgid "Fingers move apart."
+msgstr "Los dedos se separan."
 
 #: setting gestures
 msgid "Fingers"
-msgstr ""
+msgstr "Dedos"
 
 #: setting gestures
 msgid "Number of fingers."
-msgstr ""
+msgstr "Número de dedos."
 
 #: setting gestures
 msgid "Keys that must be held, such as Super. Empty for none."
-msgstr ""
+msgstr "Teclas que hay que mantener pulsadas, como Super. Vacío para ninguna."
 
 #: setting hot-corners
 msgid "Hot corners"
-msgstr ""
+msgstr "Esquinas activas"
 
 #: setting hot-corners
 msgid "Starts something when the pointer touches a corner of the screen."
-msgstr ""
-
-#: setting hot-corners
-msgid "Top left"
-msgstr ""
+msgstr "Inicia algo cuando el puntero toca una esquina de la pantalla."
 
 #: setting hot-corners
 msgid "Top left corner."
-msgstr ""
-
-#: setting hot-corners
-msgid "Top right"
-msgstr ""
+msgstr "Esquina superior izquierda."
 
 #: setting hot-corners
 msgid "Top right corner."
-msgstr ""
-
-#: setting hot-corners
-msgid "Bottom left"
-msgstr ""
+msgstr "Esquina superior derecha."
 
 #: setting hot-corners
 msgid "Bottom left corner."
-msgstr ""
-
-#: setting hot-corners
-msgid "Bottom right"
-msgstr ""
+msgstr "Esquina inferior izquierda."
 
 #: setting hot-corners
 msgid "Bottom right corner."
-msgstr ""
+msgstr "Esquina inferior derecha."
 
 #: setting hot-corners
 msgid "How long the pointer must stay there."
-msgstr ""
+msgstr "Cuánto tiempo tiene que quedarse allí el puntero."
 
 #: setting sound
 msgid "Speakers and microphones: what the system remembers about them. The devices themselves are above."
-msgstr ""
+msgstr "Altavoces y micrófonos: lo que el sistema recuerda de ellos. Los dispositivos están más arriba."
 
 #: setting sound
 msgid "Pause when unplugged"
-msgstr ""
+msgstr "Pausar al desenchufar"
 
 #: setting sound
 msgid "Pauses music when the headphones in use are unplugged, so that it doesn't go on through the speakers."
-msgstr ""
+msgstr "Pausa la música cuando se desenchufan los auriculares que se están usando, para que no siga por los altavoces."
 
 #: setting sound
 msgid "Noise removal"
-msgstr ""
+msgstr "Eliminar ruido"
 
 #: setting sound
 msgid "Takes steady noise out of the microphone, each time you log in."
-msgstr ""
+msgstr "Quita el ruido constante del micrófono cada vez que inicias sesión."
 
 #: setting sound
 msgid "Together"
-msgstr ""
+msgstr "Juntos"
 
 #: setting sound
 msgid "Outputs that play the same sound together, each time you log in. The names are in `iterumctl sound --json`."
-msgstr ""
+msgstr "Salidas que reproducen juntas el mismo sonido cada vez que inicias sesión. Los nombres están en `iterumctl sound --json`."
 
 #: setting sound
 msgid "Hidden devices"
-msgstr ""
+msgstr "Dispositivos ocultos"
 
 #: setting sound
 msgid "Devices that aren't shown."
-msgstr ""
+msgstr "Dispositivos que no se muestran."
 
 #: setting drives
 msgid "USB sticks, cards and disks on a cable."
-msgstr ""
+msgstr "Memorias USB, tarjetas y discos conectados por cable."
 
 #: setting drives
 msgid "When plugged in"
-msgstr ""
+msgstr "Al conectarlo"
 
 #: setting drives
 msgid "What happens when one is plugged in."
-msgstr ""
+msgstr "Qué ocurre cuando se conecta uno."
+
+#: setting drives
+msgid "Tell"
+msgstr "Avisar"
+
+#: setting drives
+msgid "Connects it and says so, with a button that opens it."
+msgstr "Lo conecta y lo dice, con un botón que lo abre."
+
+#: setting drives
+msgid "Connects it and opens it in Files."
+msgstr "Lo conecta y lo abre en Archivos."
+
+#: setting drives
+msgid "Connects it silently."
+msgstr "Lo conecta sin decir nada."
+
+#: setting drives
+msgid "Leaves it alone until it is opened in Files."
+msgstr "Lo deja como está hasta que se abre en Archivos."
 
 #: setting drives
 msgid "Warn when nearly full"
-msgstr ""
+msgstr "Avisar cuando esté casi lleno"
 
 #: setting drives
 msgid "Says so in time, before a drive is full."
-msgstr ""
+msgstr "Lo avisa a tiempo, antes de que se llene una unidad."
 
 #: setting backup
 msgid "Copies of your files on another drive."
-msgstr ""
+msgstr "Copias de tus archivos en otra unidad."
 
 #: setting backup
 msgid "By itself"
-msgstr ""
+msgstr "Por sí sola"
 
 #: setting backup
 msgid "How often it runs by itself, whenever the drive is connected."
-msgstr ""
+msgstr "Con qué frecuencia se hace sola, siempre que la unidad esté conectada."
+
+#: setting backup
+msgid "Only when you start it."
+msgstr "Solo cuando la inicias."
+
+#: setting backup
+msgid "Daily"
+msgstr "A diario"
+
+#: setting backup
+msgid "Each day."
+msgstr "Cada día."
+
+#: setting backup
+msgid "Weekly"
+msgstr "Cada semana"
+
+#: setting backup
+msgid "Each week."
+msgstr "Todas las semanas."
 
 #: setting backup
 msgid "What is kept. Folders are in your home folder, unless they begin with a stroke."
-msgstr ""
+msgstr "Lo que se guarda. Las carpetas están en tu carpeta personal, salvo que empiecen con una barra."
 
 #: setting backup
 msgid "Leave out"
-msgstr ""
+msgstr "Excluir"
 
 #: setting backup
 msgid "What isn't kept, such as *.iso. Caches and the trash never are."
-msgstr ""
+msgstr "Lo que no se guarda, como *.iso. Las cachés y la papelera nunca se guardan."
 
 #: setting backup
 msgid "Where it goes: a folder on another drive, or an address for restic such as sftp:me@server:/backup."
-msgstr ""
+msgstr "Adónde va: una carpeta en otra unidad, o una dirección para restic como sftp:me@server:/backup."
 
 #: setting addons
 msgid "Small extras for the bar that anyone can make. Each can do only what you allowed."
-msgstr ""
+msgstr "Pequeños extras para la barra que cualquiera puede hacer. Cada uno puede hacer solo lo que has permitido."
 
 #: setting addons
 msgid "Switched on"
-msgstr ""
+msgstr "Activados"
 
 #: setting addons
 msgid "The add-ons that are switched on, in the order they stand on the bar."
-msgstr ""
+msgstr "Los complementos que están activados, en el orden en que aparecen en la barra."
 
 #: setting addons
 msgid "Allowed"
-msgstr ""
+msgstr "Permitido"
 
 #: setting addons
 msgid "What each may do: its name, a kind and what it is for, such as \"weather network api.example.org\"."
-msgstr ""
+msgstr "Lo que puede hacer cada uno: su nombre, un tipo y para qué es, como \"weather network api.example.org\"."
 
-#: setting screen-reader
-msgid "Screen reader"
-msgstr ""
+#: setting addons
+msgid "Those that stand on the desktop instead of the bar: the name, and how far from the left and from the top, each from 0 to 100, such as \"world-clock 90 10\"."
+msgstr "Los que están en el escritorio en lugar de en la barra: el nombre y la distancia desde la izquierda y desde arriba, cada una de 0 a 100, como \"world-clock 90 10\"."
 
 #: setting screen-reader
 msgid "Reads aloud what is on the screen. It is Orca, the one most people on Linux use."
-msgstr ""
+msgstr "Lee en voz alta lo que hay en la pantalla. Es Orca, el que usa la mayoría en Linux."
 
 #: setting screen-reader
 msgid "Reads aloud where you are, what you type and what changes."
-msgstr ""
+msgstr "Lee en voz alta dónde estás, lo que escribes y lo que cambia."
 
 #: setting keyboard
 msgid "Layout and repeat of the keyboard."
-msgstr ""
+msgstr "Distribución y repetición del teclado."
 
 #: setting keyboard
 msgid "Layouts, separated by commas, such as us,de."
-msgstr ""
+msgstr "Distribuciones separadas por comas, como us,es."
 
 #: setting keyboard
 msgid "Variant"
-msgstr ""
+msgstr "Variante"
 
 #: setting keyboard
 msgid "Variant of each layout, such as dvorak. Usually empty."
-msgstr ""
+msgstr "Variante de cada distribución, como dvorak. Normalmente vacío."
 
 #: setting keyboard
 msgid "Options"
-msgstr ""
+msgstr "Opciones"
 
 #: setting keyboard
 msgid "Extra options, such as ctrl:nocaps to use Caps Lock as Ctrl."
-msgstr ""
+msgstr "Opciones adicionales, como ctrl:nocaps para usar Bloq Mayús como Ctrl."
 
 #: setting keyboard
 msgid "Repeat delay"
-msgstr ""
+msgstr "Retardo de repetición"
 
 #: setting keyboard
 msgid "How long to hold a key before it repeats."
-msgstr ""
+msgstr "Cuánto hay que mantener pulsada una tecla para que se repita."
 
 #: setting keyboard
 msgid "Repeat rate"
-msgstr ""
+msgstr "Velocidad de repetición"
 
 #: setting keyboard
 msgid "How often a held key repeats each second. 0 turns it off."
-msgstr ""
+msgstr "Cuántas veces por segundo se repite una tecla mantenida. 0 lo desactiva."
 
 #: setting keyboard
 msgid "Num lock"
-msgstr ""
+msgstr "Bloq Num"
 
 #: setting keyboard
 msgid "Turns Num Lock on at the start."
-msgstr ""
+msgstr "Activa Bloq Num al principio."
 
 #: setting keyboard
 msgid "Mac Cmd key"
-msgstr ""
+msgstr "Tecla Cmd de Mac"
 
 #: setting keyboard
 msgid "Makes one key next to the space bar work like Cmd on a Mac: Cmd+C copies, Cmd+V pastes."
-msgstr ""
+msgstr "Hace que una tecla junto a la barra espaciadora funcione como Cmd en un Mac: Cmd+C copia y Cmd+V pega."
+
+#: setting keyboard
+msgid "Off."
+msgstr "Apagado."
+
+#: setting keyboard
+msgid "Alt"
+msgstr "Alt"
+
+#: setting keyboard
+msgid "The Alt key, which is where Cmd is on a Mac."
+msgstr "La tecla Alt, que está donde Cmd en un Mac."
+
+#: setting keyboard
+msgid "Super"
+msgstr "Super"
+
+#: setting keyboard
+msgid "The Windows key."
+msgstr "La tecla Windows."
 
 #: setting keyboard
 msgid "Sticky keys"
-msgstr ""
+msgstr "Teclas adhesivas"
 
 #: setting keyboard
 msgid "Ctrl, Alt and Shift stay pressed after a tap until the next key, so that nobody has to hold two at once."
-msgstr ""
+msgstr "Ctrl, Alt y Mayús quedan pulsadas tras un toque hasta la tecla siguiente, para que nadie tenga que mantener dos a la vez."
 
 #: setting mouse
 msgid "Mouse"
-msgstr ""
+msgstr "Ratón"
 
 #: setting mouse
 msgid "Pointer speed, buttons and wheel."
-msgstr ""
+msgstr "Velocidad del puntero, botones y rueda."
 
 #: setting mouse
 msgid "Pointer speed. 0 is normal."
-msgstr ""
+msgstr "Velocidad del puntero. 0 es lo normal."
 
 #: setting mouse
 msgid "Acceleration"
-msgstr ""
+msgstr "Aceleración"
 
 #: setting mouse
 msgid "Whether faster movement goes further."
-msgstr ""
+msgstr "Si un movimiento más rápido llega más lejos."
+
+#: setting mouse
+msgid "Adaptive"
+msgstr "Adaptable"
+
+#: setting mouse
+msgid "Faster movement goes further."
+msgstr "Un movimiento más rápido llega más lejos."
+
+#: setting mouse
+msgid "Always the same distance. Preferred for games."
+msgstr "Siempre la misma distancia. Preferido para juegos."
 
 #: setting mouse
 msgid "Natural scroll"
-msgstr ""
+msgstr "Desplazamiento natural"
 
 #: setting mouse
 msgid "Scrolling moves the page like paper, as on a Mac."
-msgstr ""
+msgstr "El desplazamiento mueve la página como si fuera papel, como en un Mac."
 
 #: setting mouse
 msgid "How far one wheel step scrolls. 1 is normal."
-msgstr ""
+msgstr "Cuánto desplaza un paso de la rueda. 1 es lo normal."
 
 #: setting mouse
 msgid "Left handed"
-msgstr ""
+msgstr "Para zurdos"
 
 #: setting mouse
 msgid "Swaps the left and right button."
-msgstr ""
+msgstr "Intercambia el botón izquierdo y el derecho."
 
 #: setting mouse
 msgid "Middle click paste"
-msgstr ""
+msgstr "Pegar con el botón central"
 
 #: setting mouse
 msgid "The middle button pastes selected text."
-msgstr ""
+msgstr "El botón central pega el texto seleccionado."
 
 #: setting touchpad
 msgid "Touchpad"
-msgstr ""
+msgstr "Panel táctil"
 
 #: setting touchpad
 msgid "Tapping, scrolling and speed of the touchpad."
-msgstr ""
+msgstr "Toques, desplazamiento y velocidad del panel táctil."
 
 #: setting touchpad
 msgid "Turns the touchpad on."
-msgstr ""
+msgstr "Activa el panel táctil."
 
 #: setting touchpad
 msgid "Off with mouse"
-msgstr ""
+msgstr "Desactivar con ratón"
 
 #: setting touchpad
 msgid "Turns the touchpad off while a mouse is connected."
-msgstr ""
+msgstr "Desactiva el panel táctil mientras hay un ratón conectado."
 
 #: setting touchpad
 msgid "Tap to click"
-msgstr ""
+msgstr "Tocar para hacer clic"
 
 #: setting touchpad
 msgid "A light tap is a click."
-msgstr ""
+msgstr "Un toque ligero es un clic."
 
 #: setting touchpad
 msgid "Tap and drag"
-msgstr ""
+msgstr "Tocar y arrastrar"
 
 #: setting touchpad
 msgid "Tap, then move to drag."
-msgstr ""
+msgstr "Toca y luego mueve para arrastrar."
 
 #: setting touchpad
 msgid "Scrolling moves the page like paper."
-msgstr ""
+msgstr "El desplazamiento mueve la página como si fuera papel."
 
 #: setting touchpad
 msgid "How far scrolling goes. 1 is normal."
-msgstr ""
+msgstr "Hasta dónde llega el desplazamiento. 1 es lo normal."
 
 #: setting touchpad
 msgid "Scroll"
-msgstr ""
+msgstr "Desplazamiento"
 
 #: setting touchpad
 msgid "How to scroll."
-msgstr ""
+msgstr "Cómo desplazarse."
 
 #: setting touchpad
-msgid "Click"
-msgstr ""
+msgid "Two fingers"
+msgstr "Dos dedos"
+
+#: setting touchpad
+msgid "Two fingers."
+msgstr "Con dos dedos."
+
+#: setting touchpad
+msgid "Edge"
+msgstr "Borde"
+
+#: setting touchpad
+msgid "One finger at the right edge."
+msgstr "Un dedo en el borde derecho."
+
+#: setting touchpad
+msgid "No scrolling."
+msgstr "Sin desplazamiento."
 
 #: setting touchpad
 msgid "How to right click."
-msgstr ""
+msgstr "Cómo hacer clic derecho."
+
+#: setting touchpad
+msgid "Two fingers for a right click, three for the middle."
+msgstr "Dos dedos para el clic derecho, tres para el central."
+
+#: setting touchpad
+msgid "The lower right corner is the right button."
+msgstr "La esquina inferior derecha es el botón derecho."
 
 #: setting touchpad
 msgid "Off while typing"
-msgstr ""
+msgstr "Desactivar al escribir"
 
 #: setting touchpad
 msgid "Ignores the touchpad while you type."
-msgstr ""
+msgstr "No hace caso del panel táctil mientras escribes."
 
 #: setting touchpad
 msgid "Swipe distance"
-msgstr ""
+msgstr "Distancia del gesto"
 
 #: setting touchpad
 msgid "How far fingers must swipe for a gesture."
-msgstr ""
+msgstr "Cuánto tienen que deslizarse los dedos para un gesto."
 
 #: setting devices
 msgid "Different settings for one device."
-msgstr ""
+msgstr "Ajustes distintos para un dispositivo."
 
 #: setting devices
 msgid "One device."
-msgstr ""
+msgstr "Un dispositivo."
 
 #: setting devices
 msgid "The name of the device. `iterumctl devices` lists them."
-msgstr ""
+msgstr "El nombre del dispositivo. `iterumctl devices` los enumera."
 
 #: setting devices
 msgid "Turns the device on or off."
-msgstr ""
+msgstr "Activa o desactiva el dispositivo."
 
 #: setting devices
 msgid "Keyboard layout."
-msgstr ""
+msgstr "Distribución del teclado."
 
 #: setting devices
 msgid "Keyboard layout variant."
-msgstr ""
+msgstr "Variante de la distribución del teclado."
 
 #: setting devices
 msgid "Keyboard options."
-msgstr ""
+msgstr "Opciones del teclado."
 
 #: setting devices
 msgid "Pointer speed."
-msgstr ""
+msgstr "Velocidad del puntero."
 
 #: setting devices
 msgid "How far scrolling goes."
-msgstr ""
+msgstr "Hasta dónde llega el desplazamiento."
 
 #: setting devices
 msgid "Swaps the buttons."
-msgstr ""
-
-#: setting pointer
-msgid "Pointer"
-msgstr ""
+msgstr "Intercambia los botones."
 
 #: setting pointer
 msgid "How the pointer looks and behaves."
-msgstr ""
+msgstr "Qué aspecto tiene el puntero y cómo se comporta."
 
 #: setting pointer
 msgid "Pointer set."
-msgstr ""
+msgstr "Conjunto de punteros."
 
 #: setting pointer
 msgid "Size of the pointer."
-msgstr ""
+msgstr "Tamaño del puntero."
 
 #: setting pointer
 msgid "Hide after"
-msgstr ""
+msgstr "Ocultar después de"
 
 #: setting pointer
 msgid "Hides the pointer after this many seconds without moving. 0 for never."
-msgstr ""
+msgstr "Oculta el puntero después de estos segundos sin moverse. 0 para nunca."
 
 #: setting pointer
 msgid "Hide while typing"
-msgstr ""
+msgstr "Ocultar al escribir"
 
 #: setting pointer
 msgid "Hides the pointer while you type."
-msgstr ""
+msgstr "Oculta el puntero mientras escribes."
 
 #: setting pointer
 msgid "Follow focus"
-msgstr ""
+msgstr "Seguir el foco"
 
 #: setting pointer
 msgid "Moves the pointer to a window when the keyboard changes the focus."
-msgstr ""
+msgstr "Mueve el puntero a una ventana cuando el teclado cambia el foco."
 
 #: setting pointer
 msgid "Zoom step"
-msgstr ""
+msgstr "Paso de ampliación"
 
 #: setting pointer
 msgid "How much larger one zoom step makes the screen."
-msgstr ""
+msgstr "Cuánto agranda la pantalla un paso de ampliación."
 
 #: setting screens
 msgid "Resolution, size and place of your screens."
-msgstr ""
+msgstr "Resolución, tamaño y lugar de tus pantallas."
 
 #: setting screens
 msgid "One screen."
-msgstr ""
+msgstr "Una pantalla."
 
 #: setting screens
 msgid "The connection, such as DP-1, or the maker and model. `*` is every other screen."
-msgstr ""
+msgstr "La conexión, como DP-1, o el fabricante y el modelo. `*` son todas las demás pantallas."
 
 #: setting screens
 msgid "Turns the screen on."
-msgstr ""
+msgstr "Enciende la pantalla."
 
 #: setting screens
 msgid "Resolution and refresh rate, such as 1920x1080@144. \"best\" chooses for you."
-msgstr ""
+msgstr "Resolución y frecuencia, como 1920x1080@144. \"best\" elige por ti."
 
 #: setting screens
 msgid "Scale"
-msgstr ""
+msgstr "Escala"
 
 #: setting screens
 msgid "Size of everything. 0 chooses for you."
-msgstr ""
+msgstr "Tamaño de todo. 0 elige por ti."
 
 #: setting screens
 msgid "Place, such as 1920,0. \"auto\" puts it to the right of the others."
-msgstr ""
+msgstr "Lugar, como 1920,0. \"auto\" la pone a la derecha de las demás."
 
 #: setting screens
 msgid "Rotation"
-msgstr ""
+msgstr "Rotación"
 
 #: setting screens
 msgid "Turns the picture."
-msgstr ""
+msgstr "Gira la imagen."
+
+#: setting screens
+msgid "Normal"
+msgstr "Normal"
+
+#: setting screens
+msgid "Not turned."
+msgstr "Sin girar."
+
+#: setting screens
+msgid "90"
+msgstr "90"
+
+#: setting screens
+msgid "A quarter to the left."
+msgstr "Un cuarto a la izquierda."
+
+#: setting screens
+msgid "180"
+msgstr "180"
+
+#: setting screens
+msgid "Upside down."
+msgstr "Boca abajo."
+
+#: setting screens
+msgid "270"
+msgstr "270"
+
+#: setting screens
+msgid "A quarter to the right."
+msgstr "Un cuarto a la derecha."
+
+#: setting screens
+msgid "Flipped"
+msgstr "Reflejada"
+
+#: setting screens
+msgid "Mirrored."
+msgstr "Como en un espejo."
 
 #: setting screens
 msgid "Mirror"
-msgstr ""
+msgstr "Duplicar"
 
 #: setting screens
 msgid "Shows the same as this screen."
-msgstr ""
+msgstr "Muestra lo mismo que esta pantalla."
 
 #: setting screens
 msgid "Variable refresh"
-msgstr ""
+msgstr "Frecuencia variable"
 
 #: setting screens
 msgid "Lets the screen follow the speed of games and video."
-msgstr ""
+msgstr "Deja que la pantalla siga la velocidad de los juegos y los vídeos."
+
+#: setting screens
+msgid "Never."
+msgstr "Nunca."
+
+#: setting screens
+msgid "Always."
+msgstr "Siempre."
+
+#: setting screens
+msgid "Only for fullscreen programs."
+msgstr "Solo para programas a pantalla completa."
 
 #: setting screens
 msgid "Uses this screen as the main one."
-msgstr ""
+msgstr "Usa esta pantalla como la principal."
 
 #: setting screens
 msgid "Reserve top"
-msgstr ""
+msgstr "Reservar arriba"
 
 #: setting screens
 msgid "Keeps this many pixels free at the top."
-msgstr ""
+msgstr "Mantiene libres estos píxeles en la parte de arriba."
 
 #: setting screens
 msgid "Reserve bottom"
-msgstr ""
+msgstr "Reservar abajo"
 
 #: setting screens
 msgid "Keeps this many pixels free at the bottom."
-msgstr ""
+msgstr "Mantiene libres estos píxeles en la parte de abajo."
 
 #: setting screens
 msgid "Reserve left"
-msgstr ""
+msgstr "Reservar a la izquierda"
 
 #: setting screens
 msgid "Keeps this many pixels free on the left."
-msgstr ""
+msgstr "Mantiene libres estos píxeles a la izquierda."
 
 #: setting screens
 msgid "Reserve right"
-msgstr ""
+msgstr "Reservar a la derecha"
 
 #: setting screens
 msgid "Keeps this many pixels free on the right."
-msgstr ""
+msgstr "Mantiene libres estos píxeles a la derecha."
 
 #: setting power
 msgid "When the screen turns off and the PC sleeps."
-msgstr ""
+msgstr "Cuándo se apaga la pantalla y cuándo se suspende el PC."
 
 #: setting power
 msgid "Lock after"
-msgstr ""
+msgstr "Bloquear después de"
 
 #: setting power
 msgid "Locks after this many minutes without use. 0 for never."
-msgstr ""
+msgstr "Bloquea después de estos minutos sin uso. 0 para nunca."
 
 #: setting power
 msgid "Screen off after"
-msgstr ""
+msgstr "Apagar la pantalla después de"
 
 #: setting power
 msgid "Turns the screen off after this many minutes. 0 for never."
-msgstr ""
+msgstr "Apaga la pantalla después de estos minutos. 0 para nunca."
 
 #: setting power
 msgid "Sleep after, plugged in"
-msgstr ""
+msgstr "Suspender después de, enchufado"
 
 #: setting power
 msgid "Sleeps after this many minutes when plugged in. 0 for never."
-msgstr ""
+msgstr "Se suspende después de estos minutos cuando está enchufado. 0 para nunca."
 
 #: setting power
 msgid "Sleep after, on battery"
-msgstr ""
+msgstr "Suspender después de, con batería"
 
 #: setting power
 msgid "Sleeps after this many minutes on battery. 0 for never."
-msgstr ""
+msgstr "Se suspende después de estos minutos con batería. 0 para nunca."
 
 #: setting power
 msgid "Lid"
-msgstr ""
+msgstr "Tapa"
 
 #: setting power
 msgid "What closing the lid does."
-msgstr ""
+msgstr "Qué ocurre al cerrar la tapa."
+
+#: setting power
+msgid "Screen off"
+msgstr "Pantalla apagada"
+
+#: setting power
+msgid "Turns the screen off."
+msgstr "Apaga la pantalla."
+
+#: setting power
+msgid "Shuts the PC down."
+msgstr "Apaga el PC."
+
+#: setting power
+msgid "Shows a menu."
+msgstr "Muestra un menú."
 
 #: setting power
 msgid "What the power button does."
-msgstr ""
+msgstr "Qué hace el botón de encendido."
 
 #: setting automation
 msgid "Automation"
-msgstr ""
+msgstr "Automatización"
 
 #: setting automation
 msgid "Things that happen by themselves."
-msgstr ""
+msgstr "Cosas que ocurren por sí solas."
 
 #: setting automation
 msgid "When something happens, do something."
-msgstr ""
+msgstr "Cuando ocurre algo, hacer algo."
 
 #: setting automation
 msgid "Event"
-msgstr ""
+msgstr "Suceso"
 
 #: setting automation
 msgid "What must happen."
-msgstr ""
+msgstr "Qué tiene que ocurrir."
+
+#: setting automation
+msgid "Login"
+msgstr "Inicio de sesión"
+
+#: setting automation
+msgid "You logged in and the desktop is ready."
+msgstr "Has iniciado sesión y el escritorio está listo."
+
+#: setting automation
+msgid "A window opened."
+msgstr "Se abrió una ventana."
+
+#: setting automation
+msgid "A window closed."
+msgstr "Se cerró una ventana."
+
+#: setting automation
+msgid "Window focus"
+msgstr "Ventana con foco"
+
+#: setting automation
+msgid "Another window got the focus."
+msgstr "Otra ventana recibió el foco."
+
+#: setting automation
+msgid "Fullscreen start"
+msgstr "Empieza pantalla completa"
+
+#: setting automation
+msgid "A window became fullscreen."
+msgstr "Una ventana pasó a pantalla completa."
+
+#: setting automation
+msgid "Fullscreen end"
+msgstr "Termina pantalla completa"
+
+#: setting automation
+msgid "A window left fullscreen."
+msgstr "Una ventana dejó la pantalla completa."
+
+#: setting automation
+msgid "Desktop change"
+msgstr "Cambio de escritorio"
+
+#: setting automation
+msgid "You went to another desktop."
+msgstr "Has ido a otro escritorio."
+
+#: setting automation
+msgid "Screen connect"
+msgstr "Pantalla conectada"
+
+#: setting automation
+msgid "A screen was connected."
+msgstr "Se conectó una pantalla."
+
+#: setting automation
+msgid "Screen disconnect"
+msgstr "Pantalla desconectada"
+
+#: setting automation
+msgid "A screen was disconnected."
+msgstr "Se desconectó una pantalla."
+
+#: setting automation
+msgid "The PC was locked."
+msgstr "Se bloqueó el PC."
+
+#: setting automation
+msgid "The PC was unlocked."
+msgstr "Se desbloqueó el PC."
+
+#: setting automation
+msgid "Lid close"
+msgstr "Tapa cerrada"
+
+#: setting automation
+msgid "The lid was closed."
+msgstr "Se cerró la tapa."
+
+#: setting automation
+msgid "Lid open"
+msgstr "Tapa abierta"
+
+#: setting automation
+msgid "The lid was opened."
+msgstr "Se abrió la tapa."
+
+#: setting automation
+msgid "Config change"
+msgstr "Configuración cambiada"
+
+#: setting automation
+msgid "The config changed."
+msgstr "Cambió la configuración."
 
 #: setting automation
 msgid "Only for this program. `*` stands for anything."
-msgstr ""
+msgstr "Solo para este programa. `*` vale por cualquier cosa."
 
 #: setting automation
 msgid "Only for this window title."
-msgstr ""
+msgstr "Solo para este título de ventana."
 
 #: setting automation
 msgid "Only for this desktop."
-msgstr ""
+msgstr "Solo para este escritorio."
 
 #: setting automation
 msgid "Only for this screen."
-msgstr ""
+msgstr "Solo para esta pantalla."
 
 #: setting automation
 msgid "What to do."
-msgstr ""
+msgstr "Qué hacer."
 
 #: setting automation
 msgid "A command that runs once after login."
-msgstr ""
+msgstr "Una orden que se ejecuta una vez después de iniciar sesión."
 
 #: setting automation
 msgid "Environment"
-msgstr ""
+msgstr "Entorno"
 
 #: setting automation
 msgid "A value for programs you start."
-msgstr ""
+msgstr "Un valor para los programas que inicias."
 
 #: setting automation
 msgid "Its name."
-msgstr ""
+msgstr "Su nombre."
 
 #: setting automation
 msgid "Value"
-msgstr ""
+msgstr "Valor"
 
 #: setting automation
 msgid "Its value."
-msgstr ""
+msgstr "Su valor."
 
 #: setting file-manager
 msgid "The file manager."
-msgstr ""
+msgstr "El gestor de archivos."
 
 #: setting file-manager
 msgid "View"
-msgstr ""
+msgstr "Vista"
 
 #: setting file-manager
 msgid "How folders are shown."
-msgstr ""
+msgstr "Cómo se muestran las carpetas."
+
+#: setting file-manager
+msgid "Details"
+msgstr "Detalles"
+
+#: setting file-manager
+msgid "Names with size, type and date."
+msgstr "Nombres con tamaño, tipo y fecha."
+
+#: setting file-manager
+msgid "Large icons."
+msgstr "Iconos grandes."
+
+#: setting file-manager
+msgid "One column per folder, as on a Mac."
+msgstr "Una columna por carpeta, como en un Mac."
 
 #: setting file-manager
 msgid "Sort"
-msgstr ""
+msgstr "Ordenar"
 
 #: setting file-manager
 msgid "Order of files."
-msgstr ""
+msgstr "Orden de los archivos."
+
+#: setting file-manager
+msgid "Name."
+msgstr "Por nombre."
+
+#: setting file-manager
+msgid "Newest first."
+msgstr "Lo más nuevo primero."
+
+#: setting file-manager
+msgid "Largest first."
+msgstr "Lo más grande primero."
+
+#: setting file-manager
+msgid "Type."
+msgstr "Por tipo."
 
 #: setting file-manager
 msgid "Folders first"
-msgstr ""
+msgstr "Carpetas primero"
 
 #: setting file-manager
 msgid "Puts folders before files."
-msgstr ""
+msgstr "Pone las carpetas antes que los archivos."
 
 #: setting file-manager
 msgid "Hidden"
-msgstr ""
+msgstr "Ocultos"
 
 #: setting file-manager
 msgid "Shows hidden files."
-msgstr ""
+msgstr "Muestra los archivos ocultos."
 
 #: setting file-manager
 msgid "Extensions"
-msgstr ""
+msgstr "Extensiones"
 
 #: setting file-manager
 msgid "Shows the end of the name, such as .txt."
-msgstr ""
+msgstr "Muestra el final del nombre, como .txt."
 
 #: setting file-manager
 msgid "Size of icons in the icon view."
-msgstr ""
+msgstr "Tamaño de los iconos en la vista de iconos."
 
 #: setting file-manager
 msgid "Shows the preview panel."
-msgstr ""
+msgstr "Muestra el panel de vista previa."
 
 #: setting file-manager
 msgid "Preview width"
-msgstr ""
+msgstr "Anchura de la vista previa"
 
 #: setting file-manager
 msgid "Width of the preview panel."
-msgstr ""
+msgstr "Anchura del panel de vista previa."
 
 #: setting file-manager
 msgid "Sidebar"
-msgstr ""
+msgstr "Barra lateral"
 
 #: setting file-manager
 msgid "Shows the places on the left."
-msgstr ""
+msgstr "Muestra los lugares a la izquierda."
 
 #: setting file-manager
 msgid "How many clicks open a file."
-msgstr ""
+msgstr "Cuántos clics abren un archivo."
+
+#: setting file-manager
+msgid "One"
+msgstr "Uno"
+
+#: setting file-manager
+msgid "One click opens."
+msgstr "Un clic abre."
+
+#: setting file-manager
+msgid "Two"
+msgstr "Dos"
+
+#: setting file-manager
+msgid "Two clicks open."
+msgstr "Dos clics abren."
 
 #: setting file-manager
 msgid "Confirm trash"
-msgstr ""
+msgstr "Confirmar la papelera"
 
 #: setting file-manager
 msgid "Asks before moving files to the trash."
-msgstr ""
+msgstr "Pregunta antes de mover archivos a la papelera."
 
 #: setting terminal
 msgid "The terminal."
-msgstr ""
+msgstr "El terminal."
 
 #: setting terminal
 msgid "Font size"
-msgstr ""
+msgstr "Tamaño de la fuente"
 
 #: setting terminal
 msgid "Text size."
-msgstr ""
+msgstr "Tamaño del texto."
 
 #: setting terminal
 msgid "Font. Empty uses the code font from the theme."
-msgstr ""
+msgstr "Fuente. Vacío usa la fuente de código del tema."
 
 #: setting terminal
 msgid "Cursor"
-msgstr ""
+msgstr "Cursor"
 
 #: setting terminal
 msgid "Shape of the cursor."
-msgstr ""
+msgstr "Forma del cursor."
+
+#: setting terminal
+msgid "Block"
+msgstr "Bloque"
+
+#: setting terminal
+msgid "A filled block."
+msgstr "Un bloque relleno."
+
+#: setting terminal
+msgid "A thin line."
+msgstr "Una línea fina."
+
+#: setting terminal
+msgid "Underline"
+msgstr "Subrayado"
+
+#: setting terminal
+msgid "A line under the letter."
+msgstr "Una línea bajo la letra."
 
 #: setting terminal
 msgid "Blink"
-msgstr ""
+msgstr "Parpadeo"
 
 #: setting terminal
 msgid "Makes the cursor blink."
-msgstr ""
+msgstr "Hace parpadear el cursor."
 
 #: setting terminal
 msgid "Scrollback"
-msgstr ""
+msgstr "Historial de líneas"
 
 #: setting terminal
 msgid "Lines that can be scrolled back. More uses more memory."
-msgstr ""
+msgstr "Líneas que se pueden volver a ver. Cuantas más, más memoria se usa."
 
 #: setting terminal
 msgid "Padding"
-msgstr ""
+msgstr "Relleno"
 
 #: setting terminal
 msgid "Space around the text."
-msgstr ""
+msgstr "Espacio alrededor del texto."
 
 #: setting terminal
 msgid "Background colour. Empty follows the theme."
-msgstr ""
+msgstr "Color de fondo. Vacío sigue el tema."
 
 #: setting terminal
 msgid "Text colour. Empty follows the theme."
-msgstr ""
+msgstr "Color del texto. Vacío sigue el tema."
 
 #: setting terminal
 msgid "Shell"
-msgstr ""
+msgstr "Intérprete de órdenes"
 
 #: setting terminal
 msgid "The program that runs inside. Empty uses your normal shell."
-msgstr ""
+msgstr "El programa que se ejecuta dentro. Vacío usa tu intérprete habitual."
 
 #: setting terminal
 msgid "Copy on select"
-msgstr ""
+msgstr "Copiar al seleccionar"
 
 #: setting terminal
 msgid "Copies text as soon as it is selected."
-msgstr ""
+msgstr "Copia el texto en cuanto se selecciona."
 
 #: setting terminal
 msgid "Confirm close"
-msgstr ""
+msgstr "Confirmar al cerrar"
 
 #: setting terminal
 msgid "Asks before closing while a program is running."
-msgstr ""
+msgstr "Pregunta antes de cerrar mientras hay un programa en marcha."
 
 #: setting task-manager
 msgid "Running programs and what they use."
-msgstr ""
+msgstr "Los programas en marcha y lo que usan."
 
 #: setting task-manager
 msgid "Interval"
-msgstr ""
+msgstr "Intervalo"
 
 #: setting task-manager
 msgid "How often numbers are updated."
-msgstr ""
+msgstr "Con qué frecuencia se actualizan los números."
 
 #: setting task-manager
 msgid "All processes"
-msgstr ""
+msgstr "Todos los procesos"
 
 #: setting task-manager
 msgid "Also shows programs of the system."
-msgstr ""
+msgstr "Muestra también los programas del sistema."
 
 #: setting task-manager
 msgid "Confirm end"
-msgstr ""
+msgstr "Confirmar al finalizar"
 
 #: setting task-manager
 msgid "Asks before ending a program."
-msgstr ""
-
-#: setting screenshots
-msgid "Screenshots"
-msgstr ""
+msgstr "Pregunta antes de finalizar un programa."
 
 #: setting screenshots
 msgid "Pictures of the screen."
-msgstr ""
+msgstr "Imágenes de la pantalla."
 
 #: setting screenshots
 msgid "Where they are saved."
-msgstr ""
+msgstr "Dónde se guardan."
 
 #: setting screenshots
 msgid "Name of the file, using the time."
-msgstr ""
-
-#: setting screenshots
-msgid "Save"
-msgstr ""
+msgstr "Nombre del archivo, a partir de la hora."
 
 #: setting screenshots
 msgid "Saves a file."
-msgstr ""
+msgstr "Guarda un archivo."
 
 #: setting screenshots
 msgid "Copies the picture, ready to paste."
-msgstr ""
+msgstr "Copia la imagen, lista para pegar."
 
 #: setting screenshots
 msgid "Includes the pointer."
-msgstr ""
+msgstr "Incluye el puntero."
 
 #: setting firefox
 msgid "Firefox"
-msgstr ""
+msgstr "Firefox"
 
 #: setting firefox
 msgid "Firefox: its tabs, bars and first page. Changes count from its next start. Tested with Firefox 162."
-msgstr ""
+msgstr "Firefox: sus pestañas, sus barras y su primera página. Los cambios valen desde su próximo inicio. Probado con Firefox 162."
 
 #: setting firefox
 msgid "Lets IterumOS set up Firefox. Switched off again, Firefox has the settings from before."
-msgstr ""
+msgstr "Deja que IterumOS configure Firefox. Si se desactiva, Firefox recupera los ajustes de antes."
 
 #: setting firefox
 msgid "Where the tabs are."
-msgstr ""
+msgstr "Dónde están las pestañas."
+
+#: setting firefox
+msgid "Above the address."
+msgstr "Encima de la dirección."
+
+#: setting firefox
+msgid "In a column on the left. There is room for longer names."
+msgstr "En una columna a la izquierda. Hay sitio para nombres más largos."
 
 #: setting firefox
 msgid "Compact"
-msgstr ""
+msgstr "Compacto"
 
 #: setting firefox
 msgid "Makes tabs and bars thinner, so that more of the page fits."
-msgstr ""
+msgstr "Hace más finas las pestañas y las barras, para que quepa más de la página."
 
 #: setting firefox
 msgid "Design"
-msgstr ""
+msgstr "Diseño"
 
 #: setting firefox
 msgid "The colours of the design, and glass behind the bars."
-msgstr ""
+msgstr "Los colores del diseño y cristal detrás de las barras."
 
 #: setting firefox
 msgid "Bookmarks bar"
-msgstr ""
+msgstr "Barra de marcadores"
 
 #: setting firefox
 msgid "The bar with your bookmarks."
-msgstr ""
+msgstr "La barra con tus marcadores."
+
+#: setting firefox
+msgid "Only on a new, empty tab."
+msgstr "Solo en una pestaña nueva y vacía."
 
 #: setting firefox
 msgid "First page"
-msgstr ""
+msgstr "Primera página"
 
 #: setting firefox
 msgid "The page it starts with, such as https://example.org. Empty for its own."
-msgstr ""
+msgstr "La página con la que empieza, como https://example.org. Vacío para la suya."
 
 #: setting firefox
 msgid "Go on where you stopped"
-msgstr ""
+msgstr "Seguir donde lo dejaste"
 
 #: setting firefox
 msgid "Opens the pages that were open before."
-msgstr ""
+msgstr "Abre las páginas que estaban abiertas antes."
 
 #: setting firefox
 msgid "No advertising"
-msgstr ""
+msgstr "Sin publicidad"
 
 #: setting firefox
 msgid "Leaves out advertising and suggestions on the first page."
-msgstr ""
+msgstr "Quita la publicidad y las sugerencias de la primera página."
 
 #: setting vscode
 msgid "VS Code"
-msgstr ""
+msgstr "VS Code"
 
 #: setting vscode
 msgid "Visual Studio Code, Code - OSS and VSCodium. Open windows change at once. Tested with version 1.138."
-msgstr ""
+msgstr "Visual Studio Code, Code - OSS y VSCodium. Las ventanas abiertas cambian al instante. Probado con la versión 1.138."
 
 #: setting vscode
 msgid "Lets IterumOS set it up. Switched off again, it has the settings from before."
-msgstr ""
+msgstr "Deja que IterumOS lo configure. Si se desactiva, recupera los ajustes de antes."
 
 #: setting vscode
 msgid "The accent, light or dark, and the font of the design."
-msgstr ""
+msgstr "El acento, claro u oscuro, y la fuente del diseño."
 
 #: setting vscode
 msgid "Size of the text."
-msgstr ""
+msgstr "Tamaño del texto."
 
 #: setting vscode
 msgid "The menus."
-msgstr ""
+msgstr "Los menús."
+
+#: setting vscode
+msgid "Shown"
+msgstr "Visible"
+
+#: setting vscode
+msgid "A row with all menus."
+msgstr "Una fila con todos los menús."
+
+#: setting vscode
+msgid "One button with all menus."
+msgstr "Un botón con todos los menús."
+
+#: setting vscode
+msgid "Hidden. Alt shows it."
+msgstr "Oculta. Alt la muestra."
 
 #: setting vscode
 msgid "Side icons"
-msgstr ""
+msgstr "Iconos laterales"
 
 #: setting vscode
 msgid "The icons that change what the side shows."
-msgstr ""
+msgstr "Los iconos que cambian lo que muestra el lateral."
+
+#: setting vscode
+msgid "Side"
+msgstr "Lado"
+
+#: setting vscode
+msgid "On the side."
+msgstr "A un lado."
+
+#: setting vscode
+msgid "Above the list of files."
+msgstr "Encima de la lista de archivos."
+
+#: setting vscode
+msgid "Hidden."
+msgstr "Oculta."
 
 #: setting vscode
 msgid "Overview of the file"
-msgstr ""
+msgstr "Vista general del archivo"
 
 #: setting vscode
 msgid "A small picture of the whole file on the right."
-msgstr ""
+msgstr "Una imagen pequeña del archivo entero a la derecha."
 
 #: setting vscode
 msgid "Save by itself"
-msgstr ""
+msgstr "Guardar por sí solo"
 
 #: setting vscode
 msgid "Saves by itself, a moment after the last change."
-msgstr ""
+msgstr "Guarda por sí solo, un momento después del último cambio."

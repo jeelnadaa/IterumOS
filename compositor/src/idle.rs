@@ -200,7 +200,8 @@ impl State {
             PowerAction::Sleep => self.sleep_now(),
             // While locked nobody but the owner should end programs with unsaved work.
             PowerAction::ShutDown | PowerAction::Menu if self.lock.active => self.screens_off(true),
-            PowerAction::ShutDown => self.run("exec systemctl poweroff"),
+            // During an update the menu asks what to do.
+            PowerAction::ShutDown => self.run("iterumctl turn off || iterumctl do power-menu"),
             PowerAction::Menu => self.act(&Doing::just(Action::PowerMenu, "")),
         }
     }

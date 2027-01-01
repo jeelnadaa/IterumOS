@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+theme {
+    corners 16
+}
+taskbar {
+    margin 10
+    height 52
+}
+windows {
+    corner-radius 14
+    gap-inner 12
+    gap-outer 14
+    shadow-size 34
+    shadow-y 12
+}

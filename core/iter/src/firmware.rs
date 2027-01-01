@@ -63,6 +63,7 @@ pub fn check() -> Done<Vec<News>> {
 }
 
 pub fn update(ask: bool) -> Done {
+    crate::system::stay_on();
     if check()?.is_empty() {
         return Err("There is no newer firmware for this PC.".into());
     }

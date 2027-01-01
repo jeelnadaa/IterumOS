@@ -123,6 +123,7 @@ fn settings(all: &[Device]) -> Vec<(&'static str, String)> {
 
 /// Installs NVIDIA's driver. The one from the kernel is kept, and used again after [`remove`].
 pub fn install(root: &Root, ask: bool) -> Done {
+    crate::system::stay_on();
     let all = all(root);
     if !wanted(&all) {
         return Err(if all.iter().any(|d| d.advice == Advice::Old) {
@@ -146,6 +147,7 @@ pub fn install(root: &Root, ask: bool) -> Done {
 
 /// Back to the driver of the kernel.
 pub fn remove(root: &Root, ask: bool) -> Done {
+    crate::system::stay_on();
     if run("pacman", &["--query", PACKAGES[0]]).is_err() {
         return Err("NVIDIA's driver isn't installed.".into());
     }

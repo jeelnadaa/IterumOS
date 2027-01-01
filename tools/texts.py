@@ -20,6 +20,9 @@ TEXT = r'"((?:[^"\\]|\\.)*)"'
 ONE = re.compile(r"\btr\(\s*&?" + TEXT)
 MANY = re.compile(r"\btr_n\(\s*" + TEXT + r",\s*" + TEXT)
 # The names of pages in Settings are in a list.
+# `name="..."` of a shortcut, and what an action needs.
+BIND = re.compile(r'^\s*bind\b.*?\bname=' + TEXT, re.M)
+NEEDS = re.compile(r"^    [A-Z]\w+ [A-Z]\w+ " + TEXT, re.M)
 PAGE = re.compile(r"\bpage\(\s*" + TEXT + r",\s*" + TEXT + r",\s*" + TEXT)
 
 
@@ -47,10 +50,18 @@ def from_code():
                 found.setdefault((plain(m.group(1)), None), where)
             for m in MANY.finditer(code):
                 found.setdefault((plain(m.group(1)), plain(m.group(2))), where)
+            # What a menu of actions says about the word it needs.
+            if where == "core/components/src/action.rs":
+                for m in NEEDS.finditer(code):
+                    found.setdefault((plain(m.group(1)), None), where)
             if where == "apps/settings/src/pages.rs":
                 for m in PAGE.finditer(code):
                     for t in (m.group(1), m.group(3)):
                         found.setdefault((plain(t), None), where)
+    # The ready-made shortcuts have names, too.
+    for f in sorted((ROOT / "themes").rglob("*.kdl")):
+        for m in BIND.finditer(f.read_text(encoding="utf-8")):
+            found.setdefault((plain(m.group(1)), None), f.relative_to(ROOT).as_posix())
     found.pop(("", None), None)
     return found
 
@@ -68,12 +79,9 @@ def from_schema(file):
                 take(one["title"])
                 take(one["help"])
                 # Choices have an explanation each.
-                accepts = one.get("accepts")
-                if isinstance(accepts, dict):
-                    for o in accepts.get("options") or []:
-                        if isinstance(o, dict):
-                            take(o.get("title"))
-                            take(o.get("help"))
+                for o in one.get("options") or []:
+                    take(o["title"])
+                    take(o["help"])
     return found
 
 

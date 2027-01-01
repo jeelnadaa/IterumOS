@@ -9,6 +9,7 @@ use std::time::Duration;
 use gtk::accessible::Property;
 use gtk::{gdk, gio, glib, prelude::*};
 use iterum_components::{LockScreen, LockStyle, Wallpaper};
+use iterum_system::turn::{self, Turn};
 use iterum_ui::{Live, tr};
 
 use crate::{Mode, check};
@@ -324,18 +325,25 @@ impl Faces {
             });
             row.append(&list);
         }
-        let mut buttons = vec![("weather-clear-night-symbolic", tr("Sleep"), "suspend")];
+        let mut buttons = vec![("weather-clear-night-symbolic", tr("Sleep"), "sleep")];
         // While someone is logged in, only they should end their programs.
         if self.mode == Mode::Login {
-            buttons.push(("system-reboot-symbolic", tr("Restart"), "reboot"));
-            buttons.push(("system-shutdown-symbolic", tr("Shut down"), "poweroff"));
+            buttons.push(("system-reboot-symbolic", tr("Restart"), "restart"));
+            buttons.push(("system-shutdown-symbolic", tr("Shut down"), "off"));
         }
         for (icon, name, what) in buttons {
             let b = gtk::Button::builder().icon_name(icon).tooltip_text(&name).build();
             b.add_css_class("quiet");
             b.update_property(&[Property::Label(&name)]);
+            let me = Rc::downgrade(self);
             b.connect_clicked(move |_| {
-                let _ = iterum_ui::alone::command("systemctl").arg(what).spawn();
+                let me = me.clone();
+                glib::spawn_future_local(async move {
+                    let no = gio::spawn_blocking(move || Turn::parse(what).map(|t| turn::now(t, false))).await;
+                    if let (Ok(Some(Err(why))), Some(me)) = (no, me.upgrade()) {
+                        me.tell(&format!("{} {why}", tr("Not now.")), true);
+                    }
+                });
             });
             row.append(&b);
         }

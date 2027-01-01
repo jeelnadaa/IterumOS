@@ -12,6 +12,7 @@ pub mod controls;
 mod fit;
 pub mod fold;
 pub mod head;
+pub mod keys;
 pub mod kvantum;
 pub mod live;
 pub mod mini;

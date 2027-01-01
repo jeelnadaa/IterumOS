@@ -224,6 +224,7 @@ pub fn wants_restart(names: &[&str]) -> bool {
 
 /// Updates everything. The snapshot is made by the hook of pacman, so no way around it exists.
 pub fn update(root: &Root, ask: bool) -> Done<bool> {
+    crate::system::stay_on();
     let c = fetch(root)?;
     follow(root, c.as_ref())?;
     let before = run("pacman", &["--query"])?;

@@ -160,6 +160,7 @@ fn check_names(names: &[&str]) -> Done {
 
 pub fn install(names: &[&str], ask: bool) -> Done {
     check_names(names)?;
+    crate::system::stay_on();
     let (arch, flat) = split(names);
     if !arch.is_empty() {
         crate::system::package_lists()?;
@@ -190,6 +191,7 @@ pub fn prepare_flathub() -> Done {
 }
 
 pub fn remove(names: &[&str], ask: bool) -> Done {
+    crate::system::stay_on();
     check_names(names)?;
     let needed = ["iterum", "linux", "systemd", "pacman", "glibc", "bash", "base"];
     if let Some(n) = names.iter().find(|n| needed.contains(n)) {

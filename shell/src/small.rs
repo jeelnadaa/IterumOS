@@ -6,11 +6,12 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gtk::accessible::Property;
-use gtk::{glib, pango, prelude::*};
+use gtk::{gio, glib, pango, prelude::*};
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 use iterum_components::Action;
 use iterum_ipc::Do;
 use iterum_schema::Value;
+use iterum_system::turn::{self, Turn};
 use iterum_ui::tr;
 
 use crate::clip::{self, Copied};
@@ -140,6 +141,8 @@ impl Small {
             Action::SnapLayouts => self.layouts(d.window, &d.to),
             Action::DisplayMode => self.screens(),
             Action::Customize => crate::edit::toggle(&d.to),
+            Action::Shortcuts => crate::cheat::toggle(),
+            Action::TypeText => type_text(&d.to),
             Action::Tour => crate::tour::start(),
             Action::ScreenKeyboard => crate::keys::toggle(),
             Action::ScreenReader => crate::reader::toggle(),
@@ -191,8 +194,8 @@ impl Small {
             ("system-lock-screen-symbolic", tr("Lock"), || shell().desk.do_to("lock", "")),
             ("weather-clear-night-symbolic", tr("Sleep"), || shell().desk.do_to("sleep", "")),
             ("system-log-out-symbolic", tr("Log out"), log_out),
-            ("system-reboot-symbolic", tr("Restart"), || systemctl("reboot")),
-            ("system-shutdown-symbolic", tr("Shut down"), || systemctl("poweroff")),
+            ("system-reboot-symbolic", tr("Restart"), || turn(Turn::Restart)),
+            ("system-shutdown-symbolic", tr("Shut down"), || turn(Turn::Off)),
         ];
         let buttons: Vec<gtk::Button> = list
             .into_iter()
@@ -210,6 +213,46 @@ impl Small {
             .collect();
         self.show("power", Place::Middle, &s);
         buttons[0].grab_focus();
+    }
+
+    /// Something is going on that must not be cut short.
+    fn ask_to_turn(&self, what: Turn, busy: &[turn::Busy]) {
+        let s = sheet(420);
+        let off = what == Turn::Off;
+        s.append(&heading(&if off { tr("Not finished yet") } else { tr("Restart later?") }));
+        let why: Vec<String> = busy.iter().map(|b| format!("{}: {}.", b.who, tr(&b.why).trim_end_matches('.'))).collect();
+        let text = tr("If the PC stops now, programs may be left half changed.");
+        let words = gtk::Label::builder().label(format!("{}\n{text}", why.join("\n"))).wrap(true).xalign(0.0).build();
+        words.add_css_class("muted");
+        s.append(&words);
+        let buttons = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(8).build();
+        let list: [(String, Option<&str>); 3] = [
+            (if off { tr("Shut down when it is done") } else { tr("Restart when it is done") }, Some("--when-done")),
+            (if off { tr("Shut down anyway") } else { tr("Restart anyway") }, Some("--anyway")),
+            (tr("Stay on"), None),
+        ];
+        let mut first = None;
+        for (name, how) in list {
+            let b = gtk::Button::with_label(&name);
+            if how == Some("--when-done") {
+                b.add_css_class("suggested-action");
+            }
+            b.connect_clicked(move |_| {
+                if let Some(m) = shell().small.open.borrow().as_ref() {
+                    m.close();
+                }
+                if let Some(how) = how {
+                    turn_now(what, how);
+                }
+            });
+            buttons.append(&b);
+            first.get_or_insert(b);
+        }
+        s.append(&buttons);
+        self.show("turn", Place::Middle, &s);
+        if let Some(b) = first {
+            b.grab_focus();
+        }
     }
 
     fn system_menu(&self) {
@@ -749,7 +792,13 @@ impl Small {
             let menu = Rc::downgrade(&m);
             Rc::new(move |theme: &'static str| {
                 let s = shell();
-                if let Err(e) = s.live.set("theme", "base", Some(Value::Text(theme.into()))) {
+                // It asks what somebody is used to, so the keys are meant too.
+                let set = |key: &str| iterum_config::Change {
+                    component: "theme".into(),
+                    key: key.into(),
+                    value: Some(Value::Text(theme.into())),
+                };
+                if let Err(e) = s.live.apply("Design", &[set("base"), set("shortcuts")]) {
                     eprintln!("{e}");
                 }
                 let mark = apps::state_dir().join("iterum/welcomed");
@@ -855,6 +904,25 @@ fn from_hyprland() {
     });
 }
 
+/// Types a text. It goes through the clipboard, which works for every letter and in every program, and what was in there
+/// before comes back.
+fn type_text(text: &str) {
+    if text.is_empty() {
+        return;
+    }
+    let text = text.to_string();
+    glib::spawn_future_local(async move {
+        let before = gio::spawn_blocking(clip::text).await.ok().flatten();
+        shell().clip.once_new(paste);
+        clip::copy_text(&text);
+        if let Some(old) = before.filter(|o| *o != text) {
+            // The program reads it when the keys arrive.
+            glib::timeout_future(std::time::Duration::from_millis(600)).await;
+            clip::copy_text(&old);
+        }
+    });
+}
+
 /// Pastes into the program that had the keyboard before the menu opened.
 fn paste() {
     let s = shell();
@@ -866,9 +934,24 @@ fn paste() {
     s.desk.do_to("send-keys", if terminal { "Ctrl+Shift+V" } else { "Ctrl+V" });
 }
 
-fn systemctl(what: &str) {
-    let mut c = iterum_ui::alone::command("systemctl");
-    c.arg(what);
+/// Switches the PC off or restarts it. During an update it asks first.
+fn turn(what: Turn) {
+    glib::spawn_future_local(async move {
+        let busy = gio::spawn_blocking(move || turn::busy(what)).await.unwrap_or_default();
+        if busy.is_empty() {
+            turn_now(what, "");
+        } else {
+            shell().small.ask_to_turn(what, &busy);
+        }
+    });
+}
+
+fn turn_now(what: Turn, how: &str) {
+    let mut c = iterum_ui::alone::command("iterumctl");
+    c.args(["turn", if what == Turn::Restart { "restart" } else { "off" }]);
+    if !how.is_empty() {
+        c.arg(how);
+    }
     apps::spawn(c);
 }
 

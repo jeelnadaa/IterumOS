@@ -72,6 +72,23 @@ pub fn is_root() -> bool {
     false
 }
 
+/// Keeps the PC from being switched off or sleeping until this program ends, however it ends: what holds it reads from
+/// here, and that ends too. Without systemd around, as in a test, nothing is held.
+pub fn stay_on() {
+    static HOLDS: std::sync::Mutex<Option<std::process::Child>> = std::sync::Mutex::new(None);
+    let Ok(mut holds) = HOLDS.lock() else { return };
+    if holds.is_none() {
+        *holds = Command::new("systemd-inhibit")
+            .args(["--what=shutdown:sleep:handle-lid-switch", "--mode=block", "--who=IterumOS", "--why=Programs are being changed"])
+            .arg("cat")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .ok();
+    }
+}
+
 /// Right after the login the network is often still on its way. Without one that is coming, this goes on at once.
 fn wait_online() {
     let _ = Command::new("nm-online").args(["--quiet", "--exit", "--timeout", "20"]).status();

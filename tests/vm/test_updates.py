@@ -65,6 +65,14 @@ def main(iso, out):
             # What somebody does first on a new PC, before any update.
             code, said = vm.run("iter install --yes sl", timeout=300, check=False)
             check(code == 0 and vm.run("pacman -Q sl", check=False)[0] == 0, "a fresh system can install a program at once", said[-600:])
+            # While programs are changed, nobody switches the PC off by mistake. This is the real systemd.
+            vm.run("systemd-run --quiet --unit=changes iter install --yes lolcat figlet", check=False)
+            busy = vm.wait("iterumctl turn off busy | grep .", 30, user="ada", every=0.1)
+            check("Programs are being changed" in busy, "during a change of programs the PC wants to stay on", busy)
+            code, said = vm.run("iterumctl turn off 2>&1", check=False, user="ada")
+            check(code != 0 and "Not now" in said, "and isn't switched off", said)
+            vm.wait("! systemctl is-active -q changes", 200)
+            check(vm.run("iterumctl turn off busy", user="ada").strip() == "", "afterwards nothing holds it any more")
             list_before = vm.run("cat /etc/pacman.d/mirrorlist")
             vm.run("iter check", timeout=300)
             check(vm.run("cat /etc/pacman.d/mirrorlist") == list_before, "looking for updates changes nothing")

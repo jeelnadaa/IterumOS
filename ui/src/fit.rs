@@ -6,7 +6,7 @@
 //! length and may end in "…"; words of our own may not, so only those are reported.
 
 use std::cell::RefCell;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use gtk::{glib, prelude::*};
@@ -15,9 +15,10 @@ thread_local! {
     /// Everything `tr` gave out, which is every text that is ours.
     static OURS: RefCell<Option<HashSet<String>>> = const { RefCell::new(None) };
     static TOLD: RefCell<HashSet<String>> = RefCell::default();
-    /// Seen in the last look. While a window is being resized its layout is behind for a moment, so
-    /// only what is still cut half a second later counts.
-    static BEFORE: RefCell<HashSet<String>> = RefCell::default();
+    /// Seen in the looks before, with the number of the picture that the window showed then. While it is resized or gets
+    /// another font, its layout is behind, and for longer when the program is busy. So only what is still cut half a
+    /// second later, and after the window was drawn again, counts.
+    static BEFORE: RefCell<HashMap<String, i64>> = RefCell::default();
 }
 
 /// Remembers a text of ours, while a test is looking.
@@ -35,18 +36,26 @@ pub(crate) fn watch() {
     }
     OURS.set(Some(HashSet::new()));
     glib::timeout_add_local(Duration::from_millis(500), || {
-        let mut seen = HashSet::new();
+        let before = BEFORE.take();
+        let mut now = HashMap::new();
         for w in gtk::Window::list_toplevels() {
-            if w.is_mapped() {
-                look(&w, &w, &mut seen);
+            if !w.is_mapped() {
+                continue;
+            }
+            let mut seen = HashSet::new();
+            look(&w, &w, &mut seen);
+            let picture = w.frame_clock().map_or(0, |c| c.frame_counter());
+            for what in seen {
+                let first = before.get(&what).copied().unwrap_or(picture);
+                if picture >= first + 2 && TOLD.with_borrow_mut(|t| t.insert(what.clone())) {
+                    eprintln!("{what}");
+                }
+                now.insert(what, first);
+                // Somebody who shows nothing new draws nothing either.
+                w.queue_draw();
             }
         }
-        let before = BEFORE.replace(seen.clone());
-        for what in seen.intersection(&before) {
-            if TOLD.with_borrow_mut(|t| t.insert(what.clone())) {
-                eprintln!("{what}");
-            }
-        }
+        BEFORE.set(now);
         glib::ControlFlow::Continue
     });
 }

@@ -65,7 +65,10 @@ class Eyes:
         frame = 17 if panel and "menu" in panel else 0
         p = next(p for p in self.d.ask("panels")["panels"] if p["name"] == panel) if panel else self.d.window(self.d.focused())
         # The compositor draws the title bar, and the program doesn't know about it.
-        title = 0 if panel else p["height"] - max(f["height"] for f in self.all("frame"))
+        frames = [] if panel else self.all("frame") + self.all("dialog")
+        # Of several windows it is the one that is as wide.
+        same = [f for f in frames if abs(f["width"] - p["width"]) <= 2] or frames
+        title = 0 if panel else p["height"] - max(f["height"] for f in same)
         self.d.click(p["x"] + frame + off[0] + e["x"] + e["width"] / 2, p["y"] + title + frame + off[1] + e["y"] + e["height"] / 2, button)
 
 

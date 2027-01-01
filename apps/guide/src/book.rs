@@ -3,9 +3,11 @@
 
 use std::fmt::Write;
 
-use iterum_components::{Action, Shortcuts};
+use iterum_components::keys::{GROUPS, Line, group, lines};
+use iterum_components::{Action, Bind, Shortcuts};
 use iterum_config::{Config, snippet};
-use iterum_schema::{Choice, ComponentInfo, Kind, Setting, TextKind};
+use iterum_schema::{ComponentInfo, Kind, Setting, TextKind};
+use iterum_ui::keys::{sign, title};
 use iterum_ui::tr;
 
 use crate::text::{self, Block};
@@ -64,24 +66,35 @@ fn cell(t: &str) -> String {
 }
 
 fn shortcuts(set: &Shortcuts) -> String {
-    let mut out =
-        format!("# {}\n\n{}\n", tr("Shortcuts"), tr("These work on this PC now. Change them under [Shortcuts](setting:shortcuts)."));
-    let title = |a: Action| Action::OPTIONS.iter().find(|o| o.value == a.as_str()).map_or("", |o| o.title);
-    let mut rows: Vec<(String, String)> = Vec::new();
-    for b in set.binds.iter().filter(|b| b.mode.is_empty() && !matches!(b.action, Action::None)) {
-        let more = [&b.to, &b.app, &b.run].into_iter().find(|t| !t.is_empty()).map(|t| format!(": {t}")).unwrap_or_default();
-        let what = format!("{}{more}", title(b.action));
-        // Several keys for the same thing stand in one line.
-        match rows.iter_mut().find(|(_, w)| *w == what) {
-            Some((keys, _)) => {
-                let _ = write!(keys, ", `{}`", b.keys);
-            }
-            None => rows.push((format!("`{}`", b.keys), what)),
-        }
+    let real: Vec<&Bind> = set.binds.iter().filter(|b| b.action != Action::None).collect();
+    let keys = |a: Action| real.iter().find(|b| b.action == a).map(|b| format!("`{}`", b.keys));
+    let mut out = format!("# {}\n\n{}\n\n", tr("Shortcuts"), tr("These work on this PC now."));
+    if let Some(k) = keys(Action::Shortcuts) {
+        let _ = writeln!(out, "- {k}: {}", tr("shows all of them over the desktop, and finds them by typing."));
     }
-    let _ = write!(out, "\n| {} | {} |\n|---|---|\n", tr("Keys"), tr("What they do"));
-    for (keys, what) in rows {
-        let _ = writeln!(out, "| {keys} | {} |", cell(&what));
+    let _ = writeln!(out, "- {}", tr("Change them under [Shortcuts](setting:shortcuts): click the keys and press new ones."));
+    let _ = writeln!(
+        out,
+        "- {}",
+        tr("\"New shortcut\" there makes your own: a program, a web page, a command, a text, or several things in a row.")
+    );
+    let _ = writeln!(out, "- {}", tr("Another theme never changes them. Another set does, and asks what becomes of your own."));
+    for g in GROUPS {
+        let all = lines(real.iter().copied().filter(|b| group(b) == g));
+        if all.is_empty() {
+            continue;
+        }
+        let _ = write!(out, "\n## {}\n\n| {} | {} |\n|---|---|\n", sign(g).1, tr("Keys"), tr("What they do"));
+        for l in all {
+            let (keys, what) = match &l {
+                Line::Same(x) => (x.iter().map(|b| format!("`{}`", b.keys)).collect::<Vec<_>>().join(", "), title(&x[0])),
+                Line::Numbers(x) => {
+                    let (a, z) = (&x[0], &x[x.len() - 1]);
+                    (format!("`{}` – `{}`", a.keys, z.keys), title(a).replacen(&a.to, &format!("{} – {}", a.to, z.to), 1))
+                }
+            };
+            let _ = writeln!(out, "| {keys} | {} |", cell(&what));
+        }
     }
     out
 }
@@ -96,27 +109,33 @@ fn reference(config: &Config) -> String {
     for i in config.components() {
         if i.group != group {
             group = i.group;
-            let _ = write!(out, "\n## {group}\n\n");
+            let _ = write!(out, "\n## {}\n\n", tr(group));
         }
-        let _ = writeln!(out, "- [{}](part:{}): {}", i.title, i.name, i.help.replace('\n', " "));
+        let _ = writeln!(out, "- [{}](part:{}): {}", tr(i.title), i.name, tr(i.help).replace('\n', " "));
     }
     out
 }
 
 fn part(config: &Config, i: &'static ComponentInfo) -> String {
-    let mut out =
-        format!("# {}\n\n{}\n\n[{}](setting:{}) · `~/.config/iterum/{}.kdl`\n", i.title, i.help, tr("Open in Settings"), i.name, i.file);
+    let mut out = format!(
+        "# {}\n\n{}\n\n[{}](setting:{}) · `~/.config/iterum/{}.kdl`\n",
+        tr(i.title),
+        tr(i.help),
+        tr("Open in Settings"),
+        i.name,
+        i.file
+    );
     for s in &i.settings {
-        let _ = write!(out, "\n## {}\n\n{}\n\n", s.title, s.help);
+        let _ = write!(out, "\n## {}\n\n{}\n\n", tr(s.title), tr(s.help));
         let _ = writeln!(out, "{} {}. [{}](setting:{}.{})\n", tr("Accepts"), accepts(s), tr("Change it"), i.name, s.key);
         if let Kind::Choice(c) | Kind::List { choices: c, .. } = s.kind {
             for c in c {
-                let _ = writeln!(out, "- `{}`: {}", c.value, c.help.replace('\n', " "));
+                let _ = writeln!(out, "- `{}`: {}", c.value, tr(c.help).replace('\n', " "));
             }
         }
         if let Kind::Records { settings, .. } = s.kind {
             for f in settings {
-                let _ = writeln!(out, "- `{}`: {} ({})", f.key, f.help.replace('\n', " "), accepts(f));
+                let _ = writeln!(out, "- `{}`: {} ({})", f.key, tr(f.help).replace('\n', " "), accepts(f));
             }
         }
         // As it is now. Long lists are only begun.

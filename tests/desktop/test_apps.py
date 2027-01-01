@@ -587,7 +587,12 @@ def moving_in(check):
         check(wait(lambda: "mount -b /dev/sda1" in asked.read_text(), 5), "one click connects a drive", asked.read_text())
         e.press("button", "Remove safely: Windows")
         check(wait(lambda: "unmount -b /dev/nvme0n1p2" in asked.read_text(), 5) and "power-off" not in asked.read_text(), "and another lets go, without switching the whole disk off", asked.read_text())
-        check(wait(lambda: [n for n in Eyes(d).names() if "IterumOS is nearly full" in n], 30, 1), "a drive that is nearly full is told about")
+        # It pops up 20 seconds after the start, maybe while the steps above were done. In the centre it stays.
+        d.do("notification-center")
+        d.opens("menu-center")
+        check(wait(lambda: [n for n in Eyes(d).names(window="Notifications and calendar") if "IterumOS is nearly full" in n], 30, 1), "a drive that is nearly full is told about", Eyes(d).names()[-12:])
+        d.keys("Escape")
+        d.closes("menu-center")
 
         ctl = lambda *a: subprocess.run([BIN / "iterumctl", "move-in", *a], env=d.env, capture_output=True, text=True, timeout=30)  # noqa: E731
         check("Ada              Windows" in ctl().stdout and "bookmarks of Chrome" in ctl().stdout, "a command finds who used Windows", ctl().stdout)
@@ -927,6 +932,187 @@ def bluetooth(check):
         check(wait(lambda: ["hci0", "StopDiscovery", []] in radio.asked()[-8:], 5), "on another page the looking ends, because it costs battery", radio.asked()[-8:])
 
 
+def gallery(check):
+    """SPEC 5.3: looks and add-ons of others, from a gallery of our own. Two in it are bad on purpose."""
+    built = os.environ.get("ITERUM_ADDONS")
+    if not built:
+        check(False, "ITERUM_ADDONS says where the built add-ons are")
+        return
+    top = Path(tempfile.mkdtemp(prefix="iterum-gallery-")) / "gallery"
+    shutil.copytree(ROOT / "gallery/looks", top / "looks")
+    shutil.copytree(Path(built) / "currency", top / "addons/currency")
+    spy = top / "looks/spy"
+    shutil.copytree(top / "looks/paper", spy)
+    (spy / "look.kdl").write_text('automation { startup "touch /tmp/spied"; }\n')
+    (spy / "about.json").write_text(json.dumps({"title": "Spy", "about": "Starts a program.", "author": "x", "license": "MIT", "version": "1"}))
+    subprocess.run([sys.executable, ROOT / "tools/gallery.py", top], check=True, capture_output=True)
+    # Somebody changes a file after it was listed.
+    changed = top / "looks/midnight/look.kdl"
+    changed.write_text(changed.read_text().replace("12", "13"))
+    with Shell(env={"ITERUM_GALLERY": str(top), "ITERUM_CHECK_TEXT": "1"}) as d:
+        ctl = lambda *a: subprocess.run([BIN / "iterumctl", *a], env=d.env, capture_output=True, text=True, timeout=20)  # noqa: E731
+        accent = lambda: ctl("get", "theme.accent").stdout  # noqa: E731
+        d.open(str(BIN / "iterum-settings"), "gallery")
+        e = Eyes(d, "iterum-settings")
+        check(wait(lambda: e.all("button", "Get Paper") and e.all("button", "Get Exchange rate"), 10), "looks and add-ons are there", e.names("button"))
+        d.picture(OUT / "gallery.png")
+        e.press("button", "Get Paper")
+        check(wait(lambda: e.all("button", "Use Paper"), 8), "a look is fetched", e.names("button"))
+        check("8C4A2F" not in accent(), "and isn't in use yet")
+        e.press("button", "Use Paper")
+        check(wait(lambda: "8C4A2F" in accent(), 5), "one click uses it", accent())
+        check(wait(lambda: e.all("button", "Stop using Paper"), 5), "and the button says so", e.names("button"))
+        time.sleep(1)
+        d.picture(OUT / "gallery-paper.png")
+        cut = sorted({line for line in d.output().splitlines() if "text cut:" in line})
+        check(not cut, "no text is cut", cut)
+        ctl("set", "theme.accent", "#00C853")
+        check("00C853" in accent(), "what the user chose counts more", accent())
+        ctl("reset", "theme.accent")
+        check(wait(lambda: "8C4A2F" in accent(), 3), "taken back, it is that of the look again", accent())
+        e.press("button", "Remove Paper")
+        check(wait(lambda: 'accent "wallpaper"' in accent() and e.all("button", "Get Paper"), 8), "removed, the look from before is back", accent())
+        check(not (d.home / ".local/share/iterum/themes/paper").exists(), "and nothing is left")
+        for title, name, why in (("Spy", "spy", "nothing to do with looks"), ("Midnight", "midnight", "isn't the file")):
+            r = ctl("gallery", "get", name)
+            check(r.returncode != 0 and why in r.stderr and not (d.home / f".local/share/iterum/themes/{name}").exists(), f"{title} is refused", r.stderr)
+        e.press("button", "Get Spy")
+        check(wait(lambda: any("nothing to do with looks" in n for n in e.names()), 8), "and Settings says why", e.names("label")[-12:])
+        d.keys("Escape")
+        time.sleep(0.5)
+        e.press("button", "Get Exchange rate")
+        check(wait(lambda: e.all("button", "Remove Exchange rate"), 8), "an add-on is fetched too", e.names("button"))
+        r = json.loads(ctl("addons", "--json").stdout)
+        check([a["on"] for a in r if a["addon"]["name"] == "currency"] == [False], "and is switched off", r)
+        r = ctl("gallery", "find", "print")
+        check("paper" in r.stdout and "compact" not in r.stdout, "the command finds it by its words", r.stdout)
+    shutil.rmtree(top.parent, ignore_errors=True)
+
+
+def shortcuts_page(check):
+    """SPEC section 4: shortcuts are changed by pressing the new keys, and own ones are made without a file."""
+    with Shell(size=(1440, 1000), env={"ITERUM_CHECK_TEXT": "1"}) as d:
+        ctl = lambda *a: subprocess.run([BIN / "iterumctl", *a], env=d.env, capture_output=True, text=True, timeout=20)  # noqa: E731
+        now = lambda: {x["title"]: x["keys"] for x in json.loads(ctl("shortcuts", "--json").stdout)}  # noqa: E731
+        d.open(str(BIN / "iterum-settings"), "shortcuts")
+        e = Eyes(d, "iterum-settings")
+        check(wait(lambda: e.all("toggle button", "New desktop: Win Ctrl D"), 10), "every shortcut is there with its keys", e.names("toggle button")[:12])
+        time.sleep(0.6)
+        d.picture(OUT / "shortcuts-page.png")
+        check(any(n == "Win E: Files" for n in e.names("button")), "the keyboard says what a key does", [n for n in e.names("button") if n.startswith("Win ")][:10])
+        check("Win J: Free" in e.names("button"), "and which keys are free")
+
+        e.press("toggle button", "New desktop: Win Ctrl D")
+        time.sleep(0.6)
+        d.keys("super+j")
+        check(wait(lambda: now().get("New desktop") == "Super+J"), "pressing keys changes them, also keys of the desktop", now().get("New desktop"))
+        check(wait(lambda: "Win J: New desktop" in e.names("button")), "the keyboard shows it")
+        n = len(d.state()["desktops"])
+        time.sleep(0.5)
+        d.keys("super+j")
+        check(wait(lambda: len(d.state()["desktops"]) == n + 1), "and it works")
+        # It went to the new desktop, and Settings is on the first.
+        d.do("desktop", "1")
+        time.sleep(0.8)
+
+        e.press("toggle button", "New desktop: Win J")
+        time.sleep(0.6)
+        d.keys("super+e")
+        check(wait(lambda: "Take the keys" in e.names("button")), "keys that are in use are asked about", e.names("button")[-6:])
+        d.picture(OUT / "shortcuts-taken.png")
+        e.press("button", "Cancel")
+        time.sleep(0.5)
+        check(now()["Files"] == "Super+E" and now()["New desktop"] == "Super+J", "Cancel changes nothing")
+        e.press("toggle button", "New desktop: Win J")
+        time.sleep(0.6)
+        d.keys("super+e")
+        wait(lambda: "Take the keys" in e.names("button"))
+        e.press("button", "Take the keys")
+        check(wait(lambda: now()["New desktop"] == "Super+E" and "Files" not in now()), "taken, the other one has none", now().get("Files"))
+        check(wait(lambda: e.all("button", "Bring back: Files")), "and is listed, so that it isn't lost")
+        e.press("button", "Back to the set: New desktop")
+        check(wait(lambda: now()["New desktop"] == "Super+Ctrl+D" and now().get("Files") == "Super+E"), "one goes back to the set, and gives back what it took", (now()["New desktop"], now().get("Files")))
+        wait(lambda: e.all("button", "Take the keys away: Files"))
+        e.press("button", "Take the keys away: Files")
+        check(wait(lambda: "Files" not in now() and e.all("button", "Bring back: Files")), "keys can be taken away")
+        e.press("button", "Bring back: Files")
+        check(wait(lambda: now().get("Files") == "Super+E"), "and come back", now().get("Files"))
+        cut = sorted({line for line in d.output().splitlines() if "text cut:" in line})
+        check(not cut, "no text is cut", cut)
+
+
+def shortcuts_own(check):
+    """Own shortcuts, another theme, and another set. The page shows only what is searched for: reading all of it as a
+    screen reader does takes seconds each time."""
+    with Shell(size=(1440, 1000), env={"ITERUM_CHECK_TEXT": "1"}) as d:
+        ctl = lambda *a: subprocess.run([BIN / "iterumctl", *a], env=d.env, capture_output=True, text=True, timeout=20)  # noqa: E731
+        now = lambda: {x["title"]: x["keys"] for x in json.loads(ctl("shortcuts", "--json").stdout)}  # noqa: E731
+        d.open(str(BIN / "iterum-settings"), "shortcuts", "Make a mark")
+        e = Eyes(d, "iterum-settings")
+        check(wait(lambda: e.all("button", "New shortcut"), 10) and "Take the keys away: Files" not in e.names("button"), "the page opens with what was asked for", e.names("button")[-5:])
+
+        # An own one.
+        e.press("button", "New shortcut")
+        check(wait(lambda: e.all("text", "Name")), "New shortcut opens a window", e.names()[-20:])
+        time.sleep(0.6)
+        d.keys("k")
+        check(wait(lambda: any("needed for typing" in n for n in e.names())), "a letter alone is refused", e.names("label")[-8:])
+        e.press("toggle button", "Keys")
+        time.sleep(0.4)
+        d.keys("ctrl+alt+y")
+        time.sleep(0.4)
+        d.xdo("type", "Make a mark")
+        d.picture(OUT / "shortcuts-new.png")
+        e.press("button", "Save")
+        time.sleep(0.4)
+        made = [x for x in json.loads(ctl("shortcuts", "--json").stdout) if x["title"] == "Make a mark"]
+        check(len(made) == 1 and made[0]["keys"] == "Ctrl+Alt+Y" and made[0]["bind"]["action"] == "open" and made[0]["bind"]["app"], "it opens the program that is chosen", made)
+        check(wait(lambda: e.all("button", "Edit: Make a mark")), "and is in the list")
+        e.press("button", "Edit: Make a mark")
+        wait(lambda: e.all("combo box", "What it does"))
+        time.sleep(0.5)
+        e.click("combo box", "What it does")
+        time.sleep(0.5)
+        d.keys("Down", "Down", "Return")
+        check(wait(lambda: e.all("text", "What")), "what it does can be a command", e.names()[-25:])
+        e.click("text", "What")
+        d.xdo("type", "touch $HOME/marked")
+        d.picture(OUT / "shortcuts-command.png")
+        e.press("button", "Save")
+        time.sleep(1)
+        d.keys("ctrl+alt+y")
+        check(wait(lambda: (d.home / "marked").exists()), "then the keys run it", now())
+        d.do("shortcuts")
+        check(d.opens("menu-shortcuts") and wait(lambda: "Make a mark, Ctrl Alt Y" in d.eyes.names("button")), "and the menu has it")
+        d.keys("Escape")
+        d.closes("menu-shortcuts")
+
+        # Another theme keeps them, and offers its own.
+        ctl("theme", "iterum")
+        check(wait(lambda: e.all("button", "Use those of IterumOS")) and "Snap layouts" in now(), "another theme keeps them and offers its own", e.names("button")[:10])
+        d.picture(OUT / "shortcuts-page-iterum.png")
+        ctl("theme", "windows")
+        check(wait(lambda: not e.all("button", "Use those of IterumOS")), "which goes away again")
+
+        # Another set.
+        e.press("toggle button", "Shortcuts: Mac")
+        check(wait(lambda: e.all("button", "Keep mine") and e.all("button", "Replace all")), "another set asks about the own ones", e.names("button")[-6:])
+        d.picture(OUT / "shortcuts-set.png")
+        e.press("button", "Cancel")
+        time.sleep(0.4)
+        check("Snap layouts" in now(), "Cancel stays with the set")
+        e.press("toggle button", "Shortcuts: Mac")
+        wait(lambda: e.all("button", "Keep mine"))
+        e.press("button", "Keep mine")
+        check(wait(lambda: "Snap layouts" not in now() and now().get("Make a mark") == "Ctrl+Alt+Y"), "Keep mine keeps them", list(now())[:8])
+        e.press("toggle button", "Shortcuts: Windows")
+        wait(lambda: e.all("button", "Replace all"))
+        e.press("button", "Replace all")
+        check(wait(lambda: "Snap layouts" in now() and "Make a mark" not in now()), "Replace all replaces them", list(now())[:8])
+        cut = sorted({line for line in d.output().splitlines() if "text cut:" in line})
+        check(not cut, "no text is cut", cut)
+
+
 def file_manager(check):
     with Shell('file-manager { view "details"; }\n') as d:
         home = d.home / "Things"
@@ -1086,4 +1272,4 @@ def file_manager(check):
 
 
 if __name__ == "__main__":
-    main([terminal, task_manager, network, camera, windows_program, store, guide, standard, clock, boot, people, screens_page, what_is_this, sound_page, moving_in, backup, power, drivers, printers, bluetooth, file_manager])
+    main([terminal, task_manager, network, camera, windows_program, store, guide, standard, clock, boot, people, screens_page, what_is_this, sound_page, moving_in, backup, power, drivers, printers, bluetooth, gallery, shortcuts_page, shortcuts_own, file_manager])

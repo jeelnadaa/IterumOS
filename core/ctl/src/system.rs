@@ -79,6 +79,9 @@ pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
         ("camera", args) => camera(args, as_json)?,
         ("addons", args) => addons(args, as_json)?,
         ("power", args) => power(args, as_json)?,
+        ("turn", args) => turn(args, as_json)?,
+        ("gallery", args) => gallery(args, as_json)?,
+        ("shortcuts", args) => shortcuts(args, as_json)?,
         ("drives", args) => drives(args, as_json)?,
         ("move-in", args) => move_in(args, as_json)?,
         ("printers", args) => printers(args, as_json)?,
@@ -170,6 +173,7 @@ fn addons(args: &[&str], as_json: bool) -> Option<Result> {
     let find = |n: &str| all.iter().find(|m| m.name == n).ok_or_else(|| format!("There is no add-on \"{n}\". See: iterumctl addons"));
     let mut put = |new: Addons| -> Result {
         config.set("addons", "allow", Some(Value::List(new.allowed))).map_err(|e| e.to_string())?;
+        config.set("addons", "desktop", Some(Value::List(new.desktop))).map_err(|e| e.to_string())?;
         config.set("addons", "use", Some(Value::List(new.used))).map_err(|e| e.to_string())
     };
     let wants = |m: &Manifest| m.wants.iter().for_each(|r| println!("  - {}", r.plain()));
@@ -199,6 +203,12 @@ fn addons(args: &[&str], as_json: bool) -> Option<Result> {
             put(manage::switched(&set, m, true))
         }),
         ["off", name] => find(name).and_then(|m| put(manage::switched(&set, m, false))),
+        ["place", name, "bar"] => find(name).and_then(|m| put(set.placed(&m.name, None))),
+        ["place", name, "desktop", rest @ ..] if matches!(rest.len(), 0 | 2) => find(name).and_then(|m| {
+            let n =
+                |i: usize| rest.get(i).map_or(Ok(50.0), |t| t.parse::<f64>().map_err(|_| format!("\"{t}\" is no number from 0 to 100.")));
+            put(set.placed(&m.name, Some((n(0)? / 100.0, n(1)? / 100.0))))
+        }),
         [how @ ("allow" | "deny"), name, kind, rest @ ..] if rest.len() < 2 => find(name).and_then(|m| {
             let r = Right::parse(kind, rest.first().copied().unwrap_or_default())?;
             if !m.wants.contains(&r) {
@@ -342,6 +352,159 @@ fn power(args: &[&str], as_json: bool) -> Option<Result> {
         }
         ["limit", on @ ("on" | "off")] => set_limit(*on == "on"),
         [m] => set_mode(Mode::parse(m)?),
+        _ => return None,
+    })
+}
+
+/// Every shortcut, moving one, and choosing another set. `None` when the words mean nothing.
+fn shortcuts(args: &[&str], as_json: bool) -> Option<Result> {
+    use iterum_components::keys::{
+        GROUPS, Replace, change, choose, for_typing, group, in_use, moved, of_set, own, reset, set_in_use, taken,
+    };
+    use iterum_components::{Action, Bind, Shortcuts, Theme};
+    use iterum_schema::{Choice, Component};
+    let mut c = iterum_components::load();
+    let set = of_set(&c, set_in_use(&c.get::<Theme>())).unwrap_or_default();
+    let now = c.get::<Shortcuts>().binds;
+    let title = |b: &Bind| {
+        if !b.name.is_empty() {
+            return b.name.clone();
+        }
+        let rest = [&b.app, &b.run, &b.to].into_iter().find(|t| !t.is_empty());
+        let action = Action::OPTIONS.iter().find(|o| o.value == b.action.as_str()).map_or("", |o| o.title);
+        rest.map_or_else(|| action.to_string(), |r| format!("{action}: {r}"))
+    };
+    let find = |name: &str| {
+        let is = |b: &&Bind| title(b).eq_ignore_ascii_case(name) || b.keys.eq_ignore_ascii_case(name);
+        now.iter()
+            .chain(&set)
+            .find(|b| b.action != Action::None && is(b))
+            .cloned()
+            .ok_or_else(|| format!("There is no shortcut \"{name}\". See: iterumctl shortcuts"))
+    };
+    let save = |c: &mut iterum_config::Config, all: &[Bind]| c.apply("Shortcuts", &[change(all)]).map_err(|e| e.to_string());
+    Some(match args {
+        [] if as_json => show(
+            &now.iter()
+                .filter(|b| b.action != Action::None)
+                .map(|b| serde_json::json!({ "keys": b.keys, "title": title(b), "group": group(b), "own": !set.contains(b), "bind": b.values() }))
+                .collect::<Vec<_>>(),
+        ),
+        [] => {
+            println!("The set \"{}\". * is yours.", set_in_use(&c.get::<Theme>()));
+            for g in GROUPS {
+                println!("\n{g}");
+                for b in now.iter().filter(|b| b.action != Action::None && group(b) == g) {
+                    println!("{} {:<24} {}", if set.contains(b) { " " } else { "*" }, b.keys, title(b));
+                }
+            }
+            for b in taken(&set, &now) {
+                println!("  {:<24} {} (has no keys)", "", title(b));
+            }
+            Ok(())
+        }
+        ["set", name, keys, rest @ ..] if matches!(rest, [] | ["--yes"]) => find(name).and_then(|b| {
+            let new = Bind { keys: iterum_schema::keys::normalize(keys).map_err(|e| e.to_string())?, ..b.clone() };
+            if for_typing(&new.keys) {
+                return Err(format!("{} is needed for typing. Add Super, Ctrl or Alt to it.", new.keys));
+            }
+            if let Some(other) = in_use(&now, &new, Some(&b)).filter(|_| rest.is_empty()) {
+                return Err(format!("{} already does: {}. Take it away from that with --yes", new.keys, title(other)));
+            }
+            // One that has no keys now gets them, too.
+            let all = if now.contains(&b) { now.clone() } else { now.iter().cloned().chain([b.clone()]).collect() };
+            save(&mut c, &moved(&all, &b, &new.keys))
+        }),
+        ["reset"] => {
+            let n = own(&set, &now).count() + taken(&set, &now).count();
+            println!("{n} changed back.");
+            save(&mut c, &set)
+        }
+        ["reset", name] => find(name).and_then(|b| save(&mut c, &reset(&set, &now, &b))),
+        ["preset"] => {
+            iterum_components::keys::SETS.iter().for_each(|s| println!("{:<9} {}", s.0, s.1));
+            Ok(())
+        }
+        ["preset", name, rest @ ..] if rest.len() < 2 => {
+            let mine = own(&set, &now).count() + taken(&set, &now).count();
+            let what = match rest {
+                ["--all"] => Replace::All,
+                ["--unchanged"] => Replace::Unchanged,
+                [] if mine == 0 => Replace::Unchanged,
+                [] => {
+                    return Some(Err(format!(
+                        "{mine} shortcuts are your own. Add --unchanged to keep them, or --all to replace all of them."
+                    )));
+                }
+                _ => return None,
+            };
+            choose(&mut c, name, what)
+        }
+        _ => return None,
+    })
+}
+
+/// Looks and add-ons of others. `None` when the words mean nothing.
+fn gallery(args: &[&str], as_json: bool) -> Option<Result> {
+    use iterum_runtime::gallery::{Entry, Kind, get, installed, list, remove};
+    let find = |name: &str| {
+        list()?.into_iter().find(|e| e.name == name).ok_or_else(|| format!("There is no \"{name}\" in the gallery. See: iterumctl gallery"))
+    };
+    let show_all = |all: Vec<Entry>| {
+        if as_json {
+            return show(&all.iter().map(|e| serde_json::json!({ "entry": e, "installed": installed(e) })).collect::<Vec<_>>());
+        }
+        for e in &all {
+            let here = installed(e).map_or("", |v| if v == e.version { "here" } else { "old" });
+            let kind = if e.kind == Kind::Look { "look" } else { "add-on" };
+            println!("{here:<5} {kind:<7} {:<18} {}. {}", e.name, e.title, e.about);
+        }
+        Ok(())
+    };
+    Some(match args {
+        [] => list().and_then(show_all),
+        ["find", words @ ..] if !words.is_empty() => list().and_then(|all| {
+            let words = words.join(" ").to_lowercase();
+            let fits = |e: &Entry| [&e.name, &e.title, &e.about, &e.author].iter().any(|t| t.to_lowercase().contains(&words));
+            show_all(all.into_iter().filter(fits).collect())
+        }),
+        ["get", name] => find(name).and_then(|e| {
+            get(&e)?;
+            match e.kind {
+                Kind::Look => println!("Use it with: iterumctl set theme.look {name}"),
+                Kind::Addon => println!("It is switched off. Switch it on with: iterumctl addons on {name}"),
+            }
+            Ok(())
+        }),
+        ["remove", name] => find(name).and_then(|e| {
+            // What is in use goes back to how it was first.
+            let mut c = iterum_components::load();
+            if e.kind == Kind::Look && c.get::<iterum_components::Theme>().look == e.name {
+                c.set("theme", "look", None).map_err(|e| e.to_string())?;
+            }
+            remove(&e)
+        }),
+        _ => return None,
+    })
+}
+
+fn turn(args: &[&str], as_json: bool) -> Option<Result> {
+    use iterum_system::turn::{Turn, busy, now, when_done};
+    let (what, how) = args.split_first()?;
+    let what = Turn::parse(what)?;
+    Some(match how {
+        // Only looks, and changes nothing.
+        ["busy"] => {
+            let all = busy(what);
+            if as_json {
+                return Some(show(&all));
+            }
+            all.iter().for_each(|b| println!("{}: {}", b.who, b.why));
+            Ok(())
+        }
+        [] => now(what, false).map_err(|e| format!("Not now. {e}\nAlso: --when-done, or --anyway")),
+        ["--anyway"] => now(what, true),
+        ["--when-done"] => when_done(what),
         _ => return None,
     })
 }

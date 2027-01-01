@@ -19,6 +19,7 @@ pub struct Bar {
     window: gtk::Window,
     _guards: Vec<Guard>,
     _hider: Option<Rc<Hider>>,
+    items: Vec<(BarItem, gtk::Widget)>,
 }
 
 impl Part for Bar {
@@ -30,6 +31,15 @@ impl Part for Bar {
     }
     fn window(&self) -> &gtk::Window {
         &self.window
+    }
+    fn items(&self) -> Vec<(BarItem, f64)> {
+        let (w, h) = (f64::from(self.window.width()), f64::from(self.window.height()));
+        let middle = |i: &gtk::Widget| {
+            let b = i.compute_bounds(&self.window)?;
+            let (x, y) = (f64::from(b.x() + b.width() / 2.0), f64::from(b.y() + b.height() / 2.0));
+            Some(if h > w { y / h } else { x / w.max(1.0) })
+        };
+        self.items.iter().filter(|(_, i)| i.is_visible()).filter_map(|(n, i)| Some((*n, middle(i)?))).collect()
     }
 }
 
@@ -148,11 +158,13 @@ impl Bar {
         }
         let screen = monitor.connector().map(|c| c.to_string()).unwrap_or_default();
         let mut guards = Vec::new();
+        let mut there = Vec::new();
         let mut fill = |items: &[BarItem]| {
             let b = gtk::Box::new(way, 0);
             for i in items {
                 if let Some(w) = item(*i, set, &screen, upright, &window, &mut guards) {
                     b.append(&w);
+                    there.push((*i, w));
                 }
             }
             b
@@ -207,7 +219,7 @@ impl Bar {
                 h.show(false);
             }
         }
-        Self { window, _guards: guards, _hider: hider }
+        Self { window, _guards: guards, _hider: hider, items: there }
     }
 }
 

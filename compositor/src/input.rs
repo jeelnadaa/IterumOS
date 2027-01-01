@@ -1200,7 +1200,15 @@ impl State {
             g.motion == motion && g.fingers == s.fingers && keys == held
         });
         if let Some(g) = hit {
-            let d = Doing { action: g.action, to: g.to.clone(), app: g.app.clone(), run: g.run.clone(), amount: g.amount, window: None };
+            let d = Doing {
+                action: g.action,
+                to: g.to.clone(),
+                app: g.app.clone(),
+                run: g.run.clone(),
+                amount: g.amount,
+                window: None,
+                then: vec![],
+            };
             self.act(&d);
         }
     }
@@ -1295,5 +1303,13 @@ pub fn title_bar(w: &Win) -> Rect {
 }
 
 pub fn doing(b: &Bind) -> Doing {
-    Doing { action: b.action, to: b.to.clone(), app: b.app.clone(), run: b.run.clone(), amount: b.amount, window: None }
+    Doing {
+        action: b.action,
+        to: b.to.clone(),
+        app: b.app.clone(),
+        run: b.run.clone(),
+        amount: b.amount,
+        window: None,
+        then: b.then.clone(),
+    }
 }

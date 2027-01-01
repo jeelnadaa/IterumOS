@@ -66,6 +66,11 @@ pub fn copy_picture(t: &gdk::Texture) {
     offer(t.save_to_png_bytes().to_vec(), copy::MimeType::Specific("image/png".into()));
 }
 
+/// The text that is in there now. It asks another program, so not on the main thread.
+pub fn text() -> Option<String> {
+    read("text/plain;charset=utf-8").and_then(|b| String::from_utf8(b).ok()).filter(|t| !t.is_empty())
+}
+
 fn read(kind: &str) -> Option<Vec<u8>> {
     let kind = if kind == "text" { paste::MimeType::Text } else { paste::MimeType::Specific(kind) };
     let (pipe, _) = paste::get_contents(paste::ClipboardType::Regular, paste::Seat::Unspecified, kind).ok()?;

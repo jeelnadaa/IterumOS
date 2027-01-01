@@ -2,8 +2,10 @@
 //! Carries out actions, whoever asked: a key, a gesture, a rule or a command.
 
 use std::process::Command;
+use std::time::Duration;
 
 use iterum_components::action::Target;
+use iterum_components::keys::{Step, step};
 use iterum_components::{Action, Event, LayoutKind, Moment, Scope};
 use iterum_ipc::{Do, Reply};
 use iterum_schema::Choice;
@@ -25,11 +27,13 @@ pub struct Doing {
     pub run: String,
     pub amount: f64,
     pub window: Option<u64>,
+    /// What comes after it, as in the file.
+    pub then: Vec<String>,
 }
 
 impl Doing {
     pub fn just(action: Action, to: &str) -> Self {
-        Self { action, to: to.into(), app: String::new(), run: String::new(), amount: 0.0, window: None }
+        Self { action, to: to.into(), app: String::new(), run: String::new(), amount: 0.0, window: None, then: vec![] }
     }
 
     pub fn parse(d: &Do) -> Result<Self, String> {
@@ -47,7 +51,7 @@ impl Doing {
         if !known {
             return Err(format!("\"{}\" needs to know where to: {}.", d.action, action.to()));
         }
-        Ok(Self { action, to: d.to.clone(), app: d.app.clone(), run: d.run.clone(), amount: d.amount, window: d.window })
+        Ok(Self { action, to: d.to.clone(), app: d.app.clone(), run: d.run.clone(), amount: d.amount, window: d.window, then: vec![] })
     }
 }
 
@@ -62,6 +66,11 @@ pub struct Switching {
 
 impl State {
     pub fn act(&mut self, d: &Doing) {
+        if !d.then.is_empty() {
+            let before = self.active;
+            self.act(&Doing { then: vec![], ..d.clone() });
+            return self.next_step(d.then.clone(), d.action == Action::Open, before, 100);
+        }
         if self.lock.active
             && d.action.target() == Target::Windows
             && !matches!(d.action, Action::ScreensOff | Action::KeyboardLayout | Action::None)
@@ -81,6 +90,31 @@ impl State {
                 _ => self.tell_shell(d),
             },
             Target::Windows => self.act_on_windows(d),
+        }
+    }
+
+    /// Does the rest of a shortcut. What follows "open" is meant for the window that it opens, so that is waited for,
+    /// up to five seconds.
+    fn next_step(&mut self, mut rest: Vec<String>, opened: bool, before: Option<u64>, tries: u32) {
+        if rest.is_empty() {
+            return;
+        }
+        if opened && self.active == before && tries > 0 {
+            self.after(Duration::from_millis(50), move |s| s.next_step(rest, opened, before, tries - 1));
+            return;
+        }
+        match step(&rest.remove(0)) {
+            Ok(Step::Wait(n)) => {
+                self.after(Duration::from_secs_f64(n), move |s| s.next_step(rest, false, None, 0));
+            }
+            Ok(Step::Do(b)) => {
+                let before = self.active;
+                self.act(&crate::input::doing(&b));
+                // A moment for the menus and for the keys, which take their turn.
+                self.after(Duration::from_millis(60), move |s| s.next_step(rest, b.action == Action::Open, before, 100));
+            }
+            // The rest was meant to follow this one.
+            Err(e) => warn!("A shortcut stops here: {e}"),
         }
     }
 

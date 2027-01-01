@@ -57,6 +57,9 @@ pub struct Bind {
     /// Your own words for it, shown in the list of shortcuts.
     #[setting(default = "")]
     pub name: String,
+    /// What happens after it, one by one: an action and what it needs, such as "desktop 2", "open firefox", "run make" or "wait 1".
+    #[setting(default = vec![])]
+    pub then: Vec<String>,
 }
 
 /// Keys and mouse buttons that do something everywhere.

@@ -17,6 +17,9 @@ pub fn switched(set: &Addons, m: &Manifest, on: bool) -> Addons {
     if on {
         new.used.push(m.name.clone());
         new.allowed.extend(m.wants.iter().map(|r| Addons::line(&m.name, r.words())));
+    } else {
+        // Its place goes too, so that nothing of it is left.
+        new = new.placed(&m.name, None);
     }
     new
 }
@@ -84,13 +87,19 @@ mod tests {
 
     #[test]
     fn rights_come_and_go_with_the_switch() {
-        let set = Addons { used: vec!["clock-two".into()], allowed: vec!["clock-two clipboard".into(), "clock run old".into()] };
+        let set = Addons {
+            used: vec!["clock-two".into()],
+            allowed: vec!["clock-two clipboard".into(), "clock run old".into()],
+            desktop: vec!["clock-two 10 10".into()],
+        };
         let on = switched(&set, &clock(), true);
         assert_eq!(on.used, ["clock-two", "clock"]);
         assert_eq!(on.allowed, ["clock-two clipboard", "clock network a.org", "clock clipboard"], "nothing old is left");
         assert!(on.allows("clock", Right::Clipboard.words()) && !on.allows("clock", Right::Run("old".into()).words()));
         let less = allowed(&on, &clock(), &Right::Clipboard, false);
         assert!(!less.allows("clock", Right::Clipboard.words()) && less.allows("clock-two", Right::Clipboard.words()));
-        assert_eq!(switched(&on, &clock(), false), Addons { allowed: vec!["clock-two clipboard".into()], ..set });
+        // Switched off, nothing of it is left, not even its place. Another one with a similar name keeps its own.
+        let off = switched(&on.placed("clock", Some((0.5, 0.5))), &clock(), false);
+        assert_eq!(off, Addons { allowed: vec!["clock-two clipboard".into()], ..set });
     }
 }

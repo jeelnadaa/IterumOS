@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+theme {
+    scheme "dark"
+    accent "#6AA9FF"
+    opacity 0.78
+    corners 12
+}
+windows {
+    corner-radius 12
+    border-width 1
+    border-active "#6AA9FF"
+    border-inactive "#1B2433"
+    glow #true
+    glow-color "#6AA9FF55"
+    dim-inactive 0.08
+}

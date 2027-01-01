@@ -7,6 +7,8 @@ mod addons;
 mod backup;
 mod bluetooth;
 mod boot;
+mod gallery;
+mod keys;
 mod look;
 mod move_in;
 mod pages;
@@ -77,6 +79,8 @@ fn main() -> glib::ExitCode {
             if let Some(a) = app {
                 w.live.set_scope(Scope::App(a.into()));
             }
+            // `iterum-settings shortcuts Files` shows that one.
+            keys::look_for(word(1).filter(|_| page == Some("shortcuts")));
             w.show(page);
         }
         glib::ExitCode::SUCCESS
@@ -121,7 +125,8 @@ impl Window {
         for p in &PAGES {
             let line = gtk::Box::new(gtk::Orientation::Horizontal, 11);
             line.append(&gtk::Image::builder().icon_name(p.icon).pixel_size(18).build());
-            line.append(&gtk::Label::builder().label(tr(p.title)).xalign(0.0).ellipsize(pango::EllipsizeMode::End).build());
+            // Never shortened: a wide page would take the room from here. In a narrow window only the signs are left.
+            line.append(&gtk::Label::builder().label(tr(p.title)).xalign(0.0).build());
             let row = gtk::ListBoxRow::builder().child(&line).build();
             row.update_property(&[Property::Label(&tr(p.title))]);
             list.append(&row);
@@ -395,17 +400,14 @@ impl Window {
         }
         match page.id {
             "look" => look::top(&self.live).iter().for_each(|w| column.append(w)),
-            "shortcuts" => column.append(&look::card([controls::fact(
-                &tr("Set"),
-                &tr("Works with any design"),
-                &iterum_ui::mini::shortcuts(&self.live),
-            )])),
+            "shortcuts" => column.append(&keys::page(&self.live)),
             "screens" => column.append(&screens::page(&self.live)),
             "sound" => column.append(&sound::page(&self.live)),
             "programs" => column.append(&pc::standard()),
             "network" => column.append(&pc::network()),
             "camera" => column.append(&pc::camera()),
             "addons" => column.append(&addons::page(&self.live)),
+            "gallery" => column.append(&gallery::page(&self.live)),
             "backup" => column.append(&backup::page(&self.live)),
             "storage" => column.append(&storage::page()),
             "printers" => column.append(&printers::page()),
@@ -444,6 +446,10 @@ impl Window {
         let single = all.len() == 1 && page.top.is_empty();
         for info in &all {
             self.problems(&column, info);
+            // The page above has all of it already.
+            if info.name == "shortcuts" {
+                continue;
+            }
             let open = single || part == Some(info.name);
             self.section(&column, info, single, open, focus, &mut target);
         }

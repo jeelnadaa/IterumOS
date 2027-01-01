@@ -218,6 +218,27 @@ calendar label.today { background: @it_accent; color: @it_on_accent; border-radi
 .desktop-clock .time { font-weight: 800; letter-spacing: -0.055em; font-feature-settings: "tnum"; }
 .desktop-clock .date { font-size: 1.7em; font-weight: 600; }
 .desktop-clock .sky { font-size: 1.7em; }
+.addon-card { background: @it_panel; color: @it_text; border: 1px solid @it_line; border-radius: 14px; padding: 12px 14px; }
+.addon-card .addon-words { font-size: 1.5em; font-weight: 600; }
+.addon-card > button { padding: 2px 4px; }
+.sheet.cheat { padding: 0; }
+.cheat-side { padding: 16px 12px; border-right: 1px solid alpha(currentColor, 0.1); }
+.cheat-side list { background: transparent; }
+.cheat-side row { padding: 8px 10px; border-radius: 9px; margin-bottom: 2px; }
+.cheat-side row:hover { background: alpha(currentColor, 0.07); }
+.cheat-side row:selected { background: alpha(currentColor, 0.13); color: inherit; font-weight: 600; }
+.cheat-side row:selected image { color: @it_accent; }
+.cheat-cards { padding: 16px; }
+.cheat-card { background: alpha(currentColor, 0.055); border: 1px solid alpha(currentColor, 0.07); border-radius: 14px; padding: 12px 2px 8px 8px; }
+.cheat-head { padding: 0 8px 7px; font-weight: 700; }
+.cheat-or { font-size: 0.85em; }
+.cheat-head image { color: @it_accent; }
+.cheat-both:hover { background: alpha(currentColor, 0.07); border-radius: 8px; }
+.cheat-both .cheat-line { background: none; }
+.cheat-pencil { opacity: 0; min-width: 24px; min-height: 24px; padding: 2px; }
+.cheat-both:hover .cheat-pencil, .cheat-pencil:focus { opacity: 0.8; }
+.cheat-line { padding: 5px 2px 5px 8px; min-height: 26px; font-weight: normal; border-radius: 8px; }
+.cheat-numbers { margin-right: 28px; }
 "#;
 
 /// Light enters at the upper edge and leaves at the lower one.

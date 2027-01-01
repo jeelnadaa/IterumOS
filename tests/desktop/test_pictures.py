@@ -28,7 +28,10 @@ from sound_server import SoundServer  # noqa: E402
 HERE, OUT = Path(__file__).parent / "pictures", Path("out/pictures")
 DESIGNS = ["windows", "mac", "iterum"]
 # In percent of the screen. A little above what was measured when both pictures had been compared by eye.
-LIMITS = {"desk": 6, "start": 12, "quick": 10, "notes": 7, "search": 7, "files": 12, "settings": 12, "tasks": 7, "lock": 10}
+LIMITS = {"desk": 6, "start": 12, "quick": 10, "notes": 7, "search": 7, "files": 12, "settings": 12, "tasks": 7, "lock": 7}
+# Where the big clock of the lock screen is, in a picture of 160 by 100. It shows another time than the design, and how
+# well 07:12 fits on 18:50 says nothing. That a clock is there is checked by itself.
+CLOCKS = {"iterum": (4, 3, 50, 62), "windows": (5, 75, 40, 93), "mac": (62, 8, 99, 27)}
 FOLDERS = {"Projects": 14, "Holiday 2026": 21, "Invoices": 8, "Music drafts": 9}
 
 
@@ -91,6 +94,14 @@ def look(check, design):
         both.paste(want[design].resize((720, 450)), (0, 0))
         both.paste(ours.resize((720, 450)), (728, 0))
         both.save(OUT / f"{design}-{scene}.png")
+        if scene == "lock":
+            # Not in the small, soft pictures: there the thin numbers are gone.
+            place = tuple(round(v * 4.5) for v in CLOCKS[design])
+            bright = lambda im: sum(min(p) > 190 for p in im.resize((720, 450)).crop(place).get_flattened_data())  # noqa: E731
+            check(1000 < bright(want[design]) / 2 < bright(ours) < bright(want[design]) * 2, "lock: a big clock where the design has it", (bright(ours), bright(want[design])))
+            for im in (ours, *want.values()):
+                x = im.width / 160, im.height / 100
+                im.paste("black", tuple(round(v * x[i % 2]) for i, v in enumerate(CLOCKS[design])))
         own = apart(ours, want[design])
         other = min(apart(ours, want[k]) for k in DESIGNS if k != design)
         check(own < LIMITS[scene], f"{scene}: like the approved design", f"{own:.1f} % differ")

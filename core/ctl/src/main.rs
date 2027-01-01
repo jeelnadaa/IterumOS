@@ -78,8 +78,16 @@ Printers. NAME is a part of the name.
   addons                      small extras for the bar, and what each may do
   addons on NAME [--yes]      asks before it gives any rights; also: off NAME
   addons allow|deny NAME KIND [WHAT]
+  addons place NAME bar       or: desktop [X Y], from 0 to 100 across and down
   addons add FOLDER           also: remove NAME
   camera [see N | N DIAL VALUE]   the cameras and what can be set
+  shortcuts                   every shortcut and what it does; * is yours
+  shortcuts set NAME KEYS     gives something other keys; also: reset [NAME]
+  shortcuts preset NAME       another set; --unchanged keeps yours, --all replaces them
+  gallery [find WORDS]        looks and add-ons of others
+  gallery get|remove NAME     a look is used with: set theme.look NAME
+  turn off|restart|sleep      waits for nobody, but says no during an update;
+                              also: --when-done, --anyway; busy tells what is going on
   power [saver|balanced|fast] speed or a longer battery; also: limit on|off, stops charging at 80 %
   network                     the network, VPNs and the hotspot
   network wifi [on|off]       the Wi-Fi networks around

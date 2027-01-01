@@ -1,0 +1,100 @@
+{
+ "items": [
+  {
+   "name": "big-clock",
+   "kind": "look",
+   "title": "Big clock",
+   "about": "A large clock on the wallpaper, a frame around it, and calm movement.",
+   "author": "IterumOS",
+   "license": "MIT OR Apache-2.0",
+   "version": "1.0",
+   "files": [
+    {
+     "path": "looks/big-clock/look.kdl",
+     "size": 209,
+     "sha256": "1962a9aabd2fd9f44d8199fc7ca22f0b7005bad9c4f0c6deb7593f103cdfc41c"
+    }
+   ]
+  },
+  {
+   "name": "compact",
+   "kind": "look",
+   "title": "Compact",
+   "about": "Thin bars and small corners, for small screens and for people with many windows.",
+   "author": "IterumOS",
+   "license": "MIT OR Apache-2.0",
+   "version": "1.0",
+   "files": [
+    {
+     "path": "looks/compact/look.kdl",
+     "size": 278,
+     "sha256": "b0edd085ab7fae2c0c275c60ce668830c820b67a633a5bd9286924404c7f9a4e"
+    }
+   ]
+  },
+  {
+   "name": "easy-to-read",
+   "kind": "look",
+   "title": "Easy to read",
+   "about": "Large text, strong contrast and thick borders. Nothing is see-through.",
+   "author": "IterumOS",
+   "license": "MIT OR Apache-2.0",
+   "version": "1.0",
+   "files": [
+    {
+     "path": "looks/easy-to-read/look.kdl",
+     "size": 339,
+     "sha256": "799136ba1203c0e0f4412c312a4bb96f92422dbdb50465c075989a41906e9d55"
+    }
+   ]
+  },
+  {
+   "name": "floating-bar",
+   "kind": "look",
+   "title": "Floating bar",
+   "about": "The bar hovers above the edge with round ends, and everything has more air.",
+   "author": "IterumOS",
+   "license": "MIT OR Apache-2.0",
+   "version": "1.0",
+   "files": [
+    {
+     "path": "looks/floating-bar/look.kdl",
+     "size": 213,
+     "sha256": "6c84914cd9cbb4f46ea4192bd5fe70dc1b771d67ce1320893318ea869e2a0578"
+    }
+   ]
+  },
+  {
+   "name": "midnight",
+   "kind": "look",
+   "title": "Midnight",
+   "about": "Dark with one bright blue, and a soft light around the window in use.",
+   "author": "IterumOS",
+   "license": "MIT OR Apache-2.0",
+   "version": "1.0",
+   "files": [
+    {
+     "path": "looks/midnight/look.kdl",
+     "size": 301,
+     "sha256": "56de74bbb233b000360e8c4558fcbcce130f3b8dccc8a2ba6ec7673c0bf5948a"
+    }
+   ]
+  },
+  {
+   "name": "paper",
+   "kind": "look",
+   "title": "Paper",
+   "about": "Light and quiet, like a printed page: warm grey, thin lines, no glass.",
+   "author": "IterumOS",
+   "license": "MIT OR Apache-2.0",
+   "version": "1.0",
+   "files": [
+    {
+     "path": "looks/paper/look.kdl",
+     "size": 399,
+     "sha256": "3966363b7ecd9674c40aa32322c5de337d385f06e12b9aff5f07d600ff6b879a"
+    }
+   ]
+  }
+ ]
+}

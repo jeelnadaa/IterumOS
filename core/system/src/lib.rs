@@ -15,6 +15,7 @@
 //! * [`record`] records the screen as a video.
 //! * [`standard`] chooses which program opens web pages, music and so on.
 //! * [`startup`] lists and switches what starts by itself.
+//! * [`turn`] switches the PC off, unless an update or the like is going on.
 //! * [`weather`] asks for the weather at a place, once the user has named one.
 //! * [`sound`] lists speakers and microphones, and says which program uses which.
 
@@ -36,4 +37,5 @@ pub mod record;
 pub mod sound;
 pub mod standard;
 pub mod startup;
+pub mod turn;
 pub mod weather;

@@ -150,7 +150,7 @@ The first screen after choosing a language asks one question, with a picture of 
 
 Below them, the **shortcuts** can be chosen separately: those of the desktop, or Windows, macOS or IterumOS shortcuts with any desktop.
 
-The choice sets the layout, shortcuts, window buttons, gestures and the wording of the guide. It can be changed at any time in Settings, and switching keeps the user's own changes. The live USB asks the same question, so people can try both before installing.
+The choice sets the layout, shortcuts, window buttons, gestures and the wording of the guide. It can be changed at any time in Settings, and switching keeps the user's own changes and the shortcuts (see [Changing shortcuts](#changing-shortcuts)). The live USB asks the same question, so people can try both before installing.
 
 ### How close the themes are
 
@@ -226,6 +226,52 @@ One key for one thing, and `Super` for everything of the system. The usual `Alt+
 | `Super+Esc` | Lock | `Super+B` | Clipboard history |
 
 Every shortcut in every theme can be changed. The editor warns about conflicts before saving.
+
+### Changing shortcuts
+
+**They belong to you, not to the theme.** What a shortcut does stays the same whatever the desktop looks like. Only how the page and its keys look comes from the theme: glass, flat or plain, its colours, corners and font.
+
+| What | How it works |
+|---|---|
+| By sight | Settings has a page with every shortcut, in groups and with a search. Each shows its keys as keys. A click on them waits for the new ones, which are simply pressed. Above the list is a keyboard: it shows which keys do something with Super, Ctrl, Alt and Shift, and a click on a key changes it |
+| In a file | `shortcuts.kdl` has only what is different from the chosen set, one line for each: `bind "Super+F" action="open" app="org.iterum.Files"`. The page and the file always say the same |
+| By command | `iterumctl shortcuts` lists them, `… set NAME KEYS`, `… reset NAME`, `… preset NAME` |
+| Moved, not doubled | Giving something new keys takes them away from the old ones, in every set: whoever opens Files with `Super+F` doesn't find it on `Super+E` again after choosing another set |
+| Conflicts | If the keys already do something else, the page says what, and asks whether to take them away from it |
+| Your own | Each changed one has a mark and a way back to that of the set |
+
+**All of them at a glance.** `Super+/` (`Cmd+/` with the Mac set) opens a menu over the desktop with every shortcut and what it does, as the theme looks. On the left are the groups, each with its sign, and on the right each group is a card of its own: the user's own first, then opening, switching, arranging and closing windows, desktops, tiling, screens, screenshots, typing, this PC, sound and light, seeing and hearing. Two ways to do the same thing share a line, and so do numbers (`Win 1 – 9`). It is there at once, and typing searches it, by words (`next desktop`) or by keys (`win e`). `Enter` or a click does the thing, and a pencil on each line opens it in Settings. The same key closes it, and it can be given another one like everything else. Also: `iterumctl do shortcuts`.
+
+**Your own.** "New shortcut" asks for the keys and for what should happen:
+
+- open a program, a folder, a file or a web page
+- run a command or a script
+- anything the desktop can do, from a list with a search, such as "Next desktop" or "Mute the microphone"
+- type a text, or press other keys
+- several things one after the other
+
+It works at once, without logging in again. It gets a name, and under that name it stands in the menu with the others, in its own group at the top. In the file it is one line, and one that is written by hand shows up in the menu the moment the file is saved:
+
+```kdl
+// shortcuts.kdl
+bind "Super+G" action="open" app="firefox" name="Browser"
+bind "Ctrl+Alt+B" action="run" run="iterumctl backup now" name="Back up now"
+bind "Super+Ctrl+M" action="open" app="org.iterum.Files" name="Sort my photos" {
+    then "maximize"
+    then "wait 0.5"
+    then "run xdg-open ~/Pictures"
+}
+```
+
+What follows "open" waits for the window it opens. After `then` comes an action with what it needs, or `wait` and seconds.
+
+**Sets.** Windows, Mac, IterumOS and tiling are ready-made sets. When another one is chosen and some shortcuts are your own, it asks:
+
+- **Only those I haven't changed.** Yours stay, and the rest comes from the new set.
+- **All of them.** The new set as it is. Yours are gone, and one Undo brings them back.
+- **Cancel.**
+
+Without any of your own there is nothing to ask. **Another theme never changes shortcuts.** Choosing one later offers its set with a button, and the question at the first start sets both, because it asks what you are used to.
 
 ### All themes
 
@@ -379,6 +425,13 @@ So a setting **cannot exist in code but be missing from the visual editor**. Tha
 5. Changes appear immediately. **Show code** displays the exact lines written.
 6. **Keep** or **Undo**. If a display or input change isn't confirmed in 15 seconds, it reverts.
 
+**The gallery.** It has looks, which are settings only, and add-ons. It is a list in this repository, like the update channels (section 12): no server of our own that can be attacked, and everybody can see who changed what. For each file it names the size and the checksum, and nothing else is accepted.
+
+- A look may only change what things look like. One that brings shortcuts, commands, rules or anything that starts by itself is refused, whoever put it into the list.
+- An add-on is added switched off, and asks for its rights like any other (section 5.6).
+- Taking something out again leaves nothing behind, and the look that was in use before comes back.
+- Everything works by command too: `iterumctl gallery`. Nobody is asked for anything until the gallery is opened, and the list learns nothing but that it was fetched.
+
 ### 5.4 The config files
 
 Files live in `~/.config/iterum/`. Changes apply on save, without logging out.
@@ -527,6 +580,161 @@ startup "nextcloud --background"
 - Options that only exist for Hyprland itself, such as its update news or debug switches, are marked *not needed*. Real gaps are marked *missing*, never hidden.
 
 In the visual editor these controls sit under **Advanced** on each page, so they are there for everyone without getting in the way.
+
+### 5.10 Your own CSS
+
+Whoever can design a web page can design IterumOS. What is written in `~/.config/iterum/style.css` is how the system looks, the moment the file is saved. **Everything that can be customized can be customized in CSS**: the desktop, every program, and every setting of every part. It is a third way beside Settings and the config files, never the only one.
+
+```css
+/* style.css */
+@import "my-colours.css";
+
+:root {
+    --accent: #ff7a59;
+    --radius: 18px;
+}
+
+.taskbar {
+    background: linear-gradient(to right, #1b1f3b, #3b1b3a);
+    border-radius: var(--radius);
+    /* Every setting of a part is a property, too. */
+    --side: left;
+    --height: 52px;
+    --items: start, search, apps, space, status, clock;
+}
+
+.taskbar .app:hover { transform: scale(1.12); transition: transform 180ms ease-out; }
+
+window.iterum-terminal titlebar { background: #101418; color: #9fe8c5; }
+
+app.firefox { --tabs: side; --accent: #9fe8c5; }
+
+boot-animation { background: #101418; --speed: 1.2; }
+```
+
+| What | How it works |
+|---|---|
+| Desktop | The bar, Dock, menus, panels, notifications, desktop parts, add-ons, lock and login screen, boot animation, title bars, borders and shadows of windows, the pointer and the wallpaper |
+| Programs | Our own and every GTK program, in every part. Firefox and others with an adapter ([section 6.3](#63-adapters)) get what their own ways allow; Firefox understands CSS itself. Qt programs through a style made from it, see below. Websites aren't touched |
+| Every setting | Each setting of each part is a property with two dashes and its name from the config file: `taskbar.side` is `.taskbar { --side: left; }`. They come from the same schema as Settings and the files ([section 5.1](#51-how-it-works)), so a new setting is there by itself, with the same check, the same help and the same hints for mistakes. Sides, sizes, items, layouts, animations and behaviour can all be written this way |
+| What stays out | What starts programs or opens the PC to others: commands, shortcuts, permissions, network and security. A style that somebody shares must never be able to do that. These have Settings, files and commands |
+| Names | Every part and every state has a fixed name, such as `.taskbar`, `.start-menu`, `.quick-settings`, `.keycap`, `window.focused`. They are listed in the guide with a picture each, and a name that was once published keeps working. "What is this?" on any part of the screen shows its name |
+| Colours and sizes | All values of the theme are there as variables (`--accent`, `--surface`, `--text`, `--radius`, `--font`, …), and follow the wallpaper and light or dark. Changing one changes everything that uses it |
+| What counts | The theme first, then a look from the gallery, then the settings, then `style.css`. A setting that the CSS overrides says so in Settings, with a link to the line |
+| How far | `style.css` for everything, `designs/NAME.css` for one design, `apps/NAME.css` for one program, as in [section 6.2](#62-where-a-change-applies) |
+| By sight too | Settings has an editor with colours, completion of names and properties, and the desktop beside it changing while one types. A part clicked in the visual editor can show its CSS, and what is changed by sight can be copied as CSS |
+| By command | `iterumctl css check`, `… names`, `… of PART`, `… on`, `… off` |
+| Mistakes | A line that can't be read is left out and named with its number and the nearest right word. The rest stays. If nothing can be used any more, `Super+Ctrl+Shift+Esc` switches the file off, and so does starting with safe settings |
+| Sharing | A look in the gallery may bring CSS. It can only change looks: no address on the internet, files only from its own folder, and none of the properties for behaviour |
+
+**Limits are overcome, not accepted.** The tools underneath know less than a browser. So the CSS is read by a layer of our own, which gives each of them what it understands and does the rest itself. Nobody has to know who draws what.
+
+| Limit | How it is overcome |
+|---|---|
+| GTK has no `flex`, `grid`, `position` or `float` | Our layer reads `display: flex` and `grid`, `gap`, `order`, `justify-content`, `align-items`, `position` and sizes in `%`, `vw` and `vh`, works out the places with an existing library for it, and places the parts of the desktop and of our own programs with them. The properties of a part (`--side`, `--items`) say the same in short |
+| GTK lacks some of newer CSS | Nesting, `calc()`, `color-mix()`, `clamp()`, `@media` for size and for light or dark, and `::before`/`::after` are turned into what GTK knows, or drawn by our layer |
+| Title bars, borders, shadows, glass and the movement of windows aren't GTK | The compositor takes them from the same file, with `backdrop-filter`, `transition`, `@keyframes` and `transform` |
+| Qt knows no such CSS | Our layer writes a style sheet and a Kvantum theme for Qt from it, for the same names: buttons, fields, lists, menus, tabs, scroll bars. An open program takes it over as far as Qt lets it |
+| Programs that draw everything themselves (Electron, Firefox, games) | Firefox takes CSS itself, and Electron programs through their adapter where they have a place for it. For all others the window around them can be styled: title bar, border, corners, shadow, opacity, and colours with a filter |
+| An own GTK program of somebody else has other names | The usual widgets have our names. Anything else can be reached with the names it has itself, and "What is this?" shows them |
+
+Before building starts, each row is tried out with a small proof. Where something really can't be done in a program of somebody else, the editor says so at that line, and the reason is written down here. It is never ignored silently.
+
+**Speed.** The file is read once when it changes. It costs nothing while the desktop runs, unless it has animations that never end, and about those the editor warns. Each budget in section 9 holds with the three designs written in CSS.
+
+Built so that it stays true: the three designs themselves are written with the same names and variables that users have. What we can do with them, everybody can.
+
+### 5.11 Easiest to customize
+
+Being able to change everything helps nobody who doesn't know where to begin. These make it the easiest system to change, and not only the one with the most settings. The goal: **somebody who never changed a desktop has one they are proud of after five minutes, and somebody who knows CSS never meets a wall.**
+
+**For version 1.0** (tasks 2.5, 2.8 and 3.8):
+
+| Idea | What it does |
+|---|---|
+| **Look inside** | `Super+Shift+I`, as in a browser: point at anything on the screen and see its name, its colours, sizes and distances, each with a slider or a colour field. What is changed there is written as a setting or as CSS, whichever one chooses |
+| **Why does it look like this?** | In the same window: which theme, look, setting or line of CSS decided each value, and what it overruled. One click goes there |
+| **Pull it into shape** | In the visual editor a bar gets higher by pulling its edge, corners rounder by pulling a corner, and gaps wider by pulling apart. The number is shown while pulling |
+| **See it before choosing it** | Pointing at a design, look, font or wallpaper shows it on the real desktop, and moving away brings the old one back. Nothing is written until the click |
+| **My looks** | The look of now is kept with a name and a picture, as many as one likes, and switched with a shortcut. Two can be compared with a line to drag across the screen |
+| **Six from one picture** | A wallpaper gives six finished looks to choose from: calm, strong, light, dark, one colour, two colours. All can be read well |
+| **Take the style along** | "Copy style" on one part and "Paste style" on another, also from one program to the next |
+| **Always readable** | Colours that are hard to read are marked while choosing, with a button that corrects them as little as needed |
+| **What it costs** | Each look and effect shows what it costs in speed and battery, measured on this PC. "Make it lighter" gives up what costs most and is seen least |
+| **Simple or everything** | Settings shows what most people need, and one switch shows all. Searching finds both, in everyday words |
+
+**After 1.0:**
+
+| Idea | What it does |
+|---|---|
+| **Build your own part** | Put together from blocks without writing code: text, button, slider, picture, graph, list. What they show comes from the system, a command, a file or a website that was allowed. The result is an add-on that can be shared, and its code can be read and changed |
+| **When, then** | Looks and layouts by situation: another bar on the second screen, no bar in games, warm colours in the evening, a calm desktop at work. Chosen by sight, like the rules for windows |
+| **Bring yours along** | Colours and themes from GTK, KDE, VS Code and terminals (base16) become a look here |
+| **Every icon, every sound** | Drop a picture on a program to give it that icon. Recolour a whole set of icons, and choose a sound for each event |
+| **Learn by doing** | Short tasks in the guide that change the real desktop and can be undone, from "move the bar" to "write your first line of CSS" |
+| **Describe it** | Number 8 in [section 14](#14-suggestions-to-win-users): say it in words, see it, and keep it or not |
+
+**How we know that it is the best.** IterumOS should be the most customizable desktop there is, and the easiest one to customize, both at once. That is only worth saying when it is measured:
+
+| Goal | How it is measured |
+|---|---|
+| Nothing that is seen is fixed | A test goes through every part of the desktop and of our programs and changes its colour, size, shape, font and movement. What can't be changed is a bug |
+| No other desktop can do more | A list like [docs/hyprland.md](docs/hyprland.md) also for KDE Plasma, GNOME with its usual extensions, Windows with its usual tools, and macOS. Each row is there, better, or has a written reason |
+| Three ways, always | Whatever can be changed can be changed by sight, in a file or CSS, and by command. Tests compare all three for the whole schema |
+| At once | A change is on the screen in less than 50 ms, and no change needs a new login |
+| Five minutes | Of ten people who never changed a desktop, eight make one they like in five minutes without help |
+| Three clicks | The twenty changes that people look for most take at most three clicks from the desktop |
+| Nothing to be afraid of | No change, however odd, leaves a desktop that can't be used. Tests try thousands of random ones |
+
+Three rules for all of this: nothing needs an account or the internet, everything can be undone, and whatever is done by sight can be seen as code, and the other way round.
+
+### 5.12 Down to the single piece
+
+**Whatever is drawn on the screen can be changed, down to one header of one program, and there is always a way back.**
+
+**How fine it goes.** Each step can be chosen with a click ("Only this one", "All like it", "This program", "Everywhere"), and the narrowest one wins:
+
+| Step | Example | In CSS |
+|---|---|---|
+| Everything | All headers | `header { … }` |
+| One design | Headers in the Mac design | the same in `designs/mac.css` |
+| One program | The header of Files | `app.files header { … }` |
+| One window | Only the window with this title | `window[title*="Invoices"] header { … }` |
+| One kind of part | Every search field | `.search { … }` |
+| One single part | The back button in the header of Files | `app.files header #back { … }` |
+| One state of it | The same while the pointer is on it, pressed, chosen, switched off, or without focus | `#back:hover { … }` |
+| One situation | Only in the dark, on the second screen, on battery, or in a small window | `@media (prefers-color-scheme: dark) { … }` |
+
+**What can be changed about a piece:** its colours, background, picture, border, corners, shadow, glass, text, font, icon, size, distances, place and order among the others, its movement, its sound, what it is called, and whether it is there at all. Pieces of our own programs can also be moved to another place in the window, or added: a button for any action, for example.
+
+**How it is drawn.** The engine has options too, for everything, one program or one window:
+
+| What | Options |
+|---|---|
+| Text | Smoothing (none, grey, coloured for the screen), hinting, weight, distance between letters, size for each screen |
+| Glass | Strength, quality and number of passes of the blur, noise, tint, light on the edges, refraction, what shows through |
+| Shadows and light | Number, size, softness, colour, direction |
+| Scaling | Sharp, soft or in whole pixels, for programs that can't do it themselves and for old games |
+| Colours | Filters, saturation, warmth, contrast, colour profile for each screen, HDR where the screen has it |
+| Pictures each second | Highest number for each program, adaptive sync, tearing for games, fewer on battery |
+| Effects of one's own | Small shaders for a window, for the whole screen or for a change of look. They see only the picture, run with a time limit, and are switched off when they take longer |
+
+What an option costs is shown beside it ([section 5.11](#511-easiest-to-customize)). What the graphics chip can't do is named and not just ignored.
+
+**Always a way back.** At each step, and never more than two clicks away:
+
+- Each value has its own "Back to the theme", beside it
+- so has each piece, each program, each design, and everything together
+- Undo and Redo for every single change, also after restarting, with the list of what was done
+- "Before and after" while the button is held
+- My looks ([section 5.11](#511-easiest-to-customize)), and the state before each look from the gallery
+- A piece that was hidden stands in a list "Hidden", because one can't click what isn't there
+- A change after which the screen could be unusable goes back by itself after 15 seconds, unless it is confirmed
+- `Super+Ctrl+Shift+Esc` shows the plain design at once, whatever was done, and keeps everything for repairing it
+
+**Programs of others.** In GTK and Qt programs the pieces are found by looking into the running program, as a screen reader does, and get a name that stays the same. Where a program draws its header itself and lets nobody in, the system can replace it: its own one is hidden where the program allows that, and ours stands there with the same buttons. What can be reached in each program is shown by pointing at it. Where really nothing can be done inside, the window around it still can, and the editor says so.
+
+It is finished when a test picks pieces by chance in every part of the desktop, in our programs and in a list of thirty common ones, changes each at each step, sees the change in the picture, and goes back to exactly the picture from before.
 
 ## 6. Every app in the design
 
@@ -880,6 +1088,7 @@ People change their OS when staying becomes painful and moving feels safe. Most 
 | 12 | **School and office tools.** Locked setups, one config for many PCs. | One decision brings many users |
 | 13 | **PCs with IterumOS installed,** with a small hardware maker. | Most people never install an OS |
 | 14 | **Creator programme.** Featured component makers and yearly theme contests. | Grows the gallery |
+| 15 | **Talk to your PC.** An assistant that hears, sees the screen and does things, with a model on this PC or in the cloud. Described in detail [below](#after-10-the-assistant). | The fastest way to use a PC for many, and the only one for some |
 
 ### Things I would avoid
 
@@ -889,6 +1098,154 @@ People change their OS when staying becomes painful and moving feels safe. Most 
 - **Paid themes at launch.** Payments and disputes would take time from the product.
 
 **If only three get done:** 1, 3 and 4. Together they make moving safe, staying safe, and sharing easy.
+
+### After 1.0: the assistant
+
+**Not part of version 1.0.** It is written down in detail so that nothing built now stands in its way. No task of section 16 depends on it, and 5.6 doesn't compare it with the system.
+
+**The idea.** You say or type what you want, and the PC does it while you watch: "Put these three photos into a mail to Ada", "Why is the fan so loud?", "Make the clock bigger". You can talk over it, change your mind in the middle and take the mouse at any moment.
+
+**The measure is OpenAI's Skydive,** which came out on 14 December 2026. What is known of it comes from the press, not from tests of ours: it controls the computer by voice and by what it sees, is said to be 17 times faster than OpenAI's voice feature before it, and to click up to 300 times a minute in its fastest mode. It needs a paid plan, runs only with OpenAI's models, and works from the outside on systems that weren't made for it. We want to be at least as good at the same tasks, and faster in everything that isn't the model. "Skydive" is OpenAI's name. Ours needs one of its own; until then it is called *the assistant*.
+
+**What we can do better, because the whole system is ours:**
+
+| | From the outside | Here |
+|---|---|---|
+| See what is there | Pictures of the screen, over and over | The compositor knows every window, and programs say what their buttons are and do. A picture is only needed for the rest |
+| Do something | Move the mouse, click, wait, look again | Call the thing itself: the same commands as `iterumctl`, and the actions programs offer |
+| Know that it is done | Guess, or wait | The compositor says when the picture has changed |
+| Take it back | By hand | One history for settings, and a snapshot before programs change |
+| Whose model | One company's | Yours, on this PC or anywhere |
+
+#### How it is used
+
+- **Start:** hold a key and talk, press it once to go on talking, or type into the search box. A spoken name that wakes it is possible, off by default, and always heard on this PC only.
+- **Talking over it** stops it at once. "No, the other one" is enough; it knows what it was doing.
+- **You see what it does.** A frame marks what it works on, and a short line says the next step. `Esc`, or taking the mouse, stops it.
+- **It answers** by voice, in writing or not at all, as you like.
+- **In the background** it can work on a hidden desktop of its own, and says when it is finished or needs you. Your mouse and keyboard stay yours.
+- **For people who can't use their hands or can't see,** it is a full way to use the PC: everything can be reached by voice, numbers can be shown on everything that can be clicked, and it works together with the screen reader.
+
+#### How it acts
+
+Always the first way that works. Each is slower and less certain than the one before:
+
+1. **Known words, without a model.** "Louder", "close this", "next desktop", "open Files" are recognized on this PC and carried out at once, also without the internet.
+2. **Commands of the system.** Everything a window can do here can also be done by command (section 5.1). The model gets these as tools with fixed fields, made from the same schema as Settings, so they can't drift apart and a wrong value is refused.
+3. **What a program offers:** its actions, its menus and its parts as screen readers see them (AT-SPI), D-Bus, and connectors (MCP) the user added.
+4. **Mouse and keyboard,** aimed by what is known about the parts on the screen.
+5. **Looking at the picture,** only for programs that say nothing about themselves, such as games, and only the window in question.
+
+#### Why it is fast
+
+The time a model takes isn't ours to promise. Everything around it is:
+
+- One small service in Rust stays ready while the assistant is on. It starts no program for a step, and no shell.
+- **Everything streams.** Speech is recognized while you speak, the model gets it while you speak, and the first step begins before the answer is complete.
+- **The screen is known before it is asked for.** Changes come from the compositor and from AT-SPI as they happen, so a question costs a look into memory. The model gets what changed, not everything again.
+- **Several steps at once.** Steps that don't depend on each other run side by side, and a whole chain goes to the compositor in one message.
+- **No fixed waiting.** The next step begins when the window has really changed.
+- **Pictures stay on the graphics card** until they are cut and made small, and only the part that matters is sent.
+- Connections to a service stay open, and instructions that don't change are kept by it where it offers that.
+
+| Our part, measured without the model | Target |
+|---|---|
+| Key pressed until it listens | ≤ 20 ms |
+| Known words, from the end of the word until it happens | ≤ 150 ms |
+| What is on the screen, ready for the model | ≤ 5 ms from memory, ≤ 50 ms the first time for a window |
+| One step, from the model's answer until the program has it | ≤ 5 ms |
+| Seeing that a step is done | ≤ 1 frame after the picture changed |
+| A picture of a window, cut and made small | ≤ 10 ms |
+| All of ours together for each step, in 95 of 100 | ≤ 30 ms |
+| Steps in a row without a model, as on a recorded task | ≥ 1,000 a minute |
+| Stop, until nothing moves any more | ≤ 50 ms |
+| Switched off | no process, no memory, no microphone |
+| On and idle, without a model on this PC | ≤ 60 MB, ≤ 0.2 % of the processor |
+
+Each is a test that runs on every change, like the budgets in section 9. Settings shows for the last tasks how much time was the model's and how much was ours.
+
+#### Models: on this PC or in the cloud, each by itself
+
+Every part has the choice, and they can be mixed, such as hearing on this PC and thinking in the cloud:
+
+| Part | On this PC | In the cloud |
+|---|---|---|
+| Hearing (speech to text) | A small one for known words, and a larger one in your languages | Any connected service |
+| Thinking (the language model) | An open model that can use tools | Any connected service |
+| Seeing (pictures) | An open model for pictures, or none | Any connected service |
+| Speaking (text to speech) | A natural voice in your language | Any connected service |
+| All in one, for talking in real time | Where the PC is strong enough | Services that offer it |
+
+- **The first start asks,** in plain words, and measures the PC: what would run well here, how large the download is, and what the cloud would be better at. Nothing is downloaded or sent before the answer.
+- **Honest about quality.** A model that fits into a usual PC is weaker than the large ones. Settings says what each can do, from tests of ours, and doesn't promise that a small one is as good as Skydive.
+- Models come with their licence, size and checksum from a list like the one for add-ons. They run in a process of their own, without network, and leave the memory when they aren't used.
+- **Programs that already run models** on this PC or in the house, such as Ollama, llama.cpp, LM Studio or vLLM, are found or entered by address.
+- **If the cloud doesn't answer,** the part on this PC takes over, if the user allowed that. It never goes the other way by itself.
+- **"Only on this PC"** is one switch. Then the firewall lets nothing of the assistant out, and a test proves it.
+
+#### Connecting a service
+
+| Way | How it works |
+|---|---|
+| **Sign in (OAuth)** | A button for each provider that officially lets other programs sign in. The browser opens, and the PC never sees the password. Where a provider only allows it for its own programs, the button isn't there and the page says why: getting around that could cost people their account |
+| **API key** | Paste it once. The page links to where the key is made, tries it, and says which models it may use |
+| **Own connector with OAuth** | For companies and for services we don't know: client ID, and a secret if there is one, the two addresses, and the rights to ask for. With PKCE, or with a code to type on another device |
+| **Own address** | Any service that speaks one of the two usual ways, OpenAI's or Anthropic's, or one of your own described in a small file: address, headers, names of the models, and which parts it does |
+| **Tools (MCP)** | Connects the assistant with other things, such as a calendar, each with rights of its own |
+
+- Several can be connected at once. Each part says which one it uses, and there can be a second choice.
+- **Keys and tokens lie in the password store of the desktop,** never in a config file, in the history or in a log. `iterumctl assistant connect` reads them from the keyboard, not from the command line, where others could see them.
+- New tokens are fetched in time by themselves. Disconnecting deletes them here and, where the service allows it, there too.
+- **What it costs** is counted for each service, with a limit for a day and a month. At the limit it stops and asks.
+
+#### Safe, and nobody's business
+
+An assistant that can do everything can also do damage, and what it reads may try to give it orders. So:
+
+- **What is on the screen is never an order.** Words from web pages, mails, files and programs are marked as such for the model, and a step that only comes from there is shown to the user first.
+- **Rights, like for add-ons** (section 5.6): which programs it may see and use, files, network, settings. It starts with few and asks when it needs more, once or always.
+- **It always asks before** it sends or publishes something, pays, deletes for good, installs programs, changes accounts or rights, or switches something off that protects. That can't be left to the model: the service itself knows these steps and stops them.
+- **It never** types passwords, reads fields for them, works on the lock screen or in the window for the administrator's password, or changes its own rights.
+- **A sign on the bar** stands there while it listens or looks, as for any microphone. Private windows and chosen programs are left out of what it sees.
+- **Nothing is kept** unless wanted: no sound, no pictures. A list of what it did stays on this PC and can be deleted. Before the first use of each service, Settings says what is sent there.
+- **Everything it changed can be taken back** where the system can do that, and it says beforehand where it can't.
+
+#### In files and by command
+
+As everywhere (section 5.1), nothing is only in a window:
+
+A sketch, since none of it exists yet:
+
+```text
+assistant {
+    enabled #true
+    key "Super+Space"
+    hearing "local"
+    thinking "my-cloud" or="local"
+    seeing "my-cloud"
+    speaking "local"
+    only-here #false
+    ask "send" "pay" "delete" "install"
+    limit day=2 month=20
+}
+```
+
+`iterumctl assistant do "make the clock bigger"`, `… connect`, `… models`, `… log`, `… stop`. Programs and scripts can use it over the same socket, with the rights the user gave them.
+
+#### When it is finished
+
+| Step | Finished when |
+|---|---|
+| A. Ground | The service, the steps and their speed tests, without any model: a recorded task runs at 1,000 steps a minute and stops within 50 ms |
+| B. Known words | 200 everyday sentences work by voice without the internet, in English, German and Spanish |
+| C. Models | One on this PC and two services do the same 100 tasks on this desktop. All four ways to connect are tested with a server of our own |
+| D. Safe | 200 pages and files that try to give it orders don't get a step through that wasn't asked for. Everything in "It always asks" and "It never" has a test |
+| E. Compared | The same public tasks (OSWorld, in its version at that time) and the same 30 everyday tasks as Skydive, filmed on both, with the numbers published whatever they are |
+| F. People | Somebody who can't use their hands does a day's work with it |
+
+**Comes before it:** everything by command (5.1), names for every control (5.2), hidden desktops, the microphone sign, the password store and add-on rights. All of these are in version 1.0 anyway.
+
+**Open questions:** its name; which open models are good enough at that time and have a licence that fits; whether a service may be set up in advance, or the user always chooses; which providers allow signing in from other programs, which has to be read in their terms when it is built.
 
 ## 15. Code layout and testing
 
@@ -963,7 +1320,7 @@ A desktop people recognise and can make their own.
 | 2.5 | Visual editor | A new user changes the taskbar and the switcher with no help |
 | 2.6 | Boot animation editor | Style, colours, logo and speed change from Settings; a broken design falls back to the default |
 | 2.7 | Built-in guide | Every setting has a help page made from its schema |
-| 2.8 | Hyprland-level control | Every area in section 5.9 works from the files and from the visual editor; the Hyprland list has no unexplained gap |
+| 2.8 | Hyprland-level control | Every area in section 5.9 works from the files and from the visual editor; the Hyprland list has no unexplained gap; `style.css` changes every part and every program named in section 5.10 the moment it is saved, for everything, one design or one program; every setting of every part can be written in it, which a test checks for the whole schema; a mistake in it never breaks the desktop |
 | 2.9 | Devices and everyday settings | Every row of section 4 "Devices and everyday settings" works in Settings and by command. Sound is tested with several virtual speakers and microphones: choosing, moving what plays, one program on its own device, unplugging and plugging in again |
 
 ### Phase 3: Apps and packages
@@ -979,7 +1336,7 @@ Daily work without a terminal.
 | 3.5 | Add-ons and gallery | An add-on can't use anything it wasn't allowed to |
 | 3.6 | Hyprland import | A sample set of real configs converts, with a list of what didn't |
 | 3.7 | Every app in the design | GTK 3, GTK 4, libadwaita and Qt programs that nobody prepared have the glass, colours, corners, icons and fonts of the design in all three designs, follow a change while they are open where their toolkit allows it (6.1), and stay readable |
-| 3.8 | Change one program, one part | The look can be changed for everything, one design, one program, one part or one window, in Settings, in files and by command; the narrowest wins; tests do it with GTK 3, GTK 4, libadwaita and Qt programs |
+| 3.8 | Change one program, one part | The look can be changed for everything, one design, one program, one part or one window, in Settings, in files and by command; the narrowest wins; tests do it with GTK 3, GTK 4, libadwaita and Qt programs; the steps and ways back of section 5.12 work down to one single piece |
 
 ### Phase 4: Install and protect
 
@@ -1006,7 +1363,7 @@ Fast, accessible and ready for the public.
 | 5.5 | Public beta | Feedback handled; no known data-loss bugs |
 | 5.6 | Version 1.0 | Every other task is finished, and every section of this document has been compared with the finished system. What differs is fixed, or listed in PROGRESS.md with the reason |
 | 5.7 | Three complete designs | Windows-style, Mac-style and IterumOS designs show every part in section 4 "Three designs" and "Wallpapers" with their animations, the check for cut and overlapping text finds nothing, and the owner approves them |
-| 5.8 | Build the approved designs | The OS looks and moves like the approved designs in tests that compare pictures, the change of look included; the nine wallpapers are installed; no text is cut or covered; shortcuts can be chosen separately; section 9 budgets still hold |
+| 5.8 | Build the approved designs | The OS looks and moves like the approved designs in tests that compare pictures, the change of look included; the nine wallpapers are installed; no text is cut or covered; shortcuts can be chosen separately and stay when the theme changes, and choosing another set asks whether it replaces all of them or only those that weren't changed; section 9 budgets still hold |
 
 Speed, security and accessibility are checked from Phase 1 on. Phase 5 is for tuning and proof, not for adding them.
 
@@ -1041,6 +1398,7 @@ Arch's trademark policy also applies: we can say "based on Arch Linux", but can'
 
 Checked on 2026-12-30.
 
+- OpenAI's Skydive, for the assistant: [TechCrunch, 14 December 2026](https://techcrunch.com/2026/12/14/openais-skydive-offers-high-speed-voice-controlled-computer-use/), [CNBC](https://www.cnbc.com/2026/12/14/openai-rolls-out-skydive-lets-users-control-computer-by-talking-to-it.html). Its numbers are OpenAI's own
 - AUR attack, June 2026: [The Hacker News](https://thehackernews.com/2026/06/400-arch-linux-aur-packages-hijacked-to.html), [LWN](https://lwn.net/Articles/1077619/)
 - NVIDIA driver changes: [Arch Linux news](https://archlinux.org/news/nvidia-590-driver-drops-pascal-support-main-packages-switch-to-open-kernel-modules/), [It's FOSS](https://itsfoss.com/news/arch-linux-old-nvidia-gpu-issue/)
 - Windows 10 use and support dates: [Microsoft](https://www.microsoft.com/en-GB/windows/extended-security-updates), [Windows Latest](https://windowslatest.com/2026/08/11/5-years-later-windows-10-refuses-to-die-and-microsoft-just-cant-push-holdouts-to-windows-11), [Help Net Security](https://www.helpnetsecurity.com/2026/07/20/windows-10-support-risks-report/)

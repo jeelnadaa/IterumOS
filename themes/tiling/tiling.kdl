@@ -74,6 +74,7 @@ bind "Super+Shift+S" action="move-to-hidden-desktop" to="extra" name="Move to th
 bind "Super+C" action="clipboard-history" name="Clipboard history"
 bind "Super+." action="emoji-picker" name="Emoji"
 bind "Super+I" action="settings" name="Settings"
+bind "Super+/" action="shortcuts" name="All shortcuts"
 bind "Super+Esc" action="power-menu" name="Lock, sign out or shut down"
 bind "Super+Ctrl+L" action="lock" name="Lock"
 bind "Print" action="screenshot" to="area" name="Screenshot of an area"

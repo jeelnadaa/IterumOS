@@ -23,6 +23,7 @@ const CARD: i32 = 480;
 /// What a panel on the screen is called in the settings.
 fn component(panel: &str) -> Option<&'static str> {
     Some(match panel.strip_prefix("iterum-")? {
+        a if a.starts_with("addon-") => "addons",
         "taskbar" => "taskbar",
         "dock" => "dock",
         "menubar" => "menu-bar",
@@ -37,6 +38,8 @@ fn component(panel: &str) -> Option<&'static str> {
 #[derive(Clone, Debug, PartialEq)]
 struct Part {
     component: &'static str,
+    /// Which add-on it is, if it is one on the desktop.
+    addon: Option<String>,
     /// Tells two windows apart.
     number: u64,
     at: (i32, i32, i32, i32),
@@ -145,18 +148,21 @@ impl Editor {
         let s = shell();
         let state = s.desk.state();
         let Some(screen) = state.screens.iter().find(|x| x.name == self.screen) else { return vec![] };
-        let mut all = vec![Part { component: "wallpaper", number: 0, at: (0, 0, screen.width, screen.height) }];
+        let mut all = vec![Part { component: "wallpaper", addon: None, number: 0, at: (0, 0, screen.width, screen.height) }];
         for w in state.windows.iter().filter(|w| w.visible && !w.fullscreen && w.screen == self.screen) {
             let (x, y) = (w.x - screen.x, w.y - screen.y);
-            all.push(Part { component: "windows", number: w.id, at: (x, y, w.width, w.height) });
-            all.push(Part { component: "title-bar", number: w.id, at: (x, y, w.width, 40.min(w.height)) });
+            all.push(Part { component: "windows", addon: None, number: w.id, at: (x, y, w.width, w.height) });
+            all.push(Part { component: "title-bar", addon: None, number: w.id, at: (x, y, w.width, 40.min(w.height)) });
         }
         let corner = (screen.x, screen.y);
         drop(state);
         if let Some(Reply::Panels(panels)) = s.desk.ask(&Request::Panels) {
             for p in panels.iter().filter(|p| p.screen == self.screen) {
                 if let Some(c) = component(&p.name) {
-                    all.push(Part { component: c, number: 0, at: (p.x - corner.0, p.y - corner.1, p.width, p.height) });
+                    let addon = p.name.strip_prefix("iterum-addon-").map(String::from);
+                    // Several add-ons are told apart by where they are.
+                    let number = if addon.is_some() { (p.x * 100_000 + p.y).unsigned_abs().into() } else { 0 };
+                    all.push(Part { component: c, addon, number, at: (p.x - corner.0, p.y - corner.1, p.width, p.height) });
                 }
             }
         }
@@ -186,6 +192,10 @@ impl Editor {
             }
             b.update_property(&[Property::Label(&tr(i.title)), Property::Description(&tr(i.help))]);
             b.set_tooltip_text(Some(&tr(i.title)));
+            if let Some(a) = &p.addon {
+                // It can be put somewhere else, also back on the bar.
+                crate::add::dragged(&b, &crate::add::New::Addon(a.clone()));
+            }
             let (me, name) = (Rc::downgrade(self), p.component);
             b.connect_clicked(move |_| {
                 if let Some(e) = me.upgrade() {
@@ -199,6 +209,31 @@ impl Editor {
         }
         self.shown.replace(new);
         self.place_card();
+    }
+
+    /// Something from the row, or an add-on that stands on the desktop, is let go over the screen.
+    fn takes_what_is_dropped(self: &Rc<Self>, question: &gtk::Box) {
+        let to = gtk::DropTarget::new(glib::Type::STRING, gdk::DragAction::COPY | gdk::DragAction::MOVE);
+        let (me, question) = (Rc::downgrade(self), question.clone());
+        to.connect_drop(move |_, v, x, y| {
+            let new = v.get::<String>().ok().and_then(|t| crate::add::New::parse(&t));
+            let (Some(e), Some(new)) = (me.upgrade(), new) else { return false };
+            let inside = |p: &&Part| {
+                let (px, py, w, h) = p.at;
+                x >= f64::from(px) && y >= f64::from(py) && x < f64::from(px + w) && y < f64::from(py + h)
+            };
+            let bar = e.shown.borrow().iter().find(|p| p.component == "taskbar" && inside(p)).map(|p| p.at);
+            let place = if let Some((bx, by, w, h)) = bar {
+                let share = if h > w { (y - f64::from(by)) / f64::from(h) } else { (x - f64::from(bx)) / f64::from(w.max(1)) };
+                crate::add::To::Bar(shell().slot_on_bar(&e.screen, share))
+            } else {
+                let (w, h) = (f64::from(e.fixed.width().max(1)), f64::from(e.fixed.height().max(1)));
+                crate::add::To::Desktop(x / w, y / h)
+            };
+            crate::add::put(&new, place, &question);
+            true
+        });
+        self.fixed.add_controller(to);
     }
 
     fn row_of_parts(self: &Rc<Self>) -> gtk::Widget {
@@ -244,6 +279,12 @@ impl Editor {
             more.insert(&b, -1);
         }
         all.append(&more);
+        let question = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(8).visible(false).build();
+        question.add_css_class("card");
+        question.add_css_class("question");
+        all.append(&crate::add::row(&question));
+        all.append(&question);
+        self.takes_what_is_dropped(&question);
         let ends = gtk::Box::builder().spacing(8).halign(gtk::Align::Center).build();
         let back = gtk::Button::with_label(&tr("Take it all back"));
         let before = self.before;

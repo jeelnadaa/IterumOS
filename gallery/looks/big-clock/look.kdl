@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+desktop-clock {
+    enabled #true
+    size 240
+}
+desktop-frame {
+    enabled #true
+    size 8
+    radius 18
+}
+taskbar {
+    date ""
+}
+animations {
+    speed 0.8
+}

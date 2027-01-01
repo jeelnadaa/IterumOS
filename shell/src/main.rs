@@ -7,9 +7,11 @@
 //! `iterum-session` starts it again.
 
 mod adapt;
+mod add;
 mod addons;
 mod apps;
 mod bar;
+mod cheat;
 mod clip;
 mod desk;
 mod dock;
@@ -129,7 +131,8 @@ impl Shell {
         let me = self.clone();
         std::mem::forget(self.live.on_change(move |changed| {
             if changed.iter().any(|c| {
-                ["taskbar", "dock", "menu-bar", "theme", "title-bar", "desktop-frame", "desktop-strip", "desktop-clock"].contains(c)
+                ["taskbar", "dock", "menu-bar", "theme", "title-bar", "desktop-frame", "desktop-strip", "desktop-clock", "addons"]
+                    .contains(c)
             }) {
                 me.make_bars();
             }
@@ -209,6 +212,9 @@ impl Shell {
             if clock.enabled && first {
                 bars.push(Box::new(strip::Clock::new(&self.app, &m, &clock)));
             }
+            if first {
+                bars.extend(addons::on_desktop(&self.app, &m, &self.live.get()));
+            }
             if dock.enabled && first {
                 bars.push(Box::new(dock::DockWindow::new(&self.app, &m, &dock)));
             }
@@ -220,6 +226,15 @@ impl Shell {
         for b in self.bars.borrow().iter() {
             b.toggle();
         }
+    }
+
+    /// What is closest on the bar of a screen to this share of its length, and whether the place is behind it.
+    pub fn slot_on_bar(&self, screen: &str, at: f64) -> Option<(iterum_components::BarItem, bool)> {
+        let bars = self.bars.borrow();
+        let here = bars.iter().filter(|b| panel::screen_of(b.window()).is_none_or(|s| s == screen));
+        let items = here.map(|b| b.items()).find(|i| !i.is_empty())?;
+        let near = items.iter().min_by(|a, b| (a.1 - at).abs().total_cmp(&(b.1 - at).abs()))?;
+        Some((near.0, at > near.1))
     }
 
     pub fn pointer_on_bar(&self) -> bool {

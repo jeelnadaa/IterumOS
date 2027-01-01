@@ -112,6 +112,7 @@ fn sign_loader(root: &Root) -> Done {
 
 /// Signs everything, and gives the firmware the key if it takes one. Returns what is left to do.
 pub fn turn_on(root: &Root, ask: bool) -> Done<String> {
+    crate::system::stay_on();
     let s = state(root);
     if !s.possible {
         return Err("This PC starts the old way, without Secure Boot.".into());

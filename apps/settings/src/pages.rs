@@ -28,7 +28,7 @@ const fn page(
     Page { id, title, icon, group, top, parts, per_app: matches!(id.as_bytes(), b"look" | b"windows") }
 }
 
-pub const PAGES: [Page; 28] = [
+pub const PAGES: [Page; 29] = [
     page("", "look", "Look", "applications-graphics-symbolic", &[], &["theme", "parts", "pointer", "animations"]),
     page(
         "",
@@ -104,6 +104,7 @@ pub const PAGES: [Page; 28] = [
         &[],
         &["taskbar", "dock", "menu-bar", "start-menu", "search", "quick-settings", "desktop-strip", "weather"],
     ),
+    page("More", "gallery", "Gallery", "emblem-photos-symbolic", &[], &[]),
     page("More", "addons", "Add-ons", "list-add-symbolic", &[], &["addons"]),
     page("More", "boot", "Boot animation", "system-shutdown-symbolic", &[], &["boot-animation"]),
     page("More", "input", "Devices", "input-mouse-symbolic", &[], &["keyboard", "mouse", "touchpad", "devices"]),

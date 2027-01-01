@@ -827,7 +827,7 @@ impl State {
             let action =
                 if r.action == iterum_components::Action::None && !r.run.is_empty() { iterum_components::Action::Run } else { r.action };
             // Later, because the window may still be in the middle of opening.
-            let what = crate::actions::Doing { action, to: r.to, app: r.open, run: r.run, amount: r.amount, window };
+            let what = crate::actions::Doing { action, to: r.to, app: r.open, run: r.run, amount: r.amount, window, then: vec![] };
             self.handle.insert_idle(move |state| state.act(&what));
         }
     }

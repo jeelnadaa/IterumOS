@@ -97,6 +97,11 @@ impl Live {
         self.act(|c| c.apply(title, changes))
     }
 
+    /// Something that takes more than one step.
+    pub fn change<T, E>(&self, f: impl FnOnce(&mut Config) -> Result<T, E>) -> Result<T, E> {
+        self.act(f)
+    }
+
     pub fn undo(&self) -> Result<String, Error> {
         self.act(Config::undo)
     }
@@ -105,7 +110,7 @@ impl Live {
         self.act(Config::redo)
     }
 
-    fn act<T>(&self, f: impl FnOnce(&mut Config) -> Result<T, Error>) -> Result<T, Error> {
+    fn act<T, E>(&self, f: impl FnOnce(&mut Config) -> Result<T, E>) -> Result<T, E> {
         let result = f(&mut self.0.config.borrow_mut());
         self.tell();
         result

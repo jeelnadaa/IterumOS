@@ -26,6 +26,7 @@ Everything here is used by automatic tests with real keys and a real mouse on ev
 - **Three desktops**: one like Windows, one like a Mac, and one of our own. All three show glass or flat colours that follow the wallpaper, and programs made with GTK or Qt take the same look.
 - **Windows that overlap, snap or tile.** Layouts are there when you want them, with a key or for one desktop.
 - **Settings with a page for everything**, and the same as files and as commands: `iterumctl set taskbar.height 60`. Hyprland configs can be [brought over](docs/hyprland.md).
+- **Shortcuts that stay yours.** Press new keys in Settings, make your own, and see all of them with one key. Another theme never changes them.
 - **Its own programs**: Files, Terminal, Task Manager, Store, Settings and a guide.
 - **Everyday things**: several screens, any speaker and microphone, Bluetooth, printers, Wi-Fi with a hotspot, VPN, cameras, backups, recording the screen, warmer colours in the evening.
 - **An installer** for a whole disk, for one partition, or beside Windows, in a window or as a command.

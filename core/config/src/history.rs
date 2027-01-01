@@ -93,6 +93,31 @@ impl History {
         self.entries.push(entry);
     }
 
+    /// Makes the newest changes one, so that a single undo takes all of them back.
+    pub fn join_last(&mut self, n: usize) {
+        if n < 2 || self.entries.len() < n || self.entries.iter().any(|e| e.undone) {
+            return;
+        }
+        let mut all = self.entries.split_off(self.entries.len() - n).into_iter();
+        let Some(mut one) = all.next() else { return };
+        for e in all {
+            one.time = e.time;
+            for f in e.files {
+                match one.files.iter_mut().find(|o| o.path == f.path) {
+                    Some(o) => o.after = f.after,
+                    None => one.files.push(f),
+                }
+            }
+            for s in e.settings {
+                // What it was before the first of them is what an undo brings back.
+                if !one.settings.iter().any(|o| (&o.component, &o.key) == (&s.component, &s.key)) {
+                    one.settings.push(s);
+                }
+            }
+        }
+        self.entries.push(one);
+    }
+
     /// The text we last left in a file. `None` if we never touched it.
     fn known(&self, path: &Path) -> Option<&Option<String>> {
         // Undone entries are always the newest, so the first of them decides.

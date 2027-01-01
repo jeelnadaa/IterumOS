@@ -241,5 +241,5 @@ pub fn top(live: &Live) -> Vec<gtk::Widget> {
         fact(&tr("Colours from the wallpaper"), &tr("They follow the picture"), &from_picture),
         fact(&tr("Arrange windows by themselves"), &tr("Tiles instead of overlapping"), &tiles),
     ]);
-    vec![designs(live).upcast(), first.upcast(), second.upcast()]
+    vec![designs(live).upcast(), iterum_ui::keys::offer(live).upcast(), first.upcast(), second.upcast()]
 }

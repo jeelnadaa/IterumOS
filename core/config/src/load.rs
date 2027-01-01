@@ -224,6 +224,18 @@ impl Config {
         self.resolved.get(component).map(|(v, _)| v)
     }
 
+    /// What an installed theme says about a setting, without anything of the user. `None` when there is no such theme.
+    pub fn of_theme(&self, name: &str, component: &str, key: &str) -> Option<Value> {
+        let safe = !name.is_empty() && !name.contains(['/', '\\']) && !name.starts_with('.');
+        let folder = self.paths.themes.iter().rev().map(|t| t.join(name)).find(|f| safe && f.is_dir())?;
+        let (info, setting) = self.find(component, key).ok()?;
+        let found = layer_values(info, &self.read_folder(&folder, &[], false), &mut vec![]).remove(setting.key);
+        Some(match (&setting.kind, found) {
+            (Kind::Records { settings, merge: true }, Some(Value::Records(new))) => Value::Records(merge(settings, vec![], new)),
+            (_, found) => found.unwrap_or_else(|| setting.default.clone()),
+        })
+    }
+
     pub fn origin(&self, component: &str, key: &str) -> Origin {
         self.resolved.get(component).and_then(|(_, o)| o.get(key).copied()).unwrap_or(Origin::Default)
     }
@@ -422,9 +434,23 @@ impl Config {
         let mut history = History::load(&self.paths.state);
         history.note_hand_edits(&self.paths.user);
 
+        // Another desktop style changes what things look like, not which keys do what (SPEC section 4). Those of the
+        // style before stay, unless the same change says something about them.
+        let is = |c: &Change, key: &str| c.component == THEME.0 && c.key == key;
+        let style = changes.iter().any(|c| is(c, THEME.1)) && !changes.iter().any(|c| is(c, THEME.3));
+        let now = |key: &str| match self.values(THEME.0).and_then(|v| v.get(key)) {
+            Some(Value::Text(t)) => t.clone(),
+            _ => String::new(),
+        };
+        let keep = (style && now(THEME.3).is_empty() && self.find(THEME.0, THEME.3).is_ok()).then(|| Change {
+            component: THEME.0.into(),
+            key: THEME.3.into(),
+            value: Some(Value::Text(now(THEME.1))),
+        });
+
         let mut texts: BTreeMap<PathBuf, (Option<String>, String)> = BTreeMap::new();
         let mut record = Vec::new();
-        for change in changes {
+        for change in changes.iter().chain(keep.as_ref()) {
             let (info, setting) = self.find(&change.component, &change.key)?;
             let value = change.value.clone().map(|v| setting.check(v)).transpose()?;
             let lower = self.resolve_one(info, self.below()).0.remove(setting.key).expect("known");
@@ -456,6 +482,20 @@ impl Config {
         history.save(&self.paths.state).map_err(|e| Error::Io(self.paths.state.clone(), e))?;
         self.reload();
         Ok(())
+    }
+
+    /// Changes that depend on those before them, such as a list that is compared with a set chosen in the same breath.
+    /// They are one step in the history.
+    pub fn apply_in_turn(&mut self, title: &str, steps: &[Vec<Change>]) -> Result<(), Error> {
+        let before = self.history().len();
+        for s in steps {
+            self.apply(title, s)?;
+        }
+        let _lock = self.lock()?;
+        let mut history = History::load(&self.paths.state);
+        let n = history.entries.len().saturating_sub(before);
+        history.join_last(n);
+        history.save(&self.paths.state).map_err(|e| Error::Io(self.paths.state.clone(), e))
     }
 
     /// Edits the texts, choosing the file a setting is already in.

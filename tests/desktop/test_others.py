@@ -32,6 +32,14 @@ def count(im, want):
     return sum(near(p, want) for p in im.get_flattened_data())
 
 
+def runs(pid):
+    try:
+        return ") Z" not in Path(f"/proc/{pid}/stat").read_text()
+    except OSError:
+        # It may end at any moment, also while we look.
+        return False
+
+
 class Others(Desktop):
     """A desktop in one design with the settings of GNOME in its own folder."""
 
@@ -258,7 +266,7 @@ def scopes(check):
         pid = d.window(w)["pid"]
         d.do("close", window=w)
         # While the old one still runs, it would only open another window with its old look.
-        wait(lambda: not Path(f"/proc/{pid}").exists() or ") Z" in Path(f"/proc/{pid}/stat").read_text(), 20)
+        wait(lambda: not runs(pid), 20)
         time.sleep(0.5)
         before = {x["id"] for x in d.windows()}
         d.do("open", app=IDS["gtk4"])
@@ -274,9 +282,20 @@ def scopes(check):
         eyes.press("button", "Start again")
         old = w
         w = wait(lambda: next((x["id"] for x in d.windows() if x["id"] not in (old, mine)), None), 45)
-        # It failed once on GitHub without a hint why. Should it again, this says how far it came.
+        # GitHub's machine has shown more than once that a program can take long to close. This says what it does then.
+        def doing(pid):
+            try:
+                stat = lambda: Path(f"/proc/{pid}/stat").read_text().rsplit(") ", 1)[1].split()  # noqa: E731
+                one = stat()
+                time.sleep(1)
+                two = stat()
+                used = sum(int(two[i]) - int(one[i]) for i in (11, 12))
+                waits = sorted({f"{(t / 'comm').read_text().strip()}:{(t / 'wchan').read_text()}" for t in Path(f"/proc/{pid}/task").iterdir()})
+                return f"{two[0]}, {used} % of a processor, {waits}"
+            except OSError as e:
+                return repr(e)
         state = lambda: ([(x["id"], x["app"], x["pid"]) for x in d.windows()], old, [n for n in eyes.names() if "tart again" in n or "Close its" in n],  # noqa: E731
-                         subprocess.run(["pgrep", "-af", "widget-factory"], capture_output=True, text=True).stdout)
+                         [doing(x["pid"]) for x in d.windows() if x["id"] == old])
         check(w and not d.window(old), "Settings closes an open program and starts it again", None if w else state())
         # One that takes long, because it asks whether to save something or the PC is slow: GitHub's machine was.
         old, pid = w, d.window(w)["pid"]
@@ -328,6 +347,8 @@ def adapters(check):
         code.write_text('// my notes\n{\n    "editor.fontSize": 12, // small\n    "mine": true\n}\n')
         d.configure('firefox { enabled #true; tabs "left"; compact #true; bookmarks "always"; home "about:blank"; }\nvscode { enabled #true; font-size 18; minimap #false; }\n', "adapters.kdl")
         check(wait(lambda: (profile / "user.js").exists() and '"sidebar.verticalTabs", true' in (profile / "user.js").read_text(), 5), "our settings are written for it", list(profile.iterdir()))
+        # It is written after the one of Firefox.
+        wait(lambda: "#00C853" in code.read_text(), 5)
         text = code.read_text()
         check('"editor.fontSize": 18, // small' in text and text.startswith("// my notes") and '"mine": true' in text and "#00C853" in text, "for VS Code too, between what the user wrote", text)
         w = d.launch("firefox", "--profile", str(profile), "about:blank")

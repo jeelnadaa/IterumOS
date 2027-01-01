@@ -17,6 +17,10 @@ pub trait Part {
     /// Hides it, or shows it again.
     fn toggle(&self);
     fn window(&self) -> &gtk::Window;
+    /// Which items stand on it and where their middle is, from 0 at its start to 1 at its end.
+    fn items(&self) -> Vec<(iterum_components::BarItem, f64)> {
+        vec![]
+    }
 }
 
 /// A window without a frame, placed by the compositor.
@@ -28,6 +32,11 @@ pub fn surface(app: &gtk::Application, name: &str, layer: Layer) -> gtk::Window 
     w.add_css_class("bare");
     w.add_css_class(&format!("layer-{name}"));
     w
+}
+
+/// The name of the screen a surface is on.
+pub fn screen_of(w: &gtk::Window) -> Option<String> {
+    w.monitor().and_then(|m| m.connector()).map(Into::into)
 }
 
 /// Lets the compositor stretch it between two edges of the screen. Without this,

@@ -222,18 +222,5 @@ pub fn seg(
 
 /// Which set of shortcuts is used. Until one is chosen it is that of the design.
 pub fn shortcuts(live: &Live) -> gtk::Box {
-    seg(
-        live,
-        &crate::tr("Shortcuts"),
-        &[("windows", "Windows".into()), ("mac", "macOS".into()), ("iterum", "IterumOS".into())],
-        |l| {
-            let t = l.get::<Theme>();
-            if t.shortcuts.is_empty() { t.base } else { t.shortcuts }
-        },
-        |l, v| {
-            if let Err(e) = l.set("theme", "shortcuts", Some(crate::Value::Text(v.into()))) {
-                eprintln!("{e}");
-            }
-        },
-    )
+    crate::keys::sets(live)
 }

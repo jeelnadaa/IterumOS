@@ -176,6 +176,8 @@ actions! {
     Customize Shell "nothing, or a part such as taskbar",
     /// Opens the menu of the empty desktop.
     DesktopMenu Shell "nothing, or a place such as 240,120",
+    /// Shows every shortcut and what it does.
+    Shortcuts Shell "",
     /// Starts the short tour of the desktop again.
     Tour Shell "",
     /// Shows or hides a keyboard on the screen, for touch or a mouse.
@@ -224,6 +226,8 @@ actions! {
     Mode Windows "a mode name",
     /// Presses other keys in the current program.
     SendKeys Windows "keys, such as Ctrl+C",
+    /// Types a text into the current program.
+    TypeText Shell "the text",
     /// Reads the config files again. Normally this happens by itself.
     ReloadConfig Windows "",
 }

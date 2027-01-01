@@ -214,6 +214,39 @@ pub fn colors(look: &Look) -> Vec<(&'static str, String)> {
 }
 
 /// The style sheet for a look. Separate from GTK so it can be tested.
+/// How a key of the keyboard is drawn: of glass, as on a poster, or as a plain key.
+fn key_look(theme: &Theme, glass: bool) -> String {
+    let all = ".keycap, .board-key { min-height: 26px; min-width: 12px; padding: 0 7px; font-size: 0.86em; font-weight: 600; border: none; \
+               box-shadow: none; }\n\
+               .board-key { min-width: 0; min-height: 32px; padding: 0; font-weight: normal; color: @it_muted; background: alpha(@it_text, 0.03); }\n\
+               .board-key.used { font-weight: 600; color: @it_text; }\n\
+               .board-key.used:hover, .board-key:hover { background: alpha(@it_text, 0.24); color: @it_text; }\n";
+    let own = ".board-key.own, .board-key.own:hover { background: @it_accent; color: @it_on_accent; }\n";
+    let used = ".keycap, .board-key.used";
+    let look = if glass {
+        // Light falls on its upper edge. A Mac's are rounder.
+        let round = if theme.base == "mac" { 9 } else { 6 };
+        format!(
+            "{used} {{ background: linear-gradient(to bottom, alpha(@it_text, 0.2), alpha(@it_text, 0.1)); color: @it_text; \
+             box-shadow: inset 0 1px alpha(white, 0.28), inset 0 0 0 1px alpha(white, 0.07), 0 1px 2px alpha(black, 0.28); }}\n\
+             .keycap, .board-key {{ border-radius: {round}px; }}\n"
+        )
+    } else if theme.material == Material::Flat && !theme.high_contrast {
+        // What is held is quiet, and the key itself is what one sees.
+        ".keycap, .board-key { border-radius: 5px; }\n\
+         .keycap { background: alpha(@it_text, 0.13); color: @it_text; }\n\
+         .keycap.last { background: @it_text; color: @it_bg; }\n\
+         .board-key.used { background: alpha(@it_text, 0.17); }\n"
+            .to_string()
+    } else {
+        format!(
+            ".keycap, .board-key {{ border-radius: 4px; }}\n\
+             {used} {{ background: @it_raised; color: @it_text; box-shadow: inset 0 0 0 1px @it_line, inset 0 -2px @it_line; }}\n"
+        )
+    };
+    format!("{all}{look}{own}")
+}
+
 pub fn css(look: &Look) -> String {
     let (theme, dark) = (&look.theme, look.dark);
     let flat = theme.material == Material::Flat;
@@ -319,6 +352,15 @@ notebook.top-row > header {{ padding-left: 6px; padding-right: 6px; }}
 .tiny .card > row {{ padding: 10px; }}
 .narrow .head {{ padding-left: 8px; }}
 .tiny .head .title {{ font-size: 1.1em; }}
+window.dialog.message .titlebar {{ min-height: 10px; background: transparent; border: none; box-shadow: none; }}
+window.dialog.message .dialog-vbox {{ min-width: 340px; }}
+window.dialog.message .message-dialog-area, window.dialog.message .message-area {{ padding: 6px 22px 4px; }}
+window.dialog.message .dialog-action-area {{ padding: 16px 16px 16px; border: none; background: transparent; }}
+window.dialog.message .dialog-action-area > button {{ margin: 0 4px; padding: 8px 14px; border-radius: {small}px; border: none; }}
+window.dialog.message .dialog-action-area > button.default {{ background: @it_accent; color: @it_on_accent; }}
+.seg flowboxchild {{ padding: 0; background: none; outline: none; }}
+.offer {{ background: alpha(@it_accent, 0.14); border-radius: {radius}px; padding: 10px 14px; }}
+.keyboard {{ padding: 14px; }}
 .sidebar {{ background: transparent; padding: 6px 8px; }}
 .sidebar row {{ padding: 8px 10px; margin: 1px 0; border-radius: {small}px; transition: background 140ms; }}
 .sidebar row:selected {{ background: {press}; font-weight: 600; box-shadow: inset 3px 0 @it_accent_shape; }}
@@ -334,9 +376,11 @@ menubutton.about > button:hover, menubutton.about > button:focus-visible {{ opac
 .code {{ background: @it_bg; border: 1px solid @it_line; border-radius: {small}px; padding: 8px 10px; font-family: "{code}"; font-size: 0.92em; }}
 
 {material}
+{keys}
 .panel {{ background: alpha(@it_surface, {opacity}); color: @it_text; border: 1px solid alpha(@it_line, 0.8); border-radius: {radius}px; }}
 "#,
         code = theme.code_font.replace('"', ""),
+        keys = key_look(theme, glass),
         material = if glass {
             // Our own windows let the wallpaper through. What is read or typed lies on a calmer ground.
             "columnview > header > button { background: transparent; border: none; border-bottom: 1px solid alpha(@it_text, 0.1); }\n\

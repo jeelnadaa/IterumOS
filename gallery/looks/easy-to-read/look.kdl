@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+theme {
+    font "Atkinson Hyperlegible Next"
+    code-font "Atkinson Hyperlegible Mono"
+    font-size 14
+    high-contrast #true
+    opacity 1.0
+}
+taskbar {
+    height 60
+    icon-size 32
+}
+title-bar {
+    height 42
+}
+windows {
+    border-width 3
+    border-active "accent"
+    blur #false
+}

@@ -10,6 +10,7 @@ use std::rc::Rc;
 
 use gtk::accessible::Property;
 use gtk::{glib, pango, prelude::*};
+use gtk4_layer_shell::{Edge, Layer, LayerShell};
 use iterum_components::Addons;
 use iterum_ui::tr;
 use serde_json::{Value, json};
@@ -61,6 +62,13 @@ pub fn start() {
 fn follow() {
     let set: Addons = shell().live.get();
     if NOW.with_borrow(|n| n.set.as_ref() == Some(&set)) {
+        return;
+    }
+    // Only put somewhere else: it goes on as it is.
+    let same = |old: &Addons| old.used == set.used && old.allowed == set.allowed;
+    if NOW.with_borrow(|n| n.set.as_ref().is_some_and(same)) {
+        NOW.with_borrow_mut(|n| n.set = Some(set));
+        show();
         return;
     }
     let old = NOW.with_borrow_mut(|n| {
@@ -150,7 +158,12 @@ pub fn signs(upright: bool) -> gtk::Widget {
         let Some(all) = weak.upgrade() else { return false };
         let mut there = there.borrow_mut();
         NOW.with_borrow(|n| {
-            let now: Vec<(&String, &Value)> = n.set.iter().flat_map(|s| &s.used).filter_map(|name| n.views.get_key_value(name)).collect();
+            let now: Vec<(&String, &Value)> = n
+                .set
+                .iter()
+                .flat_map(|s| s.used.iter().filter(|u| s.place(u).is_none()))
+                .filter_map(|name| n.views.get_key_value(name))
+                .collect();
             if !now.iter().map(|(name, _)| *name).eq(there.iter().map(|(name, _)| name)) {
                 clear(&all);
                 *there = now.iter().map(|(name, _)| ((*name).clone(), Sign::new(name))).collect();
@@ -286,5 +299,107 @@ impl Line {
         if let Some(b) = &self.button {
             b.update_property(&[Property::Label(text(i, "text"))]);
         }
+    }
+}
+
+/// An add-on on the wallpaper: what it would show on the bar, larger, and its menu below.
+pub struct OnDesktop {
+    window: gtk::Window,
+}
+
+impl crate::panel::Part for OnDesktop {
+    fn close(&self) {
+        self.window.destroy();
+    }
+    fn toggle(&self) {}
+    fn window(&self) -> &gtk::Window {
+        &self.window
+    }
+}
+
+/// Those that stand on the desktop, on this screen.
+pub fn on_desktop(app: &gtk::Application, monitor: &gtk::gdk::Monitor, set: &Addons) -> Vec<Box<dyn crate::panel::Part>> {
+    let here = set.used.iter().filter_map(|u| Some((u, set.place(u)?)));
+    here.map(|(name, at)| Box::new(OnDesktop::new(app, monitor, name, at)) as Box<dyn crate::panel::Part>).collect()
+}
+
+impl OnDesktop {
+    fn new(app: &gtk::Application, monitor: &gtk::gdk::Monitor, name: &str, at: (f64, f64)) -> Self {
+        let window = crate::panel::surface(app, &format!("addon-{name}"), Layer::Bottom);
+        window.set_monitor(Some(monitor));
+        for e in [Edge::Top, Edge::Left] {
+            window.set_anchor(e, true);
+        }
+        let card = gtk::Box::new(gtk::Orientation::Vertical, 6);
+        card.add_css_class("addon-card");
+        let head = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+        let icon = gtk::Image::builder().pixel_size(24).build();
+        let words = gtk::Label::builder().xalign(0.0).wrap(true).max_width_chars(24).build();
+        words.add_css_class("addon-words");
+        head.append(&icon);
+        head.append(&words);
+        // A press opens its menu below, or tells it, as on the bar.
+        let sign = gtk::Button::builder().child(&head).build();
+        sign.add_css_class("flat");
+        let page = gtk::Box::new(gtk::Orientation::Vertical, 2);
+        let open = Rc::new(std::cell::Cell::new(false));
+        card.append(&sign);
+        card.append(&page);
+        let arrange = {
+            let (weak, card, name) = (window.downgrade(), card.clone(), monitor.connector());
+            Rc::new(move || {
+                let Some(w) = weak.upgrade() else { return };
+                // The place is a share of the room that is left beside the bars. So it is never outside of the screen,
+                // also when its menu is open.
+                let s = shell();
+                let st = s.desk.state();
+                let here = st.screens.iter().find(|x| name.as_ref().is_some_and(|n| *n == x.name)).or(st.screens.first());
+                let Some(room) = here.map(|x| x.usable) else { return };
+                let size = card.preferred_size().1;
+                let margin = |share: f64, all: i32, own: i32| (share * f64::from((all - own).max(0))).round() as i32;
+                w.set_margin(Edge::Left, margin(at.0, room.2, size.width()));
+                w.set_margin(Edge::Top, margin(at.1, room.3, size.height()));
+            })
+        };
+        let (me, list, now_open, again) = (name.to_string(), page.clone(), open.clone(), arrange.clone());
+        sign.connect_clicked(move |_| {
+            if list.first_child().is_some() {
+                now_open.set(!now_open.get());
+                list.set_visible(now_open.get());
+                again();
+            } else {
+                click(&me, "");
+            }
+        });
+        window.set_child(Some(&card));
+        let (weak, who) = (window.downgrade(), name.to_string());
+        let lines: RefCell<Vec<Line>> = RefCell::default();
+        let draw = move || {
+            let Some(w) = weak.upgrade() else { return false };
+            // Nothing is seen of it until it has said something.
+            let Some(v) = NOW.with_borrow(|n| n.views.get(&who).cloned()) else { return true };
+            let picture = text(&v, "icon");
+            icon.set_icon_name(Some(picture));
+            icon.set_visible(!picture.is_empty());
+            let (long, short) = (text(&v, "tip"), text(&v, "text"));
+            words.set_label(if short.is_empty() { long } else { short });
+            let none = Vec::new();
+            let items = v["menu"].as_array().unwrap_or(&none);
+            let mut lines = lines.borrow_mut();
+            if !items.iter().map(|i| text(i, "id")).eq(lines.iter().map(|l| l.id.as_str())) {
+                clear(&page);
+                *lines = items.iter().map(|i| Line::new(&who, text(i, "id"), &page)).collect();
+            }
+            items.iter().zip(lines.iter()).for_each(|(i, l)| l.say(i));
+            page.set_visible(open.get() && !items.is_empty());
+            sign.update_property(&[Property::Label(if long.is_empty() { short } else { long })]);
+            w.update_property(&[Property::Label(if long.is_empty() { short } else { long })]);
+            arrange();
+            w.present();
+            true
+        };
+        draw();
+        NOW.with_borrow_mut(|n| n.listeners.push(Box::new(draw)));
+        Self { window }
     }
 }

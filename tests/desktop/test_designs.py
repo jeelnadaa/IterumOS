@@ -206,7 +206,7 @@ def fits(check, name, scheme, env=None, says=None):
                 check(wait(lambda e=e, p=program: any(says[p] in n for n in e.names()), 5), f"{program} speaks German", e.names()[:20])
             d.do("close", window=w["id"])
             wait(lambda i=w["id"]: not d.window(i), 4)
-        for panel, action in [("menu-start", "start-menu"), ("menu-quick", "quick-settings"), ("menu-center", "notification-center"), ("menu-power", "power-menu"), ("menu-screens", "display-mode")]:
+        for panel, action in [("menu-start", "start-menu"), ("menu-quick", "quick-settings"), ("menu-center", "notification-center"), ("menu-power", "power-menu"), ("menu-screens", "display-mode"), ("menu-shortcuts", "shortcuts")]:
             if d.opens(panel, action):
                 time.sleep(0.5)
                 d.keys("Escape")

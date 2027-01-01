@@ -113,9 +113,9 @@ def use():
     check(wait(lambda: p.all("slider", "Height")), "searching in plain words finds the control")
     p.close()
 
-    # Shortcuts: add one with the controls only.
+    # Shortcuts have a page of their own, where keys are pressed. What it does is in tests/desktop/test_apps.py.
     p = Program(str(BIN / "iterum-settings"), "shortcuts")
-    check(len(p.all("button", "Add: Shortcut")) + len(p.all("toggle button", "Add: Shortcut")) > 0, "a shortcut can be added")
+    check(wait(lambda: p.all("button", "New shortcut")), "a shortcut can be added")
     p.close()
 
 

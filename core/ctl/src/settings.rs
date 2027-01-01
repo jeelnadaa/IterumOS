@@ -140,7 +140,12 @@ fn list(config: &Config, as_json: bool) -> Result {
 
 fn describe(s: &'static Setting) -> serde_json::Value {
     let fields = if let Kind::Records { settings, .. } = s.kind { settings.iter().map(describe).collect() } else { vec![] };
-    json!({ "key": s.key, "title": s.title, "help": s.help, "accepts": kind(s), "default": s.default, "advanced": s.advanced, "optional": s.optional, "fields": fields })
+    let options = if let Kind::Choice(all) | Kind::List { choices: all, .. } = s.kind {
+        all.iter().map(|o| json!({ "value": o.value, "title": o.title, "help": o.help })).collect()
+    } else {
+        vec![]
+    };
+    json!({ "key": s.key, "title": s.title, "help": s.help, "accepts": kind(s), "options": options, "default": s.default, "advanced": s.advanced, "optional": s.optional, "fields": fields })
 }
 
 fn schema(config: &Config) -> serde_json::Value {
@@ -257,7 +262,12 @@ fn theme(config: &mut Config, name: &str) -> Result {
     if !all.iter().any(|t| t == name) {
         return Err(format!("There is no desktop style \"{name}\". Installed: {}.", all.join(", ")));
     }
-    config.set("theme", "base", Some(Value::Text(name.into()))).map_err(text)
+    config.set("theme", "base", Some(Value::Text(name.into()))).map_err(text)?;
+    let set = iterum_components::keys::set_in_use(&config.get::<iterum_components::Theme>()).to_string();
+    if set != name {
+        println!("Your shortcuts stay those of \"{set}\". Those of this style: iterumctl shortcuts preset {name}");
+    }
+    Ok(())
 }
 
 fn history(config: &Config, as_json: bool) -> Result {

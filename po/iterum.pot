@@ -440,7 +440,23 @@ msgid "Shortcuts"
 msgstr ""
 
 #: apps/guide/src/book.rs
-msgid "These work on this PC now. Change them under [Shortcuts](setting:shortcuts)."
+msgid "These work on this PC now."
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "shows all of them over the desktop, and finds them by typing."
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "Change them under [Shortcuts](setting:shortcuts): click the keys and press new ones."
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "\"New shortcut\" there makes your own: a program, a web page, a command, a text, or several things in a row."
+msgstr ""
+
+#: apps/guide/src/book.rs
+msgid "Another theme never changes them. Another set does, and asks what becomes of your own."
 msgstr ""
 
 #: apps/guide/src/book.rs
@@ -856,6 +872,10 @@ msgid "Shut down"
 msgstr ""
 
 #: apps/lock/src/face.rs
+msgid "Not now."
+msgstr ""
+
+#: apps/lock/src/face.rs
 msgid "Nobody can log in on this PC."
 msgstr ""
 
@@ -1091,6 +1111,308 @@ msgstr ""
 msgid "This couldn't be changed"
 msgstr ""
 
+#: apps/settings/src/gallery.rs
+msgid "Getting the list…"
+msgstr ""
+
+#: apps/settings/src/gallery.rs
+msgid "Search the gallery"
+msgstr ""
+
+#: apps/settings/src/gallery.rs
+msgid "Nothing in the gallery fits."
+msgstr ""
+
+#: apps/settings/src/gallery.rs
+msgid "A look changes only what things look like. An add-on can do only what you allow."
+msgstr ""
+
+#: apps/settings/src/gallery.rs
+msgid "Get"
+msgstr ""
+
+#: apps/settings/src/gallery.rs
+msgid "Update"
+msgstr ""
+
+#: apps/settings/src/gallery.rs
+msgid "Stop using"
+msgstr ""
+
+#: apps/settings/src/gallery.rs
+msgid "Use"
+msgstr ""
+
+#: apps/settings/src/gallery.rs
+msgid "Add-ons"
+msgstr ""
+
+#: apps/settings/src/gallery.rs
+msgid "Show add-ons"
+msgstr ""
+
+#: apps/settings/src/gallery.rs
+msgid "Remove"
+msgstr ""
+
+#: apps/settings/src/gallery.rs
+msgid "Add-on"
+msgstr ""
+
+#: apps/settings/src/gallery.rs
+msgid "What it changes"
+msgstr ""
+
+#: apps/settings/src/gallery.rs
+msgid "What it wants to do"
+msgstr ""
+
+#: apps/settings/src/gallery.rs
+msgid "Nothing. It only shows something."
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "New shortcut"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Search the shortcuts"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Set"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Another theme never changes them"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Your own"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Opens a program, runs a command or does anything the desktop can"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Reset all"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Changed by you"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Together with"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Free"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Without keys"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Click, then press the new keys"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Back to the set"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Edit"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Take the keys away"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Bring back"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "already does something"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "It loses these keys if you take them."
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Take the keys"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Click, then press the keys"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "How it is called in the menu"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "And then"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Leave this step out"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Then do something else"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "When they are pressed"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "When they are let go"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "When they are held for half a second"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Always"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Advanced"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "When"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Repeats while the keys are held"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Also works on the lock screen"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "The program gets the keys too"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Works even in a program that takes all keys"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Only in this mode"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "How much"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Save"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Change a shortcut"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "These keys already do:"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "It loses these keys if you save."
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Press the keys for it first."
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Say what it should do."
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Open a program"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Open a folder, file or web page"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Run a command"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Type a text"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Press other keys"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Something of the desktop"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Wait"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "What it does"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Program"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "What"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Action"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "With"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Seconds"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "~/Documents or https://example.org"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "As in the terminal"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Such as an address you write often"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "Such as Ctrl+C"
+msgstr ""
+
+#: apps/settings/src/keys.rs
+msgid "One is different from the set"
+msgid_plural "{} are different from the set"
+msgstr[0] ""
+msgstr[1] ""
+
 #: apps/settings/src/look.rs
 msgid "Accent colour"
 msgstr ""
@@ -1201,18 +1523,6 @@ msgstr ""
 
 #: apps/settings/src/main.rs
 msgid "Everything, one design, or only one program"
-msgstr ""
-
-#: apps/settings/src/main.rs
-msgid "Set"
-msgstr ""
-
-#: apps/settings/src/main.rs
-msgid "Works with any design"
-msgstr ""
-
-#: apps/settings/src/main.rs
-msgid "Advanced"
 msgstr ""
 
 #: apps/settings/src/main.rs
@@ -1384,7 +1694,7 @@ msgid "Bars and menus"
 msgstr ""
 
 #: apps/settings/src/pages.rs
-msgid "Add-ons"
+msgid "Gallery"
 msgstr ""
 
 #: apps/settings/src/pages.rs
@@ -1820,10 +2130,6 @@ msgid "Administrator"
 msgstr ""
 
 #: apps/settings/src/people.rs
-msgid "Remove"
-msgstr ""
-
-#: apps/settings/src/people.rs
 msgid "Administrator: may install programs and change the PC"
 msgstr ""
 
@@ -2192,10 +2498,6 @@ msgid "It may do everything you may do. The packages are tested by Arch Linux."
 msgstr ""
 
 #: apps/store/src/cards.rs
-msgid "Get"
-msgstr ""
-
-#: apps/store/src/cards.rs
 msgid "Installed"
 msgstr ""
 
@@ -2360,10 +2662,6 @@ msgid "It can be ended by force. It gets no chance to save anything."
 msgstr ""
 
 #: apps/tasks/src/list.rs
-msgid "Wait"
-msgstr ""
-
-#: apps/tasks/src/list.rs
 msgid "End by force"
 msgstr ""
 
@@ -2471,20 +2769,116 @@ msgstr ""
 msgid "Close and end what is running?"
 msgstr ""
 
+#: core/components/src/action.rs
+msgid "1 to 10"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "left, right, up, down, top-left, top-right, bottom-left, bottom-right"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "left, right, up, down, next, previous, last, urgent"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "left, right, up, down, or a place such as 240,120"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "left, right, up, down, 800x600"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "left, right, up, down, next, previous"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "1, 2, 3, next, previous, last, or a name"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "1, 2, 3, next, previous, or a name"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "a name"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "left, right, up, down, next, or a screen name"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "floating, dwindle, master, scrolling, single, next"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "left, right, up, down"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "next, previous"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "screen, area, window, tools"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "a page name"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "nothing, or a part such as taskbar"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "nothing, or a place such as 240,120"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "next, previous, or a number"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "in, out, reset"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "a mode name"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "keys, such as Ctrl+C"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "the text"
+msgstr ""
+
+#: shell/src/add.rs
+msgid "On the bar"
+msgstr ""
+
+#: shell/src/add.rs
+msgid "On the desktop"
+msgstr ""
+
+#: shell/src/add.rs
+msgid "Add something"
+msgstr ""
+
+#: shell/src/add.rs
+msgid "Drag it to the bar or to the desktop, or press it."
+msgstr ""
+
 #: shell/src/addons.rs
 msgid "was stopped"
 msgstr ""
 
 #: shell/src/addons.rs
-msgid "Show add-ons"
-msgstr ""
-
-#: shell/src/addons.rs
 msgid "Reason"
-msgstr ""
-
-#: shell/src/apps.rs
-msgid "Program"
 msgstr ""
 
 #: shell/src/bar.rs
@@ -2572,6 +2966,30 @@ msgid "{} notification"
 msgid_plural "{} notifications"
 msgstr[0] ""
 msgstr[1] ""
+
+#: shell/src/cheat.rs
+msgid "Groups"
+msgstr ""
+
+#: shell/src/cheat.rs
+msgid "Change or add"
+msgstr ""
+
+#: shell/src/cheat.rs
+msgid "Change or add shortcuts"
+msgstr ""
+
+#: shell/src/cheat.rs
+msgid "No shortcut does that."
+msgstr ""
+
+#: shell/src/cheat.rs
+msgid "All"
+msgstr ""
+
+#: shell/src/cheat.rs
+msgid "or"
+msgstr ""
 
 #: shell/src/dock.rs
 msgid "Dock"
@@ -2966,6 +3384,38 @@ msgid "Lock"
 msgstr ""
 
 #: shell/src/small.rs
+msgid "Not finished yet"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Restart later?"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "If the PC stops now, programs may be left half changed."
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Shut down when it is done"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Restart when it is done"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Shut down anyway"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Restart anyway"
+msgstr ""
+
+#: shell/src/small.rs
+msgid "Stay on"
+msgstr ""
+
+#: shell/src/small.rs
 msgid "About this PC"
 msgstr ""
 
@@ -3294,10 +3744,6 @@ msgid "Use this"
 msgstr ""
 
 #: ui/src/controls.rs
-msgid "Use"
-msgstr ""
-
-#: ui/src/controls.rs
 msgid "Add a colour"
 msgstr ""
 
@@ -3365,6 +3811,96 @@ msgstr ""
 msgid "Copy the code"
 msgstr ""
 
+#: ui/src/keys.rs
+msgid "Left click"
+msgstr ""
+
+#: ui/src/keys.rs
+msgid "Right click"
+msgstr ""
+
+#: ui/src/keys.rs
+msgid "Middle click"
+msgstr ""
+
+#: ui/src/keys.rs
+msgid "Back button"
+msgstr ""
+
+#: ui/src/keys.rs
+msgid "Forward button"
+msgstr ""
+
+#: ui/src/keys.rs
+msgid "Wheel"
+msgstr ""
+
+#: ui/src/keys.rs
+msgid "Open and find"
+msgstr ""
+
+#: ui/src/keys.rs
+msgid "Switch windows"
+msgstr ""
+
+#: ui/src/keys.rs
+msgid "Arrange windows"
+msgstr ""
+
+#: ui/src/keys.rs
+msgid "Close and hide"
+msgstr ""
+
+#: ui/src/keys.rs
+msgid "Tiling"
+msgstr ""
+
+#: ui/src/keys.rs
+msgid "Screenshots"
+msgstr ""
+
+#: ui/src/keys.rs
+msgid "Typing"
+msgstr ""
+
+#: ui/src/keys.rs
+msgid "Sound and light"
+msgstr ""
+
+#: ui/src/keys.rs
+msgid "Seeing and hearing"
+msgstr ""
+
+#: ui/src/keys.rs
+msgid "This key is needed for typing. Hold Win, Ctrl or Alt together with it."
+msgstr ""
+
+#: ui/src/keys.rs
+msgid "Shortcuts of"
+msgstr ""
+
+#: ui/src/keys.rs
+msgid "Replace all"
+msgstr ""
+
+#: ui/src/keys.rs
+msgid "Keep mine"
+msgstr ""
+
+#: ui/src/keys.rs
+msgid "Your shortcuts stayed as they are."
+msgstr ""
+
+#: ui/src/keys.rs
+msgid "Use those of"
+msgstr ""
+
+#: ui/src/keys.rs
+msgid "You changed one shortcut. Should it stay?"
+msgid_plural "You changed {} shortcuts. Should they stay?"
+msgstr[0] ""
+msgstr[1] ""
+
 #: ui/src/pictures.rs
 msgid "Silk"
 msgstr ""
@@ -3413,6 +3949,502 @@ msgstr ""
 msgid "off"
 msgstr ""
 
+#: themes/iterum/iterum.kdl
+msgid "All shortcuts"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Controls"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Next window"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Previous window"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Snap left"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Snap right"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "End the program"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Free windows, or the next layout"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Float or tile this window"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Turn the split"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Join into tabs"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Choose a place for the window"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Hidden desktop"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Screenshot of an area"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Screenshot tools"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Screenshot of the screen"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Screenshot of the window"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Clipboard history"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Emoji"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "System menu"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Choose what screens show"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Lock, sign out or shut down"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Window menu"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Next keyboard layout"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Read the screen aloud"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Magnify"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Magnify less"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Stop magnifying"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Resize the window"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Next desktop"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Previous desktop"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window left"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Resize left"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Go to the window left"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window right"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Resize right"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Go to the window right"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window up"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Resize up"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Go to the window up"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window down"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Resize down"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Go to the window down"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Desktop 1"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window to desktop 1"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Desktop 2"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window to desktop 2"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Desktop 3"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window to desktop 3"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Desktop 4"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window to desktop 4"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Desktop 5"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window to desktop 5"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Desktop 6"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window to desktop 6"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Desktop 7"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window to desktop 7"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Desktop 8"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window to desktop 8"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Desktop 9"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Move the window to desktop 9"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Louder"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Quieter"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Microphone off"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Brighter"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Darker"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Previous track"
+msgstr ""
+
+#: themes/mac/mac.kdl
+msgid "Next program"
+msgstr ""
+
+#: themes/mac/mac.kdl
+msgid "Previous program"
+msgstr ""
+
+#: themes/mac/mac.kdl
+msgid "Next window of this program"
+msgstr ""
+
+#: themes/mac/mac.kdl
+msgid "Previous window of this program"
+msgstr ""
+
+#: themes/mac/mac.kdl
+msgid "All windows"
+msgstr ""
+
+#: themes/mac/mac.kdl
+msgid "Windows of this program"
+msgstr ""
+
+#: themes/mac/mac.kdl
+msgid "Quit the program"
+msgstr ""
+
+#: themes/mac/mac.kdl
+msgid "Hide the program"
+msgstr ""
+
+#: themes/mac/mac.kdl
+msgid "Hide other programs"
+msgstr ""
+
+#: themes/mac/mac.kdl
+msgid "Force quit"
+msgstr ""
+
+#: themes/mac/mac.kdl
+msgid "Left half"
+msgstr ""
+
+#: themes/mac/mac.kdl
+msgid "Right half"
+msgstr ""
+
+#: themes/mac/mac.kdl
+msgid "Show or hide the Dock"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Float or tile"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Show on every desktop"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Next tab"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Previous tab"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Next layout"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Make it the main window"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Move to the hidden desktop"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Focus left"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Move left"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Focus right"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Move right"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Focus up"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Focus down"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Move to desktop 1"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Move to desktop 2"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Move to desktop 3"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Move to desktop 4"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Move to desktop 5"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Move to desktop 6"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Move to desktop 7"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Move to desktop 8"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Move to desktop 9"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Desktop 10"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Move to desktop 10"
+msgstr ""
+
+#: themes/tiling/tiling.kdl
+msgid "Resize mode"
+msgstr ""
+
+#: themes/windows/windows.kdl
+msgid "Maximize or snap up"
+msgstr ""
+
+#: themes/windows/windows.kdl
+msgid "Restore, minimize or snap down"
+msgstr ""
+
+#: themes/windows/windows.kdl
+msgid "Minimize all windows"
+msgstr ""
+
+#: themes/windows/windows.kdl
+msgid "Minimize other windows"
+msgstr ""
+
+#: themes/windows/windows.kdl
+msgid "Connect devices"
+msgstr ""
+
+#: themes/windows/windows.kdl
+msgid "Close the desktop"
+msgstr ""
+
+#: themes/windows/windows.kdl
+msgid "Move the window to the left screen"
+msgstr ""
+
+#: themes/windows/windows.kdl
+msgid "Move the window to the right screen"
+msgstr ""
+
+#: themes/windows/windows.kdl
+msgid "Pinned program 1"
+msgstr ""
+
+#: themes/windows/windows.kdl
+msgid "Pinned program 2"
+msgstr ""
+
+#: themes/windows/windows.kdl
+msgid "Pinned program 3"
+msgstr ""
+
+#: themes/windows/windows.kdl
+msgid "Pinned program 4"
+msgstr ""
+
+#: themes/windows/windows.kdl
+msgid "Pinned program 5"
+msgstr ""
+
+#: themes/windows/windows.kdl
+msgid "Pinned program 6"
+msgstr ""
+
+#: themes/windows/windows.kdl
+msgid "Pinned program 7"
+msgstr ""
+
+#: themes/windows/windows.kdl
+msgid "Pinned program 8"
+msgstr ""
+
+#: themes/windows/windows.kdl
+msgid "Pinned program 9"
+msgstr ""
+
+#: themes/windows/windows.kdl
+msgid "Pinned program 10"
+msgstr ""
+
 #: setting theme
 msgid "Theme"
 msgstr ""
@@ -3442,6 +4474,22 @@ msgid "Light or dark."
 msgstr ""
 
 #: setting theme
+msgid "Light windows and panels."
+msgstr ""
+
+#: setting theme
+msgid "Dark windows and panels."
+msgstr ""
+
+#: setting theme
+msgid "Auto"
+msgstr ""
+
+#: setting theme
+msgid "Light by day, dark in the evening."
+msgstr ""
+
+#: setting theme
 msgid "The colour for buttons, selections and the current item. \"wallpaper\" takes it from the picture."
 msgstr ""
 
@@ -3454,11 +4502,43 @@ msgid "What panels and windows are made of."
 msgstr ""
 
 #: setting theme
+msgid "Clear, with light on its edges. Shows softly what is behind."
+msgstr ""
+
+#: setting theme
+msgid "Flat"
+msgstr ""
+
+#: setting theme
+msgid "One flat colour, taken from the wallpaper."
+msgstr ""
+
+#: setting theme
+msgid "Plain"
+msgstr ""
+
+#: setting theme
+msgid "Plain grey, light or dark."
+msgstr ""
+
+#: setting theme
 msgid "Effects"
 msgstr ""
 
 #: setting theme
 msgid "How much work the look may make."
+msgstr ""
+
+#: setting theme
+msgid "Everything the graphics chip can do easily."
+msgstr ""
+
+#: setting theme
+msgid "Glass always shows what lies behind it, windows too."
+msgstr ""
+
+#: setting theme
+msgid "Glass shows only the wallpaper. For weak PCs and longer battery."
 msgstr ""
 
 #: setting theme
@@ -3554,6 +4634,42 @@ msgid "How the picture fits the screen."
 msgstr ""
 
 #: setting wallpaper
+msgid "Fill"
+msgstr ""
+
+#: setting wallpaper
+msgid "Covers the screen. Edges may be cut off."
+msgstr ""
+
+#: setting wallpaper
+msgid "Shows the whole picture. Bars may appear."
+msgstr ""
+
+#: setting wallpaper
+msgid "Stretch"
+msgstr ""
+
+#: setting wallpaper
+msgid "Stretches the picture to the screen."
+msgstr ""
+
+#: setting wallpaper
+msgid "Center"
+msgstr ""
+
+#: setting wallpaper
+msgid "Original size in the middle."
+msgstr ""
+
+#: setting wallpaper
+msgid "Tile"
+msgstr ""
+
+#: setting wallpaper
+msgid "Repeats a small picture."
+msgstr ""
+
+#: setting wallpaper
 msgid "Color"
 msgstr ""
 
@@ -3610,6 +4726,22 @@ msgid "When the screen shows less blue light."
 msgstr ""
 
 #: setting screen-colors
+msgid "Never"
+msgstr ""
+
+#: setting screen-colors
+msgid "Colours stay as they are."
+msgstr ""
+
+#: setting screen-colors
+msgid "Between the two times below."
+msgstr ""
+
+#: setting screen-colors
+msgid "All day."
+msgstr ""
+
+#: setting screen-colors
 msgid "Warmth"
 msgstr ""
 
@@ -3637,6 +4769,54 @@ msgstr ""
 msgid "Changes colours that are hard to tell apart."
 msgstr ""
 
+#: setting screen-colors
+msgid "None"
+msgstr ""
+
+#: setting screen-colors
+msgid "Every colour as it is."
+msgstr ""
+
+#: setting screen-colors
+msgid "Red"
+msgstr ""
+
+#: setting screen-colors
+msgid "For people who hardly see red."
+msgstr ""
+
+#: setting screen-colors
+msgid "Green"
+msgstr ""
+
+#: setting screen-colors
+msgid "For people who hardly see green. The most common one."
+msgstr ""
+
+#: setting screen-colors
+msgid "Blue"
+msgstr ""
+
+#: setting screen-colors
+msgid "For people who hardly see blue."
+msgstr ""
+
+#: setting screen-colors
+msgid "Grey"
+msgstr ""
+
+#: setting screen-colors
+msgid "No colours at all."
+msgstr ""
+
+#: setting screen-colors
+msgid "Inverted"
+msgstr ""
+
+#: setting screen-colors
+msgid "Dark becomes light and light becomes dark."
+msgstr ""
+
 #: setting taskbar
 msgid "The bar with the Start button, your programs and the clock."
 msgstr ""
@@ -3651,6 +4831,30 @@ msgstr ""
 
 #: setting taskbar
 msgid "Which edge of the screen it sits on."
+msgstr ""
+
+#: setting taskbar
+msgid "Bottom"
+msgstr ""
+
+#: setting taskbar
+msgid "Bottom edge."
+msgstr ""
+
+#: setting taskbar
+msgid "Top"
+msgstr ""
+
+#: setting taskbar
+msgid "Top edge."
+msgstr ""
+
+#: setting taskbar
+msgid "Left edge."
+msgstr ""
+
+#: setting taskbar
+msgid "Right edge."
 msgstr ""
 
 #: setting taskbar
@@ -3670,6 +4874,14 @@ msgid "Where the programs are."
 msgstr ""
 
 #: setting taskbar
+msgid "At the start: left, or top on an upright bar."
+msgstr ""
+
+#: setting taskbar
+msgid "In the middle."
+msgstr ""
+
+#: setting taskbar
 msgid "Icon size"
 msgstr ""
 
@@ -3682,11 +4894,35 @@ msgid "Slides away when not used."
 msgstr ""
 
 #: setting taskbar
+msgid "Always visible."
+msgstr ""
+
+#: setting taskbar
+msgid "Slides away until the pointer touches the edge."
+msgstr ""
+
+#: setting taskbar
+msgid "When covered"
+msgstr ""
+
+#: setting taskbar
+msgid "Slides away only when a window needs the space."
+msgstr ""
+
+#: setting taskbar
 msgid "Combine windows"
 msgstr ""
 
 #: setting taskbar
 msgid "One button per program or per window."
+msgstr ""
+
+#: setting taskbar
+msgid "One button per program."
+msgstr ""
+
+#: setting taskbar
+msgid "One button per window."
 msgstr ""
 
 #: setting taskbar
@@ -3699,6 +4935,18 @@ msgstr ""
 
 #: setting taskbar
 msgid "Which screens show it."
+msgstr ""
+
+#: setting taskbar
+msgid "On every screen."
+msgstr ""
+
+#: setting taskbar
+msgid "Main"
+msgstr ""
+
+#: setting taskbar
+msgid "Only on the main screen."
 msgstr ""
 
 #: setting taskbar
@@ -3739,6 +4987,102 @@ msgstr ""
 
 #: setting taskbar
 msgid "What is on the bar, in order."
+msgstr ""
+
+#: setting taskbar
+msgid "The Start button."
+msgstr ""
+
+#: setting taskbar
+msgid "A search button."
+msgstr ""
+
+#: setting taskbar
+msgid "Overview"
+msgstr ""
+
+#: setting taskbar
+msgid "Shows all desktops."
+msgstr ""
+
+#: setting taskbar
+msgid "Arranges the windows of this desktop by themselves, or lets them lie free."
+msgstr ""
+
+#: setting taskbar
+msgid "Apps"
+msgstr ""
+
+#: setting taskbar
+msgid "Pinned programs and open windows."
+msgstr ""
+
+#: setting taskbar
+msgid "Buttons for each desktop."
+msgstr ""
+
+#: setting taskbar
+msgid "Title"
+msgstr ""
+
+#: setting taskbar
+msgid "The title of the current window."
+msgstr ""
+
+#: setting taskbar
+msgid "Empty space that pushes the rest apart."
+msgstr ""
+
+#: setting taskbar
+msgid "Tray"
+msgstr ""
+
+#: setting taskbar
+msgid "Small icons of programs running in the background."
+msgstr ""
+
+#: setting taskbar
+msgid "Status"
+msgstr ""
+
+#: setting taskbar
+msgid "Network, sound and battery."
+msgstr ""
+
+#: setting taskbar
+msgid "Opens the control centre."
+msgstr ""
+
+#: setting taskbar
+msgid "The keyboard layout, when you use more than one."
+msgstr ""
+
+#: setting taskbar
+msgid "Monitor"
+msgstr ""
+
+#: setting taskbar
+msgid "Processor and memory use."
+msgstr ""
+
+#: setting taskbar
+msgid "Time and date."
+msgstr ""
+
+#: setting taskbar
+msgid "The weather, once you have named a place."
+msgstr ""
+
+#: setting taskbar
+msgid "The bell for notifications."
+msgstr ""
+
+#: setting taskbar
+msgid "Show desktop"
+msgstr ""
+
+#: setting taskbar
+msgid "A thin area at the end that shows the desktop."
 msgstr ""
 
 #: setting taskbar
@@ -3817,6 +5161,22 @@ msgstr ""
 msgid "How warmth is written."
 msgstr ""
 
+#: setting weather
+msgid "Celsius"
+msgstr ""
+
+#: setting weather
+msgid "Degrees Celsius."
+msgstr ""
+
+#: setting weather
+msgid "Fahrenheit"
+msgstr ""
+
+#: setting weather
+msgid "Degrees Fahrenheit."
+msgstr ""
+
 #: setting dock
 msgid "A row of programs that grows under the pointer, as on a Mac."
 msgstr ""
@@ -3827,10 +5187,6 @@ msgstr ""
 
 #: setting dock
 msgid "Size of icons."
-msgstr ""
-
-#: setting dock
-msgid "Magnify"
 msgstr ""
 
 #: setting dock
@@ -3874,10 +5230,6 @@ msgid "Clock format"
 msgstr ""
 
 #: setting menu-bar
-msgid "Time and date."
-msgstr ""
-
-#: setting menu-bar
 msgid "What is on the right side, in order."
 msgstr ""
 
@@ -3891,6 +5243,42 @@ msgstr ""
 
 #: setting start-menu
 msgid "How it is laid out."
+msgstr ""
+
+#: setting start-menu
+msgid "Panel"
+msgstr ""
+
+#: setting start-menu
+msgid "Pinned programs, all programs and recent files."
+msgstr ""
+
+#: setting start-menu
+msgid "A simple list."
+msgstr ""
+
+#: setting start-menu
+msgid "Grid"
+msgstr ""
+
+#: setting start-menu
+msgid "Every program on the whole screen."
+msgstr ""
+
+#: setting start-menu
+msgid "Board"
+msgstr ""
+
+#: setting start-menu
+msgid "Every program as a large icon on one sheet in the middle."
+msgstr ""
+
+#: setting start-menu
+msgid "Index"
+msgstr ""
+
+#: setting start-menu
+msgid "Programs by name in large letters, with what you used lately beside them. As high as the screen."
 msgstr ""
 
 #: setting start-menu
@@ -3945,6 +5333,38 @@ msgstr ""
 msgid "Where to look, in order of importance."
 msgstr ""
 
+#: setting search
+msgid "Installed programs."
+msgstr ""
+
+#: setting search
+msgid "Settings pages and single settings."
+msgstr ""
+
+#: setting search
+msgid "Your files."
+msgstr ""
+
+#: setting search
+msgid "Calculator"
+msgstr ""
+
+#: setting search
+msgid "Sums such as 12*3."
+msgstr ""
+
+#: setting search
+msgid "Open windows."
+msgstr ""
+
+#: setting search
+msgid "Commands"
+msgstr ""
+
+#: setting search
+msgid "Commands you can run."
+msgstr ""
+
 #: setting switcher
 msgid "What appears when you hold Alt and press Tab."
 msgstr ""
@@ -3954,11 +5374,39 @@ msgid "How windows are shown."
 msgstr ""
 
 #: setting switcher
+msgid "Thumbnails"
+msgstr ""
+
+#: setting switcher
+msgid "Pictures of the windows."
+msgstr ""
+
+#: setting switcher
+msgid "Only icons."
+msgstr ""
+
+#: setting switcher
+msgid "Icons and titles, one per line."
+msgstr ""
+
+#: setting switcher
 msgid "Scope"
 msgstr ""
 
 #: setting switcher
 msgid "Which windows are shown."
+msgstr ""
+
+#: setting switcher
+msgid "Windows on this desktop."
+msgstr ""
+
+#: setting switcher
+msgid "All desktops"
+msgstr ""
+
+#: setting switcher
+msgid "Windows on every desktop."
 msgstr ""
 
 #: setting switcher
@@ -3983,10 +5431,6 @@ msgstr ""
 
 #: setting switcher
 msgid "Opens at the lower edge of the screen instead of in the middle."
-msgstr ""
-
-#: setting overview
-msgid "Overview"
 msgstr ""
 
 #: setting overview
@@ -4039,6 +5483,42 @@ msgstr ""
 
 #: setting notifications
 msgid "Where they appear."
+msgstr ""
+
+#: setting notifications
+msgid "Bottom right"
+msgstr ""
+
+#: setting notifications
+msgid "Bottom right."
+msgstr ""
+
+#: setting notifications
+msgid "Top right"
+msgstr ""
+
+#: setting notifications
+msgid "Top right."
+msgstr ""
+
+#: setting notifications
+msgid "Bottom left"
+msgstr ""
+
+#: setting notifications
+msgid "Bottom left."
+msgstr ""
+
+#: setting notifications
+msgid "Top left"
+msgstr ""
+
+#: setting notifications
+msgid "Top left."
+msgstr ""
+
+#: setting notifications
+msgid "Top, in the middle."
 msgstr ""
 
 #: setting notifications
@@ -4142,11 +5622,59 @@ msgid "Shows volume and brightness as upright sliders, like a mixing desk, with 
 msgstr ""
 
 #: setting quick-settings
-msgid "Tile"
+msgid "Buttons, in order."
 msgstr ""
 
 #: setting quick-settings
-msgid "Buttons, in order."
+msgid "Wifi"
+msgstr ""
+
+#: setting quick-settings
+msgid "Wi-Fi."
+msgstr ""
+
+#: setting quick-settings
+msgid "Bluetooth."
+msgstr ""
+
+#: setting quick-settings
+msgid "Turns off all radios."
+msgstr ""
+
+#: setting quick-settings
+msgid "Quiet notifications."
+msgstr ""
+
+#: setting quick-settings
+msgid "Dark mode"
+msgstr ""
+
+#: setting quick-settings
+msgid "Night light"
+msgstr ""
+
+#: setting quick-settings
+msgid "Warmer colours in the evening."
+msgstr ""
+
+#: setting quick-settings
+msgid "Power saver"
+msgstr ""
+
+#: setting quick-settings
+msgid "Saves battery."
+msgstr ""
+
+#: setting quick-settings
+msgid "Tiled windows on this desktop."
+msgstr ""
+
+#: setting quick-settings
+msgid "Keeps the screen on."
+msgstr ""
+
+#: setting quick-settings
+msgid "Takes a picture of the screen."
 msgstr ""
 
 #: setting lock-screen
@@ -4155,6 +5683,34 @@ msgstr ""
 
 #: setting lock-screen
 msgid "Where the parts are."
+msgstr ""
+
+#: setting lock-screen
+msgid "Middle"
+msgstr ""
+
+#: setting lock-screen
+msgid "The clock large in the middle, the password below."
+msgstr ""
+
+#: setting lock-screen
+msgid "The clock at the lower left, the password at the lower right."
+msgstr ""
+
+#: setting lock-screen
+msgid "Top and bottom"
+msgstr ""
+
+#: setting lock-screen
+msgid "The clock at the top, the password at the bottom."
+msgstr ""
+
+#: setting lock-screen
+msgid "Bar"
+msgstr ""
+
+#: setting lock-screen
+msgid "A bar over a third of the screen with everything on it."
 msgstr ""
 
 #: setting lock-screen
@@ -4446,6 +6002,22 @@ msgid "Whether windows need a click to get the focus."
 msgstr ""
 
 #: setting windows
+msgid "Click"
+msgstr ""
+
+#: setting windows
+msgid "A window gets the focus when you click it."
+msgstr ""
+
+#: setting windows
+msgid "Hover"
+msgstr ""
+
+#: setting windows
+msgid "A window gets the focus when the pointer enters it."
+msgstr ""
+
+#: setting windows
 msgid "Raise on focus"
 msgstr ""
 
@@ -4526,11 +6098,39 @@ msgid "Which side the buttons are on."
 msgstr ""
 
 #: setting title-bar
+msgid "On the right, as in Windows."
+msgstr ""
+
+#: setting title-bar
+msgid "On the left, as on a Mac."
+msgstr ""
+
+#: setting title-bar
 msgid "Button style"
 msgstr ""
 
 #: setting title-bar
 msgid "How the buttons look."
+msgstr ""
+
+#: setting title-bar
+msgid "Wide buttons with thin symbols."
+msgstr ""
+
+#: setting title-bar
+msgid "Circles"
+msgstr ""
+
+#: setting title-bar
+msgid "Small coloured circles."
+msgstr ""
+
+#: setting title-bar
+msgid "Shapes"
+msgstr ""
+
+#: setting title-bar
+msgid "The shapes of the logo: a thin bar, a square and a circle."
 msgstr ""
 
 #: setting title-bar
@@ -4558,11 +6158,31 @@ msgid "What a double click does."
 msgstr ""
 
 #: setting title-bar
+msgid "Makes the window fill the screen."
+msgstr ""
+
+#: setting title-bar
+msgid "Hides the window."
+msgstr ""
+
+#: setting title-bar
+msgid "Nothing."
+msgstr ""
+
+#: setting title-bar
 msgid "Button"
 msgstr ""
 
 #: setting title-bar
 msgid "The buttons, in order."
+msgstr ""
+
+#: setting title-bar
+msgid "Fills the screen."
+msgstr ""
+
+#: setting title-bar
+msgid "Closes the window."
 msgstr ""
 
 #: setting snapping
@@ -4658,15 +6278,51 @@ msgid "Names, in order."
 msgstr ""
 
 #: setting tiling
-msgid "Tiling"
-msgstr ""
-
-#: setting tiling
 msgid "Arranging windows automatically."
 msgstr ""
 
 #: setting tiling
 msgid "How new desktops arrange windows."
+msgstr ""
+
+#: setting tiling
+msgid "Floating"
+msgstr ""
+
+#: setting tiling
+msgid "Windows go where you put them."
+msgstr ""
+
+#: setting tiling
+msgid "Dwindle"
+msgstr ""
+
+#: setting tiling
+msgid "Each new window splits the space of the current one."
+msgstr ""
+
+#: setting tiling
+msgid "Master"
+msgstr ""
+
+#: setting tiling
+msgid "One large main window, the others beside it."
+msgstr ""
+
+#: setting tiling
+msgid "Scrolling"
+msgstr ""
+
+#: setting tiling
+msgid "Columns on an endless strip."
+msgstr ""
+
+#: setting tiling
+msgid "Single"
+msgstr ""
+
+#: setting tiling
+msgid "One window at a time, filling the desktop."
 msgstr ""
 
 #: setting tiling
@@ -4718,6 +6374,30 @@ msgid "Where a new window goes."
 msgstr ""
 
 #: setting dwindle
+msgid "Pointer"
+msgstr ""
+
+#: setting dwindle
+msgid "Where the pointer is."
+msgstr ""
+
+#: setting dwindle
+msgid "First"
+msgstr ""
+
+#: setting dwindle
+msgid "Left or above."
+msgstr ""
+
+#: setting dwindle
+msgid "Second"
+msgstr ""
+
+#: setting dwindle
+msgid "Right or below."
+msgstr ""
+
+#: setting dwindle
 msgid "Split"
 msgstr ""
 
@@ -4750,11 +6430,27 @@ msgid "The layout with one large main window."
 msgstr ""
 
 #: setting master
-msgid "Main"
+msgid "Where the main window is."
 msgstr ""
 
 #: setting master
-msgid "Where the main window is."
+msgid "On the left."
+msgstr ""
+
+#: setting master
+msgid "On the right."
+msgstr ""
+
+#: setting master
+msgid "At the top."
+msgstr ""
+
+#: setting master
+msgid "At the bottom."
+msgstr ""
+
+#: setting master
+msgid "In the middle, others on both sides."
 msgstr ""
 
 #: setting master
@@ -4763,6 +6459,30 @@ msgstr ""
 
 #: setting master
 msgid "How many windows are in the main area."
+msgstr ""
+
+#: setting master
+msgid "Becomes the main window."
+msgstr ""
+
+#: setting master
+msgid "Goes to the top of the others."
+msgstr ""
+
+#: setting master
+msgid "Last"
+msgstr ""
+
+#: setting master
+msgid "Goes to the end."
+msgstr ""
+
+#: setting master
+msgid "After current"
+msgstr ""
+
+#: setting master
+msgid "Goes after the current window."
 msgstr ""
 
 #: setting master
@@ -4795,6 +6515,14 @@ msgstr ""
 
 #: setting scrolling
 msgid "How the strip moves to the current column."
+msgstr ""
+
+#: setting scrolling
+msgid "Only as far as needed."
+msgstr ""
+
+#: setting scrolling
+msgid "Always in the middle."
 msgstr ""
 
 #: setting scrolling
@@ -4914,7 +6642,183 @@ msgid "When it plays."
 msgstr ""
 
 #: setting animations
+msgid "Window open"
+msgstr ""
+
+#: setting animations
+msgid "A window opens."
+msgstr ""
+
+#: setting animations
+msgid "Window close"
+msgstr ""
+
+#: setting animations
+msgid "A window closes."
+msgstr ""
+
+#: setting animations
+msgid "Window move"
+msgstr ""
+
+#: setting animations
+msgid "A window changes place or size."
+msgstr ""
+
+#: setting animations
+msgid "Window minimize"
+msgstr ""
+
+#: setting animations
+msgid "A window is minimized or brought back."
+msgstr ""
+
+#: setting animations
+msgid "Fade"
+msgstr ""
+
+#: setting animations
+msgid "Windows fade when the focus changes."
+msgstr ""
+
+#: setting animations
+msgid "Border"
+msgstr ""
+
+#: setting animations
+msgid "The border changes colour."
+msgstr ""
+
+#: setting animations
+msgid "The desktop changes."
+msgstr ""
+
+#: setting animations
+msgid "A hidden desktop slides in."
+msgstr ""
+
+#: setting animations
+msgid "The overview opens or closes."
+msgstr ""
+
+#: setting animations
+msgid "A button of the mouse is pressed."
+msgstr ""
+
+#: setting animations
+msgid "A menu or panel opens or closes."
+msgstr ""
+
+#: setting animations
+msgid "The design, the colours or the wallpaper change."
+msgstr ""
+
+#: setting animations
 msgid "How it moves."
+msgstr ""
+
+#: setting animations
+msgid "Default"
+msgstr ""
+
+#: setting animations
+msgid "The usual style for this moment."
+msgstr ""
+
+#: setting animations
+msgid "Only gets more or less visible."
+msgstr ""
+
+#: setting animations
+msgid "Slide"
+msgstr ""
+
+#: setting animations
+msgid "Slides in from the nearest side."
+msgstr ""
+
+#: setting animations
+msgid "Slide horizontal"
+msgstr ""
+
+#: setting animations
+msgid "Slides from left or right."
+msgstr ""
+
+#: setting animations
+msgid "Slide vertical"
+msgstr ""
+
+#: setting animations
+msgid "Slides from top or bottom."
+msgstr ""
+
+#: setting animations
+msgid "Grow"
+msgstr ""
+
+#: setting animations
+msgid "Grows from a slightly smaller size."
+msgstr ""
+
+#: setting animations
+msgid "To icon"
+msgstr ""
+
+#: setting animations
+msgid "Shrinks into its button on the taskbar or Dock. For minimizing."
+msgstr ""
+
+#: setting animations
+msgid "Genie"
+msgstr ""
+
+#: setting animations
+msgid "Is drawn into its button like smoke into a bottle. For minimizing."
+msgstr ""
+
+#: setting animations
+msgid "Drawer"
+msgstr ""
+
+#: setting animations
+msgid "Slides all the way out from behind the edge or the bar."
+msgstr ""
+
+#: setting animations
+msgid "Unfold"
+msgstr ""
+
+#: setting animations
+msgid "Is pulled open from the left. For opening and closing windows."
+msgstr ""
+
+#: setting animations
+msgid "Panes"
+msgstr ""
+
+#: setting animations
+msgid "Slanted panes open side by side. For a new look."
+msgstr ""
+
+#: setting animations
+msgid "Drop"
+msgstr ""
+
+#: setting animations
+msgid "A drop falls where the pointer is and spreads. For a new look."
+msgstr ""
+
+#: setting animations
+msgid "Repeat"
+msgstr ""
+
+#: setting animations
+msgid "The repeat sign crosses the screen. For a new look."
+msgstr ""
+
+#: setting animations
+msgid "No movement."
 msgstr ""
 
 #: setting animations
@@ -5030,6 +6934,98 @@ msgid "Which part."
 msgstr ""
 
 #: setting parts
+msgid "Buttons."
+msgstr ""
+
+#: setting parts
+msgid "Field"
+msgstr ""
+
+#: setting parts
+msgid "Boxes to type in, for text and for numbers."
+msgstr ""
+
+#: setting parts
+msgid "Switch"
+msgstr ""
+
+#: setting parts
+msgid "Switches. The colour is the one when it is on."
+msgstr ""
+
+#: setting parts
+msgid "Check"
+msgstr ""
+
+#: setting parts
+msgid "Ticks and circles to choose with."
+msgstr ""
+
+#: setting parts
+msgid "Slider"
+msgstr ""
+
+#: setting parts
+msgid "The knob of sliders."
+msgstr ""
+
+#: setting parts
+msgid "Bars that show how far something is."
+msgstr ""
+
+#: setting parts
+msgid "Rows of lists and side bars. The colour is that of the chosen row."
+msgstr ""
+
+#: setting parts
+msgid "Menus and what opens over a window."
+msgstr ""
+
+#: setting parts
+msgid "Tabs, and groups of buttons of which one is chosen. The colour is that of the chosen one."
+msgstr ""
+
+#: setting parts
+msgid "Card"
+msgstr ""
+
+#: setting parts
+msgid "Boxes that hold things that belong together."
+msgstr ""
+
+#: setting parts
+msgid "Tooltip"
+msgstr ""
+
+#: setting parts
+msgid "Small help texts under the pointer."
+msgstr ""
+
+#: setting parts
+msgid "Scroll bar"
+msgstr ""
+
+#: setting parts
+msgid "Bars for scrolling."
+msgstr ""
+
+#: setting parts
+msgid "Title row"
+msgstr ""
+
+#: setting parts
+msgid "The row at the top of a window."
+msgstr ""
+
+#: setting parts
+msgid "Heading"
+msgstr ""
+
+#: setting parts
+msgid "Titles and headings."
+msgstr ""
+
+#: setting parts
 msgid "Its colour."
 msgstr ""
 
@@ -5047,10 +7043,6 @@ msgstr ""
 
 #: setting parts
 msgid "Space between its edge and what is in it."
-msgstr ""
-
-#: setting parts
-msgid "Border"
 msgstr ""
 
 #: setting parts
@@ -5098,10 +7090,6 @@ msgid "The program. `*` stands for anything, and /…/ is a regular expression."
 msgstr ""
 
 #: setting rules
-msgid "Title"
-msgstr ""
-
-#: setting rules
 msgid "The window title. `*` stands for anything."
 msgstr ""
 
@@ -5146,10 +7134,6 @@ msgid "Only windows on this desktop."
 msgstr ""
 
 #: setting rules
-msgid "Floating"
-msgstr ""
-
-#: setting rules
 msgid "Opens floating, or tiled when off."
 msgstr ""
 
@@ -5175,10 +7159,6 @@ msgstr ""
 
 #: setting rules
 msgid "Distance from the top when it opens."
-msgstr ""
-
-#: setting rules
-msgid "Center"
 msgstr ""
 
 #: setting rules
@@ -5219,10 +7199,6 @@ msgstr ""
 
 #: setting rules
 msgid "Opens on this desktop."
-msgstr ""
-
-#: setting rules
-msgid "Hidden desktop"
 msgstr ""
 
 #: setting rules
@@ -5267,10 +7243,6 @@ msgstr ""
 
 #: setting rules
 msgid "Stays above other windows."
-msgstr ""
-
-#: setting rules
-msgid "All desktops"
 msgstr ""
 
 #: setting rules
@@ -5510,15 +7482,619 @@ msgid "When it happens."
 msgstr ""
 
 #: setting shortcuts
+msgid "When the keys go down."
+msgstr ""
+
+#: setting shortcuts
+msgid "Release"
+msgstr ""
+
+#: setting shortcuts
+msgid "When the keys go up again."
+msgstr ""
+
+#: setting shortcuts
+msgid "Long press"
+msgstr ""
+
+#: setting shortcuts
+msgid "When the keys are held for half a second."
+msgstr ""
+
+#: setting shortcuts
 msgid "Only works in this mode. Empty for the normal one."
 msgstr ""
 
 #: setting shortcuts
-msgid "Action"
+msgid "What it does."
 msgstr ""
 
 #: setting shortcuts
-msgid "What it does."
+msgid "Does nothing. Turns off a shortcut from the theme."
+msgstr ""
+
+#: setting shortcuts
+msgid "Opens a program, or a new window of it. Uses `app`."
+msgstr ""
+
+#: setting shortcuts
+msgid "Open pinned"
+msgstr ""
+
+#: setting shortcuts
+msgid "Opens, focuses or minimizes a program pinned to the taskbar or Dock."
+msgstr ""
+
+#: setting shortcuts
+msgid "Runs a command. Uses `run`."
+msgstr ""
+
+#: setting shortcuts
+msgid "Quit app"
+msgstr ""
+
+#: setting shortcuts
+msgid "Closes every window of the program."
+msgstr ""
+
+#: setting shortcuts
+msgid "Ends a program that doesn't answer. Unsaved work is lost."
+msgstr ""
+
+#: setting shortcuts
+msgid "Hides the window. It stays in the taskbar."
+msgstr ""
+
+#: setting shortcuts
+msgid "Hide app"
+msgstr ""
+
+#: setting shortcuts
+msgid "Hides every window of the program."
+msgstr ""
+
+#: setting shortcuts
+msgid "Hide others"
+msgstr ""
+
+#: setting shortcuts
+msgid "Hides all other windows."
+msgstr ""
+
+#: setting shortcuts
+msgid "Makes the window fill the screen, or puts it back."
+msgstr ""
+
+#: setting shortcuts
+msgid "Puts a snapped or maximized window back to its earlier size."
+msgstr ""
+
+#: setting shortcuts
+msgid "Fills the screen without borders, title or taskbar."
+msgstr ""
+
+#: setting shortcuts
+msgid "Snap"
+msgstr ""
+
+#: setting shortcuts
+msgid "Snaps the window to a side. Pressing on moves it through halves and quarters."
+msgstr ""
+
+#: setting shortcuts
+msgid "Shows the layouts a window can snap into."
+msgstr ""
+
+#: setting shortcuts
+msgid "Puts the window in the middle of the screen."
+msgstr ""
+
+#: setting shortcuts
+msgid "Toggle floating"
+msgstr ""
+
+#: setting shortcuts
+msgid "Switches the window between floating and tiled."
+msgstr ""
+
+#: setting shortcuts
+msgid "Keeps the window above others."
+msgstr ""
+
+#: setting shortcuts
+msgid "Shows the window on every desktop."
+msgstr ""
+
+#: setting shortcuts
+msgid "Focus"
+msgstr ""
+
+#: setting shortcuts
+msgid "Moves the focus to another window."
+msgstr ""
+
+#: setting shortcuts
+msgid "Move"
+msgstr ""
+
+#: setting shortcuts
+msgid "Moves the window. Tiled windows change places. Uses `amount` in pixels when floating. A place such as 240,120, counted from the upper left corner of the screen, works for floating windows."
+msgstr ""
+
+#: setting shortcuts
+msgid "Resize"
+msgstr ""
+
+#: setting shortcuts
+msgid "Makes the window larger or smaller on one side. Uses `amount` in pixels. A size such as 800x600 works for floating windows."
+msgstr ""
+
+#: setting shortcuts
+msgid "Swap"
+msgstr ""
+
+#: setting shortcuts
+msgid "Swaps the window with another one."
+msgstr ""
+
+#: setting shortcuts
+msgid "Drag move"
+msgstr ""
+
+#: setting shortcuts
+msgid "Moves the window with the mouse while the button is held. For mouse shortcuts."
+msgstr ""
+
+#: setting shortcuts
+msgid "Drag resize"
+msgstr ""
+
+#: setting shortcuts
+msgid "Resizes the window with the mouse while the button is held. For mouse shortcuts."
+msgstr ""
+
+#: setting shortcuts
+msgid "Goes to a desktop."
+msgstr ""
+
+#: setting shortcuts
+msgid "Makes a new desktop and goes there."
+msgstr ""
+
+#: setting shortcuts
+msgid "Close desktop"
+msgstr ""
+
+#: setting shortcuts
+msgid "Closes the desktop. Its windows move to the one before it."
+msgstr ""
+
+#: setting shortcuts
+msgid "Move to desktop"
+msgstr ""
+
+#: setting shortcuts
+msgid "Moves the window to a desktop and follows it."
+msgstr ""
+
+#: setting shortcuts
+msgid "Send to desktop"
+msgstr ""
+
+#: setting shortcuts
+msgid "Moves the window to a desktop and stays here."
+msgstr ""
+
+#: setting shortcuts
+msgid "Shows or hides a named desktop that slides over the current one."
+msgstr ""
+
+#: setting shortcuts
+msgid "Move to hidden desktop"
+msgstr ""
+
+#: setting shortcuts
+msgid "Moves the window to a hidden desktop."
+msgstr ""
+
+#: setting shortcuts
+msgid "Focus screen"
+msgstr ""
+
+#: setting shortcuts
+msgid "Moves the focus to another screen."
+msgstr ""
+
+#: setting shortcuts
+msgid "Move to screen"
+msgstr ""
+
+#: setting shortcuts
+msgid "Moves the window to another screen."
+msgstr ""
+
+#: setting shortcuts
+msgid "Move desktop to screen"
+msgstr ""
+
+#: setting shortcuts
+msgid "Moves the whole desktop to another screen."
+msgstr ""
+
+#: setting shortcuts
+msgid "Minimizes everything, or brings it back."
+msgstr ""
+
+#: setting shortcuts
+msgid "Changes how windows are arranged on this desktop."
+msgstr ""
+
+#: setting shortcuts
+msgid "Toggle split"
+msgstr ""
+
+#: setting shortcuts
+msgid "Turns the split next to the window from side by side to stacked, or back."
+msgstr ""
+
+#: setting shortcuts
+msgid "Next split"
+msgstr ""
+
+#: setting shortcuts
+msgid "Chooses where the next window opens."
+msgstr ""
+
+#: setting shortcuts
+msgid "Main size"
+msgstr ""
+
+#: setting shortcuts
+msgid "Changes the share of the main area. Uses `amount`, such as 0.05 or -0.05."
+msgstr ""
+
+#: setting shortcuts
+msgid "Main count"
+msgstr ""
+
+#: setting shortcuts
+msgid "Puts one more, or one fewer, window in the main area. Uses `amount`."
+msgstr ""
+
+#: setting shortcuts
+msgid "Make main"
+msgstr ""
+
+#: setting shortcuts
+msgid "Makes this the main window."
+msgstr ""
+
+#: setting shortcuts
+msgid "Makes a column wider or narrower in the scrolling layout. Uses `amount`."
+msgstr ""
+
+#: setting shortcuts
+msgid "Toggle tabs"
+msgstr ""
+
+#: setting shortcuts
+msgid "Joins windows into tabs, or takes them apart."
+msgstr ""
+
+#: setting shortcuts
+msgid "Goes to the next tab."
+msgstr ""
+
+#: setting shortcuts
+msgid "Goes to the previous tab."
+msgstr ""
+
+#: setting shortcuts
+msgid "Move into tabs"
+msgstr ""
+
+#: setting shortcuts
+msgid "Moves the window into the tabs beside it."
+msgstr ""
+
+#: setting shortcuts
+msgid "Move out of tabs"
+msgstr ""
+
+#: setting shortcuts
+msgid "Takes the window out of its tabs."
+msgstr ""
+
+#: setting shortcuts
+msgid "Lock tabs"
+msgstr ""
+
+#: setting shortcuts
+msgid "Keeps other windows from joining these tabs."
+msgstr ""
+
+#: setting shortcuts
+msgid "Switches to the next window, with previews while the key is held."
+msgstr ""
+
+#: setting shortcuts
+msgid "Switch apps"
+msgstr ""
+
+#: setting shortcuts
+msgid "Switches between programs instead of windows."
+msgstr ""
+
+#: setting shortcuts
+msgid "Switch app windows"
+msgstr ""
+
+#: setting shortcuts
+msgid "Switches between windows of the current program."
+msgstr ""
+
+#: setting shortcuts
+msgid "Shows all windows and desktops."
+msgstr ""
+
+#: setting shortcuts
+msgid "App overview"
+msgstr ""
+
+#: setting shortcuts
+msgid "Shows all windows of the current program."
+msgstr ""
+
+#: setting shortcuts
+msgid "Opens or closes the Start menu."
+msgstr ""
+
+#: setting shortcuts
+msgid "App grid"
+msgstr ""
+
+#: setting shortcuts
+msgid "Shows all programs on the whole screen."
+msgstr ""
+
+#: setting shortcuts
+msgid "Toggle dock"
+msgstr ""
+
+#: setting shortcuts
+msgid "Shows or hides the Dock or taskbar."
+msgstr ""
+
+#: setting shortcuts
+msgid "Opens search."
+msgstr ""
+
+#: setting shortcuts
+msgid "Run dialog"
+msgstr ""
+
+#: setting shortcuts
+msgid "Opens the box for running a command."
+msgstr ""
+
+#: setting shortcuts
+msgid "Opens the panel with network, sound and brightness."
+msgstr ""
+
+#: setting shortcuts
+msgid "Notification center"
+msgstr ""
+
+#: setting shortcuts
+msgid "Opens notifications and the calendar."
+msgstr ""
+
+#: setting shortcuts
+msgid "Opens the list of copied things."
+msgstr ""
+
+#: setting shortcuts
+msgid "Emoji picker"
+msgstr ""
+
+#: setting shortcuts
+msgid "Opens the emoji picker."
+msgstr ""
+
+#: setting shortcuts
+msgid "Opens the menu with system tools."
+msgstr ""
+
+#: setting shortcuts
+msgid "Opens Settings."
+msgstr ""
+
+#: setting shortcuts
+msgid "Customize"
+msgstr ""
+
+#: setting shortcuts
+msgid "Lets you select a part of the desktop and change it."
+msgstr ""
+
+#: setting shortcuts
+msgid "Desktop menu"
+msgstr ""
+
+#: setting shortcuts
+msgid "Opens the menu of the empty desktop."
+msgstr ""
+
+#: setting shortcuts
+msgid "Shows every shortcut and what it does."
+msgstr ""
+
+#: setting shortcuts
+msgid "Starts the short tour of the desktop again."
+msgstr ""
+
+#: setting shortcuts
+msgid "Screen keyboard"
+msgstr ""
+
+#: setting shortcuts
+msgid "Shows or hides a keyboard on the screen, for touch or a mouse."
+msgstr ""
+
+#: setting shortcuts
+msgid "Screen reader"
+msgstr ""
+
+#: setting shortcuts
+msgid "Reads aloud what is on the screen, or stops doing it."
+msgstr ""
+
+#: setting shortcuts
+msgid "Display mode"
+msgstr ""
+
+#: setting shortcuts
+msgid "Chooses what several screens show."
+msgstr ""
+
+#: setting shortcuts
+msgid "Opens the menu for a window."
+msgstr ""
+
+#: setting shortcuts
+msgid "Locks the PC."
+msgstr ""
+
+#: setting shortcuts
+msgid "Power menu"
+msgstr ""
+
+#: setting shortcuts
+msgid "Shows sleep, restart and shut down."
+msgstr ""
+
+#: setting shortcuts
+msgid "Puts the PC to sleep."
+msgstr ""
+
+#: setting shortcuts
+msgid "Closes everything and goes back to the login screen."
+msgstr ""
+
+#: setting shortcuts
+msgid "Volume up"
+msgstr ""
+
+#: setting shortcuts
+msgid "Makes sound louder."
+msgstr ""
+
+#: setting shortcuts
+msgid "Volume down"
+msgstr ""
+
+#: setting shortcuts
+msgid "Makes sound quieter."
+msgstr ""
+
+#: setting shortcuts
+msgid "Volume mute"
+msgstr ""
+
+#: setting shortcuts
+msgid "Turns sound off or on."
+msgstr ""
+
+#: setting shortcuts
+msgid "Microphone mute"
+msgstr ""
+
+#: setting shortcuts
+msgid "Turns the microphone off or on."
+msgstr ""
+
+#: setting shortcuts
+msgid "Brightness up"
+msgstr ""
+
+#: setting shortcuts
+msgid "Makes the screen brighter."
+msgstr ""
+
+#: setting shortcuts
+msgid "Brightness down"
+msgstr ""
+
+#: setting shortcuts
+msgid "Makes the screen darker."
+msgstr ""
+
+#: setting shortcuts
+msgid "Media play"
+msgstr ""
+
+#: setting shortcuts
+msgid "Plays or pauses music and video."
+msgstr ""
+
+#: setting shortcuts
+msgid "Media next"
+msgstr ""
+
+#: setting shortcuts
+msgid "Goes to the next track."
+msgstr ""
+
+#: setting shortcuts
+msgid "Media previous"
+msgstr ""
+
+#: setting shortcuts
+msgid "Goes to the previous track."
+msgstr ""
+
+#: setting shortcuts
+msgid "Switches to the next keyboard layout."
+msgstr ""
+
+#: setting shortcuts
+msgid "Makes everything on the screen larger, around the pointer. Uses `amount`."
+msgstr ""
+
+#: setting shortcuts
+msgid "Screens off"
+msgstr ""
+
+#: setting shortcuts
+msgid "Turns screens off until a key is pressed."
+msgstr ""
+
+#: setting shortcuts
+msgid "Switches to another set of shortcuts. No name goes back to the normal set."
+msgstr ""
+
+#: setting shortcuts
+msgid "Send keys"
+msgstr ""
+
+#: setting shortcuts
+msgid "Presses other keys in the current program."
+msgstr ""
+
+#: setting shortcuts
+msgid "Type text"
+msgstr ""
+
+#: setting shortcuts
+msgid "Types a text into the current program."
+msgstr ""
+
+#: setting shortcuts
+msgid "Reload config"
+msgstr ""
+
+#: setting shortcuts
+msgid "Reads the config files again. Normally this happens by itself."
 msgstr ""
 
 #: setting shortcuts
@@ -5546,10 +8122,6 @@ msgid "How much, for actions that need a number."
 msgstr ""
 
 #: setting shortcuts
-msgid "Repeat"
-msgstr ""
-
-#: setting shortcuts
 msgid "Repeats while the keys are held."
 msgstr ""
 
@@ -5566,15 +8138,19 @@ msgid "The program gets the keys too."
 msgstr ""
 
 #: setting shortcuts
-msgid "Always"
-msgstr ""
-
-#: setting shortcuts
 msgid "Works even when a program, such as a virtual machine, takes all keys."
 msgstr ""
 
 #: setting shortcuts
 msgid "Your own words for it, shown in the list of shortcuts."
+msgstr ""
+
+#: setting shortcuts
+msgid "Then"
+msgstr ""
+
+#: setting shortcuts
+msgid "What happens after it, one by one: an action and what it needs, such as \"desktop 2\", \"open firefox\", \"run make\" or \"wait 1\"."
 msgstr ""
 
 #: setting gestures
@@ -5598,6 +8174,54 @@ msgid "The movement."
 msgstr ""
 
 #: setting gestures
+msgid "Swipe left"
+msgstr ""
+
+#: setting gestures
+msgid "Fingers move left."
+msgstr ""
+
+#: setting gestures
+msgid "Swipe right"
+msgstr ""
+
+#: setting gestures
+msgid "Fingers move right."
+msgstr ""
+
+#: setting gestures
+msgid "Swipe up"
+msgstr ""
+
+#: setting gestures
+msgid "Fingers move up."
+msgstr ""
+
+#: setting gestures
+msgid "Swipe down"
+msgstr ""
+
+#: setting gestures
+msgid "Fingers move down."
+msgstr ""
+
+#: setting gestures
+msgid "Pinch in"
+msgstr ""
+
+#: setting gestures
+msgid "Fingers come together."
+msgstr ""
+
+#: setting gestures
+msgid "Pinch out"
+msgstr ""
+
+#: setting gestures
+msgid "Fingers move apart."
+msgstr ""
+
+#: setting gestures
 msgid "Fingers"
 msgstr ""
 
@@ -5618,15 +8242,7 @@ msgid "Starts something when the pointer touches a corner of the screen."
 msgstr ""
 
 #: setting hot-corners
-msgid "Top left"
-msgstr ""
-
-#: setting hot-corners
 msgid "Top left corner."
-msgstr ""
-
-#: setting hot-corners
-msgid "Top right"
 msgstr ""
 
 #: setting hot-corners
@@ -5634,15 +8250,7 @@ msgid "Top right corner."
 msgstr ""
 
 #: setting hot-corners
-msgid "Bottom left"
-msgstr ""
-
-#: setting hot-corners
 msgid "Bottom left corner."
-msgstr ""
-
-#: setting hot-corners
-msgid "Bottom right"
 msgstr ""
 
 #: setting hot-corners
@@ -5702,6 +8310,26 @@ msgid "What happens when one is plugged in."
 msgstr ""
 
 #: setting drives
+msgid "Tell"
+msgstr ""
+
+#: setting drives
+msgid "Connects it and says so, with a button that opens it."
+msgstr ""
+
+#: setting drives
+msgid "Connects it and opens it in Files."
+msgstr ""
+
+#: setting drives
+msgid "Connects it silently."
+msgstr ""
+
+#: setting drives
+msgid "Leaves it alone until it is opened in Files."
+msgstr ""
+
+#: setting drives
 msgid "Warn when nearly full"
 msgstr ""
 
@@ -5719,6 +8347,26 @@ msgstr ""
 
 #: setting backup
 msgid "How often it runs by itself, whenever the drive is connected."
+msgstr ""
+
+#: setting backup
+msgid "Only when you start it."
+msgstr ""
+
+#: setting backup
+msgid "Daily"
+msgstr ""
+
+#: setting backup
+msgid "Each day."
+msgstr ""
+
+#: setting backup
+msgid "Weekly"
+msgstr ""
+
+#: setting backup
+msgid "Each week."
 msgstr ""
 
 #: setting backup
@@ -5757,8 +8405,8 @@ msgstr ""
 msgid "What each may do: its name, a kind and what it is for, such as \"weather network api.example.org\"."
 msgstr ""
 
-#: setting screen-reader
-msgid "Screen reader"
+#: setting addons
+msgid "Those that stand on the desktop instead of the bar: the name, and how far from the left and from the top, each from 0 to 100, such as \"world-clock 90 10\"."
 msgstr ""
 
 #: setting screen-reader
@@ -5826,6 +8474,26 @@ msgid "Makes one key next to the space bar work like Cmd on a Mac: Cmd+C copies,
 msgstr ""
 
 #: setting keyboard
+msgid "Off."
+msgstr ""
+
+#: setting keyboard
+msgid "Alt"
+msgstr ""
+
+#: setting keyboard
+msgid "The Alt key, which is where Cmd is on a Mac."
+msgstr ""
+
+#: setting keyboard
+msgid "Super"
+msgstr ""
+
+#: setting keyboard
+msgid "The Windows key."
+msgstr ""
+
+#: setting keyboard
 msgid "Sticky keys"
 msgstr ""
 
@@ -5851,6 +8519,18 @@ msgstr ""
 
 #: setting mouse
 msgid "Whether faster movement goes further."
+msgstr ""
+
+#: setting mouse
+msgid "Adaptive"
+msgstr ""
+
+#: setting mouse
+msgid "Faster movement goes further."
+msgstr ""
+
+#: setting mouse
+msgid "Always the same distance. Preferred for games."
 msgstr ""
 
 #: setting mouse
@@ -5934,11 +8614,35 @@ msgid "How to scroll."
 msgstr ""
 
 #: setting touchpad
-msgid "Click"
+msgid "Two fingers"
+msgstr ""
+
+#: setting touchpad
+msgid "Two fingers."
+msgstr ""
+
+#: setting touchpad
+msgid "Edge"
+msgstr ""
+
+#: setting touchpad
+msgid "One finger at the right edge."
+msgstr ""
+
+#: setting touchpad
+msgid "No scrolling."
 msgstr ""
 
 #: setting touchpad
 msgid "How to right click."
+msgstr ""
+
+#: setting touchpad
+msgid "Two fingers for a right click, three for the middle."
+msgstr ""
+
+#: setting touchpad
+msgid "The lower right corner is the right button."
 msgstr ""
 
 #: setting touchpad
@@ -5995,10 +8699,6 @@ msgstr ""
 
 #: setting devices
 msgid "Swaps the buttons."
-msgstr ""
-
-#: setting pointer
-msgid "Pointer"
 msgstr ""
 
 #: setting pointer
@@ -6086,6 +8786,46 @@ msgid "Turns the picture."
 msgstr ""
 
 #: setting screens
+msgid "Normal"
+msgstr ""
+
+#: setting screens
+msgid "Not turned."
+msgstr ""
+
+#: setting screens
+msgid "90"
+msgstr ""
+
+#: setting screens
+msgid "A quarter to the left."
+msgstr ""
+
+#: setting screens
+msgid "180"
+msgstr ""
+
+#: setting screens
+msgid "Upside down."
+msgstr ""
+
+#: setting screens
+msgid "270"
+msgstr ""
+
+#: setting screens
+msgid "A quarter to the right."
+msgstr ""
+
+#: setting screens
+msgid "Flipped"
+msgstr ""
+
+#: setting screens
+msgid "Mirrored."
+msgstr ""
+
+#: setting screens
 msgid "Mirror"
 msgstr ""
 
@@ -6099,6 +8839,18 @@ msgstr ""
 
 #: setting screens
 msgid "Lets the screen follow the speed of games and video."
+msgstr ""
+
+#: setting screens
+msgid "Never."
+msgstr ""
+
+#: setting screens
+msgid "Always."
+msgstr ""
+
+#: setting screens
+msgid "Only for fullscreen programs."
 msgstr ""
 
 #: setting screens
@@ -6182,6 +8934,22 @@ msgid "What closing the lid does."
 msgstr ""
 
 #: setting power
+msgid "Screen off"
+msgstr ""
+
+#: setting power
+msgid "Turns the screen off."
+msgstr ""
+
+#: setting power
+msgid "Shuts the PC down."
+msgstr ""
+
+#: setting power
+msgid "Shows a menu."
+msgstr ""
+
+#: setting power
 msgid "What the power button does."
 msgstr ""
 
@@ -6203,6 +8971,102 @@ msgstr ""
 
 #: setting automation
 msgid "What must happen."
+msgstr ""
+
+#: setting automation
+msgid "Login"
+msgstr ""
+
+#: setting automation
+msgid "You logged in and the desktop is ready."
+msgstr ""
+
+#: setting automation
+msgid "A window opened."
+msgstr ""
+
+#: setting automation
+msgid "A window closed."
+msgstr ""
+
+#: setting automation
+msgid "Window focus"
+msgstr ""
+
+#: setting automation
+msgid "Another window got the focus."
+msgstr ""
+
+#: setting automation
+msgid "Fullscreen start"
+msgstr ""
+
+#: setting automation
+msgid "A window became fullscreen."
+msgstr ""
+
+#: setting automation
+msgid "Fullscreen end"
+msgstr ""
+
+#: setting automation
+msgid "A window left fullscreen."
+msgstr ""
+
+#: setting automation
+msgid "Desktop change"
+msgstr ""
+
+#: setting automation
+msgid "You went to another desktop."
+msgstr ""
+
+#: setting automation
+msgid "Screen connect"
+msgstr ""
+
+#: setting automation
+msgid "A screen was connected."
+msgstr ""
+
+#: setting automation
+msgid "Screen disconnect"
+msgstr ""
+
+#: setting automation
+msgid "A screen was disconnected."
+msgstr ""
+
+#: setting automation
+msgid "The PC was locked."
+msgstr ""
+
+#: setting automation
+msgid "The PC was unlocked."
+msgstr ""
+
+#: setting automation
+msgid "Lid close"
+msgstr ""
+
+#: setting automation
+msgid "The lid was closed."
+msgstr ""
+
+#: setting automation
+msgid "Lid open"
+msgstr ""
+
+#: setting automation
+msgid "The lid was opened."
+msgstr ""
+
+#: setting automation
+msgid "Config change"
+msgstr ""
+
+#: setting automation
+msgid "The config changed."
 msgstr ""
 
 #: setting automation
@@ -6262,11 +9126,43 @@ msgid "How folders are shown."
 msgstr ""
 
 #: setting file-manager
+msgid "Details"
+msgstr ""
+
+#: setting file-manager
+msgid "Names with size, type and date."
+msgstr ""
+
+#: setting file-manager
+msgid "Large icons."
+msgstr ""
+
+#: setting file-manager
+msgid "One column per folder, as on a Mac."
+msgstr ""
+
+#: setting file-manager
 msgid "Sort"
 msgstr ""
 
 #: setting file-manager
 msgid "Order of files."
+msgstr ""
+
+#: setting file-manager
+msgid "Name."
+msgstr ""
+
+#: setting file-manager
+msgid "Newest first."
+msgstr ""
+
+#: setting file-manager
+msgid "Largest first."
+msgstr ""
+
+#: setting file-manager
+msgid "Type."
 msgstr ""
 
 #: setting file-manager
@@ -6322,6 +9218,22 @@ msgid "How many clicks open a file."
 msgstr ""
 
 #: setting file-manager
+msgid "One"
+msgstr ""
+
+#: setting file-manager
+msgid "One click opens."
+msgstr ""
+
+#: setting file-manager
+msgid "Two"
+msgstr ""
+
+#: setting file-manager
+msgid "Two clicks open."
+msgstr ""
+
+#: setting file-manager
 msgid "Confirm trash"
 msgstr ""
 
@@ -6351,6 +9263,26 @@ msgstr ""
 
 #: setting terminal
 msgid "Shape of the cursor."
+msgstr ""
+
+#: setting terminal
+msgid "Block"
+msgstr ""
+
+#: setting terminal
+msgid "A filled block."
+msgstr ""
+
+#: setting terminal
+msgid "A thin line."
+msgstr ""
+
+#: setting terminal
+msgid "Underline"
+msgstr ""
+
+#: setting terminal
+msgid "A line under the letter."
 msgstr ""
 
 #: setting terminal
@@ -6438,10 +9370,6 @@ msgid "Asks before ending a program."
 msgstr ""
 
 #: setting screenshots
-msgid "Screenshots"
-msgstr ""
-
-#: setting screenshots
 msgid "Pictures of the screen."
 msgstr ""
 
@@ -6451,10 +9379,6 @@ msgstr ""
 
 #: setting screenshots
 msgid "Name of the file, using the time."
-msgstr ""
-
-#: setting screenshots
-msgid "Save"
 msgstr ""
 
 #: setting screenshots
@@ -6486,6 +9410,14 @@ msgid "Where the tabs are."
 msgstr ""
 
 #: setting firefox
+msgid "Above the address."
+msgstr ""
+
+#: setting firefox
+msgid "In a column on the left. There is room for longer names."
+msgstr ""
+
+#: setting firefox
 msgid "Compact"
 msgstr ""
 
@@ -6507,6 +9439,10 @@ msgstr ""
 
 #: setting firefox
 msgid "The bar with your bookmarks."
+msgstr ""
+
+#: setting firefox
+msgid "Only on a new, empty tab."
 msgstr ""
 
 #: setting firefox
@@ -6558,11 +9494,43 @@ msgid "The menus."
 msgstr ""
 
 #: setting vscode
+msgid "Shown"
+msgstr ""
+
+#: setting vscode
+msgid "A row with all menus."
+msgstr ""
+
+#: setting vscode
+msgid "One button with all menus."
+msgstr ""
+
+#: setting vscode
+msgid "Hidden. Alt shows it."
+msgstr ""
+
+#: setting vscode
 msgid "Side icons"
 msgstr ""
 
 #: setting vscode
 msgid "The icons that change what the side shows."
+msgstr ""
+
+#: setting vscode
+msgid "Side"
+msgstr ""
+
+#: setting vscode
+msgid "On the side."
+msgstr ""
+
+#: setting vscode
+msgid "Above the list of files."
+msgstr ""
+
+#: setting vscode
+msgid "Hidden."
 msgstr ""
 
 #: setting vscode

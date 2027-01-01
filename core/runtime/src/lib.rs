@@ -4,8 +4,10 @@
 //! * [`manifest`] reads what an add-on is and what it wants.
 //! * [`sandbox`] runs one, with limits for time and memory.
 //! * [`manage`] switches them on and off.
+//! * [`gallery`] gets looks and add-ons of others from the internet.
 //! * [`host`] does what it asks for, after looking whether it may.
 
+pub mod gallery;
 pub mod host;
 pub mod manage;
 pub mod manifest;

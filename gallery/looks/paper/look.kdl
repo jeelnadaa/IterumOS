@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+theme {
+    scheme "light"
+    accent "#8C4A2F"
+    material "plain"
+    opacity 1.0
+    corners 4
+}
+windows {
+    corner-radius 4
+    border-width 1
+    border-active "#8C4A2F"
+    border-inactive "#CFC7B8"
+    shadow-size 10
+    shadow-y 2
+    shadow-color "#00000026"
+    shadow-color-inactive "#00000014"
+    blur #false
+}
+taskbar {
+    height 44
+}

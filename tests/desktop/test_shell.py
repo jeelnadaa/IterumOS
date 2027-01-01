@@ -672,6 +672,77 @@ def addons(check):
     shutil.rmtree(folder, ignore_errors=True)
 
 
+def adding(check):
+    """SPEC 5.3: what isn't on the desktop yet is dragged to its place, or put there with the keyboard."""
+    built = os.environ.get("ITERUM_ADDONS")
+    if not built:
+        check(False, "ITERUM_ADDONS says where the built add-ons are")
+        return
+    with Shell() as d:
+        there = d.home / "share/iterum/addons"
+        shutil.copytree(built, there)
+        ctl = lambda *a: subprocess.run([BIN / "iterumctl", *a], env=d.env, capture_output=True, text=True, timeout=20)  # noqa: E731
+        addons = lambda: ctl("get", "addons").stdout  # noqa: E731
+        items = lambda: re.findall(r'item "([a-z-]+)"', ctl("get", "taskbar.item").stdout)  # noqa: E731
+        e = d.eyes
+        d.do("customize")
+        check(d.opens("edit"), "the editor opens")
+        offered = lambda: [n for n in e.names("button", "Change the desktop")]  # noqa: E731
+        check(wait(lambda: "World clock" in offered() and "Monitor" in offered(), 6), "it offers what isn't there yet", offered())
+        check("Clock" not in offered(), "but not what is on the bar already")
+        d.picture(Path("out") / "adding.png")
+
+        def middle(name):
+            b = e.one("button", name, "Change the desktop")
+            return b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+
+        # The monitor goes just before the clock.
+        clock = e.one("button", "open the calendar", "Taskbar")
+        bar = d.panels()["taskbar"]
+        at = (bar["x"] + clock["x"] + 6, bar["y"] + bar["height"] / 2)
+        d.drag(middle("Monitor"), at, steps=12)
+        check(wait(lambda: "monitor" in items(), 5), "an item is dropped on the bar", items())
+        check("monitor" in items() and items().index("monitor") == items().index("clock") - 1, "exactly where it was let go", items())
+        check(wait(lambda: "Monitor" not in offered(), 4), "and isn't offered any more", offered())
+
+        d.drag(middle("World clock"), (W * 0.8, H * 0.6), steps=12)
+        check(wait(lambda: "addon-world-clock" in d.panels(), 10), "an add-on is dropped on the desktop", (sorted(d.panels()), addons()))
+        place = lambda: d.panels()["addon-world-clock"]  # noqa: E731
+        check(place()["x"] + place()["width"] <= W and place()["y"] + place()["height"] <= H and place()["x"] > W / 2, "where it was let go, and never off the screen", place())
+        time.sleep(1)
+        d.picture(Path("out") / "adding-desktop.png")
+        before = place()
+        d.drag((before["x"] + 30, before["y"] + 20), (150, H * 0.55), steps=12)
+        check(wait(lambda: "addon-world-clock" in d.panels() and place()["x"] < W / 3, 8), "it can be moved", (before, d.panels().get("addon-world-clock")))
+
+        # One that wants something asks first, and it all works without a mouse.
+        e.press("button", "Focus timer", "Change the desktop")
+        check(wait(lambda: e.all("button", "On the desktop"), 5), "pressed, it asks where", e.names("button"))
+        e.press("button", "On the bar")
+        check(wait(lambda: e.all("button", "Allow and switch on"), 5) and "focus-timer" not in addons(), "and what it may do", e.names("label")[-8:])
+        e.press("button", "Allow and switch on")
+        check(wait(lambda: any("Focus timer" in n for n in e.names("button", "Taskbar")), 8), "then it is on the bar", e.names("button", "Taskbar"))
+        e.press("button", "Take it all back")
+        check(wait(lambda: "addon-world-clock" not in d.panels() and "monitor" not in items() and "focus-timer" not in addons(), 8), "everything can be taken back", (items(), addons()))
+        e.press("button", "Done")
+        d.closes("edit")
+        r = ctl("addons", "on", "world-clock")
+        ctl("addons", "place", "world-clock", "desktop", "100", "100")
+        check(wait(lambda: "addon-world-clock" in d.panels(), 8), "the command puts it there too", r.stderr)
+        check(place()["x"] + place()["width"] in range(W - 2, W + 1), "100 is the very edge", place())
+        small = place()["height"]
+        check(small < 90, "it is small until it is pressed", place())
+        sign = next(n for n in e.names("button") if n.startswith("Tokyo "))
+        e.press("button", sign)
+        check(wait(lambda: place()["height"] > 300 and place()["y"] + place()["height"] <= d.panels()["taskbar"]["y"] + 1, 5), "pressed, its menu opens, all of it on the screen and not over the bar", place())
+        time.sleep(0.5)
+        d.picture(Path("out") / "adding-open.png")
+        e.press("button", "New York")
+        check(wait(lambda: any(n.startswith("New York ") for n in e.names("button")), 5), "and a choice counts", e.names("button"))
+        ctl("addons", "place", "world-clock", "bar")
+        check(wait(lambda: "addon-world-clock" not in d.panels() and any("New York" in n for n in e.names("button", "Taskbar")), 8), "and back on the bar", e.names("button", "Taskbar"))
+
+
 def addon_press(check):
     """SPEC 5.6: an add-on may change its words at any moment, also while somebody presses its buttons."""
     folder = Path(tempfile.mkdtemp(prefix="iterum-press-"))
@@ -746,7 +817,14 @@ def stuck_services(check):
         if d.windows():
             inherited = Path(f"/proc/{d.windows()[0]['pid']}/environ").read_bytes()
             check(not any(v in inherited for v in (b"ITERUM_ALONE", b"GTK_A11Y", b"GIO_USE_VFS")), "which doesn't inherit what is only for the bar")
-        shell = next(p for p in Path("/proc").glob("[0-9]*") if (p / "comm").exists() and (p / "comm").read_text() == "iterum-shell\n" and str(d.home).encode() in (p / "environ").read_bytes())
+
+        def is_ours(p):
+            try:
+                return (p / "comm").read_text() == "iterum-shell\n" and str(d.home).encode() in (p / "environ").read_bytes()
+            except OSError:
+                # It ended while this looked at it.
+                return False
+        shell = next(p for p in Path("/proc").glob("[0-9]*") if is_ours(p))
         env = lambda: (shell / "environ").read_bytes()  # noqa: E731
         check(b"GTK_A11Y=none" in env() and b"GIO_USE_VFS=local" in env(), "without screen readers and drives, as nobody answers")
         d.do("lock")
@@ -764,6 +842,179 @@ def stuck_services(check):
         colors = lambda: len(set(d.picture().resize((160, 100)).get_flattened_data()))  # noqa: E731
         check(wait(lambda: d.under(W / 2, H / 2) == "lock screen" and colors() > 100, 10), "and the lock screen comes", (d.under(W / 2, H / 2), colors()))
     shutil.rmtree(folder, ignore_errors=True)
+
+
+def turning_off(check):
+    """SPEC 4.2: switching the PC off during an update asks first. Nothing is really switched off: systemctl only writes
+    down what it was told, and busctl says what the test wants."""
+    folder = Path(tempfile.mkdtemp(prefix="iterum-turn-"))
+    told, busy = folder / "told", folder / "busy"
+    told.touch()
+    (folder / "systemctl").write_text(f"#!/bin/sh\necho \"$*\" >> {told}\n")
+    (folder / "busctl").write_text(f"""#!/bin/sh
+case "$*" in *ListInhibitors*) ;; *) exec /usr/bin/busctl "$@" ;; esac
+[ -e {busy} ] && held=',["shutdown:sleep","IterumOS","Programs are being changed","block",0,42]'
+echo '{{"type":"a(ssssuu)","data":[[["handle-power-key","IterumOS","The desktop handles these","block",1000,5]'"$held"']]}}'
+""")
+    for f in ("systemctl", "busctl"):
+        (folder / f).chmod(0o755)
+    with Shell(env={"PATH": f"{folder}:{BIN}:{os.environ['PATH']}"}) as d:
+        e = d.eyes
+        said = lambda: [line for line in told.read_text().splitlines() if "poweroff" in line or "reboot" in line or "suspend" in line]  # noqa: E731
+        run = lambda *a: subprocess.run([BIN / "iterumctl", "turn", *a], env=d.env, capture_output=True, text=True, timeout=20)  # noqa: E731
+
+        def choose(name):
+            d.do("power-menu")
+            check(d.opens("menu-power"), f"the menu opens ({name})")
+            e.press("button", name)
+
+        choose("Shut down")
+        check(wait(lambda: said() == ["poweroff"], 5), "usually it switches off at once", said())
+        told.write_text("")
+        busy.touch()
+        choose("Shut down")
+        check(wait(lambda: e.all("button", "Shut down when it is done"), 5) and said() == [], "during an update it asks first", (e.names("button"), said()))
+        d.picture(Path("out") / "turn-off.png")
+        check(any("Programs are being changed" in n for n in e.names("label")), "and says why", e.names("label")[:20])
+        e.press("button", "Stay on")
+        check(d.closes("menu-turn") and said() == [], "Stay on leaves everything", said())
+        choose("Restart")
+        wait(lambda: e.all("button", "Restart when it is done"), 5)
+        e.press("button", "Restart when it is done")
+        time.sleep(2)
+        check(said() == [], "it waits as long as the update goes on", said())
+        busy.unlink()
+        check(wait(lambda: said() == ["reboot"], 5), "and restarts once it is done", said())
+        told.write_text("")
+        busy.touch()
+        choose("Shut down")
+        wait(lambda: e.all("button", "Shut down anyway"), 5)
+        e.press("button", "Shut down anyway")
+        check(wait(lambda: said() == ["--ignore-inhibitors poweroff"], 5), "whoever insists gets it", said())
+        told.write_text("")
+        r = run("sleep")
+        check(r.returncode != 0 and "Programs are being changed" in r.stderr and said() == [], "the command says no too, and why", (r.returncode, r.stderr))
+        check("Programs are being changed" in run("off", "busy").stdout and "IterumOS" in run("off", "busy", "--json").stdout, "and tells what is going on", run("off", "busy").stdout)
+        busy.unlink()
+        check(run("sleep").returncode == 0 and said() == ["suspend"], "otherwise it does it", said())
+    shutil.rmtree(folder, ignore_errors=True)
+
+
+def shortcut_menu(check):
+    """SPEC section 4: a menu with every shortcut, the user's own among them, and a set that no theme takes away."""
+    for base, keys, last in (("windows", "super+slash", "Snap left"), ("mac", "alt+slash", "Show or hide the Dock"), ("iterum", "super+slash", "Turn the split")):
+        with Shell(f'theme {{ base "{base}"; }}\n', size=(1440, 900), env={"ITERUM_CHECK_TEXT": "1"}) as d:
+            (d.user / "shortcuts.kdl").write_text('bind "Ctrl+Alt+B" action="run" run="touch $HOME/backed-up" name="Back up now"\n')
+            time.sleep(1)
+            e = d.eyes
+            there = lambda: e.names("button", window="Shortcuts")  # noqa: E731, B023
+            d.keys(keys)
+            check(d.opens("menu-shortcuts"), f"{base}: its keys open the menu")
+            check(wait(lambda: any(n.startswith("Back up now, Ctrl Alt B") for n in there())), f"{base}: the user's own is in it", there()[:12])
+            check(any(n.startswith(last) for n in there()), f"{base}: and those of the set", there())
+            groups = [n for n in e.names("list item") if n]
+            check(groups[:3] == ["All", "Your own", "Open and find"] and "Desktops" in groups, f"{base}: they are in groups, the own ones first", groups)
+            time.sleep(0.6)
+            d.picture(Path("out") / f"shortcut-menu-{base}.png")
+            cut = sorted({line for line in d.output().splitlines() if "text cut:" in line})
+            check(not cut, f"{base}: no text is cut", cut)
+            if base != "windows":
+                continue
+            d.keys("Escape")
+            check(d.closes("menu-shortcuts"), "Esc closes it")
+            d.keys(keys)
+            d.opens("menu-shortcuts")
+            check(len([n for n in there() if n.startswith("Search, ")]) == 1 and "Search, Win S or Win Q" in there(), "two ways to do one thing share a line", [n for n in there() if "Search" in n])
+            check(not any("Pinned program" in n for n in there()), "and ten numbers are one line, which can't be pressed")
+            d.xdo("type", "new desk")
+            lines = lambda: [n for n in there() if ", " in n]  # noqa: E731
+            check(wait(lambda: lines() == ["New desktop, Win Ctrl D"]), "typing finds what it does", lines())
+            d.picture(Path("out") / "shortcut-menu-found.png")
+            n = len(d.state()["desktops"])
+            d.keys("Return")
+            check(wait(lambda: len(d.state()["desktops"]) == n + 1) and d.closes("menu-shortcuts"), "and Enter does it", len(d.state()["desktops"]))
+            d.keys(keys)
+            d.opens("menu-shortcuts")
+            d.xdo("type", "win e")
+            check(wait(lambda: lines() == ["Files, Win E"]), "typing keys finds them too", lines())
+            d.keys("Escape")
+            d.closes("menu-shortcuts")
+            d.keys("ctrl+alt+b")
+            check(wait(lambda: (d.home / "backed-up").exists()), "the user's own shortcut works")
+            # Somebody edits the file while the desktop runs.
+            with (d.user / "shortcuts.kdl").open("a") as f:
+                f.write('bind "Super+Ctrl+Y" action="new-desktop" name="One more"\n')
+            time.sleep(0.8)
+            d.keys(keys)
+            d.opens("menu-shortcuts")
+            check(wait(lambda: "One more, Win Ctrl Y" in there()), "one that was written into the file is there at once", lines()[:5])
+            d.keys("Escape")
+
+            # Several things in a row, and a text.
+            (d.user / "more.kdl").write_text('bind "Super+Ctrl+U" action="new-desktop" name="Three things" {\n    then "wait 0.3"\n    then "run touch $HOME/after"\n    then "new-desktop"\n}\nbind "Super+Ctrl+I" action="type-text" to="Grüße, 5 € & more" name="My greeting"\n')
+            time.sleep(0.8)
+            n = len(d.state()["desktops"])
+            d.keys("super+ctrl+u")
+            check(wait(lambda: (d.home / "after").exists() and len(d.state()["desktops"]) == n + 2), "one shortcut does several things in a row", len(d.state()["desktops"]) - n)
+            d.keys(keys)
+            d.opens("menu-shortcuts")
+            check(wait(lambda: "Three things, Win Ctrl U" in there()), "and has its line in the menu", lines()[:6])
+            d.keys("Escape")
+            d.closes("menu-shortcuts")
+            subprocess.run(["wl-copy", "from before"], env=d.env, timeout=5, check=True)
+            d.open(str(BIN / "iterum-terminal"), "--", "sh", "-c", "head -n 1 > $HOME/typed")
+            time.sleep(1)
+            d.keys("super+ctrl+i")
+            time.sleep(1.2)
+            d.keys("Return")
+            typed = d.home / "typed"
+            check(wait(lambda: typed.exists() and typed.read_text() == "Grüße, 5 € & more\n"), "a text is typed, with every letter", typed.read_text() if typed.exists() else None)
+            check(subprocess.run(["wl-paste", "-n"], env=d.env, capture_output=True, text=True, timeout=5).stdout == "from before", "and the clipboard has what it had")
+
+            # Another theme changes how it looks, and no key.
+            ctl = lambda *a: subprocess.run([BIN / "iterumctl", *a], env=d.env, capture_output=True, text=True, timeout=20)  # noqa: E731, B023
+            before = json.loads(ctl("shortcuts", "--json").stdout)
+            r = ctl("theme", "mac")
+            check(r.returncode == 0 and "shortcuts stay those of" in r.stdout, "the command says that they stay", (r.stdout, r.stderr))
+            check(json.loads(ctl("shortcuts", "--json").stdout) == before, "another theme changes no shortcut")
+            time.sleep(2)
+            n = len(d.state()["desktops"])
+            d.keys("super+ctrl+d")
+            check(wait(lambda: len(d.state()["desktops"]) == n + 1), "the keys from before still work")
+            d.keys(keys)
+            check(d.opens("menu-shortcuts") and wait(lambda: "New desktop, Win Ctrl D" in there()), "and the menu still has them")
+            time.sleep(1)
+            d.picture(Path("out") / "shortcut-menu-after-theme.png")
+            d.keys("Escape")
+
+            # Another set: the command doesn't decide about the user's own ones by itself.
+            r = ctl("shortcuts", "preset", "mac")
+            check(r.returncode != 0 and "--unchanged" in r.stderr, "another set asks what to do with the own ones", r.stderr)
+            names = lambda: {(x["title"], x["keys"]) for x in json.loads(ctl("shortcuts", "--json").stdout)}  # noqa: E731
+            check(ctl("shortcuts", "preset", "mac", "--unchanged").returncode == 0, "it can keep them")
+            got = names()
+            check(("Back up now", "Ctrl+Alt+B") in got and ("Close the window", "Super+W") in got and ("Snap layouts", "Super+Z") not in got, "the rest is from the new set", sorted(got)[:20])
+            ctl("shortcuts", "preset", "windows", "--all")
+            got = names()
+            check(("Back up now", "Ctrl+Alt+B") not in got and ("Snap layouts", "Super+Z") in got, "or replace all of them", sorted(got)[:20])
+            ctl("undo")
+            check(("Back up now", "Ctrl+Alt+B") in names() and ("Close the window", "Super+W") in names(), "one undo brings everything back", ctl("history").stdout)
+
+            # Moving one.
+            ctl("shortcuts", "preset", "windows", "--unchanged")
+            r = ctl("shortcuts", "set", "New desktop", "Super+E")
+            check(r.returncode != 0 and "Files" in r.stderr, "keys that are in use are not taken silently", r.stderr)
+            check("needed for typing" in ctl("shortcuts", "set", "New desktop", "J").stderr, "and a letter alone isn't given away")
+            check(ctl("shortcuts", "set", "New desktop", "Super+J").returncode == 0, "free ones are given")
+            time.sleep(0.8)
+            n = len(d.state()["desktops"])
+            d.keys("super+ctrl+d")
+            time.sleep(0.5)
+            check(len(d.state()["desktops"]) == n, "the old keys do nothing any more")
+            d.keys("super+j")
+            check(wait(lambda: len(d.state()["desktops"]) == n + 1), "the new ones do it")
+            ctl("shortcuts", "reset", "New desktop")
+            check(("New desktop", "Super+Ctrl+D") in names() and ("New desktop", "Super+J") not in names(), "and it goes back")
 
 
 def safe_mode(check):
@@ -1378,4 +1629,4 @@ def resting(check):
 
 
 if __name__ == "__main__":
-    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, in_use, screen_keyboard, screen_colors, screen_reader, addons, addon_press, stuck_services, safe_mode, sound_kept, small_menus, screenshots, tray, mac, first_start, recording, visual_editor, tour, from_hyprland, locking, resting])
+    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, in_use, screen_keyboard, screen_colors, screen_reader, addons, adding, addon_press, stuck_services, turning_off, shortcut_menu, safe_mode, sound_kept, small_menus, screenshots, tray, mac, first_start, recording, visual_editor, tour, from_hyprland, locking, resting])

@@ -583,6 +583,14 @@ fn key_button(pick: Rc<dyn Fn(String)>) -> gtk::ToggleButton {
     let idle = tr("Press keys to record");
     let b = gtk::ToggleButton::builder().icon_name("input-keyboard-symbolic").tooltip_text(&idle).valign(gtk::Align::Center).build();
     b.update_property(&[Property::Label(&idle)]);
+    let picture = || gtk::Image::from_icon_name("input-keyboard-symbolic").upcast();
+    records_keys(&b, picture, pick);
+    b
+}
+
+/// Lets a button wait for keys while it is pressed. `idle` makes what is on it otherwise.
+pub fn records_keys(b: &gtk::ToggleButton, idle: impl Fn() -> gtk::Widget + 'static, pick: Rc<dyn Fn(String)>) {
+    b.set_child(Some(&idle()));
     let controller = gtk::EventControllerKey::new();
     controller.set_propagation_phase(gtk::PropagationPhase::Capture);
     let weak = b.downgrade();
@@ -595,22 +603,34 @@ fn key_button(pick: Rc<dyn Fn(String)>) -> gtk::ToggleButton {
         glib::Propagation::Stop
     });
     b.add_controller(controller);
-    b.connect_toggled(move |b| {
-        // Ask the desktop to hand over its own shortcuts while recording.
-        let top = b.root().and_then(|r| r.native()).and_then(|n| n.surface()).and_downcast::<gdk::Toplevel>();
-        if b.is_active() {
-            b.set_label(&tr("Press keys…"));
-            if let Some(t) = top {
-                t.inhibit_system_shortcuts(None::<&gdk::Event>);
-            }
-        } else {
-            b.set_icon_name("input-keyboard-symbolic");
-            if let Some(t) = top {
+    // The window that has them now. Kept here, because the button may be taken out of it while it still waits.
+    let taken: Rc<RefCell<Option<gdk::Toplevel>>> = Rc::default();
+    let back = {
+        let taken = taken.clone();
+        move || {
+            if let Some(t) = taken.take() {
                 t.restore_system_shortcuts();
             }
         }
+    };
+    let gone = back.clone();
+    b.connect_unrealize(move |_| gone());
+    b.connect_toggled(move |b| {
+        if b.is_active() {
+            // A screen reader presses it without giving it the keyboard, and the keys would go elsewhere.
+            b.grab_focus();
+            b.set_child(Some(&gtk::Label::new(Some(&tr("Press keys…")))));
+            // Ask the desktop to hand over its own shortcuts while recording.
+            let top = b.root().and_then(|r| r.native()).and_then(|n| n.surface()).and_downcast::<gdk::Toplevel>();
+            if let Some(t) = &top {
+                t.inhibit_system_shortcuts(None::<&gdk::Event>);
+            }
+            taken.replace(top);
+        } else {
+            b.set_child(Some(&idle()));
+            back();
+        }
     });
-    b
 }
 
 type Edit = Box<dyn Fn(&mut Vec<String>)>;
