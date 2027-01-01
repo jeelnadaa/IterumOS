@@ -234,8 +234,11 @@ def overlapping(check):
             for w in list(sizes)[1:]:
                 d.do("minimize", window=w)
             time.sleep(1)
-            d.configure("animations { speed 0.2; }\n", "slow.kdl")
-            time.sleep(0.2)
+            # On a busy PC the desktop gives up movement by itself (SPEC section 9), which has a test of its own.
+            # Here it is about the movement, so it may not.
+            d.configure('animations { speed 0.2; }\ntheme { effects "full"; }\n', "slow.kdl")
+            still = lambda: (a := d.picture().tobytes()) == (time.sleep(0.3) or d.picture().tobytes()) and bool(a)  # noqa: E731
+            check(wait(still, 10), f"{theme}: nothing moves before")
             one = d.window(list(sizes)[0])
             d.do("minimize", window=one["id"])
             moving = [d.picture().tobytes() for _ in range(8) if not time.sleep(0.1)]
