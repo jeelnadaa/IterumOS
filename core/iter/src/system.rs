@@ -72,9 +72,15 @@ pub fn is_root() -> bool {
     false
 }
 
+/// Right after the login the network is often still on its way. Without one that is coming, this goes on at once.
+fn wait_online() {
+    let _ = Command::new("nm-online").args(["--quiet", "--exit", "--timeout", "20"]).status();
+}
+
 /// A fresh system has no list of packages yet, and nothing could be installed by name. They are fetched from the
 /// same dated place as the system itself, so this never mixes old and new packages.
 pub fn package_lists() -> Done {
+    wait_online();
     let there =
         std::fs::read_dir("/var/lib/pacman/sync").is_ok_and(|d| d.flatten().any(|f| f.path().extension().is_some_and(|e| e == "db")));
     if there { Ok(()) } else { as_root("pacman", &["--sync", "--refresh"]) }

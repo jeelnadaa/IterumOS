@@ -29,6 +29,7 @@ mkinitcpio
 nft
 nice
 nmcli
+nm-online
 notify-send
 ntfsls
 ntfsresize

@@ -93,6 +93,12 @@ def usual(vm, check):
     check("apparmor" in run("cat /sys/kernel/security/lsm") and int(run("wc -l < /sys/kernel/security/apparmor/profiles") or 0) > 20, "AppArmor limits what programs may touch", run("cat /sys/kernel/security/lsm"))
     check("full" in run("cat /sys/kernel/debug/sched/preempt 2>/dev/null || (mount -t debugfs none /sys/kernel/debug; cat /sys/kernel/debug/sched/preempt)").replace("(full)", "full") and "preempt=full" in run("cat /proc/cmdline"), "the kernel lets go of long work at once")
     check(run("systemctl is-active earlyoom") == "active", "something watches the memory")
+    # Programs in a sandbox see files through a folder that fusermount3 mounts. AppArmor refuses it two rights.
+    user = "systemctl --user -M ada@"
+    run(f"{user} start xdg-document-portal")
+    check("fuse.portal" in run("findmnt -n -t fuse.portal"), "files can be handed to programs in a sandbox", run("findmnt -n -t fuse.portal"))
+    run(f"{user} stop xdg-document-portal; sleep 1")
+    check(not run("findmnt -n -t fuse.portal"), "and the folder for it goes away again", run("findmnt -n -t fuse.portal"))
     denied = run("journalctl -b -k --no-pager -o cat | grep 'apparmor=\"DENIED\"' | grep -oE '(profile|name|requested_mask)=\"[^\"]*\"' | paste -d' ' - - - | sort | uniq -c")
     check(not denied, "AppArmor stops nothing that belongs to a usual start", denied)
     check(run("test -e /etc/sudoers.d/live; echo $?") == "1", "the live system's open door is gone")

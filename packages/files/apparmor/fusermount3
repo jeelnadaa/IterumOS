@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Newer kernels ask for these two rights when it mounts a folder. It works without them, so the profile of AppArmor
+# doesn't give them, and neither do we. This only keeps the refusal out of the log.
+deny capability dac_override,
+deny capability setuid,
