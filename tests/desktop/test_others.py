@@ -272,7 +272,10 @@ def scopes(check):
         eyes.press("button", "Start again")
         old = w
         w = wait(lambda: next((x["id"] for x in d.windows() if x["id"] not in (old, mine)), None), 45)
-        check(w and not d.window(old), "Settings closes an open program and starts it again")
+        # It failed once on GitHub without a hint why. Should it again, this says how far it came.
+        state = lambda: ([(x["id"], x["app"], x["pid"]) for x in d.windows()], old, [n for n in eyes.names() if "tart again" in n or "Close its" in n],  # noqa: E731
+                         subprocess.run(["pgrep", "-af", "widget-factory"], capture_output=True, text=True).stdout)
+        check(w and not d.window(old), "Settings closes an open program and starts it again", None if w else state())
         d.do("close", window=mine)
         wait(lambda: not d.window(mine), 4)
         time.sleep(1)

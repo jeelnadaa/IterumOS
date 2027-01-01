@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).parents[1] / "desktop"))
 from desktop import Checks  # noqa: E402
 from test_install import WHO, Bench, install  # noqa: E402
-from test_updates import off  # noqa: E402
+from test_updates import off, start_until_it_works  # noqa: E402
 from vm import VMError  # noqa: E402
 
 
@@ -40,6 +40,8 @@ def main(iso, out):
             check(vm.run(var.format("SecureBoot")).strip() == "1", "the PC starts with Secure Boot on")
             check("On. The PC starts only what is signed." in vm.run("iter secure-boot"), "and says so", vm.run("iter secure-boot"))
             check("wouldn't start" in vm.run("iter secure-boot off 2>&1", check=False)[1], "it can't be turned off in the wrong order")
+            # Nobody is so fast that the network isn't even being looked for yet.
+            vm.wait("systemctl is-system-running --wait; true", 60)
             vm.run("iter install --yes tree", timeout=300)
             old = vm.run("ls /boot/iterum-signed")
             check("iterum.efi" in old and "iterum-0" in old, "an older state is signed too", old)
@@ -48,6 +50,21 @@ def main(iso, out):
             vm.wait_started()
             check(vm.run("tree --version", check=False)[0] == 0 and vm.run(var.format("SecureBoot")).strip() == "1", "after a change of programs it starts again")
             vm.wait("ls /boot/loader/entries/iterum.conf", 90)
+            check(True, "a start that works makes it permanent")
+            # A broken update, as in test_updates.
+            vm.run("iter hook before && head -c 3000000 /dev/urandom > /boot/initramfs-linux.img && iter hook after", timeout=120)
+            off(vm)
+        n, vm = start_until_it_works(b, check, out)
+        with vm:
+            check(n == 3, "after two failed starts the PC goes back by itself", f"start {n}")
+            check("because the newer one failed" in vm.run("iter started"), "and knows why", vm.run("iter started"))
+            check(vm.run(var.format("SecureBoot")).strip() == "1", "still with Secure Boot on")
+            vm.wait("systemctl is-system-running --wait; true", 60)
+            vm.run("iter rollback", timeout=180)
+            off(vm)
+        with b.start(False) as vm:
+            vm.wait_started()
+            check(vm.run("iter started") == "system", "making it permanent works", vm.run("iter started"))
             # Somebody with the disk in their hands changes the start words.
             vm.run(r"perl -0pi -e 's/rootflags=subvol=\@ /rootflags=subvol=X /' /boot/iterum-signed/iterum.efi; sync")
             check("rootflags=subvol=X " in vm.run("strings /boot/iterum-signed/iterum.efi | grep rootflags"), "the file was changed")

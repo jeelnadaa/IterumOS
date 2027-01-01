@@ -672,6 +672,47 @@ def addons(check):
     shutil.rmtree(folder, ignore_errors=True)
 
 
+def addon_press(check):
+    """SPEC 5.6: an add-on may change its words at any moment, also while somebody presses its buttons."""
+    folder = Path(tempfile.mkdtemp(prefix="iterum-press-"))
+    pressed = folder / "pressed"
+    pressed.write_text("")
+    # In place of the real one: new words ten times a second.
+    (folder / "iterum-runtime").write_text(f"""#!/usr/bin/env python3
+import json, sys, threading, time
+def hear():
+    for line in sys.stdin:
+        open({str(pressed)!r}, "a").write(json.loads(line)["click"] + "\\n")
+threading.Thread(target=hear, daemon=True).start()
+n = 0
+while True:
+    n += 1
+    menu = [{{"id": i, "text": t, "about": f"{{n}} times", "on": n % 2 == 0, "icon": ""}} for i, t in (("one", "First"), ("two", "Second"))]
+    print(json.dumps({{"addon": "busy", "view": {{"text": f"Busy {{n}}", "tip": "Busy", "icon": "", "menu": menu}}}}), flush=True)
+    time.sleep(0.1)
+""")
+    (folder / "iterum-runtime").chmod(0o755)
+    with Shell('addons { use "busy"; }\n', env={"PATH": f"{folder}:{BIN}:{os.environ['PATH']}"}) as d:
+        e = d.eyes
+        check(wait(lambda: e.all("button", "Busy"), 8), "it is on the bar", e.names("button", "Taskbar"))
+        # GTK lets a button that is pressed this way wait for a quarter of a second until it counts.
+        e.press("button", "Busy")
+        check(wait(lambda: e.all("button", "Second"), 5), "its menu opens while its sign changes", e.names("button"))
+        for _ in range(3):
+            e.press("button", "Second")
+            time.sleep(0.5)
+        check(wait(lambda: pressed.read_text() == "two\n" * 3, 3), "no press is lost", pressed.read_text())
+        e.click("button", "First", panel="iterum-menu-addon")
+        d.xdo("mousedown", "1")
+        time.sleep(0.4)
+        d.xdo("mouseup", "1")
+        check(wait(lambda: pressed.read_text() == "two\n" * 3 + "one\n" * 2, 3), "nor a slow one with the mouse", pressed.read_text())
+        about = lambda: [n for n in e.names("label") if n.endswith(" times")]  # noqa: E731
+        before = about()
+        check(before and wait(lambda: about() != before, 3), "and the words in the menu go on", (before, about()))
+    shutil.rmtree(folder, ignore_errors=True)
+
+
 def safe_mode(check):
     """SPEC 5.5: settings that break the desktop don't lock anybody out."""
     # The script that starts the session, with programs around it that only pretend.
@@ -1284,4 +1325,4 @@ def resting(check):
 
 
 if __name__ == "__main__":
-    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, in_use, screen_keyboard, screen_colors, screen_reader, addons, safe_mode, sound_kept, small_menus, screenshots, tray, mac, first_start, recording, visual_editor, tour, from_hyprland, locking, resting])
+    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, in_use, screen_keyboard, screen_colors, screen_reader, addons, addon_press, safe_mode, sound_kept, small_menus, screenshots, tray, mac, first_start, recording, visual_editor, tour, from_hyprland, locking, resting])

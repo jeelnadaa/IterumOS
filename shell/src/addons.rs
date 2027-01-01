@@ -29,6 +29,18 @@ struct Runtime {
     listeners: Vec<Listener>,
     /// Of which add-on it is, the menu, and what is in it.
     menu: Option<(String, Rc<Menu>, gtk::Box)>,
+    lines: Vec<Line>,
+}
+
+/// One line of a menu. It stays when only its words change: GTK lets a pressed button wait for a quarter of a second
+/// until it counts, and a new button in its place would lose the press.
+struct Line {
+    /// Empty when it only says something.
+    id: String,
+    icon: gtk::Image,
+    text: gtk::Label,
+    about: gtk::Label,
+    button: Option<gtk::Button>,
 }
 
 thread_local! {
@@ -133,14 +145,19 @@ fn click(name: &str, id: &str) {
 pub fn signs(upright: bool) -> gtk::Widget {
     let all = gtk::Box::new(if upright { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal }, 0);
     let weak = all.downgrade();
+    let there: RefCell<Vec<(String, Sign)>> = RefCell::default();
     let draw = move || {
         let Some(all) = weak.upgrade() else { return false };
-        clear(&all);
+        let mut there = there.borrow_mut();
         NOW.with_borrow(|n| {
-            for name in n.set.iter().flat_map(|s| &s.used) {
-                if let Some(v) = n.views.get(name) {
-                    all.append(&sign(name, v, upright));
-                }
+            let now: Vec<(&String, &Value)> = n.set.iter().flat_map(|s| &s.used).filter_map(|name| n.views.get_key_value(name)).collect();
+            if !now.iter().map(|(name, _)| *name).eq(there.iter().map(|(name, _)| name)) {
+                clear(&all);
+                *there = now.iter().map(|(name, _)| ((*name).clone(), Sign::new(name))).collect();
+                there.iter().for_each(|(_, s)| all.append(&s.button));
+            }
+            for ((name, v), (_, sign)) in now.iter().zip(there.iter()) {
+                sign.say(name, v, upright);
             }
         });
         true
@@ -154,28 +171,43 @@ fn text<'a>(v: &'a Value, key: &str) -> &'a str {
     v[key].as_str().unwrap_or_default()
 }
 
-fn sign(name: &str, v: &Value, upright: bool) -> gtk::Widget {
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-    let (icon, words) = (text(v, "icon"), text(v, "text"));
-    // On a narrow bar only one of the two has room.
-    if !icon.is_empty() {
-        line.append(&gtk::Image::builder().icon_name(icon).pixel_size(16).build());
+/// What an add-on shows on the bar. It stays when only its words change, like a [`Line`].
+struct Sign {
+    button: gtk::Button,
+    icon: gtk::Image,
+    text: gtk::Label,
+}
+
+impl Sign {
+    fn new(name: &str) -> Self {
+        let line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        let icon = gtk::Image::builder().pixel_size(16).build();
+        let text = gtk::Label::builder().ellipsize(pango::EllipsizeMode::End).build();
+        line.append(&icon);
+        line.append(&text);
+        let button = gtk::Button::builder().child(&line).build();
+        button.add_css_class("addon");
+        let name = name.to_string();
+        button.connect_clicked(move |_| {
+            let has_menu = NOW.with_borrow(|n| n.views.get(&name).is_some_and(|v| v["menu"].as_array().is_some_and(|m| !m.is_empty())));
+            if has_menu { open(&name) } else { click(&name, "") }
+        });
+        Self { button, icon, text }
     }
-    if !words.is_empty() && (!upright || icon.is_empty()) {
-        let l =
-            gtk::Label::builder().label(words).ellipsize(pango::EllipsizeMode::End).max_width_chars(if upright { 5 } else { 22 }).build();
-        line.append(&l);
+
+    fn say(&self, name: &str, v: &Value, upright: bool) {
+        let (icon, words) = (text(v, "icon"), text(v, "text"));
+        self.icon.set_icon_name(Some(icon));
+        self.icon.set_visible(!icon.is_empty());
+        // On a narrow bar only one of the two has room.
+        self.text.set_visible(!words.is_empty() && (!upright || icon.is_empty()));
+        self.text.set_max_width_chars(if upright { 5 } else { 22 });
+        self.text.set_label(words);
+        let tip = Some(text(v, "tip")).filter(|t| !t.is_empty()).unwrap_or(words);
+        let tip = if tip.is_empty() { name } else { tip };
+        self.button.set_tooltip_text(Some(tip));
+        self.button.update_property(&[Property::Label(tip)]);
     }
-    let b = gtk::Button::builder().child(&line).build();
-    b.add_css_class("addon");
-    let tip = Some(text(v, "tip")).filter(|t| !t.is_empty()).unwrap_or(words);
-    let tip = if tip.is_empty() { name } else { tip };
-    b.set_tooltip_text(Some(tip));
-    b.update_property(&[Property::Label(tip)]);
-    let name = name.to_string();
-    let has_menu = v["menu"].as_array().is_some_and(|m| !m.is_empty());
-    b.connect_clicked(move |_| if has_menu { open(&name) } else { click(&name, "") });
-    b.upcast()
 }
 
 fn open(name: &str) {
@@ -202,36 +234,57 @@ fn fill_menu(name: &str, new: bool) {
         n.views.get(name).filter(|_| shown).map(|v| (page.clone(), v.clone()))
     });
     let Some((page, v)) = now else { return };
-    clear(&page);
-    for i in v["menu"].as_array().into_iter().flatten() {
+    let none = Vec::new();
+    let items = v["menu"].as_array().unwrap_or(&none);
+    let mut lines = NOW.with_borrow_mut(|n| std::mem::take(&mut n.lines));
+    // Opened again, or other lines than before: made anew.
+    if new || !items.iter().map(|i| text(i, "id")).eq(lines.iter().map(|l| l.id.as_str())) {
+        clear(&page);
+        lines = items.iter().map(|i| Line::new(name, text(i, "id"), &page)).collect();
+    }
+    for (i, l) in items.iter().zip(&lines) {
+        l.say(i);
+    }
+    NOW.with_borrow_mut(|n| n.lines = lines);
+}
+
+impl Line {
+    fn new(addon: &str, id: &str, page: &gtk::Box) -> Self {
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-        let icon = if i["on"] == true { "object-select-symbolic" } else { text(i, "icon") };
-        if !icon.is_empty() {
-            line.append(&gtk::Image::builder().icon_name(icon).pixel_size(16).build());
-        }
+        let icon = gtk::Image::builder().pixel_size(16).build();
+        let label = |most| gtk::Label::builder().xalign(0.0).ellipsize(pango::EllipsizeMode::End).max_width_chars(most).build();
+        let (text, about) = (label(40), label(44));
+        about.add_css_class("muted");
         let words = gtk::Box::new(gtk::Orientation::Vertical, 1);
-        words.append(
-            &gtk::Label::builder().label(text(i, "text")).xalign(0.0).ellipsize(pango::EllipsizeMode::End).max_width_chars(40).build(),
-        );
-        if !text(i, "about").is_empty() {
-            let l =
-                gtk::Label::builder().label(text(i, "about")).xalign(0.0).ellipsize(pango::EllipsizeMode::End).max_width_chars(44).build();
-            l.add_css_class("muted");
-            words.append(&l);
-        }
+        words.append(&text);
+        words.append(&about);
+        line.append(&icon);
         line.append(&words);
-        let id = text(i, "id").to_string();
         // Without a name of its own a line only says something.
-        if id.is_empty() {
+        let button = (!id.is_empty()).then(|| {
+            let b = gtk::Button::builder().child(&line).build();
+            b.add_css_class("menu-item");
+            let (addon, id) = (addon.to_string(), id.to_string());
+            b.connect_clicked(move |_| click(&addon, &id));
+            page.append(&b);
+            b
+        });
+        if button.is_none() {
             line.add_css_class("addon-line");
             page.append(&line);
-            continue;
         }
-        let b = gtk::Button::builder().child(&line).build();
-        b.add_css_class("menu-item");
-        b.update_property(&[Property::Label(text(i, "text"))]);
-        let name = Rc::new(name.to_string());
-        b.connect_clicked(move |_| click(&name, &id));
-        page.append(&b);
+        Self { id: id.into(), icon, text, about, button }
+    }
+
+    fn say(&self, i: &Value) {
+        let icon = if i["on"] == true { "object-select-symbolic" } else { text(i, "icon") };
+        self.icon.set_icon_name(Some(icon));
+        self.icon.set_visible(!icon.is_empty());
+        self.text.set_label(text(i, "text"));
+        self.about.set_label(text(i, "about"));
+        self.about.set_visible(!text(i, "about").is_empty());
+        if let Some(b) = &self.button {
+            b.update_property(&[Property::Label(text(i, "text"))]);
+        }
     }
 }

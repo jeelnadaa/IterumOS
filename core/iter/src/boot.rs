@@ -34,9 +34,10 @@ fn entry(title: &str, order: &str, folder: &str, options: &str) -> String {
     )
 }
 
-/// The same for a PC with Secure Boot, where all of it is one signed file.
+/// The same for a PC with Secure Boot, where all of it is one signed file. It has to be called `uki`: systemd-boot
+/// doesn't count the tries of a plain `efi` program, and a broken update would never go back.
 fn signed_entry(title: &str, order: &str, file: &str) -> String {
-    format!("title    {title}\nsort-key iterum-{order}\nefi      {file}\n")
+    format!("title    {title}\nsort-key iterum-{order}\nuki      {file}\n")
 }
 
 fn names(root: &Root) -> Vec<String> {
@@ -216,6 +217,12 @@ mod tests {
     }
     fn snap(number: u32) -> Snapshot {
         Snapshot { number, time: 1_800_000_000 + u64::from(number), why: format!("before change {number}") }
+    }
+
+    #[test]
+    fn tries_are_counted_with_secure_boot_too() {
+        let e = signed_entry("IterumOS", "0", "/iterum-signed/iterum.efi");
+        assert!(e.contains("\nuki      /iterum-signed/iterum.efi\n") && !e.contains("\nefi "), "{e}");
     }
 
     #[test]
