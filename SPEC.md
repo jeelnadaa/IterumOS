@@ -1274,6 +1274,7 @@ iterum/
   installer/
   packages/       recipes, kernel config, patches
   image/          ISO build
+  site/           website, install guide and trailer
   tests/          VM, visual, performance, hardware
   docs/
 ```
@@ -1368,6 +1369,7 @@ Fast, accessible and ready for the public.
 | 5.6 | Version 1.0 | Every other task is finished, and every section of this document has been compared with the finished system. What differs is fixed, or listed in PROGRESS.md with the reason. The final ISO passes every virtual machine test, and exactly this file is behind the download button of the website |
 | 5.7 | Three complete designs | Windows-style, Mac-style and IterumOS designs show every part in section 4 "Three designs" and "Wallpapers" with their animations, the check for cut and overlapping text finds nothing, and the owner approves them |
 | 5.8 | Build the approved designs | The OS looks and moves like the approved designs in tests that compare pictures, the change of look included; the nine wallpapers are installed; no text is cut or covered; shortcuts can be chosen separately and stay when the theme changes, and choosing another set asks whether it replaces all of them or only those that weren't changed; section 9 budgets still hold |
+| 5.9 | Website and trailer | The website explains what IterumOS is, what works and what doesn't, offers the ISO, and has a guide with the risks, dual boot and removal that uses the installer's real rules and words. It can be used with keyboard, screen reader and less motion, asks nobody else for anything, and runs on Cloudflare as plain files. The trailer shows the real system and is safe for people with epilepsy. Tests check all of this, and the numbers against this repository. When version 1.0 is ready, the download button gives exactly the ISO that passed every test |
 | 5.10 | Assistant: compared and used | Steps E and F: the same tasks as Skydive are filmed on both, with the numbers published whatever they are; somebody who can't use their hands does a day's work with it |
 
 Speed, security and accessibility are checked from Phase 1 on. Phase 5 is for tuning and proof, not for adding them.

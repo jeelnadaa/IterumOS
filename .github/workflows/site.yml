@@ -1,0 +1,27 @@
+name: site
+
+on:
+  push:
+    paths: ["site/**", ".github/workflows/site.yml", "core/install/src/plan.rs", "apps/installer/src/pages.rs", "docs/hyprland.md"]
+  pull_request:
+    paths: ["site/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  website:
+    name: Website and trailer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # The page's numbers are compared with the history.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install playwright==1.65.2 numpy && playwright install --with-deps chromium
+      - run: node --test site/tests/test_worker.mjs
+      - run: python site/tests/test_site.py

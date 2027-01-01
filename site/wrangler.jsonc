@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The website is only files: no database and no cost. The few lines in src/worker.js are for the
+// trailer alone, see there.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "iterumos",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-30",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/trailer.mp4"],
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

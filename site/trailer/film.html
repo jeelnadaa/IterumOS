@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The trailer. Open it through a web server; ?t=40 shows one moment, space plays, arrows step. -->
+<meta charset="utf-8"><title>Trailer</title>
+<style>
+@font-face { font-family: ANext; src: url(/brand/fonts/AtkinsonHyperlegibleNext.ttf); font-weight: 200 800 }
+@font-face { font-family: AMono; src: url(/brand/fonts/AtkinsonHyperlegibleMono.ttf); font-weight: 200 800 }
+@font-face { font-family: Slop; src: url(/brand/fonts/HankenGrotesk.ttf); font-weight: 100 900 }
+body { margin: 0; background: #000 } canvas { width: 100vw; display: block }
+</style>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+import { use, load } from "./kit.js";
+import { film, PICTURES } from "./film.js";
+const context = c.getContext("2d", { alpha: false });
+use(context);
+await Promise.all([load(PICTURES, "/site/public/shots"), ...["400 20px ANext", "700 20px ANext", "400 20px AMono", "700 20px AMono", "800 20px Slop", "400 20px Slop"].map((f) => document.fonts.load(f))]);
+const script = await (await fetch("script.json")).json();
+const draw = (t) => { context.reset(); film(t, script); };
+let t = +new URLSearchParams(location.search).get("t") || 0, playing = false, last = 0;
+window.frame = async (at) => { draw(at); const b = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.96)); const d = new Uint8Array(await b.arrayBuffer()); let s = ""; for (let i = 0; i < d.length; i += 32768) s += String.fromCharCode(...d.subarray(i, i + 32768)); return btoa(s); };
+draw(t); window.ready = true;
+addEventListener("keydown", (e) => { if (e.key === " ") { playing = !playing; last = performance.now(); requestAnimationFrame(play); } const step = { ArrowRight: 0.1, ArrowLeft: -0.1, ArrowUp: 2, ArrowDown: -2 }[e.key]; if (step) draw((t = Math.max(0, t + step))); });
+function play(now) { if (!playing) return; t += (now - last) / 1000; last = now; draw(t); requestAnimationFrame(play); }
+</script>

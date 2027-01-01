@@ -1,0 +1,214 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IterumOS, the operating system made by saying “again”</title>
+<meta name="description" content="A complete Linux desktop, written in Rust by an AI while one human kept saying “again”. Starts like Windows, like a Mac, or like nothing else. Installed on exactly one real computer.">
+<meta property="og:title" content="IterumOS: again, but better.">
+<meta property="og:description" content="A vibe-coded Linux desktop in Rust. 71,631 lines, 42 hours, one word.">
+<meta property="og:image" content="https://raw.githubusercontent.com/jeelnadaa/IterumOS/main/site/public/og.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#C8442B">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/DaCapo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/AtkinsonHyperlegibleNext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/js/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="top">
+  <a class="logo" href="/" aria-label="IterumOS, start page"><svg viewBox="0 0 339 64" aria-hidden="true"><use href="/logo.svg#logo"/></svg></a>
+  <nav aria-label="Main">
+    <a href="#orchestra">What it is</a>
+    <a href="#looks">What’s new</a>
+    <a href="#making">How it was made</a>
+    <a href="/install/">Install guide</a>
+    <a href="https://github.com/jeelnadaa/IterumOS">Source</a>
+  </nav>
+  <div class="tools">
+    <button type="button" id="sound" aria-pressed="false">Sound</button>
+    <button type="button" id="motion" aria-pressed="true">Motion</button>
+    <a class="get" href="#download">Download</a>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero" id="top" aria-labelledby="h-hero">
+  <div class="stage" id="stage" aria-hidden="true"></div>
+  <div class="hero-text">
+    <h1 id="h-hero">The operating system made by saying one word.</h1>
+    <p>IterumOS is a complete Linux desktop. An AI wrote it in Rust, in 42 hours, while one human sat in front of it and kept saying <em>again</em>. In Latin that is <em>iterum</em>.</p>
+    <p class="actions"><a class="button" href="#download">Get the ISO</a> <a class="button plain" href="#film">Watch the trailer</a></p>
+    <p class="small">Installed on exactly one real computer. <a href="/install/#risks">Read the risks first.</a></p>
+  </div>
+  <p class="take" aria-hidden="true">Take <span id="take">1</span></p>
+</section>
+
+<section class="film" id="film" aria-labelledby="h-film">
+  <h2 class="dc" id="h-film">The trailer</h2>
+  <video controls preload="none" loading="lazy" playsinline width="1920" height="1080" poster="/poster.jpg">
+    <source src="/trailer.mp4" type="video/mp4">
+    <a href="/trailer.mp4">Download the trailer</a>
+  </video>
+  <div class="under">
+    <p>2 minutes. Music, voice and every picture were made by code as well. It has captions. Some scenes change colour quickly.</p>
+    <details><summary>Read it instead</summary>
+      <p>On the thirtieth of December, a human asked an AI for an operating system. The human had no plan. No budget. No pants. Only a vibe.</p>
+      <p>The first draft arrived. It glowed. It had gradients. It had pills. “Again.” And again, twenty times, faster and faster: but better, less purple, make it pop, too much pop, why is it beeping, bigger, no, smaller, you’re absolutely right, it works, don’t touch, who touched it, final final (real).</p>
+      <p>A drum roll. The word AGAIN turns into ITERUM, which is the same in Latin. Ta-da! The logo comes together: a thick bar, a thin bar, a circle, and the circle again as a square.</p>
+      <p>A Rust desktop. On a Linux kernel. Because why not. The desktop is Rust. The kernel is not. The file manager? Rust. The buttons? Not Rust. The installer? Rust. This trailer? Not even close. Please stop asking.</p>
+      <p>Seventy-two thousand lines of Rust, in forty-two hours. And the human typed one word. A cursor blinks. “Again.”</p>
+      <p>It starts the way you already know. Like Windows. Like a Mac. Or like something we can’t get sued for. Every setting, three ways: click it, write it, command it. Then undo it. And if an update breaks it? Yesterday comes back by itself.</p>
+      <p>It has been installed on exactly one real computer. That computer sends its regards. So back up your files. And then cook it.</p>
+      <p>IterumOS. Then somebody asks to make the logo bigger, and the narrator sighs: “Again.”</p>
+    </details>
+  </div>
+</section>
+
+<section class="orchestra" id="orchestra" aria-labelledby="h-orchestra">
+  <div class="words">
+    <h2 class="dc" id="h-orchestra">Built in Rust. Not only Rust.</h2>
+    <p>The <b class="sq">squares</b> are ours: the whole desktop, 71,631 lines of Rust. The <b class="ro">circles</b> were here before us, mostly in C, and are the reason any of this works. Nobody should vibe-code a kernel.</p>
+    <div class="who" id="who" aria-live="polite"><h3>Pick a musician</h3><p>Each one plays its own note.</p></div>
+  </div>
+  <div class="seats" id="seats"></div>
+</section>
+
+<section class="looks" id="looks" aria-labelledby="h-looks">
+  <h2 class="dc" id="h-looks">Starts like home</h2>
+  <p class="lead">The first question is which desktop your hands already know. The shortcuts come along, and you can change your mind later without losing anything you changed.</p>
+  <div class="pick" role="group" aria-label="Design">
+    <button type="button" data-look="windows" aria-pressed="true">Like Windows</button>
+    <button type="button" data-look="mac" aria-pressed="false">Like a Mac</button>
+    <button type="button" data-look="iterum" aria-pressed="false">Like no lawsuit</button>
+  </div>
+  <div class="screen" id="screen"><img src="/shots/windows-work.webp" width="1600" height="900" loading="lazy" alt="The Windows-style desktop: a glass taskbar at the bottom, with Files and Terminal open."></div>
+  <div class="scenes" role="group" aria-label="Part of the desktop">
+    <button type="button" data-scene="work" aria-pressed="true">Windows</button>
+    <button type="button" data-scene="start" aria-pressed="false">Start</button>
+    <button type="button" data-scene="quick" aria-pressed="false">Controls</button>
+    <button type="button" data-scene="settings" aria-pressed="false">Settings</button>
+    <button type="button" data-scene="lock" aria-pressed="false">Lock screen</button>
+  </div>
+  <div class="notes">
+    <p id="look-text">Taskbar, Start, <kbd>Win</kbd>+<kbd>V</kbd>, <kbd>Alt</kbd>+<kbd>Tab</kbd> and snapping, where your hands expect them. The glass, icons and wallpapers are our own.</p>
+    <p>A test presses all 72 shortcuts of the three designs with real keys. These are photographs of the real system, not drawings. Each design also has its own way of arriving: slanted panes, a drop of water, or two bars crossing the screen. You just saw it.</p>
+  </div>
+</section>
+
+<section class="ways" id="ways" aria-labelledby="h-ways">
+  <h2 class="dc" id="h-ways">One setting, three ways</h2>
+  <p class="lead">Click it, write it in a file, or type a command. All three change the same thing, so nobody is left out. Try it: every state below is a photograph of the real desktop.</p>
+  <div class="demo">
+    <figure class="screen" id="ways-screen"><img src="/shots/set-dark-bottom.webp" width="1600" height="900" loading="lazy" alt="The desktop, dark, with the taskbar at the bottom."></figure>
+    <div class="controls">
+      <fieldset><legend>Click it</legend>
+        <div class="choice" id="places"><label><input type="radio" name="place" value="bottom" checked><span>bottom</span></label><label><input type="radio" name="place" value="left"><span>left</span></label><label><input type="radio" name="place" value="top"><span>top</span></label><label><input type="radio" name="place" value="right"><span>right</span></label></div>
+        <div class="choice" id="schemes"><label><input type="radio" name="scheme" value="dark" checked><span>dark</span></label><label><input type="radio" name="scheme" value="light"><span>light</span></label></div>
+      </fieldset>
+      <div class="field"><label for="kdl">Write it <small>~/.config/iterum/mine.kdl</small></label>
+        <textarea id="kdl" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off">taskbar { position "bottom" }
+theme { scheme "dark" }</textarea></div>
+      <form class="field" id="command"><label for="cmd">Command it <small>then press Enter</small></label>
+        <input id="cmd" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" value="iterumctl set taskbar.position left"></form>
+      <p class="say" id="ways-say" role="status">Nothing changed yet.</p>
+      <button type="button" class="button" id="ways-undo" disabled>Undo</button>
+    </div>
+  </div>
+</section>
+
+<section class="back" id="back" aria-labelledby="h-back">
+  <h2 class="dc" id="h-back">Break it. It comes back.</h2>
+  <p class="lead">A snapshot is taken before every update. If the new system fails to start twice, the old one starts by itself. This page can do that too.</p>
+  <p><button type="button" class="button big" id="break">Break this page</button></p>
+  <p class="small">In the real thing this was tested in a virtual machine by breaking an update on purpose. On old PCs without UEFI you pick the older system by hand.</p>
+</section>
+
+<section class="also" id="also" aria-labelledby="h-also">
+  <h2 class="dc" id="h-also">Also on the programme</h2>
+  <div class="scroll" tabindex="0" role="region" aria-labelledby="h-also">
+  <table>
+    <thead><tr><th scope="col">What</th><th scope="col">In plain words</th><th scope="col">How far it is</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Right-click, change anything</th><td>Every part of the desktop gets a frame. Click one, and its settings stand beside it. Take back one change or all of them.</td><td>Works in tests</td></tr>
+      <tr><th scope="row">Every program dresses up</th><td>GTK and Qt programs nobody prepared get the same glass, colours, corners and icons. One program can also look different from all others.</td><td>Mostly works in tests</td></tr>
+      <tr><th scope="row">Hyprland people welcome</th><td>Tiling, rules, gestures and scripting. Your config is converted without ever being run. Of 410 Hyprland options, 91 are the same here, 37 work another way, 129 aren’t needed and 153 are missing.</td><td>Counted, not claimed</td></tr>
+      <tr><th scope="row">Change a package, keep it</th><td><code>iter edit firefox</code> opens the source. Your change is applied again at every update.</td><td>Rules tested, building isn’t</td></tr>
+      <tr><th scope="row">Closed by default</th><td>Encrypted disk, a firewall that lets nothing in, no account, no ads, nothing sent home.</td><td>Works in tests</td></tr>
+      <tr><th scope="row">A guide that can’t be out of date</th><td>Every setting’s help page is made from the setting itself, and works offline.</td><td>Works in tests</td></tr>
+      <tr><th scope="row">The boot animation is yours</th><td>Colours, logo and speed, with a preview. If yours fails, the usual one is used.</td><td>Not tried on a real start</td></tr>
+      <tr><th scope="row">Add-ons</th><td>Small programs for the bar, in a sandbox, that can only do what you allow. Tests try to break out of it. There is no gallery yet.</td><td>Works in tests</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="small">The full list, including everything that isn’t done: <a href="https://github.com/jeelnadaa/IterumOS/blob/main/PROGRESS.md">PROGRESS.md</a></p>
+</section>
+
+<section class="making" id="making" aria-labelledby="h-making">
+  <h2 class="dc" id="h-making">Yes, it is vibe-coded</h2>
+  <p class="lead">These are all 38 commits of the first 42 hours, written as music. The higher the note, the more lines changed. The human conducted. The AI, Claude, played every instrument and signed every commit.</p>
+  <div class="score" id="score" tabindex="-1"></div>
+  <p class="playing" id="playing" aria-live="polite">Pick a note to see the commit.</p>
+  <p class="actions"><button type="button" class="button" id="play">Play the project</button> <button type="button" class="button plain" id="conduct" aria-pressed="false">Conduct it yourself</button></p>
+  <div class="columns">
+    <div><h3>The human said again</h3><p>The first design glowed. It had gradients and pills. The human said it looked generated, so it was thrown away and drawn from scratch, starting from the logo. That is written down as <a href="https://github.com/jeelnadaa/IterumOS/blob/main/DECISIONS.md">decision 21</a>.</p></div>
+    <div><h3>The AI had rules</h3><p>Never weaken a test to make it pass. Never say “passed” about something that didn’t run. Write down what isn’t tested. They are in <a href="https://github.com/jeelnadaa/IterumOS/blob/main/AGENTS.md">AGENTS.md</a>, and nothing here asks you to believe it: read the code.</p></div>
+    <div><h3>Nobody has read it all</h3><p>71,631 lines in 42 hours is faster than anyone can review. There has been no outside security audit. Treat it like what it is: a very ambitious first take.</p></div>
+  </div>
+</section>
+
+<section class="hall" id="hall" aria-labelledby="h-hall">
+  <canvas id="hallmap" aria-hidden="true"></canvas>
+  <div class="over">
+    <h2 class="dc" id="h-hall">Tested on 1 computer</h2>
+    <p class="lead">One laptop, with an Intel i7-12650H and an NVIDIA RTX 3070 Ti. Everything else happened in virtual machines on that same laptop. All other seats are empty. Yours is one of them.</p>
+    <div class="columns">
+      <div><h3>Seen working</h3><ul><li>Starting and installing, on that laptop</li><li>In virtual machines: a whole disk, next to Windows, one partition, and an old-style BIOS PC</li><li>Going back after a broken update, in a virtual machine</li></ul></div>
+      <div><h3>Nobody has tried</h3><ul><li>Your graphics card, Wi-Fi, sleep or fingerprint reader</li><li>Real Bluetooth devices, printers and second screens</li><li>Using it every day for a month</li></ul></div>
+      <div><h3>So, please</h3><ul><li>Try it in a virtual machine first</li><li>Back up your files, then do it again</li><li>Don’t put it on a PC you need tomorrow</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="download" id="download" aria-labelledby="h-download">
+  <h2 class="dc" id="h-download">Take it from the top</h2>
+  <div class="ticket">
+    <div class="main">
+      <!-- release --><h3>IterumOS, early preview</h3>
+      <p>For 64-bit Intel and AMD PCs. Free and open source. The ISO isn’t published yet. When it is, it will be on GitHub. Until then you can build it yourself with one command.</p>
+      <p class="actions"><a class="button" href="https://github.com/jeelnadaa/IterumOS/releases">See releases on GitHub</a> <a class="button plain" href="https://github.com/jeelnadaa/IterumOS/blob/main/image/README.md">Build it yourself</a></p><!-- /release -->
+    </div>
+    <ul class="stub">
+      <li>24 GB of free disk space, or a virtual machine</li>
+      <li>A USB stick with at least 4 GB</li>
+      <li>Secure Boot off while installing</li>
+      <li>A backup. Really.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="cast"><p><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#F4F6F9"/><rect x="12" y="11" width="5" height="13" rx="1.4"/><rect x="22" y="11" width="3" height="13" rx="1.2"/></svg> <b>jeelnadaa</b> conductor</p><p><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="6" fill="#F2B01E"/><rect x="12" y="11" width="5" height="13" rx="1.4"/><rect x="22" y="11" width="3" height="13" rx="1.2"/></svg> <b>Claude</b> the entire orchestra</p></div>
+  <p>IterumOS is free software under the <a href="https://github.com/jeelnadaa/IterumOS/blob/main/LICENSE">GNU GPL, version 3 or later</a>, and comes with no warranty of any kind. It isn’t connected to Microsoft, Apple, Arch Linux, Hyprland or Anthropic. Windows and Mac are trademarks of their owners.</p>
+  <p>This page sets no cookies and counts nobody. Its typeface, Da Capo, was drawn for it from the parts of the logo. Orchestra recordings: <a href="https://github.com/sgossner/VSCO-2-CE">VSCO 2 Community Edition</a>, public domain.</p>
+</footer>
+
+<form class="prompt" id="prompt" autocomplete="off" hidden>
+  <div class="reply" id="reply" role="status" hidden></div>
+  <div class="ideas" id="ideas" role="group" aria-label="Ideas"></div>
+  <div class="line">
+    <label for="ask">Again, but</label>
+    <input id="ask" type="text" maxlength="80" placeholder="make the logo bigger" enterkeyhint="send">
+    <button type="submit">Again</button>
+    <button type="button" id="undo" disabled>Undo</button>
+  </div>
+</form>
+</body>
+</html>

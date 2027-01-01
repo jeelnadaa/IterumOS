@@ -16,7 +16,7 @@ class CheckDocs(unittest.TestCase):
         self.dir = Path(tempfile.mkdtemp()) / "copy"
         self.addCleanup(shutil.rmtree, self.dir.parent)
         # Documents link to files all over the project, so everything is copied.
-        skip = shutil.ignore_patterns(".git", "target", "out", "__pycache__", "theme", "*.iso", "*.qcow2")
+        skip = shutil.ignore_patterns(".git", "node_modules", ".wrangler", "target", "out", "__pycache__", "theme", "*.iso", "*.qcow2")
         shutil.copytree(ROOT, self.dir, ignore=skip)
         self.addCleanup(setattr, check_docs, "ROOT", check_docs.ROOT)
         check_docs.ROOT = self.dir
