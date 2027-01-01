@@ -93,6 +93,8 @@ def usual(vm, check):
     check("apparmor" in run("cat /sys/kernel/security/lsm") and int(run("wc -l < /sys/kernel/security/apparmor/profiles") or 0) > 20, "AppArmor limits what programs may touch", run("cat /sys/kernel/security/lsm"))
     check("full" in run("cat /sys/kernel/debug/sched/preempt 2>/dev/null || (mount -t debugfs none /sys/kernel/debug; cat /sys/kernel/debug/sched/preempt)").replace("(full)", "full") and "preempt=full" in run("cat /proc/cmdline"), "the kernel lets go of long work at once")
     check(run("systemctl is-active earlyoom") == "active", "something watches the memory")
+    limits = [run(f"systemctl {who} show -p DefaultTimeoutStopUSec --value") for who in ("", "--user -M ada@")]
+    check(limits == ["15s", "15s"], "nothing can hold up switching off for long", limits)
     # Programs in a sandbox see files through a folder that fusermount3 mounts. AppArmor refuses it two rights.
     user = "systemctl --user -M ada@"
     run(f"{user} start xdg-document-portal")

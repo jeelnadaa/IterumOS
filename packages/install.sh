@@ -25,6 +25,8 @@ install -Dm644 -t "$to/usr/share/applications" "$files/applications/iterum-mimea
 install -Dm644 -t "$to/usr/share/iterum/overrides/applications" "$files"/overrides/*.desktop
 install -Dm644 -t "$to/usr/share/libalpm/hooks" "$files"/hooks/*.hook
 install -Dm644 -t "$to/usr/lib/systemd/system" "$files"/systemd/*
+# How long switching off may take: for the services of the system, and for those of each user.
+for who in system user; do install -Dm644 -t "$to/usr/lib/systemd/$who.conf.d" "$files/limits/iterum.conf"; done
 # Avahi only looks for others, and tells nobody about this PC.
 install -Dm644 -t "$to/usr/lib/systemd/system/avahi-daemon.service.d" "$files/avahi/iterum.conf"
 install -Dm644 -t "$to/usr/lib/systemd/system/earlyoom.service.d" "$files/earlyoom/iterum.conf"

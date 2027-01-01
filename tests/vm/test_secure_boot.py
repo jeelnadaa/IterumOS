@@ -76,7 +76,11 @@ def main(iso, out):
                 started = True
             except VMError:
                 pass
-            vm.screenshot(out / "refused.png")
+            # When the start menu may not start it, the PC restarts, which ends the virtual machine. That is no crash.
+            if vm.process.poll() is None:
+                vm.screenshot(out / "refused.png")
+            else:
+                check(vm.process.returncode == 0, "it restarts instead", vm.process.returncode)
             how = vm.run("iter started") if started else ""
             check(not started or "snapshot" in how, "a changed file isn't started", how)
     except Exception:

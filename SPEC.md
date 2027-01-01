@@ -672,6 +672,7 @@ Measured on a reference PC we choose in Phase 1: a mid-range machine about five 
 | Files app opens | ≤ 200 ms |
 | Config change applied | ≤ 50 ms |
 | Wake from sleep to lock screen | ≤ 1 s |
+| Switching off, at the longest, when a program doesn't end by itself | ≤ 15 s for each step |
 
 ### Low-end PCs
 
@@ -985,7 +986,7 @@ Safe to put on a real PC.
 | ID | Task | Finished when |
 |---|---|---|
 | 4.1 | Installer | Installs next to Windows, on a whole disk and into a chosen partition without data loss in tests, both from the window and from the command |
-| 4.2 | Updates and rollback | A deliberately broken update recovers by itself |
+| 4.2 | Updates and rollback | A deliberately broken update recovers by itself. Switching off or sleeping during an update warns first |
 | 4.3 | Security | Encryption, sandboxing, firewall and Secure Boot setup pass their tests |
 | 4.4 | Drivers | Graphics, network, sound and sleep work in virtual machines, and on the owner's PC (Intel and NVIDIA graphics) |
 | 4.5 | Move-in tools | Files, bookmarks and wallpaper come across; the hardware check gives correct answers |

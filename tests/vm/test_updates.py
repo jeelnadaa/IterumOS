@@ -17,8 +17,18 @@ from vm import VMError, near  # noqa: E402
 
 
 def off(vm):
+    """Switches the PC off. That takes two seconds. One that takes much longer has to say what it waits for."""
     vm.run("systemctl poweroff", check=False)
-    vm.wait_stopped()
+    try:
+        return vm.wait_stopped(20)
+    except subprocess.TimeoutExpired:
+        ask = ("systemctl list-jobs --no-pager; systemctl list-units --all --no-pager --no-legend --state=deactivating; ps -eo pid,etimes,stat,wchan:20,args | grep -v ']$' | tail -40;"
+               "journalctl -b --no-pager -o short-monotonic | tail -30")
+        try:
+            said = vm.run(ask, check=False, timeout=15)[1]
+        except Exception as e:  # noqa: BLE001
+            said = f"nothing: {e!r}"[:300]
+    raise VMError(f"still on 20 s after switching off. It says:\n{said}")
 
 
 def start_until_it_works(b, check, out, tries=4):
