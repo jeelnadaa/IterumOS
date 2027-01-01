@@ -714,7 +714,7 @@ def network(check):
         e.press("switch", "Hotspot")
         wait(lambda: e.all("switch", "Costs by the amount"), 8)
         e.press("switch", "Costs by the amount")
-        check(wait(lambda: now()["metered"] or "connection.metered yes" in asked(), 5), "and the network costs by the amount")
+        check(wait(lambda: now()["metered"] or "connection.metered yes" in asked(), 5), "and the network costs by the amount", (now(), asked()[-600:], e.names("switch"), [n for n in e.names("label") if "rror" in n or "work" in n]))
     shutil.rmtree(folder, ignore_errors=True)
 
 
