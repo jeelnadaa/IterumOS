@@ -68,8 +68,9 @@ class VM:
             args += ["-drive", f"if=pflash,format=raw,readonly=on,file={OVMF}/OVMF_CODE{'.secboot' if secure else ''}.4m.fd",
                      "-drive", f"if=pflash,format=raw,file={self.vars}"]
         if iso:
+            # A stick that is there is meant to be used, also when a system is installed already.
             args += ["-drive", f"file={iso},format=raw,if=none,id=cd,media=cdrom,readonly=on",
-                     "-device", "ide-cd,drive=cd,bootindex=2"]
+                     "-device", "ide-cd,drive=cd,bootindex=0"]
         for i, d in enumerate(disk if isinstance(disk, (list, tuple)) else [disk] if disk else []):
             args += ["-drive", f"file={d},if=none,id=disk{i},discard=unmap,cache=unsafe",
                      "-device", f"virtio-blk-pci,drive=disk{i},bootindex={1 if i == 0 else 10 + i},serial=disk{i}"]

@@ -242,6 +242,7 @@ fn make(folder: &Path) -> Done<Vec<PathBuf>> {
     let needs = missing(&build)?;
     if !needs.is_empty() {
         println!("Needed for building: {}", needs.join(" "));
+        crate::system::package_lists()?;
         let mut args = vec!["--sync", "--needed", "--asdeps"];
         args.extend(needs.iter().map(String::as_str));
         as_root("pacman", &args)?;
@@ -361,6 +362,7 @@ pub fn drop_own(root: &Root, name: &str, ask: bool) -> Done {
     }
     let have = run("pacman", &["--query", "--quiet"]).unwrap_or_default();
     names.retain(|n| have.lines().any(|h| h == n));
+    crate::system::package_lists()?;
     let mut args = vec!["--sync"];
     if !ask {
         args.push("--noconfirm");

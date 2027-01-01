@@ -131,6 +131,7 @@ pub fn install(root: &Root, ask: bool) -> Done {
             "Every part of this PC has the right driver already.".into()
         });
     }
+    crate::system::package_lists()?;
     let mut args = vec!["--sync", "--needed"];
     if !ask {
         args.push("--noconfirm");

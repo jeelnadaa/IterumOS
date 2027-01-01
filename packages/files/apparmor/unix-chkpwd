@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# It writes into the log that a password was wrong. Seen from some services, the log is at this place.
+/att/unix-chkpwd/systemd/journal/dev-log w,

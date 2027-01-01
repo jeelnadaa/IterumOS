@@ -35,6 +35,8 @@ def start_checks(iso, out, uefi):
             animated = near(im, BACKGROUND) > 0.8 * im.width * im.height and near(im, FOREGROUND) > 500
             if animated:
                 frames += 1
+                # Only what comes after the last picture of it counts. Before it, the kernel is being read.
+                black = 0
                 if near(im, ACCENT) > 300:
                     amber += 1
                     im.save(out / f"{check.name}-animation.png")

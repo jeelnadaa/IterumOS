@@ -37,9 +37,7 @@ def measure(kind, iso, out):
         wait(lambda: any(p["name"] in ("iterum-taskbar", "iterum-menu-welcome") for p in d.ask("panels")["panels"]), 120, 0.5)
         ready = float(vm.run("cut -d' ' -f1 /proc/uptime"))
         # The kernel's clock begins when the starter hands over, so firmware and starter aren't in it.
-        # From the stick, which reads a packed image. The limit holds for an installed PC, measured below. Here it may
-        # take a quarter longer.
-        check(ready <= start * 1.25, f"from the kernel to the desktop in {start} s and a quarter", f"{ready:.1f} s, shell running at {at} s")
+        check(ready <= start, f"from the kernel to the desktop in {start} s", f"{ready:.1f} s, shell running at {at} s")
         wait(lambda: any(p["name"] == "iterum-menu-welcome" for p in d.ask("panels")["panels"]), 60, 0.5)
         time.sleep(2)
         d.keys("Return")

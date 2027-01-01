@@ -162,6 +162,7 @@ pub fn install(names: &[&str], ask: bool) -> Done {
     check_names(names)?;
     let (arch, flat) = split(names);
     if !arch.is_empty() {
+        crate::system::package_lists()?;
         let mut args = vec!["--sync", "--needed"];
         if !ask {
             args.push("--noconfirm");

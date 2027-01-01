@@ -72,6 +72,14 @@ pub fn is_root() -> bool {
     false
 }
 
+/// A fresh system has no list of packages yet, and nothing could be installed by name. They are fetched from the
+/// same dated place the system was made from, so this never mixes old and new packages.
+pub fn package_lists() -> Done {
+    let there =
+        std::fs::read_dir("/var/lib/pacman/sync").is_ok_and(|d| d.flatten().any(|f| f.path().extension().is_some_and(|e| e == "db")));
+    if there { Ok(()) } else { as_root("pacman", &["--sync", "--refresh"]) }
+}
+
 /// Does one step as administrator. It asks for the password if it has to.
 pub fn as_root(program: &str, args: &[&str]) -> Done {
     if is_root() {

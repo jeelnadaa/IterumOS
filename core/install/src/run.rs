@@ -15,6 +15,10 @@ use crate::plan::{Plan, Role, Step};
 /// The kernel's own list, with AppArmor added.
 const LIMITS: &str = "lsm=landlock,lockdown,yama,integrity,apparmor,bpf";
 
+/// The colours of the text console. The first is its background: that of the start animation instead of black, so
+/// that the short moment between it and the desktop doesn't flash. The others are the usual ones.
+const CONSOLE: &str = "vt.default_red=21,170,0,170,0,170,0,170,85,255,85,255,85,255,85,255 vt.default_grn=23,0,170,85,0,0,170,170,85,85,255,255,85,85,255,255 vt.default_blu=28,0,0,0,170,170,170,170,85,85,85,85,255,255,255,255";
+
 /// Where the new system is put together.
 pub(crate) const TARGET: &str = "/run/iterum-install";
 pub const LOG: &str = "/var/log/iterum-install.log";
@@ -455,8 +459,10 @@ impl Facts {
             Some(l) => format!("rd.luks.name={l}=root rd.luks.options=discard root=/dev/mapper/root"),
             None => format!("root=UUID={}", self.root),
         };
+        // Otherwise systemd asks the console for its size, and the answer can end up in front of the password that
+        // somebody types for the disk.
         format!(
-            "{find} rootflags=subvol=@ rw quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0 panic=15 preempt=full {LIMITS}"
+            "{find} rootflags=subvol=@ rw quiet splash systemd.tty.term.console=dumb loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0 {CONSOLE} panic=15 preempt=full {LIMITS}"
         )
     }
 

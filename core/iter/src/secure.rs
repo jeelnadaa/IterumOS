@@ -123,6 +123,7 @@ pub fn turn_on(root: &Root, ask: bool) -> Done<String> {
     args.extend(["sbctl", "systemd-ukify"]);
     // Both come with the image. Asking for them without need would fail on a PC without a network.
     if ["/usr/bin/ukify", "/usr/bin/sbctl"].iter().any(|p| !root.at(p).exists()) {
+        crate::system::package_lists()?;
         show("pacman", &args)?;
     }
     if !root.at("/var/lib/sbctl/keys/db/db.key").exists() {

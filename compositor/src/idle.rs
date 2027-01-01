@@ -172,6 +172,10 @@ impl State {
     /// A lock screen that crashed leaves the PC locked with nothing to type into.
     pub fn check_lock(&mut self) {
         let gone = |s: &State| s.lock.active && !s.lock.surfaces.values().any(|l| l.wl_surface().alive());
+        if gone(self) {
+            // Its last picture would stay on the screen and look as if it took a password.
+            self.redraw_all();
+        }
         if gone(self) && !self.end_with_shell {
             self.after(Duration::from_millis(700), move |s| {
                 if gone(s) {

@@ -169,7 +169,16 @@ pub fn join(name: &str, password: &str, hidden: bool) -> Done {
     if let Some(c) = &card {
         args.extend(["ifname", c]);
     }
-    nmcli(&args, Some(password)).map(drop)
+    let known = || ask(&["-t", "-f", "NAME", "connection", "show"]).lines().any(|l| fields(l)[0] == name);
+    let before = known();
+    nmcli(&args, Some(password)).map(drop).map_err(|e| {
+        // It would be tried again and again with what was just wrong.
+        if !before && known() {
+            let _ = nmcli(&["connection", "delete", "id", name], None);
+        }
+        // With a wrong password most networks just don't answer, and NetworkManager only says that time is up.
+        if e.contains("Timeout") && !password.is_empty() { "The password isn't right, or the network is too far away.".into() } else { e }
+    })
 }
 
 pub fn leave(name: &str) -> Done {

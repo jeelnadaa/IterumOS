@@ -33,10 +33,7 @@ class Bench:
         subprocess.run(["truncate", "-s", size, self.disk], check=True)
 
     def start(self, from_usb):
-        # The PC remembers the system that was installed and starts it first. Somebody who wants the stick picks it
-        # with a key. Here that is a PC without a memory.
-        memory = "stick.fd" if from_usb and (self.dir / "vars.fd").exists() else "vars.fd"
-        return VM(iso=self.iso if from_usb else None, disk=f"{self.disk},format=raw", uefi=self.uefi, secure=self.secure, memory=2560, firmware_vars=self.dir / memory if self.uefi else None,
+        return VM(iso=self.iso if from_usb else None, disk=f"{self.disk},format=raw", uefi=self.uefi, secure=self.secure, memory=2560, firmware_vars=self.dir / "vars.fd" if self.uefi else None,
                   picture=self.out / f"failed-{self.name}.png")
 
     def close(self):

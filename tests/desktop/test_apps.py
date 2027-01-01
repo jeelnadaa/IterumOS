@@ -700,8 +700,10 @@ def network(check):
         check(wait(lambda: any("Code with name" in x for x in e.names()), 5), "and shows the code", e.names())
         d.picture(OUT / "code.png")
         d.keys("Escape")
+        # Until the window with the code is gone, the one behind it takes nothing.
+        check(wait(lambda: not any("Code with name" in x for x in e.names()), 8), "Esc closes the code")
         e.press("switch", "Work")
-        check(wait(lambda: now()["vpns"][0]["on"], 5), "the VPN is switched on")
+        check(wait(lambda: now()["vpns"][0]["on"], 10), "the VPN is switched on")
         # While the only card gives the network away, this PC has none itself.
         check(not e.all("switch", "Costs by the amount"), "nothing is shown that means nothing now")
         e.press("switch", "Hotspot")

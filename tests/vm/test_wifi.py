@@ -47,7 +47,7 @@ def main(iso, out):
         check(wait(lambda: name in net("wifi")[1], 30, 1), "the other radio sees it", net("wifi"))
         code, said = net(f"join '{name}'", "wrong password")
         check(code != 0 and "password" in said, "a wrong password is refused, and said", (code, said))
-        vm.run(f"nmcli connection delete '{name}'", check=False)
+        check(name not in vm.run("nmcli -t -f NAME connection show").splitlines(), "and isn't remembered", vm.run("nmcli -t -f NAME connection show"))
         code, said = net(f"join '{name}'", password)
         check(code == 0, "the right one gets in", (code, said))
         address = lambda: vm.run("ip -4 -brief address show | grep '^wl'", check=False)[1]  # noqa: E731
