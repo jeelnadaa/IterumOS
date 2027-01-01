@@ -1,6 +1,6 @@
 # Progress
 
-**8 of 35 tasks done** · Current phase: 2 · Updated: 2027-01-01
+**8 of 38 tasks done** · Current phase: 2 · Updated: 2027-01-01
 
 The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finished, tested and documented, as [AGENTS.md](AGENTS.md) requires.
 
@@ -17,6 +17,8 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
   6. 5.1: a faster start, by reading the files for the desktop while the system still starts. 5.2: a keyboard on the screen at the login, a warning about colours that are hard to read; a page for privacy
   7. 2.8: your own CSS for everything that can be customized, on the desktop and in programs (SPEC section 5.10), which the owner asked for: names and variables for every part, every setting as a property made from the schema, title bars and borders too, an editor with the desktop beside it, `iterumctl css`. Also the ideas for 1.0 in SPEC section 5.11: looking inside any part, pulling parts into shape, seeing a look before choosing it, own looks with a name, six looks from one picture; and the measured goals at its end, with lists for KDE, GNOME, Windows and macOS like the one for Hyprland
   8. 2.8, 5.8: every area of section 5.9 from the visual editor; the change of look compared with the prototype
+  9. 3.9, 3.10, 5.10: the assistant (SPEC section 14), which the owner moved from after 1.0 into this version on 2027-01-01. After everything by command, names for all controls and the password store are there
+  10. Last, 5.6 and 5.9: the final ISO is built and passes every virtual machine test, is published at GitHub, and goes behind the download button of the website. The owner asked for this on 2027-01-01. The steps are in `site/MERGE.md`; putting the page online needs the owner's Cloudflare login
 - **Left to test for real:** building in the sandbox (3.2), installing from Arch and Flathub through the Store (3.3), VS Code itself (3.4), the boot animation of the user's own on a real start (2.6), Orca with sound (5.2)
 - **Needs people or hardware:** 2.5 (somebody new to it), 4.4 and 5.3 (real PCs), 5.2 (people who rely on it), 5.4, 5.5; the second reader for the one `unsafe` in the kit
 - **Then:** every section of the SPEC compared with the system (5.6)
@@ -60,6 +62,8 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 | 3.6 | Hyprland import | Done | `iterumctl import-hyprland` converts both formats, `hyprland.conf` and `hyprland.lua` (which it never runs), and lists what didn't. Also at the first start. The two samples Hyprland ships give 91 and 93 entries. 40 real configs from the internet (9,188 lines) all became valid ones, with 689 notes about what has no equivalent. |
 | 3.7 | Every app in the design | In progress | GTK 3, GTK 4, libadwaita and Qt 6 programs have the glass, accent, icons, fonts, corners and window buttons of all three designs, in front and behind other windows. Open GTK programs follow every change. **Open:** an open libadwaita program takes a new accent only after it starts again, and an open Qt program keeps its whole old look until then: Kvantum reads its pictures only at the start, and new colours on old pictures could be unreadable. |
 | 3.8 | Change one program, one part | In progress | Works for everything, one design and one program (`iterumctl set --app NAME`, `--design NAME`, "Applies to" in Settings, files in `apps/` and `designs/`), for single parts (`parts.kdl`) and for one window (window rules). Settings offers to start an open program again. Tested on screen with GTK 3, GTK 4, libadwaita and Qt 6. **Open:** movement of single parts, and Settings doesn't hide what a program can't take. |
+| 3.9 | Assistant: hears and does | Not started | – |
+| 3.10 | Assistant: models and safety | Not started | – |
 
 ### Phase 4: Install and protect
 
@@ -83,6 +87,7 @@ The tasks come from [SPEC.md, section 16](SPEC.md#16-phases). "Done" means finis
 | 5.6 | Version 1.0 | Not started | – |
 | 5.7 | Three complete designs | Done | In `design/prototype/`, checked by `design/check/`. Approved by the owner on 2026-12-31. |
 | 5.8 | Build the approved designs | In progress | Every screen stands beside its twin in the prototype in all three designs, and `tests/desktop/test_pictures.py` compares 27 scenes by itself: 0.5 to 10.5 % of the screen differ, against 68 to 92 % for the wrong design. What stays different, and why, is in [design/DIFFERENCES.md](design/DIFFERENCES.md). **Open:** the change of look isn't compared with the prototype, and the budgets of section 9 have to be measured again. |
+| 5.10 | Assistant: compared and used | Not started | – |
 
 ## Log
 

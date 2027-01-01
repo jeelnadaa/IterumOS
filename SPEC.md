@@ -661,6 +661,7 @@ Being able to change everything helps nobody who doesn't know where to begin. Th
 | **Take the style along** | "Copy style" on one part and "Paste style" on another, also from one program to the next |
 | **Always readable** | Colours that are hard to read are marked while choosing, with a button that corrects them as little as needed |
 | **What it costs** | Each look and effect shows what it costs in speed and battery, measured on this PC. "Make it lighter" gives up what costs most and is seen least |
+| **Describe it** | Say or type it in words, see it, and keep it or not. Part of [the assistant](#the-assistant) |
 | **Simple or everything** | Settings shows what most people need, and one switch shows all. Searching finds both, in everyday words |
 
 **After 1.0:**
@@ -672,7 +673,6 @@ Being able to change everything helps nobody who doesn't know where to begin. Th
 | **Bring yours along** | Colours and themes from GTK, KDE, VS Code and terminals (base16) become a look here |
 | **Every icon, every sound** | Drop a picture on a program to give it that icon. Recolour a whole set of icons, and choose a sound for each event |
 | **Learn by doing** | Short tasks in the guide that change the real desktop and can be undone, from "move the bar" to "write your first line of CSS" |
-| **Describe it** | Number 8 in [section 14](#14-suggestions-to-win-users): say it in words, see it, and keep it or not |
 
 **How we know that it is the best.** IterumOS should be the most customizable desktop there is, and the easiest one to customize, both at once. That is only worth saying when it is measured:
 
@@ -1076,19 +1076,19 @@ People change their OS when staying becomes painful and moving feels safe. Most 
 | 5 | **Game-ready.** Steam, Proton, controller support and a per-game page with honest compatibility. | Gamers are vocal early adopters |
 | 6 | **Light theme for old PCs.** | Gives Windows 10 machines a second life |
 | 7 | **No ads, no account, no tracking.** | A clear difference that is easy to explain |
+| 8 | **Describe it.** Say or type "put the clock on the left and make it bigger", see it, and keep it or not. Part of the assistant. | Makes customization available to everyone; fits our config system very well |
+| 15 | **Talk to your PC.** An assistant that hears, sees the screen and does things, with a model on this PC or in the cloud. Described in detail [below](#the-assistant). | The fastest way to use a PC for many, and the only one for some |
 
 ### Do after 1.0
 
 | # | Suggestion | Why it brings people |
 |---|---|---|
-| 8 | **Describe it.** Type "put the clock on the left and make it bigger" and get a preview and the config change to accept. Optional, can run locally. | Makes customization available to everyone; fits our config system very well |
 | 9 | **Focus profiles.** Work, gaming and study setups that switch layout, apps and notifications. | Daily usefulness from the same system |
 | 10 | **Phone link.** Files, clipboard and notifications, compatible with KDE Connect. | Replaces a feature people miss |
 | 11 | **Settings sync,** end-to-end encrypted, using storage the user picks. | Keeps people once they have several PCs |
 | 12 | **School and office tools.** Locked setups, one config for many PCs. | One decision brings many users |
 | 13 | **PCs with IterumOS installed,** with a small hardware maker. | Most people never install an OS |
 | 14 | **Creator programme.** Featured component makers and yearly theme contests. | Grows the gallery |
-| 15 | **Talk to your PC.** An assistant that hears, sees the screen and does things, with a model on this PC or in the cloud. Described in detail [below](#after-10-the-assistant). | The fastest way to use a PC for many, and the only one for some |
 
 ### Things I would avoid
 
@@ -1099,9 +1099,9 @@ People change their OS when staying becomes painful and moving feels safe. Most 
 
 **If only three get done:** 1, 3 and 4. Together they make moving safe, staying safe, and sharing easy.
 
-### After 1.0: the assistant
+### The assistant
 
-**Not part of version 1.0.** It is written down in detail so that nothing built now stands in its way. No task of section 16 depends on it, and 5.6 doesn't compare it with the system.
+**Part of version 1.0** (tasks 3.9, 3.10 and 5.10). It is off until somebody sets it up, and the whole system works without it.
 
 **The idea.** You say or type what you want, and the PC does it while you watch: "Put these three photos into a mail to Ada", "Why is the fan so loud?", "Make the clock bigger". You can talk over it, change your mind in the middle and take the mouse at any moment.
 
@@ -1234,6 +1234,8 @@ assistant {
 
 #### When it is finished
 
+Steps A and B are task 3.9, C and D are 3.10, E and F are 5.10. Nothing of it is switched on for users before D is done.
+
 | Step | Finished when |
 |---|---|
 | A. Ground | The service, the steps and their speed tests, without any model: a recorded task runs at 1,000 steps a minute and stops within 50 ms |
@@ -1243,7 +1245,7 @@ assistant {
 | E. Compared | The same public tasks (OSWorld, in its version at that time) and the same 30 everyday tasks as Skydive, filmed on both, with the numbers published whatever they are |
 | F. People | Somebody who can't use their hands does a day's work with it |
 
-**Comes before it:** everything by command (5.1), names for every control (5.2), hidden desktops, the microphone sign, the password store and add-on rights. All of these are in version 1.0 anyway.
+**Comes before it:** everything by command (5.1), names for every control (5.2), hidden desktops, the microphone sign, the password store and add-on rights. So it is built after these.
 
 **Open questions:** its name; which open models are good enough at that time and have a licence that fits; whether a service may be set up in advance, or the user always chooses; which providers allow signing in from other programs, which has to be read in their terms when it is built.
 
@@ -1337,6 +1339,8 @@ Daily work without a terminal.
 | 3.6 | Hyprland import | A sample set of real configs converts, with a list of what didn't |
 | 3.7 | Every app in the design | GTK 3, GTK 4, libadwaita and Qt programs that nobody prepared have the glass, colours, corners, icons and fonts of the design in all three designs, follow a change while they are open where their toolkit allows it (6.1), and stay readable |
 | 3.8 | Change one program, one part | The look can be changed for everything, one design, one program, one part or one window, in Settings, in files and by command; the narrowest wins; tests do it with GTK 3, GTK 4, libadwaita and Qt programs; the steps and ways back of section 5.12 work down to one single piece |
+| 3.9 | Assistant: hears and does | Steps A and B of [the assistant](#the-assistant): a recorded task runs at 1,000 steps a minute and stops within 50 ms; 200 everyday sentences work by voice without the internet, in English, German and Spanish |
+| 3.10 | Assistant: models and safety | Steps C and D: a model on this PC and two services do the same 100 tasks; all four ways to connect are tested; 200 pages and files that try to give it orders get nothing done that wasn't asked for; everything in "It always asks" and "It never" has a test |
 
 ### Phase 4: Install and protect
 
@@ -1361,9 +1365,10 @@ Fast, accessible and ready for the public.
 | 5.3 | Hardware testing | Works in virtual machines with old and new firmware and different graphics and disks, then on the owner's PC; users can report their PC to a published list |
 | 5.4 | Outside security audit | Serious problems are fixed |
 | 5.5 | Public beta | Feedback handled; no known data-loss bugs |
-| 5.6 | Version 1.0 | Every other task is finished, and every section of this document has been compared with the finished system. What differs is fixed, or listed in PROGRESS.md with the reason |
+| 5.6 | Version 1.0 | Every other task is finished, and every section of this document has been compared with the finished system. What differs is fixed, or listed in PROGRESS.md with the reason. The final ISO passes every virtual machine test, and exactly this file is behind the download button of the website |
 | 5.7 | Three complete designs | Windows-style, Mac-style and IterumOS designs show every part in section 4 "Three designs" and "Wallpapers" with their animations, the check for cut and overlapping text finds nothing, and the owner approves them |
 | 5.8 | Build the approved designs | The OS looks and moves like the approved designs in tests that compare pictures, the change of look included; the nine wallpapers are installed; no text is cut or covered; shortcuts can be chosen separately and stay when the theme changes, and choosing another set asks whether it replaces all of them or only those that weren't changed; section 9 budgets still hold |
+| 5.10 | Assistant: compared and used | Steps E and F: the same tasks as Skydive are filmed on both, with the numbers published whatever they are; somebody who can't use their hands does a day's work with it |
 
 Speed, security and accessibility are checked from Phase 1 on. Phase 5 is for tuning and proof, not for adding them.
 
