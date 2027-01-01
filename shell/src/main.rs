@@ -81,6 +81,7 @@ pub fn shell() -> Rc<Shell> {
 }
 
 fn main() -> glib::ExitCode {
+    iterum_ui::alone::start();
     // The portal is for programs in a sandbox. Only asking it for settings would start it, and the bar knows them
     // better. That saves 24 MB until a program really needs it.
     gtk::disable_portals();
@@ -251,7 +252,7 @@ impl Shell {
     }
 
     pub fn open_settings(&self, page: &str) {
-        let mut c = std::process::Command::new("iterum-settings");
+        let mut c = iterum_ui::alone::command("iterum-settings");
         if !page.is_empty() {
             c.arg(page);
         }
@@ -260,7 +261,7 @@ impl Shell {
 
     /// The look of one program only.
     pub fn open_settings_for(&self, app: &str) {
-        let mut c = std::process::Command::new("iterum-settings");
+        let mut c = iterum_ui::alone::command("iterum-settings");
         c.args(["look", "--app", app]);
         apps::spawn(c);
     }

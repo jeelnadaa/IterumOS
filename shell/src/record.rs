@@ -10,7 +10,7 @@ use crate::shell;
 
 /// Starts recording. The command does the work, so that it goes on if the bar has to start again.
 pub fn start(w: &Wish) {
-    let mut c = std::process::Command::new("iterumctl");
+    let mut c = iterum_ui::alone::command("iterumctl");
     c.arg("record");
     if let Some((x, y, width, height)) = w.area {
         c.arg(format!("area={x},{y},{width},{height}"));
@@ -43,7 +43,7 @@ fn end() {
                 let buttons = [("open", tr("Play")), ("folder", tr("Show in Files"))];
                 shell().notes.say("media-record", &tr("The recording is saved"), &name, &buttons, move |b| {
                     if b == "folder" {
-                        let mut c = std::process::Command::new("iterum-files");
+                        let mut c = iterum_ui::alone::command("iterum-files");
                         c.arg("--select").arg(&file);
                         crate::apps::spawn(c);
                     } else if let Err(e) =

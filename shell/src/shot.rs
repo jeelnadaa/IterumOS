@@ -79,7 +79,7 @@ fn keep(t: &gdk::Texture) {
         (None, true) => tr("Copied"),
         (None, false) => return,
     };
-    let mut c = std::process::Command::new("notify-send");
+    let mut c = iterum_ui::alone::command("notify-send");
     c.args(["-a", &tr("Screenshot"), "-i"]);
     c.arg(saved.as_ref().map_or_else(|| "applets-screenshooter".into(), |p| p.to_string_lossy().into_owned()));
     c.args(["-h", "boolean:transient:true", &tr("Screenshot taken"), &words]);

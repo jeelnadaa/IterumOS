@@ -713,6 +713,52 @@ while True:
     shutil.rmtree(folder, ignore_errors=True)
 
 
+def stuck_services(check):
+    """SPEC section 9: the bar and the lock screen wait for nobody. Here every service they might ask never answers."""
+    folder = Path(tempfile.mkdtemp(prefix="iterum-stuck-"))
+    services = folder / "dbus-1/services"
+    services.mkdir(parents=True)
+    for n in ("org.a11y.Bus", "org.gtk.vfs.Daemon", "org.gtk.vfs.Metadata", "org.gtk.vfs.UDisks2VolumeMonitor", "ca.desrt.dconf", "org.freedesktop.portal.Desktop", "org.freedesktop.portal.Documents"):
+        (services / f"{n}.service").write_text(f"[D-BUS Service]\nName={n}\nExec=/usr/bin/sleep 300\n")
+    # The one for screen readers can be told to work after all.
+    real = next(line[5:] for line in Path("/usr/share/dbus-1/services/org.a11y.Bus.service").read_text().splitlines() if line.startswith("Exec="))
+    (folder / "a11y").write_text(f"#!/bin/sh\necho $$ > {folder}/pid\n[ -e {folder}/answers ] && exec {real}\nexec sleep 300\n")
+    (folder / "orca").write_text("#!/bin/sh\nexec sleep 300\n")
+    for f in ("a11y", "orca"):
+        (folder / f).chmod(0o755)
+    (services / "org.a11y.Bus.service").write_text(f"[D-BUS Service]\nName=org.a11y.Bus\nExec={folder}/a11y\n")
+    # Asked by the compositor, because nobody can read the names of things without the service for it.
+    with Desktop(shell=True, env={**QUIET, "XDG_DATA_HOME": str(folder), "PATH": f"{folder}:{BIN}:{os.environ['PATH']}"}) as d:
+        began = time.monotonic()
+        panels = lambda: [p["name"] for p in d.ask("panels")["panels"]]  # noqa: E731
+        check(wait(lambda: "iterum-taskbar" in panels(), 8), "the bar is there", f"{time.monotonic() - began:.1f} s, {panels()}")
+        time.sleep(1)
+        d.keys("super")
+        check(wait(lambda: any("start" in p for p in panels()), 3), "the Start menu opens", panels())
+        # foot asks none of these services itself. Most other programs would wait for them, and we can't change that.
+        time.sleep(0.5)
+        d.xdo("type", "foot")
+        time.sleep(1)
+        d.keys("Return")
+        check(wait(lambda: d.windows(), 8), "and starts a program")
+        if d.windows():
+            inherited = Path(f"/proc/{d.windows()[0]['pid']}/environ").read_bytes()
+            check(not any(v in inherited for v in (b"ITERUM_ALONE", b"GTK_A11Y", b"GIO_USE_VFS")), "which doesn't inherit what is only for the bar")
+        shell = next(p for p in Path("/proc").glob("[0-9]*") if (p / "comm").exists() and (p / "comm").read_text() == "iterum-shell\n" and str(d.home).encode() in (p / "environ").read_bytes())
+        check(b"GTK_A11Y=none" in (shell / "environ").read_bytes(), "without screen readers, as they can't listen")
+        d.do("lock")
+        # Somebody who needs a screen reader after all: the bar begins again, this time with more patience.
+        (folder / "answers").touch()
+        os.kill(int((folder / "pid").read_text()), signal.SIGTERM)
+        subprocess.run([BIN / "iterumctl", "set", "screen-reader.enabled", "#true"], env=d.env, capture_output=True, text=True, timeout=20, check=True)
+        check(wait(lambda: b"GTK_A11Y=none" not in (shell / "environ").read_bytes() and "iterum-taskbar" in panels(), 20), "switched on, a screen reader can read the bar", panels())
+        check(wait(lambda: Eyes(d).all("button", "Start"), 8), "and finds its buttons")
+        # The screen is closed off at once, and then it is nearly black. The lock screen has the clock and the wallpaper.
+        colors = lambda: len(set(d.picture().resize((160, 100)).get_flattened_data()))  # noqa: E731
+        check(wait(lambda: d.under(W / 2, H / 2) == "lock screen" and colors() > 100, 10), "and the lock screen comes", (d.under(W / 2, H / 2), colors()))
+    shutil.rmtree(folder, ignore_errors=True)
+
+
 def safe_mode(check):
     """SPEC 5.5: settings that break the desktop don't lock anybody out."""
     # The script that starts the session, with programs around it that only pretend.
@@ -1325,4 +1371,4 @@ def resting(check):
 
 
 if __name__ == "__main__":
-    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, in_use, screen_keyboard, screen_colors, screen_reader, addons, addon_press, safe_mode, sound_kept, small_menus, screenshots, tray, mac, first_start, recording, visual_editor, tour, from_hyprland, locking, resting])
+    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, in_use, screen_keyboard, screen_colors, screen_reader, addons, addon_press, stuck_services, safe_mode, sound_kept, small_menus, screenshots, tray, mac, first_start, recording, visual_editor, tour, from_hyprland, locking, resting])

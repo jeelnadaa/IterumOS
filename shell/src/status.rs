@@ -2,7 +2,7 @@
 //! Sound, network, battery, brightness and music: what they are now, and changing them.
 
 use std::cell::{Cell, RefCell};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::rc::Rc;
 
 use gtk::{gio, glib, prelude::*};
@@ -86,7 +86,7 @@ const NM: &str = "org.freedesktop.NetworkManager";
 const NM_PATH: &str = "/org/freedesktop/NetworkManager";
 
 fn quiet(program: &str, args: &[&str]) {
-    let mut c = Command::new(program);
+    let mut c = iterum_ui::alone::command(program);
     c.args(args).stdout(Stdio::null()).stderr(Stdio::null());
     apps::spawn(c);
 }
@@ -415,7 +415,7 @@ impl Status {
     }
 
     fn follow_sound(self: &Rc<Self>) {
-        let mut c = Command::new("pactl");
+        let mut c = iterum_ui::alone::command("pactl");
         c.arg("subscribe").env("LC_ALL", "C").stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
         let me = Rc::downgrade(self);
         let again = move || {

@@ -3,7 +3,7 @@
 //! session goes on.
 
 use std::cell::RefCell;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Stdio};
 
 use gtk::{gdk, glib, prelude::*};
 use iterum_components::ScreenReader;
@@ -54,7 +54,7 @@ pub fn stop() {
 fn follow(live: &Live) {
     stop();
     if live.get::<ScreenReader>().enabled {
-        match Command::new("orca").arg("--replace").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
+        match iterum_ui::alone::command("orca").arg("--replace").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
             Ok(c) => RUNS.set(Some(c)),
             Err(e) => eprintln!("The screen reader doesn't start: {e}"),
         }

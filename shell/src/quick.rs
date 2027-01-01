@@ -2,7 +2,6 @@
 //! Quick settings: network, sound, brightness and switches used every day.
 
 use std::cell::{Cell, RefCell};
-use std::process::Command;
 use std::rc::Rc;
 
 use gtk::accessible::Property;
@@ -393,7 +392,7 @@ impl Quick {
                     let _ = c.wait();
                 }
                 if on {
-                    let c = Command::new("systemd-inhibit")
+                    let c = iterum_ui::alone::command("systemd-inhibit")
                         .args(["--what=idle:sleep", "--who=IterumOS", "--why=Stay awake", "sleep", "infinity"])
                         .spawn();
                     *self.awake.borrow_mut() = c.ok();
@@ -601,7 +600,7 @@ fn wifi_row(w: Wifi) -> gtk::Widget {
     let (c, w2) = (connect.clone(), w.clone());
     b.connect_clicked(move |_| {
         if w2.active {
-            let mut c = Command::new("nmcli");
+            let mut c = iterum_ui::alone::command("nmcli");
             c.args(["connection", "down", "id", &w2.name]);
             crate::apps::spawn(c);
             shell().status.read_soon();

@@ -7,6 +7,7 @@
 //! * [`controls`] turns a setting from the schema into something to click.
 
 mod about;
+pub mod alone;
 pub mod controls;
 mod fit;
 pub mod fold;

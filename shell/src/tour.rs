@@ -186,7 +186,7 @@ impl Tour {
             button(tr("Next"), Self::next);
         } else {
             button(tr("Open the guide"), |t| {
-                crate::apps::spawn(std::process::Command::new("iterum-guide"));
+                crate::apps::spawn(iterum_ui::alone::command("iterum-guide"));
                 t.end();
             })
             .add_css_class("flat");

@@ -15,7 +15,7 @@ pub fn start() {
     );
     shell().notes.say("dialog-warning", &tr("Safe mode"), &text, &buttons, |b| match b {
         "files" => {
-            let mut c = std::process::Command::new("iterum-files");
+            let mut c = iterum_ui::alone::command("iterum-files");
             c.arg(iterum_config::Paths::own());
             crate::apps::spawn(c);
         }

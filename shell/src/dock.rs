@@ -132,7 +132,7 @@ fn trash(set: &Dock) -> (gtk::Widget, Option<Parts>) {
     let image = gtk::Image::builder().icon_name("user-trash").pixel_size(set.icon_size as i32).build();
     let b = bar::button(&tr("Trash"), &image);
     b.connect_clicked(|_| {
-        let mut c = std::process::Command::new("iterum-files");
+        let mut c = iterum_ui::alone::command("iterum-files");
         c.arg("trash:///");
         crate::apps::spawn(c);
     });

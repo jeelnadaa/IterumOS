@@ -3,7 +3,7 @@
 //! `compositor/src/reader.rs`.
 
 use std::cell::RefCell;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Stdio};
 
 use iterum_components::ScreenReader;
 use iterum_schema::Value;
@@ -20,6 +20,9 @@ pub fn start() {
     // It lives as long as the shell.
     std::mem::forget(shell().live.on_change(|changed| {
         if changed.contains(&"screen-reader") {
+            if shell().live.get::<ScreenReader>().enabled {
+                iterum_ui::alone::listen_again();
+            }
             follow();
         }
     }));
@@ -43,7 +46,7 @@ fn follow() {
             return;
         }
         // One that runs already, such as from before the bar started again, gives way.
-        let r = Command::new("orca").arg("--replace").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
+        let r = iterum_ui::alone::command("orca").arg("--replace").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
         match r {
             Ok(c) => RUNS.set(Some(c)),
             Err(e) => shell().notes.say("dialog-warning", &tr("The screen reader doesn't start"), &e.to_string(), &[], |_| {}),

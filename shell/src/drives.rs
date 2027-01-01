@@ -20,6 +20,25 @@ pub struct Watch {
 }
 
 pub fn start() {
+    // Getting the list waits for two services that may only be starting, and the bar would stand still meanwhile. So
+    // they are asked first without waiting, with the question that it would ask.
+    iterum_ui::alone::when_answered(
+        "org.gtk.vfs.UDisks2VolumeMonitor",
+        "/org/gtk/Private/RemoteVolumeMonitor",
+        "org.gtk.Private.RemoteVolumeMonitor",
+        "IsSupported",
+        watch,
+    );
+    glib::timeout_add_local_once(Duration::from_secs(12), better_driver);
+    // A while after the login, so that it doesn't compete with starting, and then every quarter of an hour.
+    glib::timeout_add_local_once(Duration::from_secs(180), back_up_if_due);
+    glib::timeout_add_local(Duration::from_secs(900), || {
+        back_up_if_due();
+        glib::ControlFlow::Continue
+    });
+}
+
+fn watch() {
     let me = Rc::new(Watch { monitor: gio::VolumeMonitor::get(), full: RefCell::default() });
     let w = me.clone();
     me.monitor.connect_volume_added(move |_, v| w.plugged_in(v, false));
@@ -29,13 +48,6 @@ pub fn start() {
     }
     let w = me.clone();
     glib::timeout_add_local_once(Duration::from_secs(20), move || w.look_for_space());
-    glib::timeout_add_local_once(Duration::from_secs(12), better_driver);
-    // A while after the login, so that it doesn't compete with starting, and then every quarter of an hour.
-    glib::timeout_add_local_once(Duration::from_secs(180), back_up_if_due);
-    glib::timeout_add_local(Duration::from_secs(900), || {
-        back_up_if_due();
-        glib::ControlFlow::Continue
-    });
     glib::timeout_add_local(Duration::from_secs(300), move || {
         me.look_for_space();
         glib::ControlFlow::Continue
@@ -60,14 +72,14 @@ pub fn back_up_if_due() {
         return;
     }
     glib::spawn_future_local(async move {
-        let mut c = std::process::Command::new("nice");
+        let mut c = iterum_ui::alone::command("nice");
         c.args(["-n", "19", "iterumctl", "backup", "now"]).stdin(std::process::Stdio::null());
         let Ok(Ok(o)) = gio::spawn_blocking(move || c.output()).await else { return };
         if !o.status.success() {
             let why = String::from_utf8_lossy(&o.stderr).trim().to_string();
             let show = [("open", tr("Show"))];
             shell().notes.say("dialog-warning", &tr("The backup didn't work"), &tr(&why), &show, |_| {
-                let mut c = std::process::Command::new("iterum-settings");
+                let mut c = iterum_ui::alone::command("iterum-settings");
                 c.arg("backup");
                 crate::apps::spawn(c);
             });
@@ -92,7 +104,7 @@ fn better_driver() {
         if gio::spawn_blocking(look).await.unwrap_or(false) {
             let show = [("open", tr("Show"))];
             shell().notes.say("video-display", &tr("There is a faster driver for your graphics card"), &tr("Games need it"), &show, |_| {
-                let mut c = std::process::Command::new("iterum-settings");
+                let mut c = iterum_ui::alone::command("iterum-settings");
                 c.arg("drivers");
                 crate::apps::spawn(c);
             });
@@ -153,7 +165,7 @@ impl Watch {
                         &text,
                         &[("open", tr("Show"))],
                         |_| {
-                            let mut c = std::process::Command::new("iterum-settings");
+                            let mut c = iterum_ui::alone::command("iterum-settings");
                             c.arg("storage");
                             crate::apps::spawn(c);
                         },

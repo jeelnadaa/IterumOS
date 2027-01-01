@@ -18,6 +18,7 @@ pub struct Apps {
 
 pub fn spawn(mut c: Command) {
     c.stdin(Stdio::null());
+    iterum_ui::alone::clean(&mut c);
     match c.spawn() {
         Ok(mut child) => drop(std::thread::spawn(move || child.wait())),
         Err(e) => eprintln!("{:?} didn't start: {e}", c.get_program()),
@@ -116,7 +117,7 @@ impl Apps {
     }
 
     pub fn start(&self, app: &DesktopAppInfo) {
-        let context = gtk::gdk::Display::default().map(|d| d.app_launch_context());
+        let context = iterum_ui::alone::launch_context();
         let plain = |line: std::path::PathBuf| {
             // `%U` and the like stand for files. There are none here.
             line.to_string_lossy().split_whitespace().filter(|w| !w.starts_with('%')).collect::<Vec<_>>().join(" ")
@@ -126,13 +127,13 @@ impl Apps {
             // Programs without a window of their own need a terminal around them.
             if let Some(line) = app.commandline() {
                 let line = plain(line);
-                let mut c = Command::new("iterum-terminal");
+                let mut c = iterum_ui::alone::command("iterum-terminal");
                 c.args(["--", "sh", "-c", &line]);
                 spawn(c);
             }
         } else if let Some(c) = own {
             spawn(c);
-        } else if let Err(e) = app.launch(&[], context.as_ref()) {
+        } else if let Err(e) = app.launch(&[], Some(&context)) {
             eprintln!("{} didn't start: {e}", app.name());
         }
         if let Some(id) = app.id() {

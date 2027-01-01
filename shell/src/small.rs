@@ -3,7 +3,6 @@
 //! screens, the level display, and the first start.
 
 use std::cell::{Cell, RefCell};
-use std::process::Command;
 use std::rc::Rc;
 
 use gtk::accessible::Property;
@@ -36,11 +35,11 @@ pub fn run_line(line: &str) {
     let is_link = line.starts_with("http://") || line.starts_with("https://");
     let path = if let Some(r) = line.strip_prefix("~/") { glib::home_dir().join(r) } else { std::path::PathBuf::from(line) };
     let mut c = if is_link || (line.starts_with(['/', '~']) && path.exists() && (path.is_dir() || !is_program(&path))) {
-        let mut c = Command::new("gio");
+        let mut c = iterum_ui::alone::command("gio");
         c.arg("open").arg(if is_link { line.into() } else { path });
         c
     } else {
-        let mut c = Command::new("sh");
+        let mut c = iterum_ui::alone::command("sh");
         c.args(["-c", line]);
         c
     };
@@ -838,7 +837,7 @@ fn from_hyprland() {
         return;
     }
     glib::spawn_future_local(async move {
-        let run = || std::process::Command::new("iterumctl").arg("import-hyprland").output();
+        let run = || iterum_ui::alone::command("iterumctl").arg("import-hyprland").output();
         let Ok(Ok(o)) = gtk::gio::spawn_blocking(run).await else { return };
         let said = String::from_utf8_lossy(&o.stdout).into_owned();
         let (title, text) = if o.status.success() {
@@ -852,7 +851,7 @@ fn from_hyprland() {
         } else {
             (tr("Your Hyprland config couldn't be read"), String::from_utf8_lossy(&o.stderr).lines().last().unwrap_or("").to_string())
         };
-        let _ = std::process::Command::new("notify-send").args(["-i", "preferences-system", &title, &text]).spawn();
+        let _ = iterum_ui::alone::command("notify-send").args(["-i", "preferences-system", &title, &text]).spawn();
     });
 }
 
@@ -868,13 +867,13 @@ fn paste() {
 }
 
 fn systemctl(what: &str) {
-    let mut c = Command::new("systemctl");
+    let mut c = iterum_ui::alone::command("systemctl");
     c.arg(what);
     apps::spawn(c);
 }
 
 pub fn log_out() {
-    let mut c = Command::new("loginctl");
+    let mut c = iterum_ui::alone::command("loginctl");
     c.args(["terminate-session", &std::env::var("XDG_SESSION_ID").unwrap_or_default()]);
     apps::spawn(c);
 }

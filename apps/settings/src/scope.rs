@@ -82,32 +82,36 @@ fn runs(pid: i32) -> bool {
     !stat.rsplit_once(") ").is_some_and(|(_, rest)| rest.starts_with(['Z', 'X']))
 }
 
-/// Closes a program like the user would, so it can still ask about unsaved work, and starts it again.
-fn again(app: &str) -> bool {
-    let tell = |d: Do| Client::connect().and_then(|mut c| c.ask(&Request::Do(d))).is_ok();
+fn tell(d: Do) -> bool {
+    Client::connect().and_then(|mut c| c.ask(&Request::Do(d))).is_ok()
+}
+
+fn wait_for(seconds: u64, done: impl Fn() -> bool) -> bool {
+    let began = Instant::now();
+    while !done() {
+        if began.elapsed() > Duration::from_secs(seconds) {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    true
+}
+
+/// Closes a program like the user would, so it can still ask about unsaved work. Tells which windows it had.
+fn close(app: &str) -> Vec<(u64, Option<i32>)> {
     let open = windows(app);
     for (id, _) in &open {
         tell(Do { action: "close".into(), window: Some(*id), ..Do::default() });
     }
-    // A slow PC needs a while for this, and a program may be saving something.
-    let wait_for = |seconds: u64, done: &dyn Fn() -> bool| {
-        let began = Instant::now();
-        while !done() {
-            if began.elapsed() > Duration::from_secs(seconds) {
-                return false;
-            }
-            std::thread::sleep(Duration::from_millis(50));
-        }
-        true
-    };
-    if !wait_for(15, &|| windows(app).is_empty()) {
-        return false;
-    }
-    // Its last window is gone, but it still runs for a moment. Started now, the new one would ask the old
-    // one to open the window, and wait half a minute for an answer that never comes. Some programs stay
-    // for good, and those have to be asked.
-    let _ = wait_for(8, &|| !open.iter().any(|(_, pid)| pid.is_some_and(runs)));
-    tell(Do { action: "open".into(), app: app.into(), ..Do::default() })
+    open
+}
+
+/// Starts a program that has just lost its last window.
+fn open_again(app: &str, old: &[(u64, Option<i32>)]) {
+    // It still runs for a moment. Started now, the new one would ask the old one to open the window, and wait half a
+    // minute for an answer that never comes. Some programs stay for good, and those have to be asked.
+    let _ = wait_for(8, || !old.iter().any(|(_, pid)| pid.is_some_and(runs)));
+    tell(Do { action: "open".into(), app: app.into(), ..Do::default() });
 }
 
 /// Programs of others read a look of their own only when they start. While one is open, this says so.
@@ -121,10 +125,24 @@ pub fn start_again(live: &Live) -> Option<gtk::ListBoxRow> {
         b.set_sensitive(false);
         let (b, app) = (b.clone(), app.clone());
         glib::spawn_future_local(async move {
-            let done = gio::spawn_blocking(move || again(&app)).await.unwrap_or(false);
+            // Waits in a thread until it has no window any more.
+            let closed = |app: String, seconds| async move {
+                gio::spawn_blocking(move || wait_for(seconds, || windows(&app).is_empty())).await.unwrap_or(false)
+            };
+            let a = app.clone();
+            let old = gio::spawn_blocking(move || close(&a)).await.unwrap_or_default();
+            // A slow PC needs a while for this. Longer, and it probably asks whether to save something. Once that is
+            // answered it starts again all the same.
+            let mut gone = closed(app.clone(), 15).await;
+            if !gone {
+                b.set_label(&tr("Close its windows first"));
+                gone = closed(app.clone(), 120).await;
+            }
+            if gone {
+                let _ = gio::spawn_blocking(move || open_again(&app, &old)).await;
+            }
+            b.set_label(&tr("Start again"));
             b.set_sensitive(true);
-            // It probably asks whether to save something.
-            b.set_label(&if done { tr("Start again") } else { tr("Close its windows first") });
         });
     });
     Some(controls::fact(&tr("This program is open"), &tr("It shows a changed look after it starts again"), &b))

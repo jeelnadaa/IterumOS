@@ -3,7 +3,6 @@
 
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
-use std::process::Command;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -336,7 +335,7 @@ impl Faces {
             b.add_css_class("quiet");
             b.update_property(&[Property::Label(&name)]);
             b.connect_clicked(move |_| {
-                let _ = Command::new("systemctl").arg(what).spawn();
+                let _ = iterum_ui::alone::command("systemctl").arg(what).spawn();
             });
             row.append(&b);
         }

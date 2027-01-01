@@ -6,6 +6,8 @@ screen: the accent, what shines through, and that an open program follows a chan
 
 Run on Linux:  python3 tests/desktop/test_others.py [GROUP]
 """
+import os
+import signal
 import subprocess
 import sys
 import time
@@ -276,6 +278,17 @@ def scopes(check):
         state = lambda: ([(x["id"], x["app"], x["pid"]) for x in d.windows()], old, [n for n in eyes.names() if "tart again" in n or "Close its" in n],  # noqa: E731
                          subprocess.run(["pgrep", "-af", "widget-factory"], capture_output=True, text=True).stdout)
         check(w and not d.window(old), "Settings closes an open program and starts it again", None if w else state())
+        # One that takes long, because it asks whether to save something or the PC is slow: GitHub's machine was.
+        old, pid = w, d.window(w)["pid"]
+        os.kill(pid, signal.SIGSTOP)
+        try:
+            eyes.press("button", "Start again")
+            check(wait(lambda: eyes.all("button", "Close its windows first"), 22), "if it doesn't close, Settings says so", eyes.names("button")[:20])
+            check(d.window(old), "and it is still there")
+        finally:
+            os.kill(pid, signal.SIGCONT)
+        w = wait(lambda: next((x["id"] for x in d.windows() if x["id"] not in (old, mine)), None), 45)
+        check(w and not d.window(old), "once it has closed, it is started again all the same", None if w else state())
         d.do("close", window=mine)
         wait(lambda: not d.window(mine), 4)
         time.sleep(1)

@@ -5,7 +5,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::process::{Child, ChildStdin, Stdio};
 use std::rc::Rc;
 
 use gtk::accessible::Property;
@@ -78,7 +78,7 @@ fn follow() {
     if set.used.is_empty() {
         return;
     }
-    let mut c = Command::new("iterum-runtime");
+    let mut c = iterum_ui::alone::command("iterum-runtime");
     c.stdin(Stdio::piped()).stdout(Stdio::piped());
     let mut child = match c.spawn() {
         Ok(c) => c,
