@@ -28,11 +28,14 @@ install -Dm644 -t "$to/usr/lib/systemd/system" "$files"/systemd/*
 # Avahi only looks for others, and tells nobody about this PC.
 install -Dm644 -t "$to/usr/lib/systemd/system/avahi-daemon.service.d" "$files/avahi/iterum.conf"
 install -Dm644 -t "$to/usr/lib/systemd/system/earlyoom.service.d" "$files/earlyoom/iterum.conf"
-install -Dm644 -t "$to/usr/lib/systemd/system/plymouth-quit.service.d" "$files/plymouth/iterum.conf"
+install -Dm644 -t "$to/usr/lib/systemd/system/plymouth-quit.service.d" "$files/plymouth/quit.conf"
+install -Dm644 -t "$to/usr/lib/systemd/system/plymouth-quit-wait.service.d" "$files/plymouth/wait.conf"
 install -Dm644 -t "$to/etc/systemd/system" "$files/login/systemd-user-sessions.service"
 # The Rust version of sudo answers to the usual names. The other one stays for packages that ask for it.
 mkdir -p "$to/usr/local/bin"
 for p in sudo sudoedit visudo; do ln -sfn "/usr/bin/$p-rs" "$to/usr/local/bin/$p"; done
+# What AppArmor has to allow in addition to its own rules.
+install -Dm644 -t "$to/etc/apparmor.d/local" "$files"/apparmor/*
 install -Dm644 "$files/avahi/avahi-daemon.conf" "$to/usr/share/iterum/avahi-daemon.conf"
 install -Dm644 -t "$to/usr/lib/systemd/system-preset" "$files"/presets/*.preset
 install -Dm644 -t "$to/usr/share/polkit-1/actions" "$files"/polkit/*.policy

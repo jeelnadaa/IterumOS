@@ -624,6 +624,8 @@ e = lambda t: t.replace("\\", "\\\\").replace(":", "\\:")
 if "device" in a and "TYPE,STATE,CONNECTION" in a:
     wifi = "Iterum Hotspot" if s["up"] else s["on"]
     print(f"wifi:{'connected' if wifi else 'disconnected'}:{e(wifi)}\nethernet:unavailable:\nloopback:connected (externally):lo")
+elif "DEVICE,TYPE,CONNECTION" in a:
+    print(f"wlan0:wifi:{'Iterum Hotspot' if s['up'] else e(s['on'] or '')}")
 elif a[:3] == ["-t", "radio", "wifi"]:
     print(s["wifi"])
 elif a[:2] == ["radio", "wifi"]:

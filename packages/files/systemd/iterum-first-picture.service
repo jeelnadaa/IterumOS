@@ -1,0 +1,13 @@
+[Unit]
+Description=End the start animation when the desktop has its first picture
+Documentation=https://github.com/jeelnadaa/IterumOS
+After=plymouth-quit.service
+ConditionPathExists=/run/plymouth/pid
+
+[Service]
+Type=oneshot
+# At the latest after 20 seconds, so that a console can be seen when the desktop doesn't start.
+ExecStart=/usr/bin/bash -c 'for i in {1..200}; do compgen -G "/run/user/*/iterum.first-picture" > /dev/null && break; sleep 0.1; done; plymouth quit --retain-splash'
+
+[Install]
+WantedBy=multi-user.target

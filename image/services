@@ -7,3 +7,4 @@ systemd-timesyncd.service sysinit.target
 greetd.service graphical.target
 greetd.service -display-manager.service
 upower.service graphical.target
+iterum-first-picture.service multi-user.target

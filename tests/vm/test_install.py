@@ -33,7 +33,10 @@ class Bench:
         subprocess.run(["truncate", "-s", size, self.disk], check=True)
 
     def start(self, from_usb):
-        return VM(iso=self.iso if from_usb else None, disk=f"{self.disk},format=raw", uefi=self.uefi, secure=self.secure, memory=2560, firmware_vars=self.dir / "vars.fd" if self.uefi else None,
+        # The PC remembers the system that was installed and starts it first. Somebody who wants the stick picks it
+        # with a key. Here that is a PC without a memory.
+        memory = "stick.fd" if from_usb and (self.dir / "vars.fd").exists() else "vars.fd"
+        return VM(iso=self.iso if from_usb else None, disk=f"{self.disk},format=raw", uefi=self.uefi, secure=self.secure, memory=2560, firmware_vars=self.dir / memory if self.uefi else None,
                   picture=self.out / f"failed-{self.name}.png")
 
     def close(self):
@@ -93,6 +96,8 @@ def usual(vm, check):
     check("apparmor" in run("cat /sys/kernel/security/lsm") and int(run("wc -l < /sys/kernel/security/apparmor/profiles") or 0) > 20, "AppArmor limits what programs may touch", run("cat /sys/kernel/security/lsm"))
     check("full" in run("cat /sys/kernel/debug/sched/preempt 2>/dev/null || (mount -t debugfs none /sys/kernel/debug; cat /sys/kernel/debug/sched/preempt)").replace("(full)", "full") and "preempt=full" in run("cat /proc/cmdline"), "the kernel lets go of long work at once")
     check(run("systemctl is-active earlyoom") == "active", "something watches the memory")
+    denied = run("journalctl -b -k --no-pager -o cat | grep 'apparmor=\"DENIED\"' | grep -oE '(profile|name|requested_mask)=\"[^\"]*\"' | paste -d' ' - - - | sort | uniq -c")
+    check(not denied, "AppArmor stops nothing that belongs to a usual start", denied)
     check(run("test -e /etc/sudoers.d/live; echo $?") == "1", "the live system's open door is gone")
     check(run("pacman -Q mkinitcpio-archiso; echo $?").endswith("1"), "and its tools too")
     check(run("grep -c iterum /home/ada/.config/iterum/keyboard.kdl; echo ok").endswith("ok") and "us" in run("cat /home/ada/.config/iterum/keyboard.kdl"), "the keyboard layout is set for the desktop")

@@ -211,7 +211,7 @@ def locking(vm, d, out):
 
     def takes_letters():
         """The field for the password has a bright ring as soon as it does."""
-        im = vm.screenshot().crop((vm.size[0] // 2 - 200, vm.size[1] // 2, vm.size[0] // 2 + 200, vm.size[1]))
+        im = vm.screenshot().crop((vm.size[0] // 2, vm.size[1] // 2, *vm.size))
         return sum(all(abs(a - b) <= 12 for a, b in zip(p, (116, 184, 255))) for p in im.get_flattened_data()) > 400
 
     w = d.terminal("Secret")["id"]

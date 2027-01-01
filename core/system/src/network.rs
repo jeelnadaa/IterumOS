@@ -116,6 +116,14 @@ pub struct Wifi {
     pub active: bool,
 }
 
+/// The Wi-Fi card that is free, when another one serves our hotspot. Joining with that one would close it.
+fn free_card() -> Option<String> {
+    let all = ask(&["-t", "-f", "DEVICE,TYPE,CONNECTION", "device"]);
+    let cards: Vec<Vec<String>> = all.lines().map(fields).filter(|f| f.len() == 3 && f[1] == "wifi").collect();
+    let serves = cards.iter().any(|c| c[2] == HOTSPOT);
+    cards.into_iter().find(|c| c[2] != HOTSPOT).map(|c| c[0].clone()).filter(|_| serves)
+}
+
 fn parse_wifi(line: &str) -> Option<Wifi> {
     let f = fields(line);
     let [active, strength, security, name] = f.as_slice() else { return None };
@@ -130,7 +138,13 @@ fn parse_wifi(line: &str) -> Option<Wifi> {
 /// The Wi-Fi networks around, the one in use first, then the strongest.
 pub fn scan() -> Vec<Wifi> {
     let mut all: Vec<Wifi> = Vec::new();
-    let list = ask(&["-t", "-f", "IN-USE,SIGNAL,SECURITY,SSID", "device", "wifi", "list", "--rescan", "auto"]);
+    let mut args = vec!["-t", "-f", "IN-USE,SIGNAL,SECURITY,SSID", "device", "wifi", "list", "--rescan", "auto"];
+    // The card of our own hotspot only sees itself.
+    let card = free_card();
+    if let Some(c) = &card {
+        args.extend(["ifname", c]);
+    }
+    let list = ask(&args);
     for w in list.lines().filter_map(parse_wifi) {
         // One network often has several transmitters.
         match all.iter_mut().find(|a| a.name == w.name) {
@@ -150,6 +164,10 @@ pub fn join(name: &str, password: &str, hidden: bool) -> Done {
     let mut args = vec!["--wait", "25", "--ask", "device", "wifi", "connect", name];
     if hidden {
         args.extend(["hidden", "yes"]);
+    }
+    let card = free_card();
+    if let Some(c) = &card {
+        args.extend(["ifname", c]);
     }
     nmcli(&args, Some(password)).map(drop)
 }

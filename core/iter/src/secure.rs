@@ -121,7 +121,8 @@ pub fn turn_on(root: &Root, ask: bool) -> Done<String> {
         args.push("--noconfirm");
     }
     args.extend(["sbctl", "systemd-ukify"]);
-    if run("ukify", &["--version"]).is_err() || run("sbctl", &["--version"]).is_err() {
+    // Both come with the image. Asking for them without need would fail on a PC without a network.
+    if ["/usr/bin/ukify", "/usr/bin/sbctl"].iter().any(|p| !root.at(p).exists()) {
         show("pacman", &args)?;
     }
     if !root.at("/var/lib/sbctl/keys/db/db.key").exists() {

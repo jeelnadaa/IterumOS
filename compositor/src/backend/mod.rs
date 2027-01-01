@@ -111,6 +111,9 @@ impl State {
         if matches!(drawn, Drawn::Sent | Drawn::Shown) {
             self.speeds.frame(began.elapsed(), wait);
             // In a window on another desktop, that one sets the pace, which says nothing about this PC.
+            if matches!(drawn, Drawn::Sent) && !std::mem::replace(&mut self.seen, true) {
+                self.first_picture();
+            }
             if matches!(drawn, Drawn::Sent) && self.fit.picture(began, wait, moving) {
                 self.fit_changed();
             }

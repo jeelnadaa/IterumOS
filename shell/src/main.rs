@@ -81,6 +81,9 @@ pub fn shell() -> Rc<Shell> {
 }
 
 fn main() -> glib::ExitCode {
+    // The portal is for programs in a sandbox. Only asking it for settings would start it, and the bar knows them
+    // better. That saves 24 MB until a program really needs it.
+    gtk::disable_portals();
     let app = gtk::Application::builder().application_id("org.iterum.Shell").flags(gio::ApplicationFlags::NON_UNIQUE).build();
     app.connect_startup(|app| {
         let live = iterum_ui::start("org.iterum.Shell");

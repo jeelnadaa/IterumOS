@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Our settings for it, which tell nobody about this PC.
+/usr/share/iterum/avahi-daemon.conf r,

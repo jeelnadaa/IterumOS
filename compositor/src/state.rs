@@ -291,6 +291,8 @@ pub struct Lock {
 
 pub struct State {
     pub running: bool,
+    /// A screen has shown a picture.
+    pub seen: bool,
     /// It ends because it can't go on, not because somebody wants it.
     pub failed: bool,
     pub handle: LoopHandle<'static, State>,
@@ -477,6 +479,7 @@ impl State {
         let count = set.desktops.count;
         let mut state = Self {
             running: true,
+            seen: false,
             failed: false,
             repeat: KeyRepeat::new(handle.clone()),
             handle,
@@ -581,6 +584,15 @@ impl State {
         self.idle_reset();
         self.idle_check();
         self.happened(Event::Login, None);
+    }
+
+    /// Tells the start animation that it can end, see `iterum-first-picture.service`.
+    pub fn first_picture(&self) {
+        if let Some(d) = std::env::var_os("XDG_RUNTIME_DIR")
+            && let Err(e) = std::fs::write(std::path::Path::new(&d).join("iterum.first-picture"), "")
+        {
+            warn!("The start animation isn't told that the desktop is there: {e}");
+        }
     }
 
     pub fn set_environment(&self, c: &mut Command) {

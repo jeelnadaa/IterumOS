@@ -1,6 +1,7 @@
 # What runs on IterumOS. Everything here that is off either does nothing on a
 # desktop or does what another program already does, and costs memory and time.
 enable greetd.service
+enable iterum-first-picture.service
 enable iterum-firewall.service
 # Limits what single programs may touch. It does nothing where the kernel wasn't started with it.
 enable apparmor.service
