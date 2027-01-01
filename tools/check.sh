@@ -24,6 +24,7 @@ if [ "${1:-}" != --quick ]; then
   step "The programs" python3 tests/desktop/test_apps.py
   step "Speakers and microphones" python3 tests/system/test_sound.py "${CARGO_TARGET_DIR:-target}/debug"
   step "The package" python3 tests/system/test_package.py "${CARGO_TARGET_DIR:-target}/debug"
+  step "Whether a start was good" python3 tests/system/test_started_well.py
   step "The firewall" python3 tests/system/test_firewall.py "${CARGO_TARGET_DIR:-target}/debug"
   step "Pictures of the approved designs" python3 tests/desktop/test_pictures.py
   step "Settings as a screen reader uses it" python3 tests/ui/test_settings.py "${CARGO_TARGET_DIR:-target}/debug"

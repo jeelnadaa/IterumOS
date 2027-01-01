@@ -11,7 +11,7 @@ FailureAction=reboot
 Type=oneshot
 RemainAfterExit=yes
 TimeoutStartSec=90
-ExecStart=/usr/bin/bash -c 'until compgen -G "/run/user/*/iterum.wayland-*.sock" > /dev/null; do sleep 0.5; done; sleep 5; compgen -G "/run/user/*/iterum.wayland-*.sock" > /dev/null'
+ExecStart=/usr/bin/iterum-started-well
 
 [Install]
 RequiredBy=boot-complete.target

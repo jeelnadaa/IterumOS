@@ -1,0 +1,27 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Waits until a desktop or the login screen has been there for five seconds without a break. Run once after a change
+# of the system by iterum-started-well.service. If this never ends, the PC goes back to the system before.
+#   iterum-started-well [FOLDER] [SECONDS]
+#
+# It has to be the same one all the time. While somebody logs in there is none for a moment: that is no failure, but
+# the five seconds begin again with the new desktop. One that ends again and again never gets that far.
+folder=${1:-/run/user}
+seconds=${2:-5}
+
+now() {
+  for s in "$folder"/*/iterum.wayland-*.sock; do
+    # A new one in the same place has another number.
+    [ -e "$s" ] && stat -c '%n %i %y' "$s"
+  done
+}
+
+while :; do
+  before=$(now)
+  if [ -z "$before" ]; then
+    sleep 0.2
+    continue
+  fi
+  sleep "$seconds"
+  now | grep -qxF "$before" && exit 0
+done

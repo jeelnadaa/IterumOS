@@ -3,6 +3,7 @@
 
 Run on Linux:  python3 tests/vm/test_secure_boot.py FILE.iso [OUTPUT FOLDER]
 """
+import subprocess
 import sys
 import time
 import traceback
@@ -77,10 +78,12 @@ def main(iso, out):
             except VMError:
                 pass
             # When the start menu may not start it, the PC restarts, which ends the virtual machine. That is no crash.
-            if vm.process.poll() is None:
-                vm.screenshot(out / "refused.png")
-            else:
+            # It hangs up a moment before it has really ended.
+            try:
+                vm.wait_stopped(5)
                 check(vm.process.returncode == 0, "it restarts instead", vm.process.returncode)
+            except subprocess.TimeoutExpired:
+                vm.screenshot(out / "refused.png")
             how = vm.run("iter started") if started else ""
             check(not started or "snapshot" in how, "a changed file isn't started", how)
     except Exception:

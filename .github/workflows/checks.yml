@@ -87,7 +87,7 @@ jobs:
         include:
           - part: windows
             what: Windows, everyday habits, sound and the firewall
-            tests: tests/desktop/test_windows.py tests/desktop/test_habits.py tests/system/test_sound.py tests/system/test_firewall.py tests/system/test_package.py
+            tests: tests/desktop/test_windows.py tests/desktop/test_habits.py tests/system/test_sound.py tests/system/test_firewall.py tests/system/test_package.py tests/system/test_started_well.py
           - part: shell
             what: The taskbar, menus and notifications
             tests: tests/desktop/test_shell.py
