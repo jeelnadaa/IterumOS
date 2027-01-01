@@ -29,6 +29,10 @@ if len(sys.argv) < 3:
 if sys.argv[2] not in PARTS:
     sys.exit(f"There is no part {sys.argv[2]}. There are: {', '.join(PARTS)}")
 
+# In a container, as at GitHub, nobody can tell gvfs about drives, and it warns about that in every program. A PC always
+# has this, so there the warning still counts.
+if not os.path.exists(os.environ.get("DBUS_SYSTEM_BUS_ADDRESS", "unix:path=/run/dbus/system_bus_socket").split("path=")[-1].split(",")[0]):
+    os.environ["GVFS_REMOTE_VOLUME_MONITOR_IGNORE"] = "1"
 inside_session()
 sys.path.insert(0, str(ROOT / "tests/vm"))
 BIN = Path(sys.argv[1] if len(sys.argv) > 1 else os.environ.get("CARGO_TARGET_DIR", ROOT / "target") + "/debug")
