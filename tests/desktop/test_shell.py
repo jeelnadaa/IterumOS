@@ -143,8 +143,9 @@ def start_menu(check):
         time.sleep(0.5)
         check("menu-start" not in d.panels(), "Win+Left doesn't open it")
 
+        # Many, because a machine shared with others, as at GitHub, is slow for seconds at a time.
         times = []
-        for _ in range(5):
+        for _ in range(15):
             began = time.monotonic()
             d.do("start-menu")
             wait(lambda: "menu-start" in d.panels(), 2, 0.002)
@@ -152,7 +153,7 @@ def start_menu(check):
             d.keys("Escape")
             check(d.closes("menu-start"), "Esc closes it") if len(times) == 1 else d.closes("menu-start")
             time.sleep(0.3)
-        check(sorted(times)[2] < 150, "it opens quickly, even in the slow test build", f"{sorted(times)[2]:.0f} ms")
+        check(sorted(times)[7] < 150, "it opens quickly, even in the slow test build", [round(t) for t in times])
         check(wait(lambda: d.focused() == w), "the window gets the keyboard back")
 
         # Without any pause: what is typed while the menu still opens belongs to it.

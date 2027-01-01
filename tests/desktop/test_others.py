@@ -45,7 +45,9 @@ class Others(Desktop):
 
     def __init__(self, design, extra=""):
         self.design = design
-        super().__init__(self.text(extra), shell=True, size=(1440, 900), env={"ITERUM_NO_WELCOME": "1", "GSETTINGS_BACKEND": "dconf"})
+        # GTK's demo has a video on one page, and its player can keep it from ending. Here only the look counts.
+        env = {"ITERUM_NO_WELCOME": "1", "GSETTINGS_BACKEND": "dconf", "GTK_MEDIA": "none"}
+        super().__init__(self.text(extra), shell=True, size=(1440, 900), env=env)
 
     def text(self, extra=""):
         return f'theme {{ base "{self.design}"; {extra} }}\n'
@@ -291,7 +293,8 @@ def scopes(check):
                 two = stat()
                 used = sum(int(two[i]) - int(one[i]) for i in (11, 12))
                 waits = sorted({f"{(t / 'comm').read_text().strip()}:{(t / 'wchan').read_text()}" for t in Path(f"/proc/{pid}/task").iterdir()})
-                return f"{two[0]}, {used} % of a processor, {waits}"
+                main = Path(f"/proc/{pid}/task/{pid}/wchan").read_text()
+                return f"{two[0]}, {used} % of a processor, the main thread in {main}, {waits}"
             except OSError as e:
                 return repr(e)
         state = lambda: ([(x["id"], x["app"], x["pid"]) for x in d.windows()], old, [n for n in eyes.names() if "tart again" in n or "Close its" in n],  # noqa: E731

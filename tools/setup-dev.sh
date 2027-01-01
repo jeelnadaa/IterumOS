@@ -41,7 +41,7 @@ build=(
   libinput seatd libxkbcommon libdisplay-info mesa wayland-protocols pixman systemd-libs
   xorg-server-xvfb xorg-xwayland xdotool xorg-xeyes weston foot wtype grim wl-clipboard pipewire pipewire-audio pipewire-pulse wireplumber
   at-spi2-core bubblewrap nftables iproute2 cups ghostscript wf-recorder ffmpeg restic dbus ttf-dejavu inter-font papirus-icon-theme firefox xwayland-satellite
-  adw-gtk-theme qt6ct qt6-wayland kvantum dconf gtk3-demos gtk4-demos libadwaita-demos
+  adw-gtk-theme qt6ct qt6-wayland kvantum dconf gvfs gtk3-demos gtk4-demos libadwaita-demos
 )
 machines=(
   archiso squashfs-tools qemu-system-x86 qemu-img qemu-hw-display-virtio-gpu
