@@ -540,7 +540,7 @@ Everything Hyprland lets a user change about windows, input and screens can be c
 | Tabbed groups | Join windows into tabs, tab bar look, lock a group | `tiling.kdl` |
 | Animations | On or off, speed, curve and style for each action: open, close, move, desktop change, fade, border, panels. Own Bézier and spring curves | `animations.kdl` |
 | Shortcuts | Any key, mouse button, wheel or lid switch. On press, on release, long press, repeat, while locked, pass through to the app, and shortcut modes ("submaps") | `shortcuts.kdl` |
-| Gestures | Swipe and pinch, by finger count and direction, to any action | `gestures.kdl` |
+| Gestures | Swipe and pinch, by finger count and direction, to any action. A swipe to another desktop takes it along with the fingers: let go too early it goes back, and a short flick is enough | `gestures.kdl` |
 | Input | Keyboard layouts and options, repeat, mouse and touchpad speed and scrolling, focus follows mouse, **per device** | `input.kdl` |
 | Screens | Resolution, refresh rate, scale, rotation, position, mirroring, variable refresh rate, reserved space | `screens.kdl` |
 | Window rules | Match by app, title, state or tag, then set position, size, desktop, opacity, border, floating, focus, sharing and more | `rules.kdl` |
@@ -1143,10 +1143,14 @@ And what it doesn't say it can do, which the free ones or we have: a word to wak
 #### How it is used
 
 - **Start:** hold a key and talk, press it once to go on talking, or type into the search box. Saying "Kuroko" can wake it: off by default, and always heard on this PC only.
+- **Holding the key** makes a pause mean nothing: it listens until the key is let go. A short press starts it, and then a pause ends it.
+- **Routines:** after something went well, "remember this as Work time" keeps the steps under that name, and "work time" does them again without a model. They are in the settings like everything else. What was asked about the first time is asked about every time, because something else may be on the screen.
+- **Forms** are filled in by the names of their fields. It knows what stands in a field, puts a new text in the place of the old one, and never reads or writes passwords. It writes only once the field really has the keyboard.
 - **Talking over it** stops it at once. "No, the other one" is enough; it knows what it was doing.
 - **You see what it does.** A frame marks what it works on, and a short line says the next step. `Esc`, or taking the mouse, stops it.
 - **It answers** by voice, in writing or not at all, as you like.
-- **In the background** it can work on a hidden desktop of its own, and says when it is finished or needs you. Your mouse and keyboard stay yours.
+- **In the background** it can work on a hidden desktop of its own, and says when it is finished or needs you. Your mouse and keyboard stay yours: it has a second seat there, as if somebody else sat at this PC, so two windows can have a keyboard at the same time.
+- **In real time** it talks with models that hear and speak at once: the sound of the microphone and a new picture of the window in use go to the service as they come, and words, sound and steps come back at the same time.
 - **For people who can't use their hands or can't see,** it is a full way to use the PC: everything can be reached by voice, numbers can be shown on everything that can be clicked, and it works together with the screen reader.
 
 #### How it acts
@@ -1223,7 +1227,7 @@ Every part has the choice, and they can be mixed, such as hearing on this PC and
 - Models come with their licence, size and checksum from a list like the one for add-ons. They run in a process of their own, without network, and leave the memory when they aren't used.
 - **Programs that already run models** on this PC or in the house, such as Ollama, llama.cpp, LM Studio or vLLM, are found or entered by address.
 - **If the cloud doesn't answer,** the part on this PC takes over, if the user allowed that. It never goes the other way by itself.
-- **"Only on this PC"** is one switch. Then the firewall lets nothing of the assistant out, and a test proves it.
+- **"Only on this PC"** is one switch. Then the service runs in a network of its own that has nothing in it, which the kernel enforces. A small second process is the only door, and lets it reach models on this PC and nothing else. A test proves it.
 
 **Hearing is built with Vosk** (Apache-2.0): a small model for each language, 40 to 46 MB, fetched only when somebody switches listening on. Two recognizers hear the same sound. One is told all known sentences and the names of the programs before, so it is sure about those, and the other one knows all words and hears names, searches and texts. The process that hears has no network at all, and is there only while it listens and a minute longer.
 

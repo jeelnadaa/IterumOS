@@ -12,7 +12,7 @@ use iterum_schema::Choice;
 use iterum_system::own_look;
 use tracing::warn;
 
-use crate::anim::{Tween, play};
+use crate::anim::{Slide, Tween, play};
 use crate::geometry::{Dir, Zone};
 use crate::layout::Arrangement;
 use crate::rules::desktop_number;
@@ -279,7 +279,7 @@ impl State {
                     "next" | "previous" => self.cycle(to == "next"),
                     _ => match (id, dir) {
                         (Some(id), Some(dir)) => {
-                            let hit = self.beside(id, dir);
+                            let hit = self.beside(id, dir).or_else(|| self.around(id, dir));
                             if hit.is_none()
                                 && let Some(s) = self.find_screen(to, &screen)
                             {
@@ -346,6 +346,11 @@ impl State {
             }
             A::Snap => match (dir, Zone::parse(to)) {
                 (Some(dir), _) => self.snap_arrow(id, dir),
+                // In a layout there are no halves, only a place further on.
+                _ if w.tiled() && matches!(to, "left-half" | "right-half") => {
+                    self.snap_arrow(id, if to == "left-half" { Dir::Left } else { Dir::Right });
+                }
+                // Nothing is offered for the other half: that would take the keyboard from whoever goes on at once.
                 (None, Some(z)) => self.set_place(id, Place::Snapped(z)),
                 _ => {}
             },
@@ -447,8 +452,12 @@ impl State {
                 self.arrange_here();
             }
             A::ColumnWidth => {
+                let settings = self.layout_settings(w.desktop);
                 if let Some(a) = self.layout_here() {
-                    a.column_width(id, d.amount);
+                    match to {
+                        "next" | "previous" => a.next_width(id, to == "previous", &settings),
+                        _ => a.column_width(id, d.amount),
+                    }
                 }
                 self.arrange_here();
             }
@@ -481,8 +490,10 @@ impl State {
                 }
             }
             A::MoveOutOfTabs => {
+                let others = w.tabs.and_then(|t| self.tab_sets.get(&t)).map(|t| t.members.clone()).unwrap_or_default();
                 self.leave_tabs(id);
-                self.focus(id);
+                let stays = others.into_iter().find(|o| *o != id && self.win(*o).is_some_and(|w| self.is_visible(w)));
+                self.focus(stays.filter(|_| !self.set.tabs.focus_taken_out).unwrap_or(id));
             }
             A::LockTabs => {
                 if let Some(t) = w.tabs.and_then(|t| self.tab_sets.get_mut(&t)) {
@@ -534,6 +545,14 @@ impl State {
         windows.chain(self.screens.iter().map(|s| s.desktop)).max().unwrap_or(1)
     }
 
+    /// Which way the desktop goes that makes room for another one.
+    pub fn way_to(&self, now: u32, n: u32) -> i32 {
+        let way = if n > now { 1 } else { -1 };
+        // From the last one on to the first, or back from the first to the last.
+        let around = self.set.desktops.go_around && self.desktop_count > 2 && now.abs_diff(n) == self.desktop_count - 1;
+        if around { -way } else { way }
+    }
+
     pub fn go_to_desktop(&mut self, wanted: u32, screen: &str) {
         let now = self.screen(screen).map_or(1, |s| s.desktop);
         let mut n = wanted;
@@ -547,14 +566,17 @@ impl State {
         self.desktop_count = self.desktop_count.max(n);
         // A desktop that belongs to one screen is shown there.
         let home = self.desktop_rule(n).screen.filter(|s| self.screen(s).is_some());
-        let way = if n > now { 1 } else { -1 };
+        let way = self.way_to(now, n);
         let time = self.now();
         let t = play(Moment::Desktop, &self.set.animations, self.no_movement()).map(|p| Tween::new(time, p));
         for s in &mut self.screens {
             // All screens change together, as in Windows, unless a desktop has its own screen.
             if home.as_ref().is_none_or(|h| *h == s.name) && s.desktop != n {
-                s.slide = t.map(|t| (s.desktop, way, t));
+                s.slide = t.map(|t| Slide { other: s.desktop, way, style: t.play().style, from: 0.0, tween: Some(t) });
                 s.desktop = n;
+                if self.set.desktops.close_hidden {
+                    s.hidden = None;
+                }
             }
         }
         let screen = home.unwrap_or_else(|| screen.to_string());

@@ -11,7 +11,7 @@ use smithay::reexports::wayland_server::backend::GlobalId;
 use smithay::utils::{Logical, Point, Transform};
 use tracing::info;
 
-use crate::anim::Tween;
+use crate::anim::{Slide, Tween};
 use crate::geometry::{Dir, Rect, nearest, rect};
 use crate::state::State;
 
@@ -36,8 +36,8 @@ pub struct Screen {
     /// The hidden desktop that lies over this screen now.
     pub hidden: Option<String>,
     pub redraw: Redraw,
-    /// The desktop that is sliding away, and which way it goes.
-    pub slide: Option<(u32, i32, Tween)>,
+    /// The desktop that is sliding away, or held by fingers on the touchpad.
+    pub slide: Option<Slide>,
     /// The hidden desktop sliding in, or out when false.
     pub hidden_slide: Option<(String, bool, Tween)>,
     /// What programs see of it. Without it they don't know the screen.

@@ -68,6 +68,14 @@ def snapping(check):
         d.keys("super+Down", "super+Right")
         d.settle()
         check(near(box(w()), free), "Win+Down and Win+Right bring its own size back", f"{free} and {box(w())}")
+        d.do("snap", to="left")
+        d.settle()
+        d.do("snap", to="right-half")
+        d.settle()
+        check(near(box(w()), (W / 2, 0, W / 2, H)), "asked for the right half, it goes there from the left one too", box(w()))
+        d.keys("super+Left")
+        d.settle()
+        check(near(box(w()), free), "and the key still goes back to its own size first", box(w()))
         d.keys("super+Up")
         d.settle()
         check(w()["maximized"] and near(box(w()), (0, 0, W, H)), "Win+Up maximizes", box(w()))
@@ -175,6 +183,38 @@ def focus(check):
         d.keys("Return")
         check(wait(lambda: note.read_text().endswith("x\n") and note.read_text().count("\n") == 2), "keys of a shortcut don't reach the program", repr(note.read_text()))
         d.do("close", window=t["id"])
+
+
+
+def under_the_mouse(check):
+    """A window that opens, moves or closes under a mouse that rests: what is there now gets the click, and not what was there."""
+    with Desktop() as d:
+        log = lambda n: d.home / n  # noqa: E731
+        # Asks the terminal for clicks, and writes down what comes.
+        def listens(n):
+            return ["sh", "-c", f"stty raw -echo; printf '\\033[?1000h'; cat > {log(n)}"]
+        clicks = lambda n: log(n).read_bytes().count(b"\x1b[M ") if log(n).exists() else 0  # noqa: E731
+        d.move(600, 400)
+        d.open("foot", "--title=A", "--window-size-pixels=700x500", *listens("a"))
+        a = d.focused()
+        wait(lambda: log("a").exists() and d.pointer_in(a))
+        time.sleep(0.5)
+        d.xdo("click", "1")
+        check(wait(lambda: clicks("a") == 1, 3), "a click reaches a window that opened under the mouse", clicks("a"))
+        d.open("foot", "--title=B", "--window-size-pixels=700x500", *listens("b"))
+        b = d.focused()
+        wait(lambda: log("b").exists() and d.pointer_in(b))
+        time.sleep(0.5)
+        d.xdo("click", "1")
+        check(wait(lambda: clicks("b") == 1, 3) and clicks("a") == 1, "and the one that opened on top of it", (clicks("a"), clicks("b")))
+        d.do("close")
+        wait(lambda: not d.window(b))
+        time.sleep(0.5)
+        d.xdo("click", "1")
+        check(wait(lambda: clicks("a") == 2, 3), "and the one below when that is closed", clicks("a"))
+        d.xdo("click", "4")
+        # One notch is several lines, and so several events.
+        check(wait(lambda: log("a").read_bytes().count(b"\x1b[M`") > 0, 3), "the wheel works there too", log("a").read_bytes()[-12:])
 
 
 def desktops(check):
@@ -678,7 +718,163 @@ def firefox(check):
         check(wait(lambda: d.window(w["id"]) is None, 10), "and closes")
 
 
-GROUPS = [promises, swallowing, glass, edges, titled, snapping, slow_program, overlapping, focus, desktops, tiling, rules, programs, firefox]
+
+def tabs_and_strips(check):
+    """What people who come from Hyprland set up: tabs with gaps and lines, windows dropped onto tabs, strips and desktops that go round."""
+    config = """tabs { height 24; gap 10; gap-below 6; radius 8; line 4; place "last"; active "#FF0000"; inactive "#0000FF"; }
+windows { border-width 0; }
+title-bar { enabled #false; }
+animations { enabled #false; }
+"""
+    with Desktop(config) as d:
+        a, b, c = (d.terminal(n, size=(500, 300))["id"] for n in "ABC")
+        place = lambda i: d.window(i)  # noqa: E731
+        d.do("move", window=c, to="700,420")
+        d.do("focus", window=a)
+        d.do("move", window=a, to="60,60")
+        d.do("toggle-tabs", window=a)
+        d.settle()
+        both = [w for w in d.windows() if w["tabs"]]
+        check(len(both) == 2, "two windows are joined into tabs", [w["title"] for w in both])
+        shown = next(w for w in both if w["visible"])
+        im = d.picture(OUT / "tabs-set-up.png")
+        left, top, width = shown["x"], shown["y"] + 0, shown["width"]
+        # The row of tabs is above the window, with six pixels between them. Each tab is half as wide, less the gap.
+        y = top + 3
+        row = [im.getpixel((left + x, y + 10)) for x in range(width)]
+        blue = [x for x, p in enumerate(row) if p[2] > 150 and p[0] < 90]
+        gap = [x for x in range(width // 2 - 4, width // 2 + 4) if x not in blue]
+        check(len(blue) > width * 0.6 and gap, "with a gap between the tabs", (len(blue), width, row[width // 2]))
+        line = [im.getpixel((left + width // 4, y + k)) for k in range(0, 26)] + [im.getpixel((left + width * 3 // 4, y + k)) for k in range(0, 26)]
+        check(2 <= sum(p[0] > 200 and p[2] < 60 for p in line) <= 5, "and a line below the current one", [p for p in line if p[0] > 150])
+
+        # Another window is dragged onto the tabs.
+        w = place(c)
+        d.do("focus", window=c)
+        d.xdo("keydown", "super")
+        d.drag((w["x"] + 200, w["y"] + 150), (left + 60, top + 12))
+        d.xdo("keyup", "super")
+        d.settle()
+        check(wait(lambda: len([w for w in d.windows() if w["tabs"]]) == 3, 3), "a window dropped on the tabs joins them", [(w["title"], w["tabs"]) for w in d.windows()])
+        d.configure(config.replace("place", "focus-taken-out #false; place"))
+        d.do("move-out-of-tabs", window=c)
+        check(wait(lambda: not place(c)["tabs"] and d.focused() in (a, b), 3), "taken out again, the tabs keep the focus if one likes", d.focused())
+
+    with Desktop("tiling { layout \"scrolling\"; }\nscrolling { column-width 0.5; wrap-focus #true; wrap-columns #true; widths \"0.25 0.75\"; }\nanimations { enabled #false; }\n") as d:
+        a, b, c = (d.terminal(n)["id"] for n in "ABC")
+        d.do("focus", to="right")
+        check(wait(lambda: d.focused() == a, 2), "on a strip that is a ring, right of the last one is the first", d.focused())
+        d.do("focus", to="left")
+        check(wait(lambda: d.focused() == c, 2), "and the other way round", d.focused())
+        before = d.window(c)["width"]
+        d.do("column-width", to="next")
+        d.settle()
+        check(d.window(c)["width"] > before * 1.4, "a key goes through the widths of the list", (before, d.window(c)["width"]))
+        d.configure("tiling { layout \"scrolling\"; }\nscrolling { direction \"down\"; }\n")
+        d.settle()
+        check(wait(lambda: d.window(b)["x"] == d.window(c)["x"] and d.window(b)["y"] < d.window(c)["y"], 3), "the strip can run down", [box(w) for w in d.windows()])
+
+    for round in (False, True):
+        config = f"desktops {{ count 3; wrap #true; gap 100; go-around #{str(round).lower()}; }}\nanimations {{\n    animation \"desktop\" style=\"slide-horizontal\" duration=3000 curve=\"linear\"\n}}\n"
+        with Desktop(config) as d:
+            d.open("foot", "--title=A", "--window-size-pixels=1200x700", "-o", "colors-dark.background=00b400", "cat")
+            d.do("desktop", to="3")
+            time.sleep(3.4)
+            d.do("desktop", to="next")
+            time.sleep(1.2)
+            im = d.picture(OUT / f"around-{round}.png")
+            at = [x for x in range(0, W, 8) if im.getpixel((x, 400))[1] > 150 and max(im.getpixel((x, 400))[::2]) < 90]
+            middle = sum(at) / len(at) if at else None
+            check(middle is not None and (middle > W / 2) == round, f"from the last desktop to the first it slides {'on' if round else 'back'}", (middle, len(at)))
+
+
+
+def swiping(check):
+    """A desktop goes along with the fingers on a touchpad, and back when they let go too early."""
+    with Desktop("desktops { count 2; }\nanimations {\n    animation \"desktop\" duration=150\n}\ngesture \"swipe-left\" action=\"desktop\" to=\"next\"\ngesture \"swipe-right\" action=\"desktop\" to=\"previous\"\n") as d:
+        d.open("foot", "--title=A", "--window-size-pixels=1200x700", "-o", "colors-dark.background=00b400", "cat")
+        def swipe(*steps, end="end"):
+            d.ask({"swipe": {"begin": {"fingers": 3}}})
+            for x in steps:
+                d.ask({"swipe": {"move": {"x": x, "y": 0.5}}})
+            if end:
+                d.ask({"swipe": end})
+        def left():
+            """How far the window of the first desktop has gone, from the left edge of what is still seen."""
+            im = d.picture()
+            at = [x for x in range(0, W, 4) if im.getpixel((x, 400))[1] > 150 and max(im.getpixel((x, 400))[::2]) < 90]
+            return max(at) if at else 0
+        now = lambda: next(x["number"] for x in d.state()["desktops"] if x["shown_on"])  # noqa: E731
+        whole = left()
+        swipe(*[-10] * 9, end=None)
+        time.sleep(0.2)
+        held = left()
+        # 90 of 300 points are three tenths of the screen.
+        check(abs((whole - held) - W * 0.3) < 40 and now() == 1, "the desktop follows the fingers", (whole, held))
+        d.ask({"swipe": {"move": {"x": -60, "y": 0}}})
+        time.sleep(0.2)
+        check(abs((whole - left()) - W * 0.5) < 40, "and further", left())
+        d.ask({"swipe": {"move": {"x": 90, "y": 0}}})
+        time.sleep(0.2)
+        check(left() > held, "and back", left())
+        d.ask({"swipe": "end"})
+        check(wait(lambda: left() == whole, 3) and now() == 1, "let go too early, it goes back", (left(), now()))
+        swipe(*[-10] * 15)
+        check(wait(lambda: now() == 2 and left() == 0, 3), "far enough, the other one stays", (left(), now()))
+        swipe(*[-10] * 30, end=None)
+        time.sleep(0.2)
+        check(now() == 2 and left() == 0, "behind the last one there is nothing")
+        d.ask({"swipe": "end"})
+        swipe(40, 40)
+        check(wait(lambda: now() == 1, 3), "a short flick is enough", now())
+        swipe(*[-10] * 20, end="cancel")
+        check(wait(lambda: left() == whole, 3) and now() == 1, "one that wasn't meant changes nothing", now())
+        d.configure("desktops { count 2; }\ntouchpad { follow-fingers #false; }\ngesture \"swipe-left\" action=\"desktop\" to=\"next\"\n")
+        swipe(*[-10] * 15, end=None)
+        time.sleep(0.2)
+        check(left() == whole, "without following it stays until the end", left())
+        d.ask({"swipe": "end"})
+        check(wait(lambda: now() == 2, 3), "and changes then", now())
+
+
+
+def wobbling(check):
+    """A window that is dragged sways if somebody wants that, rests again as it was, and costs nothing then."""
+    def edges(im):
+        """Where the green window begins on the left, in each of some rows."""
+        out = []
+        for y in range(0, H, 20):
+            at = [x for x in range(0, W, 2) if im.getpixel((x, y))[1] > 150 and max(im.getpixel((x, y))[::2]) < 90]
+            if len(at) > 40:
+                out.append(at[0])
+        return out
+
+    for on in (True, False):
+        with Desktop(f"animations {{ wobble #{str(on).lower()}; wobble-strength 2.0; wobble-stiffness 0.3; wobble-damping 0.1; }}\n") as d:
+            d.open("foot", "--title=A", "--window-size-pixels=500x400", "-o", "colors-dark.background=00b400", "cat")
+            w = d.windows()[0]
+            still = edges(d.picture())
+            x, y = w["x"] + 40, w["y"] + 16
+            d.move(x, y)
+            d.xdo("mousedown", "1")
+            for i in range(12):
+                d.move(x + 24 * i, y)
+            im = d.picture(OUT / f"wobble-{on}.png")
+            d.xdo("mouseup", "1")
+            bent = max(edges(im)) - min(edges(im))
+            check(max(still) - min(still) <= 2 and (bent > 12) == on, "dragged, its edge bends" if on else "without it, the edge stays straight", (bent, edges(im)))
+            def rests():
+                d.ask("speed")
+                time.sleep(1)
+                return d.ask("speed")["speed"]["frames"] <= 2
+            # As soft as it gets here, it takes some seconds.
+            check(wait(rests, 15), "then it rests, and nothing is drawn any more")
+            after = edges(d.picture())
+            now = d.windows()[0]
+            check(max(after) - min(after) <= 2 and abs(after[len(after) // 2] - now["x"]) <= 3, "and is straight again afterwards", after)
+
+
+GROUPS = [wobbling, swiping, tabs_and_strips, promises, swallowing, glass, edges, titled, snapping, slow_program, overlapping, focus, under_the_mouse, desktops, tiling, rules, programs, firefox]
 
 
 if __name__ == "__main__":

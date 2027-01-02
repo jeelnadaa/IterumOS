@@ -77,7 +77,7 @@ impl Message {
 /// Something the model can use, with fixed fields.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Tool {
-    pub name: &'static str,
+    pub name: std::borrow::Cow<'static, str>,
     pub about: String,
     /// JSON schema.
     pub input: Value,
@@ -197,11 +197,18 @@ impl Service {
             Way::Anthropic => ("messages", anthropic_body(&self.model, system, messages, tools)),
         };
         let body = body.to_string();
-        let r = self
-            .with_headers(agent(self).post(self.url(path)))
-            .header("content-type", "application/json")
-            .header("accept", "text/event-stream");
-        let mut r = r.send(&body).map_err(|e| self.no_answer(&e))?;
+        let send = || {
+            self.with_headers(agent(self).post(self.url(path)))
+                .header("content-type", "application/json")
+                .header("accept", "text/event-stream")
+                .send(&body)
+        };
+        // A line that broke before a single word came back is tried once more. Nothing was done yet, so nothing is done twice.
+        let mut r = match send() {
+            Err(ureq::Error::Io(_)) => send(),
+            r => r,
+        }
+        .map_err(|e| self.no_answer(&e))?;
         let status = r.status().as_u16();
         if status >= 300 {
             let text = r.body_mut().with_config().limit(1 << 20).read_to_string().unwrap_or_default();
@@ -472,6 +479,34 @@ mod tests {
                 .unwrap_err()
                 .contains("too busy")
         );
+    }
+
+    #[test]
+    fn a_line_that_breaks_is_tried_once_more_and_not_forever() {
+        use std::io::{Read, Write};
+        let asks = |broken: usize| {
+            let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let s = Service { name: "Mine".into(), address: format!("http://{}/v1", l.local_addr().unwrap()), ..Service::default() };
+            let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+            let n = calls.clone();
+            std::thread::spawn(move || {
+                for c in l.incoming() {
+                    let mut c = c.unwrap();
+                    let _ = c.read(&mut [0; 65536]);
+                    if n.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= broken {
+                        let text = "data: {\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}\n\ndata: [DONE]\n\n";
+                        let _ = write!(c, "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{text}", text.len());
+                    }
+                }
+            });
+            let r = s.think("", &[Message::said("Hello")], &[], &mut |_| true);
+            (r, calls.load(std::sync::atomic::Ordering::SeqCst))
+        };
+        let (r, n) = asks(1);
+        assert_eq!((r.unwrap().parts, n), (vec![Part::Text("Hello".into())], 2));
+        let (r, n) = asks(9);
+        assert!(r.unwrap_err().contains("doesn't answer"));
+        assert_eq!(n, 2);
     }
 
     #[test]

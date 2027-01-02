@@ -15,11 +15,13 @@ use iterum_kuroko::brain::World;
 use iterum_kuroko::draw::{self, Area, Drawing, Shape};
 use iterum_kuroko::engine::{Hands, Stop};
 use iterum_kuroko::guard::Place;
+use iterum_kuroko::model::Tool;
 use iterum_kuroko::step::Step;
 use iterum_kuroko::talk::Event;
 use iterum_schema::{Choice, Kind, Value};
 use iterum_system::sound::{Sound, Way};
 
+use crate::door;
 use crate::eyes::{self, Eyes, Thing};
 
 /// How long a drawing stays, and a little longer for each word.
@@ -59,10 +61,19 @@ pub struct Desktop {
     pub trusted: Rc<RefCell<Trust>>,
     /// How much larger the window is than the last picture of it.
     scale: f64,
+    /// Other programs with tools, once they were needed. They stay for the next task.
+    tools: Vec<(String, Result<iterum_kuroko::mcp::Tools, String>)>,
+    /// What a live model saw last.
+    last_picture: Vec<u8>,
+    /// It works on the hidden desktop, and the one of the person doesn't exist for it.
+    behind: bool,
 }
 
+/// The hidden desktop for work in the background.
+pub const BEHIND: &str = "kuroko";
+
 impl Desktop {
-    pub fn connect(context: glib::MainContext, tell: Box<dyn Fn(Event)>) -> Result<Self, String> {
+    pub fn connect(context: glib::MainContext, tell: Box<dyn Fn(Event)>, behind: bool) -> Result<Self, String> {
         let client = Client::connect().map_err(|e| format!("The desktop doesn't answer: {e}"))?;
         // Without it everything works that needs no look at the screen.
         let eyes = context.block_on(Eyes::open()).inspect_err(|e| eprintln!("{e}")).ok();
@@ -80,6 +91,9 @@ impl Desktop {
             numbers: vec![],
             trusted: Rc::default(),
             scale: 1.0,
+            last_picture: vec![],
+            tools: vec![],
+            behind,
         })
     }
 
@@ -104,7 +118,14 @@ impl Desktop {
 
     fn state(&mut self) -> Result<State, String> {
         match self.ask(&Request::State)? {
-            Reply::State(s) => Ok(s),
+            Reply::State(mut s) => {
+                if self.behind {
+                    // Its own windows, and the newest of them is the one it works in.
+                    s.windows.retain(|w| w.behind);
+                    s.focused = s.windows.iter().map(|w| w.id).max();
+                }
+                Ok(s)
+            }
             _ => Err("The desktop gave an unexpected answer.".into()),
         }
     }
@@ -114,9 +135,10 @@ impl Desktop {
         let s = self.state().ok()?;
         let id = window.or(s.focused)?;
         let w = s.windows.iter().find(|w| w.id == id)?;
-        let (pid, app) = (u32::try_from(w.pid?).ok()?, w.app.clone());
+        let (pid, app, title) = (u32::try_from(w.pid?).ok()?, w.app.clone(), w.title.clone());
         let eyes = self.eyes.clone()?;
         let all = self.context.block_on(eyes.of_process(pid))?;
+        let all = eyes::only_window(&all, &title).map_or(all, Rc::new);
         Some((all, app))
     }
 
@@ -124,6 +146,7 @@ impl Desktop {
     pub fn begin(&mut self) -> Kuroko {
         self.config.reload();
         self.set = self.config.get();
+        self.last_picture.clear();
         *self.trusted.borrow_mut() = Trust::default();
         // The numbers stay known: "twelve" is a task of its own.
         self.wipe();
@@ -133,6 +156,19 @@ impl Desktop {
     /// Whether the window in use has something with this name. "Where is Berlin" is a question for a model.
     pub fn knows(&mut self, name: &str) -> bool {
         self.things(None).is_some_and(|(all, _)| eyes::best_of_all(&all, name).is_some())
+    }
+
+    /// What the installed programs are called, with their IDs.
+    pub fn names(&self) -> Vec<(String, String)> {
+        let usual = ["files", "terminal", "browser", "mail", "music", "photos", "store", "settings", "editor"]
+            .into_iter()
+            .filter_map(|n| Some((program(n)?.0, n.to_string())));
+        gio::AppInfo::all()
+            .iter()
+            .filter(|a| a.should_show())
+            .filter_map(|a| Some((a.id()?.trim_end_matches(".desktop").to_string(), a.name().to_string())))
+            .chain(usual)
+            .collect()
     }
 
     /// Takes away what is drawn.
@@ -262,6 +298,29 @@ impl Desktop {
 
     /// The window in use as a picture.
     fn picture(&mut self) -> Result<(String, u32, u32), String> {
+        let (data, width, height) = self.raw_picture()?;
+        Ok((as_png(&data, width, height)?, width, height))
+    }
+
+    /// The same, but only if it isn't nearly the one from before. A cursor that blinks is no news, and each picture that is
+    /// sent costs something.
+    pub fn new_picture(&mut self) -> Option<String> {
+        /// As large as two letters.
+        const LITTLE: usize = 700;
+        let (data, width, height) = self.raw_picture().ok()?;
+        let same = self.last_picture.len() == data.len() && {
+            let other = |(a, b): &(&[u8; 4], &[u8; 4])| a.iter().zip(*b).any(|(a, b)| a.abs_diff(*b) > 24);
+            self.last_picture.as_chunks::<4>().0.iter().zip(data.as_chunks::<4>().0).filter(other).take(LITTLE + 1).count() <= LITTLE
+        };
+        if same {
+            return None;
+        }
+        let png = as_png(&data, width, height).ok()?;
+        self.last_picture = data;
+        Some(png)
+    }
+
+    fn raw_picture(&mut self) -> Result<(Vec<u8>, u32, u32), String> {
         /// Larger ones cost more and are made smaller by the services anyway.
         const MOST: u32 = 1280;
         let s = self.state()?;
@@ -283,23 +342,85 @@ impl Desktop {
         let data = data?;
         let (_, real, _) = self.front()?;
         self.scale = real / f64::from(width.max(1));
-        let mut out = vec![];
-        let mut e = png::Encoder::new(&mut out, width, height);
-        e.set_color(png::ColorType::Rgba);
-        e.set_depth(png::BitDepth::Eight);
-        e.set_compression(png::Compression::Fast);
-        e.write_header().and_then(|mut w| w.write_image_data(&data)).map_err(|e| e.to_string())?;
-        Ok((iterum_kuroko::oauth::base64(&out), width, height))
+        Ok((data, width, height))
     }
 
     fn act(&mut self, action: &str, to: &str, app: &str, window: Option<u64>) -> Result<String, String> {
+        // The key for it goes step by step: from the left half, "right" leads to the middle. Who says it means the other half.
+        let to = match (action, to) {
+            ("snap", "left") => "left-half",
+            ("snap", "right") => "right-half",
+            _ => to,
+        };
+        if self.behind {
+            let window = self.front()?.0;
+            return match action {
+                "type-text" => self.write_behind(window, to),
+                "send-keys" => self.ask(&Request::Keys { window, keys: to.into() }).map(|_| String::new()),
+                "close" => {
+                    self.ask(&Request::Do(Do { action: action.into(), window: Some(window), ..Do::default() })).map(|_| String::new())
+                }
+                _ => Err("That can't be done in the background.".into()),
+            };
+        }
         self.ask(&Request::Do(Do { action: action.into(), to: to.into(), app: app.into(), window, ..Do::default() }))?;
         Ok(String::new())
     }
 
+    /// Writes into the field that has the second keyboard.
+    fn write_behind(&mut self, window: u64, text: &str) -> Result<String, String> {
+        let eyes = self.eyes.clone().ok_or("Programs can't be asked what they show.")?;
+        // The program may still be busy with the click before.
+        for _ in 0..20 {
+            let Some((all, _)) = self.things(Some(window)) else { break };
+            if let Some(t) = eyes::focused(&all).filter(|t| t.is_field())
+                && self.context.block_on(eyes.write(t, text))
+            {
+                return Ok(String::new());
+            }
+            std::thread::sleep(Duration::from_millis(25));
+        }
+        Err("No field has the keyboard.".into())
+    }
+
+    /// Opens a program on the hidden desktop, in a window of its own, and waits for that.
+    fn open_behind(&mut self, id: &str, page: Option<&str>, stop: &Stop) -> Result<(), String> {
+        let info =
+            gio_unix::DesktopAppInfo::new(&format!("{id}.desktop")).ok_or_else(|| format!("There is no program called \"{id}\"."))?;
+        let program = info.executable().ok_or("This program can't be started.")?;
+        let before: Vec<u64> = self.state()?.windows.iter().map(|w| w.id).collect();
+        // What the program calls itself isn't always the name of its file.
+        let names = [
+            Some(id.to_string()),
+            info.startup_wm_class().map(String::from),
+            program.file_name().map(|n| n.to_string_lossy().into_owned()),
+        ];
+        for app in names.into_iter().flatten() {
+            self.ask(&Request::Behind { app, desktop: BEHIND.into() })?;
+        }
+        if door::is_inside() {
+            door::open(&page.map_or_else(|| format!("open {id}"), |p| format!("open {id} {p}")))?;
+        } else {
+            launch(id, page)?;
+        }
+        let end = Instant::now() + OPENS;
+        while Instant::now() < end {
+            if !stop.wait(Duration::from_millis(25)) {
+                return Err("It was stopped.".into());
+            }
+            if self.state()?.windows.iter().any(|w| !before.contains(&w.id)) {
+                return Ok(());
+            }
+        }
+        Err("It opened no window of its own in the background. It may be open already.".into())
+    }
+
     /// Finds the program somebody means, opens it, and waits until it is there.
     fn open(&mut self, said: &str, stop: &Stop) -> Result<String, String> {
-        let (id, name) = program(said).ok_or_else(|| format!("There is no program called \"{said}\"."))?;
+        let (id, name) = program(&said.to_lowercase()).ok_or_else(|| format!("There is no program called \"{said}\"."))?;
+        if self.behind {
+            return self.open_behind(&id, None, stop).map(|()| name);
+        }
         let before: Vec<u64> = self.state()?.windows.iter().map(|w| w.id).collect();
         self.act("open", "", &id, None)?;
         let end = Instant::now() + OPENS;
@@ -319,7 +440,13 @@ impl Desktop {
 
     fn setting(&mut self, name: &str) -> Result<(&'static str, &'static iterum_schema::Setting), String> {
         self.config.reload();
-        let (part, key) = name.split_once('.').ok_or_else(|| format!("\"{name}\" is no setting."))?;
+        let (part, key) = name.split_once('.').ok_or_else(|| {
+            let keys = iterum_components::all()
+                .into_iter()
+                .find(|i| i.name == name)
+                .map(|i| i.settings.iter().map(|s| format!("{name}.{}", s.key)).collect::<Vec<_>>().join(", "));
+            keys.map_or_else(|| format!("\"{name}\" is no setting."), |k| format!("\"{name}\" is a part with several settings: {k}."))
+        })?;
         let (info, s) = self.config.find(part, key).map_err(|e| e.to_string())?;
         Ok((info.name, s))
     }
@@ -334,6 +461,86 @@ impl Desktop {
         };
         self.config.set(part, s.key, Some(new)).map_err(|e| e.to_string())?;
         Ok(String::new())
+    }
+
+    /// A field by its name or its number.
+    fn field(&self, all: &[Thing], name: &str) -> Option<Thing> {
+        if name.starts_with('#') { self.find(all, name).filter(Thing::is_field) } else { eyes::field(all, name).cloned() }
+    }
+
+    /// Writes into a field in the place of what is there.
+    fn fill(&mut self, name: &str, text: &str, stop: &Stop) -> Result<String, String> {
+        let (all, _) = self.things(None).ok_or("This window doesn't say what is in it.")?;
+        let t = self.field(&all, name).ok_or_else(|| format!("There is no field \"{name}\" in this window."))?;
+        let eyes = self.eyes.clone().ok_or("Programs can't be asked what they show.")?;
+        if self.behind {
+            return if self.context.block_on(eyes.replace(&t, text)) {
+                Ok(t.name)
+            } else {
+                Err(format!("Nothing can be written into \"{}\" in the background.", t.name))
+            };
+        }
+        if !self.context.block_on(eyes.press(&t)) {
+            let (x, y) = self
+                .context
+                .block_on(eyes.area(&all, &t))
+                .map(|a| a.0.middle())
+                .ok_or_else(|| format!("\"{}\" can't be reached.", t.name))?;
+            let window = self.front()?.0;
+            self.point(window, x, y, Hit::Click { button: 1, times: 1 })?;
+        }
+        // All that is in it gets replaced, so it has to be certain that the keyboard is there, and not in a letter.
+        let end = Instant::now() + Duration::from_millis(1000);
+        loop {
+            if let Some((all, _)) = self.things(None)
+                && eyes::focused(&all).is_some_and(|f| eyes::is_in(&all, f, &t))
+            {
+                break;
+            }
+            if Instant::now() > end || !stop.wait(Duration::from_millis(10)) {
+                return Err(format!("The keyboard didn't go into \"{}\".", t.name));
+            }
+        }
+        self.numbers.clear();
+        // At once, and without the clipboard of the person. Some programs say yes to this and do nothing.
+        if self.context.block_on(eyes.replace(&t, text)) && self.context.block_on(eyes.content(&t)).is_none_or(|c| same_text(&c, text)) {
+            return Ok(t.name);
+        }
+        self.act("send-keys", "Ctrl+A", "", None)?;
+        if text.is_empty() {
+            self.act("send-keys", "Delete", "", None)?
+        } else {
+            self.act("type-text", text, "", None)?
+        };
+        match self.arrives(&t, stop, |c| same_text(c, text)) {
+            Some(false) => Err(format!("\"{}\" doesn't take this text.", t.name)),
+            _ => Ok(t.name),
+        }
+    }
+
+    /// Waits until a field shows what was written into it. Otherwise the next step would be faster than the letters. Nothing
+    /// if the program doesn't say what is in it.
+    fn arrives(&self, t: &Thing, stop: &Stop, there: impl Fn(&str) -> bool) -> Option<bool> {
+        let eyes = self.eyes.clone()?;
+        let end = Instant::now() + Duration::from_millis(1500);
+        loop {
+            if there(&self.context.block_on(eyes.content(t))?) {
+                return Some(true);
+            }
+            if Instant::now() > end || !stop.wait(Duration::from_millis(10)) {
+                return Some(false);
+            }
+        }
+    }
+
+    /// Writes where the cursor is, and waits until it stands there.
+    fn write(&mut self, text: &str, stop: &Stop) -> Result<String, String> {
+        let at = self.things(None).and_then(|(all, _)| eyes::focused(&all).filter(|t| t.is_field()).cloned());
+        let done = self.act("type-text", text, "", None)?;
+        if let Some(t) = at.filter(|_| !self.behind) {
+            let _ = self.arrives(&t, stop, |c| plain(c).contains(&plain(text)));
+        }
+        Ok(done)
     }
 
     fn click(&mut self, name: &str, window: Option<u64>) -> Result<String, String> {
@@ -364,6 +571,50 @@ impl Desktop {
         self.numbers.clear();
         Ok(t.name)
     }
+}
+
+/// Starts a program in a window of its own, with a page if it is a browser.
+pub fn launch(id: &str, page: Option<&str>) -> Result<(), String> {
+    let info = gio_unix::DesktopAppInfo::new(&format!("{id}.desktop")).ok_or_else(|| format!("There is no program called \"{id}\"."))?;
+    let context = gio::AppLaunchContext::NONE;
+    match page {
+        // All browsers that are known for it take it this way, and a tab in the window of the person would be in the way.
+        Some(page) => {
+            use std::process::{Command, Stdio};
+            let program = info.executable().ok_or("This program can't be started.")?;
+            let mut c = Command::new(program);
+            c.args(["--new-window", page]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+            c.spawn().map_err(|e| e.to_string())?;
+        }
+        None if info.list_actions().iter().any(|a| a == "new-window") => info.launch_action("new-window", context),
+        None => info.launch(&[], context).map_err(|e| e.to_string())?,
+    }
+    Ok(())
+}
+
+/// A field for one line makes spaces of new lines, and some put a new line at the end.
+fn plain(t: &str) -> String {
+    t.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn same_text(a: &str, b: &str) -> bool {
+    plain(a) == plain(b)
+}
+
+/// Services of models take only simple letters in names.
+fn same_name(name: &str, said: &str) -> bool {
+    name.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').eq(said.chars())
+}
+
+/// As PNG in base64.
+fn as_png(data: &[u8], width: u32, height: u32) -> Result<String, String> {
+    let mut out = vec![];
+    let mut e = png::Encoder::new(&mut out, width, height);
+    e.set_color(png::ColorType::Rgba);
+    e.set_depth(png::BitDepth::Eight);
+    e.set_compression(png::Compression::Fast);
+    e.write_header().and_then(|mut w| w.write_image_data(data)).map_err(|e| e.to_string())?;
+    Ok(iterum_kuroko::oauth::base64(&out))
 }
 
 /// What the installed programs are called, for telling it to a recognizer.
@@ -483,6 +734,14 @@ impl Hands for Desktop {
         p.left_out = self.set.leave_out.contains(&p.app);
         p.ask_all = self.set.ask == AsksFor::Everything;
         // Only what touches a window needs a look into it.
+        if let Step::Do { action, app, .. } = step
+            && action == "open"
+        {
+            p.opens = program(&app.to_lowercase()).map(|(id, _)| id).unwrap_or_default();
+        }
+        if let Step::Tool { service, tool, .. } = step {
+            p.allowed = self.set.tools.iter().any(|t| same_name(&t.name, service) && t.allows(tool));
+        }
         p.only_show = self.set.does == KurokoDoes::Show;
         let mut t = self.trusted.borrow_mut();
         p.trusted = t.yes.contains(&p.app);
@@ -497,13 +756,14 @@ impl Hands for Desktop {
             p.password = eyes::focused(&all).is_some_and(eyes::is_password);
         }
         let looks = match step {
-            Step::Click { .. } | Step::Type { .. } | Step::Press { .. } => true,
+            Step::Click { .. } | Step::Type { .. } | Step::Fill { .. } | Step::Press { .. } => true,
             Step::Do { action, .. } => matches!(Action::parse(action), Some(Action::TypeText | Action::SendKeys)),
             _ => false,
         };
         if looks && let Some((all, _)) = self.things(window) {
             let at = match step {
                 Step::Click { name, .. } => self.find(&all, name),
+                Step::Fill { name, .. } => self.field(&all, name),
                 _ => eyes::focused(&all).cloned(),
             };
             if let Some(t) = &at {
@@ -536,9 +796,19 @@ impl Hands for Desktop {
                 Ok(String::new())
             }
             Step::Brightness { percent } => set_brightness(*percent),
-            Step::Type { text } => self.act("type-text", text, "", None),
+            Step::Type { text } => self.write(text, stop),
+            Step::Fill { name, text } => self.fill(name, text, stop),
             Step::Press { keys } => self.act("send-keys", keys, "", None),
             Step::Click { name, window } => self.click(name, *window),
+            Step::Web { address } if self.behind => {
+                let browser =
+                    gio::AppInfo::default_for_type("x-scheme-handler/https", false).and_then(|a| a.id()).ok_or("There is no browser.")?;
+                self.open_behind(browser.trim_end_matches(".desktop"), Some(&address.replace(' ', "%20")), stop).map(|()| String::new())
+            }
+            // A browser that is started from inside would have no network.
+            Step::Web { address } if door::is_inside() => {
+                door::open(&format!("page {}", address.replace(' ', "%20"))).map(|()| String::new())
+            }
             Step::Web { address } => {
                 gio::AppInfo::launch_default_for_uri(&address.replace(' ', "%20"), gio::AppLaunchContext::NONE)
                     .map_err(|e| e.to_string())?;
@@ -577,6 +847,15 @@ impl Hands for Desktop {
                 }
                 self.point(window, at.0, at.1, Hit::Scroll { down: *down, across: 0.0 })
             }
+            Step::Tool { service, tool, input } => {
+                let input = serde_json::from_str(input).unwrap_or_default();
+                let t = self
+                    .tools
+                    .iter_mut()
+                    .find(|(n, _)| same_name(n, service))
+                    .ok_or_else(|| format!("There are no tools called \"{service}\"."))?;
+                t.1.as_mut().map_err(|e| e.clone())?.call(tool, &input)
+            }
             Step::Say { text } => Ok(text.clone()),
             Step::Timer { .. } => Err("A timer is kept by the service.".into()),
         }
@@ -608,6 +887,51 @@ impl World for Desktop {
         all
     }
 
+    fn known_as(&mut self, name: &str) -> Vec<String> {
+        program(&name.to_lowercase()).map(|(id, _)| id).into_iter().collect()
+    }
+
+    fn now(&mut self, name: &str) -> String {
+        let Some((part, key)) = name.split_once('.') else { return String::new() };
+        let Ok((info, s)) = self.config.find(part, key) else { return String::new() };
+        let value = self.config.values(info.name).and_then(|v| v.get(s.key));
+        let line = value.and_then(|v| iterum_config::node_text(s, v)).unwrap_or_default();
+        line.split_once(' ').map_or("", |(_, v)| v).trim().trim_start_matches('#').trim_matches('"').to_string()
+    }
+
+    fn services(&mut self) -> Vec<String> {
+        self.set.tools.iter().map(|t| t.name.clone()).collect()
+    }
+
+    fn more_tools(&mut self) -> Vec<Tool> {
+        let wanted = self.set.tools.clone();
+        self.tools.retain(|(n, t)| t.is_ok() && wanted.iter().any(|w| w.name == *n));
+        for w in &wanted {
+            if self.tools.iter().any(|(n, _)| *n == w.name) {
+                continue;
+            }
+            let far = (w.from.starts_with("https://") || w.from.starts_with("http://"))
+                && !["127.0.0.1", "localhost"].iter().any(|h| w.from.contains(&format!("//{h}")));
+            let t = if far && self.set.only_here {
+                Err("Nothing may leave this PC.".to_string())
+            } else {
+                iterum_kuroko::mcp::Tools::open(&w.from)
+            };
+            if let Err(e) = &t {
+                eprintln!("{}: {e}", w.name);
+            }
+            self.tools.push((w.name.clone(), t));
+        }
+        let of = |(n, t): &(String, Result<iterum_kuroko::mcp::Tools, String>)| {
+            let plain: String = n.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
+            t.iter()
+                .flat_map(|t| &t.offers)
+                .map(|o| Tool { name: format!("{plain}__{}", o.name).into(), about: o.about.clone(), input: o.input.clone() })
+                .collect::<Vec<_>>()
+        };
+        self.tools.iter().flat_map(of).collect()
+    }
+
     fn look(&mut self) -> String {
         let out = self.set.leave_out.clone();
         let Ok(s) = self.state() else { return "The desktop doesn't answer.".into() };
@@ -617,13 +941,72 @@ impl World for Desktop {
         }
         let (app, title) = (w.app.clone(), w.title.clone());
         match self.things(None) {
-            Some((all, _)) => format!("{app}: {title}\n{}", eyes::tell(&all)),
+            Some((all, _)) => {
+                let contents = self.eyes.clone().map(|e| self.context.block_on(e.contents(&all))).unwrap_or_default();
+                format!("{app}: {title}\n{}", eyes::tell(&all, &contents))
+            }
             None => format!("{app}: {title}\nThis window doesn't say what is in it."),
         }
     }
 
     fn see(&mut self) -> Result<(String, u32, u32), String> {
         self.picture()
+    }
+
+    fn installed(&mut self) -> Vec<String> {
+        let mut all: Vec<String> = gio::AppInfo::all().iter().filter(|a| a.should_show()).map(|a| a.name().to_string()).collect();
+        all.sort();
+        all.dedup();
+        all
+    }
+
+    fn named_in(&mut self, sentence: &str) -> Option<u64> {
+        let plain = |t: &str| format!(" {} ", iterum_kuroko::words::plain(t).join(" "));
+        let said = plain(sentence);
+        let s = self.state().ok()?;
+        // A short title, such as "on", may stand in any sentence.
+        let named: Vec<u64> =
+            s.windows.iter().filter(|w| w.title.chars().count() >= 4 && said.contains(&plain(&w.title))).map(|w| w.id).collect();
+        if let [one] = named[..] { Some(one) } else { None }
+    }
+
+    fn window_called(&mut self, name: &str) -> Option<u64> {
+        let s = self.state().ok()?;
+        let fits = s.windows.iter().filter_map(|w| {
+            Some((eyes::fit(&w.title, name).into_iter().chain(eyes::fit(w.app.rsplit('.').next().unwrap_or(&w.app), name)).max()?, w.id))
+        });
+        fits.max_by_key(|(how, _)| *how).map(|(_, id)| id)
+    }
+
+    fn title_of(&mut self, window: Option<u64>) -> String {
+        let Ok(s) = self.state() else { return String::new() };
+        s.windows.iter().find(|w| Some(w.id) == window.or(s.focused)).map(|w| format!("{}: {}", w.id, w.title)).unwrap_or_default()
+    }
+
+    fn where_is(&mut self, window: Option<u64>) -> String {
+        let Ok(s) = self.state() else { return String::new() };
+        let Some(w) = s.windows.iter().find(|w| Some(w.id) == window.or(s.focused)) else { return String::new() };
+        let mut all = vec![format!("on desktop {}", w.desktop)];
+        if w.all_desktops {
+            all = vec!["on every desktop".into()];
+        }
+        if w.minimized {
+            all.push("minimized".into());
+        } else if w.fullscreen {
+            all.push("fills the whole screen".into());
+        } else if w.maximized {
+            all.push("maximized".into());
+        } else {
+            let how = if w.snapped { "snapped" } else { "not snapped" };
+            all.push(format!("{how}, {} wide and {} high, {} from the left and {} from the top", w.width, w.height, w.x, w.y));
+        }
+        if w.always_on_top {
+            all.push("always on top".into());
+        }
+        if Some(w.id) == s.focused {
+            all.push("in use".into());
+        }
+        all.join(", ")
     }
 
     fn windows(&mut self) -> String {
@@ -638,8 +1021,8 @@ impl World for Desktop {
 
     fn settings(&mut self, words: &str) -> String {
         self.config.reload();
-        let words: Vec<String> =
-            words.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| w.len() > 2).map(String::from).collect();
+        let words = iterum_kuroko::brain::also(words);
+
         let mut found = vec![];
         for info in iterum_components::all() {
             if info.name == "kuroko" {

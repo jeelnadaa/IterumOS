@@ -119,7 +119,7 @@ pub const PAGES: [Page; 33] = [
         "Programs",
         "view-grid-symbolic",
         &[],
-        &["file-manager", "terminal", "task-manager", "screenshots", "firefox", "vscode"],
+        &["file-manager", "terminal", "task-manager", "settings-window", "screenshots", "firefox", "vscode"],
     ),
 ];
 

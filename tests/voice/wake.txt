@@ -1,0 +1,13 @@
+# What is said to wake Kuroko, and what has to come out of it. Nothing after the line: only the name was said.
+en/wake-1.opus|Kuroko.|
+en/wake-2.opus|Kuroko, open the files.|open files
+en/wake-3.opus|Hey Kuroko, close this window.|close
+en/wake-4.opus|Kuroko, make it louder.|volume-up
+de/wake-1.opus|Kuroko.|
+de/wake-2.opus|Kuroko, öffne die Dateien.|open dateien
+de/wake-3.opus|Hallo Kuroko, mach das lauter.|volume-up
+de/wake-4.opus|Kuroko, schließ das Fenster.|close
+es/wake-1.opus|Kuroko.|
+es/wake-2.opus|Kuroko, abre los archivos.|open archivos
+es/wake-3.opus|Hola Kuroko, cierra esta ventana.|close
+es/wake-4.opus|Kuroko, sube el volumen.|volume-up

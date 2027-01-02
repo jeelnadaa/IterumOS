@@ -108,6 +108,7 @@ pub fn all() -> Vec<&'static ComponentInfo> {
         FileManager::info(),
         Terminal::info(),
         TaskManager::info(),
+        SettingsWindow::info(),
         Screenshots::info(),
         Firefox::info(),
         VsCode::info(),

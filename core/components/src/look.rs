@@ -294,6 +294,18 @@ pub struct Animations {
     /// Speed of everything. 2 is twice as fast.
     #[setting(default = 1.0, range = 0.1..=10.0, step = 0.1)]
     pub speed: f64,
+    /// Windows sway softly when you drag them.
+    #[setting(default = false)]
+    pub wobble: bool,
+    /// How far they stay behind your hand.
+    #[setting(default = 1.0, range = 0.1..=2.0, step = 0.1, advanced)]
+    pub wobble_strength: f64,
+    /// How firm they are. Less is softer and slower.
+    #[setting(default = 1.0, range = 0.2..=5.0, step = 0.1, advanced)]
+    pub wobble_stiffness: f64,
+    /// How soon they rest. 1 stops without swinging back and forth.
+    #[setting(default = 0.35, range = 0.05..=1.0, step = 0.05, advanced)]
+    pub wobble_damping: f64,
     /// Settings for one kind of movement.
     #[setting(node = "animation", records, merge, advanced)]
     pub animations: Vec<Animation>,

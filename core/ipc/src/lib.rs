@@ -34,6 +34,8 @@ pub enum Request {
     Speed,
     /// Draws everything again and again for so long, to find out with [`Request::Speed`] what it costs.
     Measure { ms: u32 },
+    /// Fingers that swipe over a touchpad. For tests, and for touchpads that are somewhere else.
+    Swipe(Swipe),
     /// Tells the compositor what the pointer would hit. For tests and tools.
     Under { x: f64, y: f64 },
     /// Presses keys one after the other and lets go of them in the opposite order, as a keyboard would. For the
@@ -42,6 +44,11 @@ pub enum Request {
     /// Moves the pointer into a window and does something there. The place is counted from the corner of what the program
     /// draws, without the title bar. Refused if something else is in front of it. For programs that can't be asked.
     Pointer { window: u64, x: f64, y: f64, what: Hit },
+    /// The next window of this program opens on a hidden desktop, behind everything. It doesn't get the keyboard, and has
+    /// hands of its own there: [`Request::Pointer`] and [`Request::Keys`] don't touch the mouse of the person.
+    Behind { app: String, desktop: String },
+    /// Presses keys in a window that was opened with [`Request::Behind`], such as `Ctrl+S`.
+    Keys { window: u64, keys: String },
     /// Answers once more, with [`Reply::Hand`], as soon as the person takes the mouse or presses `Esc`.
     /// With `only_esc` the mouse doesn't count.
     Hand {
@@ -61,6 +68,22 @@ pub enum Hit {
     Drag { x: f64, y: f64 },
     /// Notches of a wheel. Down and to the right are positive.
     Scroll { down: f64, across: f64 },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Swipe {
+    Begin {
+        fingers: u32,
+    },
+    /// So far on since the last time. To the left and up are negative.
+    Move {
+        x: f64,
+        y: f64,
+    },
+    End,
+    /// It wasn't meant as one, such as when another finger came.
+    Cancel,
 }
 
 /// Where a window is shown in the overview.
@@ -197,6 +220,8 @@ pub struct Window {
     pub y: i32,
     pub width: i32,
     pub height: i32,
+    /// It was opened behind everything, for somebody who works there.
+    pub behind: bool,
     /// Where the program's own picture begins in it: right of the border, and below the title bar.
     pub content: (i32, i32),
     pub visible: bool,

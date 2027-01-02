@@ -69,6 +69,7 @@ pub struct Programs {
     pub soft: GlesTexProgram,
     pub light: GlesPixelProgram,
     pub tone: GlesTexProgram,
+    pub bend: GlesTexProgram,
 }
 
 impl Programs {
@@ -118,6 +119,10 @@ impl Programs {
                 include_str!("shaders/tone.frag"),
                 &[n("red", _3f), n("green", _3f), n("blue", _3f), n("add", _1f)],
             )?,
+            bend: r.compile_custom_texture_shader(
+                include_str!("shaders/bend.frag"),
+                &[n("inner", _4f), n("across", UniformType::Matrix4x4), n("down", UniformType::Matrix4x4)],
+            )?,
             turn: r.compile_custom_texture_shader(
                 include_str!("shaders/turn.frag"),
                 &[n("kind", _1f), n("share", _1f), n("screen", _2f), n("at", _2f)],
@@ -158,6 +163,7 @@ pub enum ShapeKind {
     Dim,
     Around,
     Tab,
+    TabLine,
     Backdrop,
     /// A solid colour behind a window that would be see-through.
     Ground,
@@ -585,7 +591,8 @@ impl RenderElement<GlesRenderer> for Picture {
     }
 }
 
-/// The old look, while a new one takes its place.
+/// A picture that one of our programs draws in its own way: the old look while a new one takes its place, or a window that
+/// sways.
 #[derive(Debug)]
 pub struct Turned {
     id: Id,
@@ -605,6 +612,21 @@ impl Turned {
             Uniform::new("at", [at.0, at.1]),
         ];
         Self { id, commit: CommitCounter::from((share * 1e6) as usize), texture, program, area, uniforms }
+    }
+
+    /// A window that sways. `inner` is where it is in the picture, as shares of it. Each picture is another one.
+    pub fn bent(
+        id: Id,
+        texture: GlesTexture,
+        program: GlesTexProgram,
+        area: Px,
+        inner: [f32; 4],
+        (across, down): ([f32; 16], [f32; 16]),
+        count: usize,
+    ) -> Self {
+        let matrix = |m: [f32; 16]| UniformValue::Matrix4x4 { matrices: vec![m], transpose: false };
+        let uniforms = vec![Uniform::new("inner", inner), Uniform::new("across", matrix(across)), Uniform::new("down", matrix(down))];
+        Self { id, commit: CommitCounter::from(count), texture, program, area, uniforms }
     }
 }
 

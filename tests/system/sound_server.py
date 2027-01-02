@@ -48,6 +48,9 @@ class SoundServer:
                 begin("pipewire-pulse")
             return ok("pactl", "info")
         self.until(pulse, "the sound server")
+        # Only WirePlumber can say which device is the standard one, and it comes a moment later.
+        says = lambda: subprocess.run(["pw-metadata", "-n", "default"], env=self.env, capture_output=True, text=True, timeout=10).stdout  # noqa: E731
+        self.until(lambda: "Found" in says(), "WirePlumber")
 
     def __exit__(self, *_):
         for p in reversed(self.programs):

@@ -80,6 +80,43 @@ const POLITE: &[&str] = &[
     "kuroko",
 ];
 
+/// Whether somebody wants it done in the background, and the sentence without that.
+pub fn behind(sentence: &str) -> Option<String> {
+    let low = sentence.to_lowercase();
+    ["in the background", "im hintergrund", "en segundo plano"].iter().find_map(|w| {
+        let at = low.find(w).filter(|_| low.len() == sentence.len())?;
+        let rest = format!("{} {}", sentence[..at].trim(), sentence[at + w.len()..].trim_start_matches([',', ' ', ':']))
+            .trim()
+            .trim_end_matches(',')
+            .to_string();
+        (!rest.is_empty()).then_some(rest)
+    })
+}
+
+/// The name somebody gives to what was just done: "remember this as Morning".
+pub fn remembers(sentence: &str) -> Option<String> {
+    let low = sentence.to_lowercase();
+    let begins = [
+        "remember this as ",
+        "remember that as ",
+        "save this as the routine ",
+        "merk dir das als ",
+        "merke dir das als ",
+        "recuerda esto como ",
+        "guarda esto como la rutina ",
+    ];
+    let b = begins.iter().find(|b| low.starts_with(**b) && low.len() == sentence.len())?;
+    let name = sentence[b.len()..].trim().trim_matches(['.', '!', '"', '\'']).to_string();
+    (!name.is_empty() && name.chars().count() <= 60).then_some(name)
+}
+
+/// Whether a sentence is the name of a routine, or asks for it.
+pub fn is_routine(sentence: &str, name: &str) -> bool {
+    let (said, name) = (plain(sentence).join(" "), plain(name).join(" "));
+    !name.is_empty()
+        && ["", "do ", "start ", "run ", "play ", "mach ", "starte ", "haz ", "inicia "].iter().any(|b| said.strip_prefix(b) == Some(&name))
+}
+
 /// Small letters, no signs, and nothing that is only polite. A file name keeps its dot, and "don't" its apostrophe.
 pub fn plain(sentence: &str) -> Vec<String> {
     let text: String = sentence
@@ -157,6 +194,27 @@ pub fn understand(sentence: &str) -> Option<Vec<Step>> {
     }
     // The text that is typed keeps its capital letters.
     let s = timer(&words).or_else(|| one(&words))?;
+    // "Show me how I can go on" asks something, and no program is called like that.
+    const ASKS: [&str; 20] = [
+        "how", "what", "where", "why", "which", "who", "when", "if", "wie", "was", "wo", "warum", "welche", "welcher", "wer", "wann",
+        "cómo", "qué", "dónde", "cuál",
+    ];
+    if let Step::Do { action, app, .. } = &s
+        && action == "open"
+        && app.split(' ').count() > 1
+        && ASKS.contains(&app.split(' ').next().unwrap_or_default())
+    {
+        return None;
+    }
+    // "Write Ada into the field for the name" isn't about these very words. Which field that is, a model has to find out.
+    if let Step::Do { action, to, .. } = &s
+        && action == "type-text"
+        && [" into the ", " in the field", " into ", " in das ", " ins feld", " in die ", " en el campo", " en la casilla"]
+            .iter()
+            .any(|w| to.contains(w))
+    {
+        return None;
+    }
     Some(vec![as_written(s, sentence)])
 }
 
@@ -238,6 +296,23 @@ mod tests {
     use iterum_schema::Choice;
 
     use super::*;
+
+    #[test]
+    fn routines_have_names() {
+        assert_eq!(remembers("Remember this as Good Morning.").as_deref(), Some("Good Morning"));
+        assert_eq!(remembers("Merk dir das als Arbeit").as_deref(), Some("Arbeit"));
+        assert_eq!((remembers("remember this as "), remembers("remember the milk")), (None, None));
+        assert!(is_routine("good morning", "Good Morning") && is_routine("Kuroko, start good morning please", "Good Morning"));
+        assert!(!is_routine("good morning everybody", "Good Morning") && !is_routine("anything", ""));
+    }
+
+    #[test]
+    fn the_background_is_heard() {
+        let b = |t: &str| behind(t);
+        assert_eq!(b("In the background, find me a recipe").as_deref(), Some("find me a recipe"));
+        assert_eq!(b("Such mir im Hintergrund ein Rezept").as_deref(), Some("Such mir ein Rezept"));
+        assert_eq!((b("open files"), b("in the background")), (None, None));
+    }
 
     #[test]
     fn every_step_in_the_list_exists() {

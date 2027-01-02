@@ -8,7 +8,7 @@ use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use iterum_ipc::{Desktop, Device, Panel, Reply, Request, Screen, State as Snapshot, Window, socket_path};
+use iterum_ipc::{Desktop, Device, Panel, Reply, Request, Screen, State as Snapshot, Swipe, Window, socket_path};
 use iterum_schema::Choice;
 use smithay::desktop::layer_map_for_output;
 use smithay::reexports::calloop::generic::Generic;
@@ -285,6 +285,23 @@ impl State {
             // Belongs to a connection, and is answered where that is known.
             Request::Hand { .. } => Reply::Ok,
 
+            Request::Behind { app, desktop } => {
+                self.expect_behind(app, desktop);
+                Reply::Ok
+            }
+            Request::Keys { window, keys } => match self.keys_behind(window, &keys) {
+                Ok(()) => Reply::Ok,
+                Err(e) => Reply::Error(e.into()),
+            },
+            Request::Swipe(s) => {
+                match s {
+                    Swipe::Begin { fingers } => self.swipe_begins(fingers),
+                    Swipe::Move { x, y } => self.swipe_on(x, y),
+                    Swipe::End => self.gesture_done(false),
+                    Swipe::Cancel => self.gesture_done(true),
+                }
+                Reply::Ok
+            }
             Request::Under { x, y } => {
                 let p = (x, y).into();
                 let what = if self.lock.active {
@@ -337,6 +354,7 @@ impl State {
                     y: o.loc.y,
                     width: o.size.w,
                     height: o.size.h,
+                    behind: w.behind,
                     content: (w.rect.loc.x - o.loc.x, w.rect.loc.y - o.loc.y),
                     visible: self.is_visible(w),
                     minimized: w.minimized,

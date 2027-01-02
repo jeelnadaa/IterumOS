@@ -8,4 +8,6 @@
 | German | de_DE-thorsten-medium | [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice), CC0 |
 | Spanish | es_ES-davefx-medium | [davefx](https://github.com/NabuCasa/voice-datasets), CC0 |
 
+`wake.txt` is the same for waking it by its name. The syllables that Kuroko listens for were chosen with these voices, so the numbers for them are better than they will be for people.
+
 `python make.py` makes those that are missing. It needs `piper-tts` and the three voices.

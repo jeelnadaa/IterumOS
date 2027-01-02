@@ -143,7 +143,7 @@ impl Small {
             Action::Customize => crate::edit::toggle(&d.to),
             Action::Shortcuts => crate::cheat::toggle(),
             Action::NextLook => next_look(),
-            Action::KurokoListen => crate::kuroko::listen(),
+            Action::KurokoListen => crate::kuroko::listen(&d.to),
             Action::Kuroko => crate::kuroko::toggle(),
             Action::LookInside => crate::inside::toggle(),
             Action::PlainLook => crate::safe::css_is_off(),
@@ -912,17 +912,30 @@ fn from_hyprland() {
 /// Types a text. It goes through the clipboard, which works for every letter and in every program, and what was in there
 /// before comes back.
 fn type_text(text: &str) {
+    thread_local! {
+        /// What was in the clipboard before the first of several texts, and how many were typed since the start.
+        static BEFORE: std::cell::RefCell<(Option<String>, u32)> = const { std::cell::RefCell::new((None, 0)) };
+    }
     if text.is_empty() {
         return;
     }
     let text = text.to_string();
     glib::spawn_future_local(async move {
-        let before = gio::spawn_blocking(clip::text).await.ok().flatten();
+        let now = gio::spawn_blocking(clip::text).await.ok().flatten();
+        // While one text waits to be read, the clipboard holds that one, and not what the person had copied.
+        let mine = BEFORE.with_borrow_mut(|(old, n)| {
+            *n += 1;
+            if old.is_none() {
+                *old = now;
+            }
+            *n
+        });
         shell().clip.once_new(paste);
         clip::copy_text(&text);
-        if let Some(old) = before.filter(|o| *o != text) {
-            // The program reads it when the keys arrive.
-            glib::timeout_future(std::time::Duration::from_millis(600)).await;
+        // The program reads it when the keys arrive.
+        glib::timeout_future(std::time::Duration::from_millis(600)).await;
+        let old = BEFORE.with_borrow_mut(|(old, n)| if *n == mine { old.take() } else { None });
+        if let Some(old) = old.filter(|o| *o != text) {
             clip::copy_text(&old);
         }
     });

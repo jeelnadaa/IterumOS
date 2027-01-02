@@ -25,7 +25,7 @@ const MODELS: [(&str, &str, u64); 3] = [
 ];
 const FROM: &str = "https://alphacephei.com/vosk/models";
 
-fn folder() -> PathBuf {
+pub fn folder() -> PathBuf {
     let data = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).filter(|p| p.is_absolute());
     data.unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".local/share")).join("iterum/kuroko/models")
 }
@@ -96,6 +96,8 @@ pub fn forget(language: &str) -> Result<(), String> {
 /// What comes from it.
 pub enum News {
     Listens,
+    /// Somebody said the name.
+    Woken,
     Part(String),
     /// Each language: with the told sentences, and with all words.
     Heard(Vec<(String, String)>),
@@ -107,6 +109,8 @@ struct Running {
     child: Child,
     input: ChildStdin,
     languages: Vec<String>,
+    /// It waits for its name whenever nobody talks, so it stays.
+    waits: bool,
 }
 
 impl Drop for Running {
@@ -126,7 +130,7 @@ pub struct Ears {
 }
 
 /// The program beside this one, and otherwise the installed one.
-fn beside(name: &str) -> PathBuf {
+pub fn beside(name: &str) -> PathBuf {
     let here = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join(name))).filter(|p| p.exists());
     here.unwrap_or_else(|| name.into())
 }
@@ -150,6 +154,8 @@ fn start(languages: &[String], tell: &Arc<dyn Fn(News) + Send + Sync>) -> Result
             let text = |v: &Value| v.as_str().unwrap_or_default().to_string();
             tell(if v == "listens" {
                 News::Listens
+            } else if v == "woken" {
+                News::Woken
             } else if v == "nothing" {
                 News::Nothing
             } else if let Some(e) = v.get("error") {
@@ -161,7 +167,7 @@ fn start(languages: &[String], tell: &Arc<dyn Fn(News) + Send + Sync>) -> Result
             });
         }
     });
-    Ok(Running { child, input, languages: languages.to_vec() })
+    Ok(Running { child, input, languages: languages.to_vec(), waits: false })
 }
 
 impl Running {
@@ -179,6 +185,42 @@ impl Ears {
     ///
     /// The microphone comes first. What is said while the model is still being read is kept and heard then.
     pub fn listen(&self, languages: &[String], programs: fn() -> Vec<String>, hold: bool) -> Result<(), String> {
+        self.with(languages, programs, |r| r.say(&json!({ "listen": { "hold": hold } })))
+    }
+
+    /// Waits for its name from now on, or not any more.
+    pub fn wait(&self, languages: &[String], programs: fn() -> Vec<String>, on: bool) -> Result<(), String> {
+        if !on {
+            let mut now = self.now.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            if let Some(r) = now.as_mut().filter(|r| r.waits) {
+                r.waits = false;
+                r.say(&json!("rest"))?;
+                drop(now);
+                self.rest();
+            }
+            return Ok(());
+        }
+        let first = languages.first().ok_or("It can't listen in this language yet.")?;
+        let (names, near) = heard::name(first).ok_or("It can't wait for its name in this language yet.")?;
+        // The models have to be there first, because the name is heard with one of them.
+        self.with(languages, programs, |_| Ok(()))?;
+        let mut now = self.now.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        match now.as_mut().filter(|r| !r.waits) {
+            Some(r) => {
+                r.waits = true;
+                r.say(&json!({ "wait": { "names": names, "near": near } }))
+            }
+            None => Ok(()),
+        }
+    }
+
+    /// Does something with the process that hears. Starts it if it isn't there, and then tells it the models afterwards.
+    fn with(
+        &self,
+        languages: &[String],
+        programs: fn() -> Vec<String>,
+        what: impl FnOnce(&mut Running) -> Result<(), String>,
+    ) -> Result<(), String> {
         if let Some(l) = languages.iter().find(|l| !has(l)) {
             return Err(format!("The model for \"{l}\" isn't there yet. Settings fetches it."));
         }
@@ -193,7 +235,7 @@ impl Ears {
         }
         self.round.fetch_add(1, Ordering::Relaxed);
         let Some(r) = now.as_mut() else { return Ok(()) };
-        r.say(&json!({ "listen": { "hold": hold } }))?;
+        what(r)?;
         if new {
             let programs = programs();
             for l in languages {
@@ -215,6 +257,11 @@ impl Ears {
         self.order("hush");
     }
 
+    /// The key was only tapped.
+    pub fn free(&self) {
+        self.order("free");
+    }
+
     pub fn cancel(&self) {
         self.order("cancel");
     }
@@ -225,8 +272,9 @@ impl Ears {
         let (now, rounds) = (self.now.clone(), self.round.clone());
         std::thread::spawn(move || {
             std::thread::sleep(STAYS);
-            if rounds.load(Ordering::Relaxed) == round {
-                *now.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+            let mut now = now.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            if rounds.load(Ordering::Relaxed) == round && now.as_ref().is_some_and(|r| !r.waits) {
+                *now = None;
             }
         });
     }

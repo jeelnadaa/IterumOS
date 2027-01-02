@@ -1670,6 +1670,22 @@ msgid "For this a small model of your language is needed (Vosk, Apache-2.0)"
 msgstr ""
 
 #: apps/settings/src/kuroko.rs
+msgid "Remove the natural voice"
+msgstr ""
+
+#: apps/settings/src/kuroko.rs
+msgid "Download a natural voice"
+msgstr ""
+
+#: apps/settings/src/kuroko.rs
+msgid "Natural voice"
+msgstr ""
+
+#: apps/settings/src/kuroko.rs
+msgid "Sounds like a person, and is made on this PC (Piper). Without it the voice sounds like a machine"
+msgstr ""
+
+#: apps/settings/src/kuroko.rs
 msgid "Model of"
 msgstr ""
 
@@ -1997,6 +2013,14 @@ msgstr ""
 
 #: apps/settings/src/main.rs
 msgid "Make it again (Ctrl+Shift+Z)"
+msgstr ""
+
+#: apps/settings/src/main.rs
+msgid "Show everything"
+msgstr ""
+
+#: apps/settings/src/main.rs
+msgid "Also what few people need"
 msgstr ""
 
 #: apps/settings/src/main.rs
@@ -3690,7 +3714,7 @@ msgid "1 to 10"
 msgstr ""
 
 #: core/components/src/action.rs
-msgid "left, right, up, down, top-left, top-right, bottom-left, bottom-right"
+msgid "left, right, up, down, left-half, right-half, top-left, top-right, bottom-left, bottom-right"
 msgstr ""
 
 #: core/components/src/action.rs
@@ -3734,11 +3758,19 @@ msgid "left, right, up, down"
 msgstr ""
 
 #: core/components/src/action.rs
+msgid "next, previous, or nothing and an amount"
+msgstr ""
+
+#: core/components/src/action.rs
 msgid "next, previous"
 msgstr ""
 
 #: core/components/src/action.rs
 msgid "screen, area, window, tools"
+msgstr ""
+
+#: core/components/src/action.rs
+msgid "pressed, released"
 msgstr ""
 
 #: core/components/src/action.rs
@@ -3803,6 +3835,10 @@ msgstr ""
 
 #: core/components/src/kuroko.rs
 msgid "You want to be asked about everything."
+msgstr ""
+
+#: core/components/src/kuroko.rs
+msgid "Another program does this."
 msgstr ""
 
 #: core/components/src/kuroko.rs
@@ -3883,6 +3919,14 @@ msgstr ""
 
 #: core/components/src/kuroko.rs
 msgid "There is no speaker."
+msgstr ""
+
+#: core/components/src/kuroko.rs
+msgid "There is nothing to remember yet."
+msgstr ""
+
+#: core/components/src/kuroko.rs
+msgid "Remembered. Say its name to do it again."
 msgstr ""
 
 #: core/components/src/kuroko.rs
@@ -5596,6 +5640,14 @@ msgid "Timer"
 msgstr ""
 
 #: shell/src/kuroko.rs
+msgid "Kuroko is done"
+msgstr ""
+
+#: shell/src/kuroko.rs
+msgid "Kuroko couldn't do it"
+msgstr ""
+
+#: shell/src/kuroko.rs
 msgid "May I do this?"
 msgstr ""
 
@@ -6803,6 +6855,10 @@ msgstr ""
 
 #: themes/iterum/iterum.kdl
 msgid "Talk to Kuroko"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "End talking to Kuroko"
 msgstr ""
 
 #: themes/iterum/iterum.kdl
@@ -9210,6 +9266,26 @@ msgid "Going to the desktop you are on goes back to the one before."
 msgstr ""
 
 #: setting desktops
+msgid "Go around"
+msgstr ""
+
+#: setting desktops
+msgid "Going on from the last desktop to the first slides on in the same direction, and not back over all of them."
+msgstr ""
+
+#: setting desktops
+msgid "Space between two desktops while one slides to the other."
+msgstr ""
+
+#: setting desktops
+msgid "Close hidden"
+msgstr ""
+
+#: setting desktops
+msgid "A hidden desktop goes away when you go to another desktop."
+msgstr ""
+
+#: setting desktops
 msgid "Names, in order."
 msgstr ""
 
@@ -9357,6 +9433,46 @@ msgstr ""
 msgid "Splits side by side only when the space is this many times wider than high."
 msgstr ""
 
+#: setting dwindle
+msgid "Split for"
+msgstr ""
+
+#: setting dwindle
+msgid "Which of the two gets the share above."
+msgstr ""
+
+#: setting dwindle
+msgid "For the window on the left or above."
+msgstr ""
+
+#: setting dwindle
+msgid "Current"
+msgstr ""
+
+#: setting dwindle
+msgid "For the window that was there before."
+msgstr ""
+
+#: setting dwindle
+msgid "Makes room"
+msgstr ""
+
+#: setting dwindle
+msgid "Which window makes room for a new one."
+msgstr ""
+
+#: setting dwindle
+msgid "The window under the pointer."
+msgstr ""
+
+#: setting dwindle
+msgid "Keep next"
+msgstr ""
+
+#: setting dwindle
+msgid "The direction chosen with \"next-split\" stays until you choose another, and not only for one window."
+msgstr ""
+
 #: setting master
 msgid "Main window layout"
 msgstr ""
@@ -9429,6 +9545,38 @@ msgstr ""
 msgid "Keeps the main window's size when it is alone."
 msgstr ""
 
+#: setting master
+msgid "Center from"
+msgstr ""
+
+#: setting master
+msgid "A main window in the middle goes there only with so many others. 1 keeps it in the middle with a single one."
+msgstr ""
+
+#: setting master
+msgid "Center otherwise"
+msgstr ""
+
+#: setting master
+msgid "Where it is until there are so many."
+msgstr ""
+
+#: setting master
+msgid "Main beside"
+msgstr ""
+
+#: setting master
+msgid "Several main windows stand beside each other, and not on top of each other."
+msgstr ""
+
+#: setting master
+msgid "Focus main on close"
+msgstr ""
+
+#: setting master
+msgid "The main window gets the focus when another one closes. Otherwise it is the window used before."
+msgstr ""
+
 #: setting scrolling
 msgid "Scrolling layout"
 msgstr ""
@@ -9467,6 +9615,62 @@ msgstr ""
 
 #: setting scrolling
 msgid "A single column fills the screen."
+msgstr ""
+
+#: setting scrolling
+msgid "Direction"
+msgstr ""
+
+#: setting scrolling
+msgid "Where the strip runs."
+msgstr ""
+
+#: setting scrolling
+msgid "New columns come on the right."
+msgstr ""
+
+#: setting scrolling
+msgid "New columns come on the left."
+msgstr ""
+
+#: setting scrolling
+msgid "The strip runs down, with rows and not columns."
+msgstr ""
+
+#: setting scrolling
+msgid "The strip runs up."
+msgstr ""
+
+#: setting scrolling
+msgid "Widths"
+msgstr ""
+
+#: setting scrolling
+msgid "Widths that the action \"column-width\" goes through with \"next\" and \"previous\", as shares of the screen."
+msgstr ""
+
+#: setting scrolling
+msgid "Min visible"
+msgstr ""
+
+#: setting scrolling
+msgid "The strip stays where it is if this much of the column can be seen already. 1 always shows all of it."
+msgstr ""
+
+#: setting scrolling
+msgid "Wrap focus"
+msgstr ""
+
+#: setting scrolling
+msgid "Going on from the last column leads to the first."
+msgstr ""
+
+#: setting scrolling
+msgid "Wrap columns"
+msgstr ""
+
+#: setting scrolling
+msgid "A column moved on from the end comes to the beginning."
 msgstr ""
 
 #: setting tabs
@@ -9530,6 +9734,74 @@ msgid "Text on the other tabs."
 msgstr ""
 
 #: setting tabs
+msgid "Space between two tabs."
+msgstr ""
+
+#: setting tabs
+msgid "Gap below"
+msgstr ""
+
+#: setting tabs
+msgid "Space between the tabs and the window."
+msgstr ""
+
+#: setting tabs
+msgid "How round the corners of a tab are."
+msgstr ""
+
+#: setting tabs
+msgid "Shows the current tab by a line of this height, and not by its colour. 0 for the colour."
+msgstr ""
+
+#: setting tabs
+msgid "Where a window that joins comes."
+msgstr ""
+
+#: setting tabs
+msgid "Beside the current tab."
+msgstr ""
+
+#: setting tabs
+msgid "After all others."
+msgstr ""
+
+#: setting tabs
+msgid "Drop"
+msgstr ""
+
+#: setting tabs
+msgid "Dragging a window onto another one joins them."
+msgstr ""
+
+#: setting tabs
+msgid "Only with the keyboard."
+msgstr ""
+
+#: setting tabs
+msgid "On tabs"
+msgstr ""
+
+#: setting tabs
+msgid "Dropped on the tabs of another window."
+msgstr ""
+
+#: setting tabs
+msgid "On title"
+msgstr ""
+
+#: setting tabs
+msgid "Dropped on the tabs or the title bar of another window."
+msgstr ""
+
+#: setting tabs
+msgid "Focus taken out"
+msgstr ""
+
+#: setting tabs
+msgid "A window taken out of the tabs gets the focus. Otherwise the tabs keep it."
+msgstr ""
+
+#: setting tabs
 msgid "Join new"
 msgstr ""
 
@@ -9559,6 +9831,38 @@ msgstr ""
 
 #: setting animations
 msgid "Speed of everything. 2 is twice as fast."
+msgstr ""
+
+#: setting animations
+msgid "Wobble"
+msgstr ""
+
+#: setting animations
+msgid "Windows sway softly when you drag them."
+msgstr ""
+
+#: setting animations
+msgid "Wobble strength"
+msgstr ""
+
+#: setting animations
+msgid "How far they stay behind your hand."
+msgstr ""
+
+#: setting animations
+msgid "Wobble stiffness"
+msgstr ""
+
+#: setting animations
+msgid "How firm they are. Less is softer and slower."
+msgstr ""
+
+#: setting animations
+msgid "Wobble damping"
+msgstr ""
+
+#: setting animations
+msgid "How soon they rest. 1 stops without swinging back and forth."
 msgstr ""
 
 #: setting animations
@@ -9731,10 +10035,6 @@ msgstr ""
 
 #: setting animations
 msgid "Slanted panes open side by side. For a new look."
-msgstr ""
-
-#: setting animations
-msgid "Drop"
 msgstr ""
 
 #: setting animations
@@ -10486,7 +10786,7 @@ msgid "Snap"
 msgstr ""
 
 #: setting shortcuts
-msgid "Snaps the window to a side. Pressing on moves it through halves and quarters."
+msgid "Puts the window on the left or right half of the screen, or in a corner. The same key again and again goes through halves and quarters."
 msgstr ""
 
 #: setting shortcuts
@@ -11446,6 +11746,22 @@ msgid "Listens when you press the key for talking, or the microphone in its fiel
 msgstr ""
 
 #: setting kuroko
+msgid "Wakes"
+msgstr ""
+
+#: setting kuroko
+msgid "Wakes up when you say its name: \"Kuroko, open Files\". For that the microphone is on all the time, except while the screen is locked. What it hears before its name stays on this PC and is forgotten within seconds."
+msgstr ""
+
+#: setting kuroko
+msgid "Live"
+msgstr ""
+
+#: setting kuroko
+msgid "Talks in real time with the service that thinks, if it has a model for that. Your voice and the picture of the window in use then go to that service for as long as the talk lasts."
+msgstr ""
+
+#: setting kuroko
 msgid "You speak"
 msgstr ""
 
@@ -11642,6 +11958,18 @@ msgid "For signing in: the rights that are asked for."
 msgstr ""
 
 #: setting kuroko
+msgid "The model for talking in real time, if it has one. It hears you and sees the window as a film, and answers by voice."
+msgstr ""
+
+#: setting kuroko
+msgid "Voice"
+msgstr ""
+
+#: setting kuroko
+msgid "The voice of that model, by its name there. Empty for the usual one."
+msgstr ""
+
+#: setting kuroko
 msgid "Sees"
 msgstr ""
 
@@ -11663,6 +11991,42 @@ msgstr ""
 
 #: setting kuroko
 msgid "What a million words (tokens) cost that come back."
+msgstr ""
+
+#: setting kuroko
+msgid "Routine"
+msgstr ""
+
+#: setting kuroko
+msgid "Chains of steps with a name. After Kuroko did something well, say \"remember this as Morning\"."
+msgstr ""
+
+#: setting kuroko
+msgid "What you call it, such as Morning."
+msgstr ""
+
+#: setting kuroko
+msgid "Step"
+msgstr ""
+
+#: setting kuroko
+msgid "The steps, one after the other. \"Remember this as Morning\" writes them for you."
+msgstr ""
+
+#: setting kuroko
+msgid "Tools"
+msgstr ""
+
+#: setting kuroko
+msgid "More tools, from other programs."
+msgstr ""
+
+#: setting kuroko
+msgid "The command that starts it, or its address with `https://`."
+msgstr ""
+
+#: setting kuroko
+msgid "The tools that may be used without a question, with commas between them. `iterumctl kuroko tools` lists them. All others are asked about each time."
 msgstr ""
 
 #: setting screen-reader
@@ -12067,6 +12431,38 @@ msgstr ""
 
 #: setting touchpad
 msgid "How far fingers must swipe for a gesture."
+msgstr ""
+
+#: setting touchpad
+msgid "Follow fingers"
+msgstr ""
+
+#: setting touchpad
+msgid "The desktop moves along with the fingers, and goes back if you let go too early. Otherwise it changes once you swiped."
+msgstr ""
+
+#: setting touchpad
+msgid "Swipe share"
+msgstr ""
+
+#: setting touchpad
+msgid "How much of the other desktop has to be seen so that it stays."
+msgstr ""
+
+#: setting touchpad
+msgid "Swipe speed"
+msgstr ""
+
+#: setting touchpad
+msgid "A short flick with this speed is enough, too. 0 turns that off."
+msgstr ""
+
+#: setting touchpad
+msgid "Swipe begins"
+msgstr ""
+
+#: setting touchpad
+msgid "How far fingers go before it is clear where a swipe leads."
 msgstr ""
 
 #: setting devices
@@ -12831,6 +13227,14 @@ msgstr ""
 
 #: setting task-manager
 msgid "Asks before ending a program."
+msgstr ""
+
+#: setting settings-window
+msgid "The window where everything is set."
+msgstr ""
+
+#: setting settings-window
+msgid "Shows every setting at once. Without it, what few people need is folded away under \"Advanced\"."
 msgstr ""
 
 #: setting screenshots

@@ -1670,6 +1670,22 @@ msgid "For this a small model of your language is needed (Vosk, Apache-2.0)"
 msgstr "Para esto hace falta un pequeño modelo de tu idioma (Vosk, Apache-2.0)"
 
 #: apps/settings/src/kuroko.rs
+msgid "Remove the natural voice"
+msgstr "Quitar la voz natural"
+
+#: apps/settings/src/kuroko.rs
+msgid "Download a natural voice"
+msgstr "Descargar una voz natural"
+
+#: apps/settings/src/kuroko.rs
+msgid "Natural voice"
+msgstr "Voz natural"
+
+#: apps/settings/src/kuroko.rs
+msgid "Sounds like a person, and is made on this PC (Piper). Without it the voice sounds like a machine"
+msgstr "Suena como una persona y se genera en este PC (Piper). Sin ella la voz suena como una máquina"
+
+#: apps/settings/src/kuroko.rs
 msgid "Model of"
 msgstr "Modelo de"
 
@@ -1998,6 +2014,14 @@ msgstr "Rehacer"
 #: apps/settings/src/main.rs
 msgid "Make it again (Ctrl+Shift+Z)"
 msgstr "Hacerlo otra vez (Ctrl+Mayús+Z)"
+
+#: apps/settings/src/main.rs
+msgid "Show everything"
+msgstr "Mostrar todo"
+
+#: apps/settings/src/main.rs
+msgid "Also what few people need"
+msgstr "También lo que poca gente necesita"
 
 #: apps/settings/src/main.rs
 msgid "Settings"
@@ -3690,8 +3714,8 @@ msgid "1 to 10"
 msgstr "1 a 10"
 
 #: core/components/src/action.rs
-msgid "left, right, up, down, top-left, top-right, bottom-left, bottom-right"
-msgstr "left, right, up, down, top-left, top-right, bottom-left, bottom-right"
+msgid "left, right, up, down, left-half, right-half, top-left, top-right, bottom-left, bottom-right"
+msgstr "left, right, up, down, left-half, right-half, top-left, top-right, bottom-left, bottom-right"
 
 #: core/components/src/action.rs
 msgid "left, right, up, down, next, previous, last, urgent"
@@ -3734,12 +3758,20 @@ msgid "left, right, up, down"
 msgstr "left, right, up, down"
 
 #: core/components/src/action.rs
+msgid "next, previous, or nothing and an amount"
+msgstr "next, previous, o nada y una cantidad"
+
+#: core/components/src/action.rs
 msgid "next, previous"
 msgstr "next, previous"
 
 #: core/components/src/action.rs
 msgid "screen, area, window, tools"
 msgstr "screen, area, window, tools"
+
+#: core/components/src/action.rs
+msgid "pressed, released"
+msgstr "pressed, released"
 
 #: core/components/src/action.rs
 msgid "a page name"
@@ -3804,6 +3836,10 @@ msgstr "No has pedido esto."
 #: core/components/src/kuroko.rs
 msgid "You want to be asked about everything."
 msgstr "Quieres que se te pregunte por todo."
+
+#: core/components/src/kuroko.rs
+msgid "Another program does this."
+msgstr "Esto lo hace otro programa."
 
 #: core/components/src/kuroko.rs
 msgid "It can't be said what this does."
@@ -3884,6 +3920,14 @@ msgstr "Hay otra cosa delante."
 #: core/components/src/kuroko.rs
 msgid "There is no speaker."
 msgstr "No hay ningún altavoz."
+
+#: core/components/src/kuroko.rs
+msgid "There is nothing to remember yet."
+msgstr "Todavía no hay nada que recordar."
+
+#: core/components/src/kuroko.rs
+msgid "Remembered. Say its name to do it again."
+msgstr "Recordado. Di su nombre para hacerlo otra vez."
 
 #: core/components/src/kuroko.rs
 msgid "There is no such number on the screen."
@@ -5596,6 +5640,14 @@ msgid "Timer"
 msgstr "Temporizador"
 
 #: shell/src/kuroko.rs
+msgid "Kuroko is done"
+msgstr "Kuroko ha terminado"
+
+#: shell/src/kuroko.rs
+msgid "Kuroko couldn't do it"
+msgstr "Kuroko no ha podido hacerlo"
+
+#: shell/src/kuroko.rs
 msgid "May I do this?"
 msgstr "¿Puedo hacer esto?"
 
@@ -6804,6 +6856,10 @@ msgstr "Kuroko, el asistente"
 #: themes/iterum/iterum.kdl
 msgid "Talk to Kuroko"
 msgstr "Hablar con Kuroko"
+
+#: themes/iterum/iterum.kdl
+msgid "End talking to Kuroko"
+msgstr "Terminar de hablar con Kuroko"
 
 #: themes/iterum/iterum.kdl
 msgid "Turn off your own CSS"
@@ -9210,6 +9266,26 @@ msgid "Going to the desktop you are on goes back to the one before."
 msgstr "Ir al escritorio en el que ya estás vuelve al anterior."
 
 #: setting desktops
+msgid "Go around"
+msgstr "Seguir en círculo"
+
+#: setting desktops
+msgid "Going on from the last desktop to the first slides on in the same direction, and not back over all of them."
+msgstr "Del último escritorio al primero se sigue en la misma dirección, y no hacia atrás por todos."
+
+#: setting desktops
+msgid "Space between two desktops while one slides to the other."
+msgstr "Espacio entre dos escritorios mientras uno se desliza hacia el otro."
+
+#: setting desktops
+msgid "Close hidden"
+msgstr "Cerrar el oculto"
+
+#: setting desktops
+msgid "A hidden desktop goes away when you go to another desktop."
+msgstr "Un escritorio oculto desaparece cuando vas a otro escritorio."
+
+#: setting desktops
 msgid "Names, in order."
 msgstr "Nombres, en orden."
 
@@ -9357,6 +9433,46 @@ msgstr "Factor de anchura"
 msgid "Splits side by side only when the space is this many times wider than high."
 msgstr "Divide en horizontal solo cuando el espacio es tantas veces más ancho que alto."
 
+#: setting dwindle
+msgid "Split for"
+msgstr "Parte para"
+
+#: setting dwindle
+msgid "Which of the two gets the share above."
+msgstr "Cuál de las dos recibe la parte de arriba."
+
+#: setting dwindle
+msgid "For the window on the left or above."
+msgstr "Para la ventana de la izquierda o de arriba."
+
+#: setting dwindle
+msgid "Current"
+msgstr "Actual"
+
+#: setting dwindle
+msgid "For the window that was there before."
+msgstr "Para la ventana que ya estaba."
+
+#: setting dwindle
+msgid "Makes room"
+msgstr "Hace sitio"
+
+#: setting dwindle
+msgid "Which window makes room for a new one."
+msgstr "Qué ventana hace sitio a una nueva."
+
+#: setting dwindle
+msgid "The window under the pointer."
+msgstr "La ventana bajo el puntero."
+
+#: setting dwindle
+msgid "Keep next"
+msgstr "Mantener la siguiente"
+
+#: setting dwindle
+msgid "The direction chosen with \"next-split\" stays until you choose another, and not only for one window."
+msgstr "La dirección elegida con «next-split» vale hasta que elijas otra, y no solo para una ventana."
+
 #: setting master
 msgid "Main window layout"
 msgstr "Disposición con ventana principal"
@@ -9429,6 +9545,38 @@ msgstr "Mantener si está sola"
 msgid "Keeps the main window's size when it is alone."
 msgstr "Mantiene el tamaño de la ventana principal cuando está sola."
 
+#: setting master
+msgid "Center from"
+msgstr "Centrar desde"
+
+#: setting master
+msgid "A main window in the middle goes there only with so many others. 1 keeps it in the middle with a single one."
+msgstr "Una ventana principal en el centro va allí solo con tantas otras. Con 1 se queda en el centro con una sola."
+
+#: setting master
+msgid "Center otherwise"
+msgstr "Centro si no"
+
+#: setting master
+msgid "Where it is until there are so many."
+msgstr "Dónde está hasta que haya tantas."
+
+#: setting master
+msgid "Main beside"
+msgstr "Principales al lado"
+
+#: setting master
+msgid "Several main windows stand beside each other, and not on top of each other."
+msgstr "Varias ventanas principales van una al lado de otra, y no una encima de otra."
+
+#: setting master
+msgid "Focus main on close"
+msgstr "Principal al cerrar"
+
+#: setting master
+msgid "The main window gets the focus when another one closes. Otherwise it is the window used before."
+msgstr "La ventana principal recibe el foco cuando se cierra otra. Si no, la usada antes."
+
 #: setting scrolling
 msgid "Scrolling layout"
 msgstr "Disposición deslizante"
@@ -9468,6 +9616,62 @@ msgstr "Llenar con una sola"
 #: setting scrolling
 msgid "A single column fills the screen."
 msgstr "Una única columna llena la pantalla."
+
+#: setting scrolling
+msgid "Direction"
+msgstr "Dirección"
+
+#: setting scrolling
+msgid "Where the strip runs."
+msgstr "Hacia dónde va la tira."
+
+#: setting scrolling
+msgid "New columns come on the right."
+msgstr "Las columnas nuevas llegan por la derecha."
+
+#: setting scrolling
+msgid "New columns come on the left."
+msgstr "Las columnas nuevas llegan por la izquierda."
+
+#: setting scrolling
+msgid "The strip runs down, with rows and not columns."
+msgstr "La tira va hacia abajo, con filas y no columnas."
+
+#: setting scrolling
+msgid "The strip runs up."
+msgstr "La tira va hacia arriba."
+
+#: setting scrolling
+msgid "Widths"
+msgstr "Anchos"
+
+#: setting scrolling
+msgid "Widths that the action \"column-width\" goes through with \"next\" and \"previous\", as shares of the screen."
+msgstr "Anchos por los que pasa la acción «column-width» con «next» y «previous», como parte de la pantalla."
+
+#: setting scrolling
+msgid "Min visible"
+msgstr "Mínimo visible"
+
+#: setting scrolling
+msgid "The strip stays where it is if this much of the column can be seen already. 1 always shows all of it."
+msgstr "La tira se queda donde está si ya se ve esta parte de la columna. 1 la muestra siempre entera."
+
+#: setting scrolling
+msgid "Wrap focus"
+msgstr "Foco en círculo"
+
+#: setting scrolling
+msgid "Going on from the last column leads to the first."
+msgstr "De la última columna se sigue a la primera."
+
+#: setting scrolling
+msgid "Wrap columns"
+msgstr "Columnas en círculo"
+
+#: setting scrolling
+msgid "A column moved on from the end comes to the beginning."
+msgstr "Una columna movida más allá del final llega al principio."
 
 #: setting tabs
 msgid "Tabs"
@@ -9530,6 +9734,74 @@ msgid "Text on the other tabs."
 msgstr "Texto de las demás pestañas."
 
 #: setting tabs
+msgid "Space between two tabs."
+msgstr "Espacio entre dos pestañas."
+
+#: setting tabs
+msgid "Gap below"
+msgstr "Espacio debajo"
+
+#: setting tabs
+msgid "Space between the tabs and the window."
+msgstr "Espacio entre las pestañas y la ventana."
+
+#: setting tabs
+msgid "How round the corners of a tab are."
+msgstr "Cómo de redondas son las esquinas de una pestaña."
+
+#: setting tabs
+msgid "Shows the current tab by a line of this height, and not by its colour. 0 for the colour."
+msgstr "Muestra la pestaña actual con una línea de esta altura, y no por su color. 0 para el color."
+
+#: setting tabs
+msgid "Where a window that joins comes."
+msgstr "Dónde llega una ventana que se une."
+
+#: setting tabs
+msgid "Beside the current tab."
+msgstr "Junto a la pestaña actual."
+
+#: setting tabs
+msgid "After all others."
+msgstr "Detrás de todas las demás."
+
+#: setting tabs
+msgid "Drop"
+msgstr "Gota"
+
+#: setting tabs
+msgid "Dragging a window onto another one joins them."
+msgstr "Arrastrar una ventana sobre otra las une."
+
+#: setting tabs
+msgid "Only with the keyboard."
+msgstr "Solo con el teclado."
+
+#: setting tabs
+msgid "On tabs"
+msgstr "En las pestañas"
+
+#: setting tabs
+msgid "Dropped on the tabs of another window."
+msgstr "Soltada en las pestañas de otra ventana."
+
+#: setting tabs
+msgid "On title"
+msgstr "En el título"
+
+#: setting tabs
+msgid "Dropped on the tabs or the title bar of another window."
+msgstr "Soltada en las pestañas o la barra de título de otra ventana."
+
+#: setting tabs
+msgid "Focus taken out"
+msgstr "Foco a la que sale"
+
+#: setting tabs
+msgid "A window taken out of the tabs gets the focus. Otherwise the tabs keep it."
+msgstr "Una ventana sacada de las pestañas recibe el foco. Si no, lo conservan las pestañas."
+
+#: setting tabs
 msgid "Join new"
 msgstr "Unir las nuevas"
 
@@ -9560,6 +9832,38 @@ msgstr "Activa o desactiva todo el movimiento."
 #: setting animations
 msgid "Speed of everything. 2 is twice as fast."
 msgstr "Velocidad de todo. 2 es el doble de rápido."
+
+#: setting animations
+msgid "Wobble"
+msgstr "Balanceo"
+
+#: setting animations
+msgid "Windows sway softly when you drag them."
+msgstr "Las ventanas se balancean suavemente cuando las arrastras."
+
+#: setting animations
+msgid "Wobble strength"
+msgstr "Fuerza del balanceo"
+
+#: setting animations
+msgid "How far they stay behind your hand."
+msgstr "Cuánto se quedan detrás de tu mano."
+
+#: setting animations
+msgid "Wobble stiffness"
+msgstr "Firmeza del balanceo"
+
+#: setting animations
+msgid "How firm they are. Less is softer and slower."
+msgstr "Cómo de firmes son. Menos es más blando y lento."
+
+#: setting animations
+msgid "Wobble damping"
+msgstr "Freno del balanceo"
+
+#: setting animations
+msgid "How soon they rest. 1 stops without swinging back and forth."
+msgstr "Cuánto tardan en quedarse quietas. 1 para sin oscilar."
 
 #: setting animations
 msgid "Animation"
@@ -9732,10 +10036,6 @@ msgstr "Láminas"
 #: setting animations
 msgid "Slanted panes open side by side. For a new look."
 msgstr "Láminas inclinadas se abren una junto a otra. Para un aspecto nuevo."
-
-#: setting animations
-msgid "Drop"
-msgstr "Gota"
 
 #: setting animations
 msgid "A drop falls where the pointer is and spreads. For a new look."
@@ -10486,8 +10786,8 @@ msgid "Snap"
 msgstr "Ajustar"
 
 #: setting shortcuts
-msgid "Snaps the window to a side. Pressing on moves it through halves and quarters."
-msgstr "Ajusta la ventana a un lado. Si sigues pulsando, pasa por mitades y cuartos."
+msgid "Puts the window on the left or right half of the screen, or in a corner. The same key again and again goes through halves and quarters."
+msgstr "Pone la ventana en la mitad izquierda o derecha de la pantalla, o en una esquina. La misma tecla una y otra vez pasa por mitades y cuartos."
 
 #: setting shortcuts
 msgid "Shows the layouts a window can snap into."
@@ -11446,6 +11746,22 @@ msgid "Listens when you press the key for talking, or the microphone in its fiel
 msgstr "Escucha cuando pulsas la tecla para hablar o el micrófono de su campo. Lo que dices se convierte en texto en este PC."
 
 #: setting kuroko
+msgid "Wakes"
+msgstr "Despierta"
+
+#: setting kuroko
+msgid "Wakes up when you say its name: \"Kuroko, open Files\". For that the microphone is on all the time, except while the screen is locked. What it hears before its name stays on this PC and is forgotten within seconds."
+msgstr "Despierta cuando dices su nombre: «Kuroko, abre Archivos». Para eso el micrófono está siempre encendido, salvo mientras la pantalla está bloqueada. Lo que oye antes de su nombre se queda en este PC y se olvida en segundos."
+
+#: setting kuroko
+msgid "Live"
+msgstr "En directo"
+
+#: setting kuroko
+msgid "Talks in real time with the service that thinks, if it has a model for that. Your voice and the picture of the window in use then go to that service for as long as the talk lasts."
+msgstr "Habla en tiempo real con el servicio que piensa, si tiene un modelo para eso. Tu voz y la imagen de la ventana en uso van entonces a ese servicio mientras dura la conversación."
+
+#: setting kuroko
 msgid "You speak"
 msgstr "Tú hablas"
 
@@ -11642,6 +11958,18 @@ msgid "For signing in: the rights that are asked for."
 msgstr "Para iniciar sesión: los permisos que se piden."
 
 #: setting kuroko
+msgid "The model for talking in real time, if it has one. It hears you and sees the window as a film, and answers by voice."
+msgstr "El modelo para hablar en tiempo real, si tiene uno. Te oye, ve la ventana como una película y responde con voz."
+
+#: setting kuroko
+msgid "Voice"
+msgstr "Voz"
+
+#: setting kuroko
+msgid "The voice of that model, by its name there. Empty for the usual one."
+msgstr "La voz de ese modelo, con su nombre allí. Vacío para la habitual."
+
+#: setting kuroko
 msgid "Sees"
 msgstr "Ve"
 
@@ -11664,6 +11992,42 @@ msgstr "Precio de lo recibido"
 #: setting kuroko
 msgid "What a million words (tokens) cost that come back."
 msgstr "Lo que cuesta un millón de palabras (tokens) que vuelven."
+
+#: setting kuroko
+msgid "Routine"
+msgstr "Rutina"
+
+#: setting kuroko
+msgid "Chains of steps with a name. After Kuroko did something well, say \"remember this as Morning\"."
+msgstr "Varios pasos con un nombre. Cuando Kuroko haya hecho algo bien, di «recuerda esto como Mañana»."
+
+#: setting kuroko
+msgid "What you call it, such as Morning."
+msgstr "Cómo la llamas, por ejemplo Mañana."
+
+#: setting kuroko
+msgid "Step"
+msgstr "Paso"
+
+#: setting kuroko
+msgid "The steps, one after the other. \"Remember this as Morning\" writes them for you."
+msgstr "Los pasos, uno tras otro. «Recuerda esto como Mañana» los escribe por ti."
+
+#: setting kuroko
+msgid "Tools"
+msgstr "Herramientas"
+
+#: setting kuroko
+msgid "More tools, from other programs."
+msgstr "Más herramientas, de otros programas."
+
+#: setting kuroko
+msgid "The command that starts it, or its address with `https://`."
+msgstr "La orden que lo inicia, o su dirección con `https://`."
+
+#: setting kuroko
+msgid "The tools that may be used without a question, with commas between them. `iterumctl kuroko tools` lists them. All others are asked about each time."
+msgstr "Las herramientas que se pueden usar sin preguntar, separadas por comas. `iterumctl kuroko tools` las muestra. Por las demás se pregunta cada vez."
 
 #: setting screen-reader
 msgid "Reads aloud what is on the screen. It is Orca, the one most people on Linux use."
@@ -12068,6 +12432,38 @@ msgstr "Distancia del gesto"
 #: setting touchpad
 msgid "How far fingers must swipe for a gesture."
 msgstr "Cuánto tienen que deslizarse los dedos para un gesto."
+
+#: setting touchpad
+msgid "Follow fingers"
+msgstr "Seguir los dedos"
+
+#: setting touchpad
+msgid "The desktop moves along with the fingers, and goes back if you let go too early. Otherwise it changes once you swiped."
+msgstr "El escritorio se mueve con los dedos, y vuelve si sueltas demasiado pronto. Si no, cambia después de deslizar."
+
+#: setting touchpad
+msgid "Swipe share"
+msgstr "Parte al deslizar"
+
+#: setting touchpad
+msgid "How much of the other desktop has to be seen so that it stays."
+msgstr "Cuánto del otro escritorio tiene que verse para que se quede."
+
+#: setting touchpad
+msgid "Swipe speed"
+msgstr "Velocidad al deslizar"
+
+#: setting touchpad
+msgid "A short flick with this speed is enough, too. 0 turns that off."
+msgstr "También basta un gesto corto con esta velocidad. 0 lo desactiva."
+
+#: setting touchpad
+msgid "Swipe begins"
+msgstr "Empieza a deslizar"
+
+#: setting touchpad
+msgid "How far fingers go before it is clear where a swipe leads."
+msgstr "Cuánto avanzan los dedos hasta que está claro adónde lleva el gesto."
 
 #: setting devices
 msgid "Different settings for one device."
@@ -12832,6 +13228,14 @@ msgstr "Confirmar al finalizar"
 #: setting task-manager
 msgid "Asks before ending a program."
 msgstr "Pregunta antes de finalizar un programa."
+
+#: setting settings-window
+msgid "The window where everything is set."
+msgstr "La ventana donde se ajusta todo."
+
+#: setting settings-window
+msgid "Shows every setting at once. Without it, what few people need is folded away under \"Advanced\"."
+msgstr "Muestra todos los ajustes a la vez. Si no, lo que poca gente necesita queda plegado en «Avanzado»."
 
 #: setting screenshots
 msgid "Pictures of the screen."

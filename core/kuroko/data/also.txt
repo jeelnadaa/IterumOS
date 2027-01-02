@@ -1,0 +1,35 @@
+# What people say for something that a setting calls otherwise. The first word stands in the settings, the others are said.
+font letters text writing characters read schrift buchstaben lesen letra texto leer
+scheme bright light dark day night hell dunkel tag nacht claro oscuro día noche
+motion movement dizzy move calm bewegung schwindlig ruhig movimiento mareo
+animation fast slow speed quick schnell langsam rápido lento
+opacity transparent see-through solid glass durchsichtig fest transparente sólido
+contrast eyesight see sehen vista contraste
+accent colour color farbe color
+corner round square edges ecken rund eckig esquinas redondo
+gap space distance between room abstand platz zwischen espacio distancia
+shadow schatten sombra
+focus mouse hover keyboard maus tastatur ratón teclado
+button buttons side left right knöpfe botones
+center centre middle mitte centrar centro
+position edge top bottom left right side rand oben unten links rechts arriba abajo izquierda derecha
+height thick thin slim tall big small dick dünn hoch grueso fino alto
+labels names words title namen beschriftung nombres
+autohide hide disappear away verstecken ausblenden ocultar esconder
+clock time seconds uhr zeit sekunden reloj hora segundos
+seconds long quickly disappear stay lang schnell tiempo
+disturb quiet silent notifications ruhe stören silencio molestar
+snap edges halves einrasten ajustar
+count number many four anzahl viele número cuántos
+wrap around continue first last
+sticky shift ctrl one
+repeat fast hold wiederholen repetir
+left-handed swap left hand linkshänder zurdo
+natural wrong direction way reverse falsch richtung dirección
+size big small large tiny groß klein grande pequeño
+warm blue night evening red eyes blau abend augen azul noche ojos
+lock minutes sperren bloquear
+screen-off switch off blank bildschirm aus pantalla apagar
+week calendar sunday monday woche kalender semana calendario
+unit fahrenheit celsius temperature temperatur temperatura
+layout german keyboard language letters deutsch sprache idioma alemán

@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use iterum_components::{Dwindle, Follow, LayoutKind, MainPlace, Master, NewWindow, Scrolling, SplitSide};
+use iterum_components::{Dwindle, Follow, LayoutKind, MainPlace, MainSide, Master, NewWindow, Scrolling, ShareOf, SplitSide, Strip};
 
 use crate::geometry::{Dir, Rect, inset, nearest, rect};
 
@@ -112,6 +112,49 @@ fn halves(area: Rect, side_by_side: bool, share: f64) -> (Rect, Rect) {
     }
 }
 
+/// The strip is worked out as if it ran to the right. These turn what is on the screen into that, and back.
+impl Turn for Strip {
+    fn area(self, r: Rect) -> Rect {
+        if self.upright() { rect(r.loc.y, r.loc.x, r.size.h, r.size.w) } else { r }
+    }
+
+    fn back(self, r: Rect, area: Rect) -> Rect {
+        let r = if matches!(self, Self::Left | Self::Up) {
+            // Seen in a mirror.
+            rect(2 * area.loc.x + area.size.w - r.loc.x - r.size.w, r.loc.y, r.size.w, r.size.h)
+        } else {
+            r
+        };
+        self.area(r)
+    }
+
+    fn dir(self, d: Dir) -> Dir {
+        let d = match (self.upright(), d) {
+            (false, d) => d,
+            (true, Dir::Left) => Dir::Up,
+            (true, Dir::Right) => Dir::Down,
+            (true, Dir::Up) => Dir::Left,
+            (true, Dir::Down) => Dir::Right,
+        };
+        match (self, d) {
+            (Self::Left | Self::Up, Dir::Left) => Dir::Right,
+            (Self::Left | Self::Up, Dir::Right) => Dir::Left,
+            (_, d) => d,
+        }
+    }
+
+    fn upright(self) -> bool {
+        matches!(self, Self::Down | Self::Up)
+    }
+}
+
+trait Turn {
+    fn area(self, r: Rect) -> Rect;
+    fn back(self, r: Rect, area: Rect) -> Rect;
+    fn dir(self, d: Dir) -> Dir;
+    fn upright(self) -> bool;
+}
+
 /// Splits a length into parts by weight. Leaves no pixel over.
 fn parts(length: i32, weights: &[f64]) -> Vec<(i32, i32)> {
     let total: f64 = weights.iter().sum::<f64>().max(f64::EPSILON);
@@ -213,7 +256,7 @@ impl Arrangement {
     }
 
     fn add_to_tree(&mut self, id: Id, current: Option<Id>, area: Rect, s: &Settings, pointer_first: bool) {
-        let next = self.next.take();
+        let next = if s.dwindle.keep_next { self.next } else { self.next.take() };
         let Some(mut tree) = self.tree.take() else {
             self.tree = Some(Node::Leaf(id));
             return;
@@ -246,7 +289,7 @@ impl Arrangement {
         let split = Node::Split {
             side_by_side,
             locked: next.is_some(),
-            share: s.dwindle.split,
+            share: if s.dwindle.split_for == ShareOf::Current && new_first { 1.0 - s.dwindle.split } else { s.dwindle.split },
             first: Box::new(Node::Leaf(a)),
             second: Box::new(Node::Leaf(b)),
         };
@@ -351,6 +394,17 @@ impl Arrangement {
         let count = (self.count(s) as usize).min(self.order.len());
         let (main, rest) = self.order.split_at(count);
         let share = self.main_share(s);
+        // In the middle there have to be enough others for both sides.
+        let place = match s.master.main {
+            MainPlace::Center if !rest.is_empty() && rest.len() < s.master.center_from as usize => match s.master.center_otherwise {
+                MainSide::Left => MainPlace::Left,
+                MainSide::Right => MainPlace::Right,
+                MainSide::Top => MainPlace::Top,
+                MainSide::Bottom => MainPlace::Bottom,
+            },
+            p => p,
+        };
+        let beside = s.master.main_beside;
         if rest.is_empty() {
             let centered = s.master.keep_when_alone && s.master.main == MainPlace::Center;
             let space = if centered {
@@ -359,24 +413,19 @@ impl Arrangement {
             } else {
                 area
             };
-            self.stack(main, space, !matches!(s.master.main, MainPlace::Top | MainPlace::Bottom), out);
+            self.stack(main, space, matches!(place, MainPlace::Top | MainPlace::Bottom) == beside, out);
             return;
         }
-        match s.master.main {
+        match place {
             MainPlace::Left | MainPlace::Top => {
-                let (a, b) = halves(area, s.master.main == MainPlace::Left, share);
-                self.stack(main, a, s.master.main == MainPlace::Left, out);
-                self.stack(rest, b, s.master.main == MainPlace::Left, out);
+                let (a, b) = halves(area, place == MainPlace::Left, share);
+                self.stack(main, a, (place == MainPlace::Left) != beside, out);
+                self.stack(rest, b, place == MainPlace::Left, out);
             }
             MainPlace::Right | MainPlace::Bottom => {
-                let (b, a) = halves(area, s.master.main == MainPlace::Right, 1.0 - share);
-                self.stack(main, a, s.master.main == MainPlace::Right, out);
-                self.stack(rest, b, s.master.main == MainPlace::Right, out);
-            }
-            MainPlace::Center if rest.len() == 1 => {
-                let (a, b) = halves(area, true, share);
-                self.stack(main, a, true, out);
-                self.stack(rest, b, true, out);
+                let (b, a) = halves(area, place == MainPlace::Right, 1.0 - share);
+                self.stack(main, a, (place == MainPlace::Right) != beside, out);
+                self.stack(rest, b, place == MainPlace::Right, out);
             }
             MainPlace::Center => {
                 let side = (f64::from(area.size.w) * (1.0 - share) / 2.0).round() as i32;
@@ -384,18 +433,27 @@ impl Arrangement {
                 let (left, right): (Vec<_>, Vec<_>) = rest.iter().enumerate().partition(|(i, _)| i % 2 == 1);
                 let ids = |v: Vec<(usize, &Id)>| v.into_iter().map(|(_, id)| *id).collect::<Vec<_>>();
                 self.stack(&ids(left), rect(area.loc.x, area.loc.y, side, area.size.h), true, out);
-                self.stack(main, rect(area.loc.x + side, area.loc.y, middle, area.size.h), true, out);
+                self.stack(main, rect(area.loc.x + side, area.loc.y, middle, area.size.h), !beside, out);
                 self.stack(&ids(right), rect(area.loc.x + side + middle, area.loc.y, side, area.size.h), true, out);
             }
         }
     }
 
     fn scrolling(&mut self, area: Rect, current: Option<Id>, s: &Settings, out: &mut Vec<(Id, Rect)>) {
+        let turn = s.scrolling.direction;
+        let (area, before) = (turn.area(area), out.len());
         let fill = s.scrolling.fill_single && self.columns.len() == 1;
+        // From edge to edge, so that two halves are exactly the whole, also of an odd number of points.
+        let mut edge = 0.0;
         let widths: Vec<i32> = self
             .columns
             .iter()
-            .map(|c| if fill { area.size.w } else { ((f64::from(area.size.w) * c.width).round() as i32).max(1) })
+            .map(|c| {
+                let share = if fill { 1.0 } else { c.width };
+                let from = (f64::from(area.size.w) * edge).round() as i32;
+                edge += share;
+                ((f64::from(area.size.w) * edge).round() as i32 - from).max(1)
+            })
             .collect();
         let total: i32 = widths.iter().sum();
         let here = current.and_then(|id| self.columns.iter().position(|c| c.windows.contains(&id))).unwrap_or(0);
@@ -403,7 +461,14 @@ impl Arrangement {
         let width = widths[here];
         self.scroll = match s.scrolling.follow {
             Follow::Center => start + width / 2 - area.size.w / 2,
-            Follow::Fit => self.scroll.min(start).max(start + width - area.size.w),
+            Follow::Fit => {
+                let seen = (start + width).min(self.scroll + area.size.w) - start.max(self.scroll);
+                if f64::from(seen) >= f64::from(width) * s.scrolling.min_visible - 0.5 {
+                    self.scroll
+                } else {
+                    self.scroll.min(start).max(start + width - area.size.w)
+                }
+            }
         };
         if s.scrolling.follow == Follow::Fit || total <= area.size.w {
             self.scroll = self.scroll.clamp(0, (total - area.size.w).max(0));
@@ -413,6 +478,23 @@ impl Arrangement {
             self.stack(&c.windows, rect(x, area.loc.y, w, area.size.h), true, out);
             x += w;
         }
+        for (_, r) in &mut out[before..] {
+            *r = turn.back(*r, area);
+        }
+    }
+
+    /// The window in the first column when one goes on from the last, and the other way round.
+    pub fn around(&self, id: Id, dir: Dir, s: &Settings) -> Option<Id> {
+        if self.kind != LayoutKind::Scrolling || !s.scrolling.wrap_focus || self.columns.len() < 2 {
+            return None;
+        }
+        let c = self.columns.iter().position(|c| c.windows.contains(&id))?;
+        let to = match s.scrolling.direction.dir(dir) {
+            Dir::Right if c + 1 == self.columns.len() => self.columns.first(),
+            Dir::Left if c == 0 => self.columns.last(),
+            _ => None,
+        };
+        to.and_then(|c| c.windows.first()).copied()
     }
 
     /// The window beside another one, as it is arranged now.
@@ -429,12 +511,22 @@ impl Arrangement {
         if self.kind == LayoutKind::Scrolling {
             let Some(c) = self.columns.iter().position(|c| c.windows.contains(&id)) else { return false };
             let w = self.columns[c].windows.iter().position(|w| *w == id).expect("found above");
-            return match dir {
+            return match s.scrolling.direction.dir(dir) {
                 Dir::Left | Dir::Right if self.columns[c].windows.len() > 1 => {
                     // Out of a stack into a column of its own.
                     self.columns[c].windows.remove(w);
                     let width = self.columns[c].width;
-                    self.columns.insert(if dir == Dir::Left { c } else { c + 1 }, Column { windows: vec![id], width });
+                    let before = s.scrolling.direction.dir(dir) == Dir::Left;
+                    self.columns.insert(if before { c } else { c + 1 }, Column { windows: vec![id], width });
+                    true
+                }
+                Dir::Left | Dir::Right
+                    if s.scrolling.wrap_columns
+                        && self.columns.len() > 1
+                        && c == if s.scrolling.direction.dir(dir) == Dir::Left { 0 } else { self.columns.len() - 1 } =>
+                {
+                    let column = self.columns.remove(c);
+                    self.columns.insert(if c == 0 { self.columns.len() } else { 0 }, column);
                     true
                 }
                 Dir::Left if c > 0 => {
@@ -500,7 +592,7 @@ impl Arrangement {
                 }
             }
             LayoutKind::Scrolling => {
-                if across {
+                if across != s.scrolling.direction.upright() {
                     self.column_width(id, change);
                 } else {
                     let w = self.weights.entry(id).or_insert(1.0);
@@ -515,6 +607,26 @@ impl Arrangement {
         if let Some(c) = self.columns.iter_mut().find(|c| c.windows.contains(&id)) {
             c.width = (c.width + by).clamp(0.1, 1.0);
         }
+    }
+
+    /// The next width of the list, or the one before. From the last it goes on with the first.
+    pub fn next_width(&mut self, id: Id, back: bool, s: &Settings) {
+        let mut all: Vec<f64> =
+            s.scrolling.widths.split([' ', ',']).filter_map(|w| w.trim().parse().ok()).filter(|w| (0.1..=1.0).contains(w)).collect();
+        all.sort_by(f64::total_cmp);
+        let Some(c) = self.columns.iter_mut().find(|c| c.windows.contains(&id)) else { return };
+        let (first, last) = (all.first().copied(), all.last().copied());
+        let to = if back {
+            all.iter().rev().find(|w| **w < c.width - 0.005).copied().or(last)
+        } else {
+            all.iter().find(|w| **w > c.width + 0.005).copied().or(first)
+        };
+        c.width = to.unwrap_or(c.width);
+    }
+
+    /// The main window, if this layout has one.
+    pub fn main_window(&self) -> Option<Id> {
+        (self.kind == LayoutKind::Master).then(|| self.order.first().copied()).flatten()
     }
 
     pub fn change_main_size(&mut self, by: f64, s: &Settings) {
@@ -689,6 +801,128 @@ mod tests {
             let r = placed.iter().find(|(i, _)| *i == current).unwrap().1;
             assert!(area().contains_rect(r), "{current}: {r:?}");
         }
+    }
+
+    fn at(p: &[(Id, Rect)], id: Id) -> Rect {
+        p.iter().find(|(i, _)| *i == id).unwrap().1
+    }
+
+    #[test]
+    fn who_makes_room_and_who_gets_the_share() {
+        let mut s = settings();
+        (s.dwindle.split, s.dwindle.new_window) = (0.7, SplitSide::First);
+        let width = |s: &Settings, id| at(&with(LayoutKind::Dwindle, 2, s).place(area(), None, s), id).size.w;
+        let most = (f64::from(area().size.w) * 0.7).round() as i32;
+        assert_eq!(width(&s, 2), most, "the one on the left");
+        s.dwindle.split_for = ShareOf::Current;
+        assert!((width(&s, 1) - most).abs() <= 1, "the one that was there, also on the right");
+        // A direction for one window, or from now on.
+        for keep in [false, true] {
+            let mut s = settings();
+            s.dwindle.keep_next = keep;
+            let mut a = with(LayoutKind::Dwindle, 1, &s);
+            a.split_next(Dir::Down);
+            a.add(2, Some(1), area(), &s, false);
+            a.add(3, Some(2), area(), &s, false);
+            let p = a.place(area(), None, &s);
+            let want = if keep { area().size.w } else { at(&p, 3).size.w };
+            assert!((at(&p, 2).size.w - want).abs() <= 1, "{p:?}");
+            assert_eq!(at(&p, 3).loc.x == area().loc.x, keep, "the third goes below too, or beside");
+        }
+    }
+
+    #[test]
+    fn a_main_window_in_the_middle_waits_for_others() {
+        let mut s = settings();
+        s.master.main = MainPlace::Center;
+        let main = |s: &Settings, n| at(&with(LayoutKind::Master, n, s).place(area(), None, s), if n == 1 { 1 } else { main_of(n, s) });
+        fn main_of(n: u64, s: &Settings) -> Id {
+            with(LayoutKind::Master, n, s).main_window().unwrap()
+        }
+        assert_eq!(main(&s, 2).loc.x, area().loc.x);
+        assert!(main(&s, 3).loc.x > area().loc.x);
+        (s.master.center_from, s.master.center_otherwise) = (4, MainSide::Bottom);
+        assert_eq!(main(&s, 3).size.w, area().size.w);
+        assert!(main(&s, 3).loc.y > area().loc.y && main(&s, 5).size.h == area().size.h);
+        s.master.center_from = 1;
+        assert!(main(&s, 2).loc.x > area().loc.x, "in the middle with one beside it");
+        // Two main windows beside each other.
+        let mut s = settings();
+        (s.master.count, s.master.main_beside) = (2, true);
+        let p = with(LayoutKind::Master, 4, &s).place(area(), None, &s);
+        check_exact(&p, "beside");
+        assert_eq!((at(&p, 1).size.h, at(&p, 2).size.h), (area().size.h, area().size.h));
+    }
+
+    #[test]
+    fn a_strip_runs_in_every_direction() {
+        let of = |d: Strip| {
+            let mut s = settings();
+            (s.scrolling.direction, s.scrolling.column_width) = (d, 0.5);
+            s
+        };
+        for d in [Strip::Right, Strip::Left, Strip::Down, Strip::Up] {
+            let s = of(d);
+            let mut a = with(LayoutKind::Scrolling, 2, &s);
+            let p = a.place(area(), Some(1), &s);
+            check_exact(&p, &format!("{d:?}"));
+            let (one, two) = (at(&p, 1).loc, at(&p, 2).loc);
+            let want = match d {
+                Strip::Right => two.x > one.x && two.y == one.y,
+                Strip::Left => two.x < one.x && two.y == one.y,
+                Strip::Down => two.y > one.y && two.x == one.x,
+                Strip::Up => two.y < one.y && two.x == one.x,
+            };
+            assert!(want, "{d:?}: {p:?}");
+            // Keys mean what one sees, whichever way the strip runs.
+            let towards = [Strip::Right, Strip::Left, Strip::Down, Strip::Up].iter().position(|x| *x == d).unwrap();
+            let dir = [Dir::Right, Dir::Left, Dir::Down, Dir::Up][towards];
+            assert_eq!(a.beside(1, dir, area(), &s), Some(2), "{d:?}");
+            assert!(a.shift(1, dir, area(), &s));
+            let p = a.place(area(), Some(1), &s);
+            assert_eq!((at(&p, 1).loc, at(&p, 2).loc), (two, one), "{d:?}: they changed places");
+            let mut a = with(LayoutKind::Scrolling, 5, &s);
+            for current in [5, 1, 3] {
+                assert!(area().contains_rect(at(&a.place(area(), Some(current), &s), current)), "{d:?} {current}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_strip_can_be_a_ring_and_has_widths() {
+        let mut s = settings();
+        let mut a = with(LayoutKind::Scrolling, 4, &s);
+        assert_eq!((a.around(4, Dir::Right, &s), a.shift(4, Dir::Right, area(), &s)), (None, false));
+        (s.scrolling.wrap_focus, s.scrolling.wrap_columns) = (true, true);
+        assert_eq!((a.around(4, Dir::Right, &s), a.around(1, Dir::Left, &s), a.around(2, Dir::Right, &s)), (Some(1), Some(4), None));
+        assert!(a.shift(4, Dir::Right, area(), &s));
+        assert_eq!(a.columns.iter().map(|c| c.windows[0]).collect::<Vec<_>>(), [4, 1, 2, 3]);
+        assert!(a.shift(4, Dir::Left, area(), &s));
+        assert_eq!(a.columns.iter().map(|c| c.windows[0]).collect::<Vec<_>>(), [1, 2, 3, 4]);
+
+        let mut all = vec![];
+        for _ in 0..5 {
+            a.next_width(1, false, &s);
+            all.push(a.columns[0].width);
+        }
+        assert_eq!(all, [0.667, 1.0, 0.333, 0.5, 0.667]);
+        a.next_width(1, true, &s);
+        assert_eq!(a.columns[0].width, 0.5);
+        s.scrolling.widths = "nonsense, 7".into();
+        a.next_width(1, false, &s);
+        assert_eq!(a.columns[0].width, 0.5, "a list without any width changes nothing");
+
+        // Half of the third column is enough to be seen.
+        let mut s = settings();
+        s.scrolling.column_width = 0.4;
+        let mut a = with(LayoutKind::Scrolling, 4, &s);
+        a.place(area(), Some(1), &s);
+        s.scrolling.min_visible = 0.5;
+        a.place(area(), Some(3), &s);
+        assert_eq!(a.scroll, 0);
+        s.scrolling.min_visible = 1.0;
+        a.place(area(), Some(3), &s);
+        assert!(a.scroll > 0);
     }
 
     #[test]

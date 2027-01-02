@@ -278,6 +278,15 @@ pub struct Desktops {
     /// Going to the desktop you are on goes back to the one before.
     #[setting(default = false, advanced)]
     pub back_and_forth: bool,
+    /// Going on from the last desktop to the first slides on in the same direction, and not back over all of them.
+    #[setting(default = false, advanced)]
+    pub go_around: bool,
+    /// Space between two desktops while one slides to the other.
+    #[setting(default = 0u32, range = 0..=500, unit = "px", advanced)]
+    pub gap: u32,
+    /// A hidden desktop goes away when you go to another desktop.
+    #[setting(default = false, advanced)]
+    pub close_hidden: bool,
     /// Names, in order.
     #[setting(node = "name", advanced)]
     pub names: Vec<String>,
@@ -328,6 +337,22 @@ pub enum SplitSide {
     Second,
 }
 
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShareOf {
+    /// For the window on the left or above.
+    First,
+    /// For the window that was there before.
+    Current,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SplitWhich {
+    /// The window in use.
+    Current,
+    /// The window under the pointer.
+    Pointer,
+}
+
 /// The layout where each window splits the space of the current one.
 #[derive(Component, Clone, Debug, PartialEq)]
 #[component(group = "Windows", file = "tiling", title = "Dwindle layout")]
@@ -344,6 +369,15 @@ pub struct Dwindle {
     /// Splits side by side only when the space is this many times wider than high.
     #[setting(default = 1.0, range = 0.1..=3.0, advanced)]
     pub width_factor: f64,
+    /// Which of the two gets the share above.
+    #[setting(default = ShareOf::First, advanced)]
+    pub split_for: ShareOf,
+    /// Which window makes room for a new one.
+    #[setting(default = SplitWhich::Current, advanced, title = "Makes room")]
+    pub splits: SplitWhich,
+    /// The direction chosen with "next-split" stays until you choose another, and not only for one window.
+    #[setting(default = false, advanced)]
+    pub keep_next: bool,
 }
 
 #[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
@@ -372,6 +406,18 @@ pub enum NewWindow {
     AfterCurrent,
 }
 
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MainSide {
+    /// On the left.
+    Left,
+    /// On the right.
+    Right,
+    /// At the top.
+    Top,
+    /// At the bottom.
+    Bottom,
+}
+
 /// The layout with one large main window.
 #[derive(Component, Clone, Debug, PartialEq)]
 #[component(group = "Windows", file = "tiling", title = "Main window layout")]
@@ -391,6 +437,18 @@ pub struct Master {
     /// Keeps the main window's size when it is alone.
     #[setting(default = false, advanced)]
     pub keep_when_alone: bool,
+    /// A main window in the middle goes there only with so many others. 1 keeps it in the middle with a single one.
+    #[setting(default = 2u32, range = 1..=10, advanced)]
+    pub center_from: u32,
+    /// Where it is until there are so many.
+    #[setting(default = MainSide::Left, advanced)]
+    pub center_otherwise: MainSide,
+    /// Several main windows stand beside each other, and not on top of each other.
+    #[setting(default = false, advanced)]
+    pub main_beside: bool,
+    /// The main window gets the focus when another one closes. Otherwise it is the window used before.
+    #[setting(default = false, advanced)]
+    pub focus_main_on_close: bool,
 }
 
 #[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
@@ -399,6 +457,18 @@ pub enum Follow {
     Fit,
     /// Always in the middle.
     Center,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Strip {
+    /// New columns come on the right.
+    Right,
+    /// New columns come on the left.
+    Left,
+    /// The strip runs down, with rows and not columns.
+    Down,
+    /// The strip runs up.
+    Up,
 }
 
 /// The layout with columns on an endless strip.
@@ -414,6 +484,39 @@ pub struct Scrolling {
     /// A single column fills the screen.
     #[setting(default = true)]
     pub fill_single: bool,
+    /// Where the strip runs.
+    #[setting(default = Strip::Right)]
+    pub direction: Strip,
+    /// Widths that the action "column-width" goes through with "next" and "previous", as shares of the screen.
+    #[setting(default = "0.333 0.5 0.667 1", advanced)]
+    pub widths: String,
+    /// The strip stays where it is if this much of the column can be seen already. 1 always shows all of it.
+    #[setting(default = 1.0, range = 0.1..=1.0, advanced)]
+    pub min_visible: f64,
+    /// Going on from the last column leads to the first.
+    #[setting(default = false)]
+    pub wrap_focus: bool,
+    /// A column moved on from the end comes to the beginning.
+    #[setting(default = false)]
+    pub wrap_columns: bool,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TabPlace {
+    /// Beside the current tab.
+    AfterCurrent,
+    /// After all others.
+    Last,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TabDrop {
+    /// Only with the keyboard.
+    Never,
+    /// Dropped on the tabs of another window.
+    OnTabs,
+    /// Dropped on the tabs or the title bar of another window.
+    OnTitle,
 }
 
 /// Windows joined into tabs.
@@ -441,6 +544,27 @@ pub struct Tabs {
     /// Text on the other tabs.
     #[setting(default = "#F4F6F9", kind = "Color", advanced)]
     pub text_inactive: String,
+    /// Space between two tabs.
+    #[setting(default = 0u32, range = 0..=40, unit = "px")]
+    pub gap: u32,
+    /// Space between the tabs and the window.
+    #[setting(default = 0u32, range = 0..=40, unit = "px")]
+    pub gap_below: u32,
+    /// How round the corners of a tab are.
+    #[setting(default = 0u32, range = 0..=32, unit = "px")]
+    pub radius: u32,
+    /// Shows the current tab by a line of this height, and not by its colour. 0 for the colour.
+    #[setting(default = 0u32, range = 0..=12, unit = "px")]
+    pub line: u32,
+    /// Where a window that joins comes.
+    #[setting(default = TabPlace::AfterCurrent, advanced)]
+    pub place: TabPlace,
+    /// Dragging a window onto another one joins them.
+    #[setting(default = TabDrop::OnTabs)]
+    pub drop: TabDrop,
+    /// A window taken out of the tabs gets the focus. Otherwise the tabs keep it.
+    #[setting(default = true, advanced)]
+    pub focus_taken_out: bool,
     /// New windows join the tabs of the current window.
     #[setting(default = false)]
     pub join_new: bool,

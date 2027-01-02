@@ -1,0 +1,42 @@
+# Forty more tasks in the form of list.txt. Nothing was ever changed because of how a model did on these: they are for
+# measuring, and list.txt is for learning what goes wrong.
+set | My grandmother will use this PC, she needs really large text | theme.font-size>old
+set | Could the bar with the clock move to the right edge? | taskbar.position=right
+set | I don't want the taskbar to be visible all the time | taskbar.autohide!=never
+set | Switch to light mode, it's too gloomy | theme.scheme=light
+set | Green would be a nicer accent colour | theme.accent!=old
+set | No rounded corners on windows, please | windows.corner-radius=0||theme.corners=0
+set | Nothing should slide or fade any more | theme.reduce-motion=true||animations.enabled=false
+set | I like my window controls where a Mac has them | title-bar.buttons-side=left
+set | Popups should stay for ten seconds | notifications.seconds=10
+set | I have a meeting, no popups until I say so | notifications.do-not-disturb=true
+set | I type on a French keyboard | keyboard.layout~fr
+set | The cursor is hard to find, blow it up | pointer.size>old
+set | My pointer moves way too slowly | mouse.speed>old
+set | Lock the PC when I've been away for two minutes | power.lock-after=2
+set | Temperatures in Fahrenheit, please | weather.unit=fahrenheit
+set | I want six desktops to work with | desktops.count=6
+set | The text on my taskbar clock should be 12 hours with AM and PM | taskbar.clock~%I||taskbar.clock~%p||taskbar.clock~%r
+set | Windows I'm not using should be a bit see-through | windows.opacity-inactive<old
+set | Give me the dock at the bottom and make its icons larger | dock.enabled=true;dock.icon-size>old
+set | Reading at night hurts my eyes, less blue after sunset | screen-colors.warm!=never
+win | Alpha should take the right half of the screen | A.snapped;A.x>500
+win | Close Alpha, I'm done with it | A.gone;B.there;C.there
+win | Make Beta as large as possible | B.big
+win | Put Gamma on desktop 3 but let me stay here | C.desktop=3;desktop=1
+win | I only want to see Gamma, hide the others | A.minimized;B.minimized;C.there
+win | Keep this window on top of everything | B.always_on_top
+win | Take me to desktop two | desktop=2
+win | Gamma on the left, Alpha on the right | C.x<20;A.x>500
+app | I want to browse my documents | org.iterum.Files
+app | My PC is slow. Which program is to blame? Open what shows me | org.iterum.TaskManager
+app | Open the place where I get new programs | org.iterum.Store
+form | Enter Marie Curie as the name and tick the newsletter | Name=Marie Curie;Newsletter=on
+form | I need size small | Size=Small
+form | Change the note to: call the plumber | Note=call the plumber
+form | Put marie@example.org in and then go to the next page | Address=marie@example.org;Next=pressed
+say | What is the name typed in my windows list? Tell me every window title you can see | Alpha;Beta;Gamma
+say | How big is my text set right now? | 11
+say | Is the newsletter box ticked? | no,not,isn't,unticked,off
+show | Where do I have to click to get to the next page? Only show me | Next
+show | Point at the box for the newsletter | Newsletter

@@ -237,10 +237,10 @@ de [stell|setz|mach] [die] lautstärke [auf] {n} [prozent|%]
 es [pon|ajusta] [el] (volumen|sonido) [al|a] {n} [por ciento|%]
 
 = {"step":"do","action":"volume-up"}
-en [turn|make] [it|the] [volume|sound|music] (louder|up)
+en [turn|make] [it|that|the] [volume|sound|music] (louder|up)
 en (volume|sound) up
 en i can't hear (it|anything|this)
-de [mach|mache] [es|die musik|den ton] lauter
+de [mach|mache] [es|das|die musik|den ton] lauter
 de lauter [machen]
 de ich höre nichts
 es [más] (alto|fuerte)
@@ -248,10 +248,10 @@ es sube [el] (volumen|sonido|la música)
 es no oigo nada
 
 = {"step":"do","action":"volume-down"}
-en [turn|make] [it|the] [volume|sound|music] (quieter|down|softer)
+en [turn|make] [it|that|the] [volume|sound|music] (quieter|down|softer)
 en (volume|sound) down
 en (it's|that's|this is) too loud
-de [mach|mache] [es|die musik|den ton] leiser
+de [mach|mache] [es|das|die musik|den ton] leiser
 de leiser [machen]
 de [das|es] ist (zu laut|mir zu laut)
 es [más] bajo

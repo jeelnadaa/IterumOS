@@ -63,6 +63,12 @@ pub struct ModelService {
     /// For signing in: the rights that are asked for.
     #[setting(child, default = "")]
     pub rights: String,
+    /// The model for talking in real time, if it has one. It hears you and sees the window as a film, and answers by voice.
+    #[setting(child, default = "")]
+    pub live: String,
+    /// The voice of that model, by its name there. Empty for the usual one.
+    #[setting(child, default = "")]
+    pub voice: String,
     /// Whether the model can look at pictures. Then it also sees programs that say nothing about themselves, such as games.
     #[setting(child, default = true)]
     pub sees: bool,
@@ -72,6 +78,37 @@ pub struct ModelService {
     /// What a million words (tokens) cost that come back.
     #[setting(child, default = 0.0, range = 0.0..=10_000.0, title = "Price for what comes back")]
     pub price_received: f64,
+}
+
+/// Other programs that give the assistant more to work with, such as a calendar. They speak MCP.
+#[derive(Component, Clone, Debug, PartialEq)]
+pub struct ToolService {
+    /// What you call it.
+    #[setting(positional, identity)]
+    pub name: String,
+    /// The command that starts it, or its address with `https://`.
+    #[setting(child)]
+    pub from: String,
+    /// The tools that may be used without a question, with commas between them. `iterumctl kuroko tools` lists them. All others are asked about each time.
+    #[setting(child, default = "")]
+    pub allow: String,
+}
+
+/// Several steps with a name. Say or write the name, and they are done again, without any model.
+#[derive(Component, Clone, Debug, PartialEq)]
+pub struct Routine {
+    /// What you call it, such as Morning.
+    #[setting(positional, identity)]
+    pub name: String,
+    /// The steps, one after the other. "Remember this as Morning" writes them for you.
+    #[setting(child, node = "step", default = Vec::new())]
+    pub steps: Vec<String>,
+}
+
+impl ToolService {
+    pub fn allows(&self, tool: &str) -> bool {
+        self.allow.split(',').any(|t| t.trim() == tool)
+    }
 }
 
 /// The assistant. It does what you write, and is off until you switch it on.
@@ -90,6 +127,12 @@ pub struct Kuroko {
     /// Listens when you press the key for talking, or the microphone in its field. What you say becomes text on this PC.
     #[setting(default = false)]
     pub listens: bool,
+    /// Wakes up when you say its name: "Kuroko, open Files". For that the microphone is on all the time, except while the screen is locked. What it hears before its name stays on this PC and is forgotten within seconds.
+    #[setting(default = false)]
+    pub wakes: bool,
+    /// Talks in real time with the service that thinks, if it has a model for that. Your voice and the picture of the window in use then go to that service for as long as the talk lasts.
+    #[setting(default = false)]
+    pub live: bool,
     /// The languages you speak: `en`, `de`, `es`. None means the one of the desktop.
     #[setting(node = "language", default = Vec::new(), title = "You speak")]
     pub languages: Vec<String>,
@@ -126,6 +169,12 @@ pub struct Kuroko {
     /// Services with models.
     #[setting(node = "service", records, advanced)]
     pub services: Vec<ModelService>,
+    /// Chains of steps with a name. After Kuroko did something well, say "remember this as Morning".
+    #[setting(node = "routine", records, advanced)]
+    pub routines: Vec<Routine>,
+    /// More tools, from other programs.
+    #[setting(node = "tools", records, advanced)]
+    pub tools: Vec<ToolService>,
 }
 
 /// What the service says to the person. It speaks English, and who shows it translates it: with [`tr_later`] these sentences
@@ -139,6 +188,7 @@ pub const KUROKO_SAYS: &[&str] = &[
     tr_later("Something unsaved may be lost."),
     tr_later("You didn't ask for this."),
     tr_later("You want to be asked about everything."),
+    tr_later("Another program does this."),
     tr_later("It can't be said what this does."),
     tr_later("The PC is locked."),
     tr_later("This program is left out in the settings."),
@@ -159,6 +209,8 @@ pub const KUROKO_SAYS: &[&str] = &[
     tr_later("This window doesn't say what is in it."),
     tr_later("Something else is in front of it."),
     tr_later("There is no speaker."),
+    tr_later("There is nothing to remember yet."),
+    tr_later("Remembered. Say its name to do it again."),
     tr_later("There is no such number on the screen."),
     tr_later("You may not look into this window."),
     tr_later("No window is in use."),

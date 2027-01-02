@@ -327,6 +327,7 @@ pub struct State {
     pub seats: SeatState<State>,
     pub seat: Seat<State>,
     pub pointer: PointerHandle<State>,
+    pub behind: crate::behind::Behind,
     pub popups: PopupManager,
     /// The menu that has the pointer and the keyboard for itself.
     pub popup_grab: Option<smithay::desktop::PopupGrab<Self>>,
@@ -520,6 +521,7 @@ impl State {
             proto,
             seats,
             seat,
+            behind: Default::default(),
             pointer,
             popups: PopupManager::default(),
             popup_grab: None,

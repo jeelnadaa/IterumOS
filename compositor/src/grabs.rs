@@ -10,6 +10,8 @@ use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::Sta
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::utils::{Logical, Point, SERIAL_COUNTER};
 
+use iterum_components::TabDrop;
+
 use crate::geometry::{Rect, Snap, edge, rect};
 use crate::state::State;
 use crate::windows::{Place, Resizing};
@@ -230,7 +232,16 @@ impl State {
         }
         let set = self.set.snapping.clone();
         self.input.snap_to = None;
+        let (soft, now) = (self.soft(), self.now());
         let Some(w) = self.win_mut(id) else { return };
+        if let Some(soft) = soft {
+            let by = (loc - w.rect.loc).to_f64();
+            let size = w.rect.size.to_f64();
+            let held = ((pointer.x - f64::from(w.rect.loc.x)) / size.w.max(1.0), (pointer.y - f64::from(w.rect.loc.y)) / size.h.max(1.0));
+            let wobble = w.wobble.get_or_insert_with(|| Box::new(crate::render::wobble::Wobble::new(now)));
+            // Never by more than a part of a small window, or it would fold over.
+            wobble.pull((by.x, by.y), (held.0.clamp(0.0, 1.0), held.1.clamp(0.0, 1.0)), soft, (size.w.min(size.h) * 0.3).min(160.0));
+        }
         w.rect.loc = loc;
         w.moving = None;
         if let Some((name, r, desktop)) = screen {
@@ -267,8 +278,26 @@ impl State {
         (loc.x + pull(&lines_x, o.loc.x, o.loc.x + o.size.w), loc.y + pull(&lines_y, o.loc.y, o.loc.y + o.size.h)).into()
     }
 
+    /// The window whose tabs or title a dragged window lies on.
+    fn joins_at(&self, id: u64) -> Option<u64> {
+        let p = self.pointer.current_location();
+        let drop = self.set.tabs.drop;
+        let on = |w: &&crate::windows::Win| w.id != id && self.is_visible(w) && w.outer(self.tab_height()).to_f64().contains(p);
+        // Only the one in front: what lies behind another window isn't meant.
+        let w = self.windows.iter().rev().find(on).filter(|_| drop != TabDrop::Never)?;
+        let on_tabs = self.tab_places(w).iter().any(|(_, r)| r.to_f64().contains(p));
+        let on_title = drop == TabDrop::OnTitle && p.y < f64::from(w.rect.loc.y);
+        (on_tabs || on_title).then_some(w.id)
+    }
+
     fn end_move(&mut self, id: u64) {
         self.dirty = true;
+        if let Some(other) = self.joins_at(id) {
+            self.input.dragged_tile = None;
+            self.input.snap_to = None;
+            self.join_tabs(id, other);
+            return;
+        }
         if self.input.dragged_tile.take() == Some(id) {
             // Dropped on another tile: goes beside it.
             let p = self.pointer.current_location();

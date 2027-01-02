@@ -58,6 +58,8 @@ impl Zone {
             "right" => Self::RIGHT,
             "top" | "up" => Self::TOP,
             "bottom" | "down" => Self::BOTTOM,
+            "left-half" => Self::LEFT,
+            "right-half" => Self::RIGHT,
             "top-left" => Self::TOP_LEFT,
             "top-right" => Self::TOP_RIGHT,
             "bottom-left" => Self::BOTTOM_LEFT,

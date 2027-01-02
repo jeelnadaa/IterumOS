@@ -40,9 +40,10 @@ jobs:
     # The same Arch snapshot the ISO is built from.
     container:
       image: archlinux:base-devel
+      # The store for passwords keeps its memory out of the swap file (IPC_LOCK), and doesn't start without that.
       # Programs with a look of their own get folders of their own (bubblewrap), as on a real PC.
       # Containers forbid that otherwise.
-      options: --cap-add SYS_ADMIN --cap-add NET_ADMIN --security-opt seccomp=unconfined --security-opt apparmor=unconfined
+      options: --cap-add SYS_ADMIN --cap-add NET_ADMIN --cap-add IPC_LOCK --security-opt seccomp=unconfined --security-opt apparmor=unconfined
     steps:
       - run: pacman -Sy --noconfirm --needed git
       - uses: actions/checkout@v4
@@ -65,7 +66,7 @@ jobs:
       # The programs for the jobs below, without what only a debugger needs.
       - run: |
           mkdir programs
-          for p in iter iterumctl iterum-compositor iterum-shell iterum-settings iterum-lock iterum-terminal iterum-tasks iterum-files iterum-guide iterum-store iterum-install iterum-installer iterum-runtime iterum-kuroko iterum-ears; do
+          for p in iter iterumctl iterum-compositor iterum-shell iterum-settings iterum-lock iterum-terminal iterum-tasks iterum-files iterum-guide iterum-store iterum-install iterum-installer iterum-runtime iterum-kuroko iterum-ears iterum-voice; do
             strip -o programs/$p target/debug/$p
           done
           mv addons programs/addons
@@ -102,14 +103,14 @@ jobs:
             tests: tests/desktop/test_apps.py
           - part: kuroko
             what: Kuroko, the assistant
-            tests: tests/desktop/test_kuroko.py tests/system/test_hearing.py
+            tests: tests/desktop/test_kuroko.py tests/system/test_hearing.py tests/system/test_speaking.py
           - part: settings
             what: Settings the way a screen reader uses it
             tests: tests/ui/test_settings.py
     name: ${{ matrix.what }}
     container:
       image: archlinux:base-devel
-      options: --cap-add SYS_ADMIN --cap-add NET_ADMIN --security-opt seccomp=unconfined --security-opt apparmor=unconfined
+      options: --cap-add SYS_ADMIN --cap-add NET_ADMIN --cap-add IPC_LOCK --security-opt seccomp=unconfined --security-opt apparmor=unconfined
     steps:
       - run: pacman -Sy --noconfirm --needed git
       - uses: actions/checkout@v4
@@ -123,7 +124,7 @@ jobs:
         if: matrix.part == 'kuroko'
         with:
           path: ~/.cache/iterum-voice
-          key: voice-${{ hashFiles('apps/kuroko/src/ears.rs') }}
+          key: voice-${{ hashFiles('apps/kuroko/src/ears.rs', 'apps/kuroko/src/voice.rs') }}
       # A PC has these from the start, a container doesn't. CUPS doesn't start without them.
       - name: Start the system's message bus, and the service that finds printers
         run: |

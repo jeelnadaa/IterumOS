@@ -32,10 +32,20 @@ enum Order {
     Listen {
         hold: bool,
     },
+    /// The key was only tapped. From now on a pause in the speech ends it.
+    Free,
     /// That was all. What was said so far counts.
     Hush,
     /// Forgets what was said.
     Cancel,
+    /// Waits for its name whenever nobody talks. `names` is how the name sounds, in words that the first language knows,
+    /// and `near` are words that could be taken for it.
+    Wait {
+        names: Vec<String>,
+        near: Vec<String>,
+    },
+    /// Doesn't wait any more, and the microphone is closed.
+    Rest,
 }
 
 #[derive(Serialize)]
@@ -43,6 +53,8 @@ enum Order {
 enum News {
     /// The microphone is open.
     Listens,
+    /// Somebody said its name. What follows is listened to as after the key.
+    Woken,
     /// So far.
     Part(String),
     /// What each language heard: with the told sentences, and with all words.
@@ -100,6 +112,8 @@ impl Drop for Microphone {
 
 struct Language {
     name: String,
+    /// For another recognizer, when it waits for its name.
+    model: Model,
     told: Recognizer,
     open: Recognizer,
     /// What was finished while a key is still held.
@@ -112,8 +126,7 @@ impl Language {
         let bad = || format!("The model for \"{name}\" can't be used.");
         let told = Recognizer::new_with_grammar(&model, RATE, sentences).ok_or_else(bad)?;
         let open = Recognizer::new(&model, RATE).ok_or_else(bad)?;
-        // The recognizers keep the model alive in the library.
-        Ok(Self { name, told, open, so_far: Default::default() })
+        Ok(Self { name, model, told, open, so_far: Default::default() })
     }
 
     /// Takes more sound. Gives true when a sentence seems to be over.
@@ -175,30 +188,181 @@ fn main() -> ExitCode {
     let mut all: Vec<Language> = vec![];
     // Orders that came while the models were being read.
     let mut waiting = vec![];
-    while let Ok(o) = if waiting.is_empty() { orders.recv() } else { Ok(waiting.remove(0)) } {
+    let mut wake: Option<Wake> = None;
+    loop {
+        // Nobody talks and nothing was asked for: it waits for its name, until an order comes.
+        if let Some(w) = wake.as_mut().filter(|_| waiting.is_empty() && !all.is_empty()) {
+            w.wait(&mut all, &orders, &mut waiting);
+            if waiting.is_empty() {
+                continue;
+            }
+        }
+        let o = if waiting.is_empty() { orders.recv() } else { Ok(waiting.remove(0)) };
+        let Ok(o) = o else { break };
         match o {
             Order::Model { language, path, sentences } => match Language::new(language, &path, &sentences) {
                 Ok(l) => all.push(l),
                 Err(e) => say(&News::Error(e)),
             },
-            Order::Listen { hold } => listen(&mut all, hold, &orders, &mut waiting),
-            Order::Hush | Order::Cancel => {}
+            Order::Listen { hold } => match Microphone::open() {
+                Ok(m) => listen(&mut all, hold, &orders, &mut waiting, &m, vec![]),
+                Err(e) => say(&News::Error(e)),
+            },
+            Order::Wait { names, near } => match all.first().map(|l| Wake::new(l, names, near)) {
+                Some(Ok(w)) => wake = Some(w),
+                Some(Err(e)) => say(&News::Error(e)),
+                None => {}
+            },
+            Order::Rest => wake = None,
+            Order::Hush | Order::Cancel | Order::Free => {}
         }
     }
     ExitCode::SUCCESS
 }
 
-fn listen(all: &mut Vec<Language>, hold: bool, orders: &Receiver<Order>, waiting: &mut Vec<Order>) {
-    let microphone = match Microphone::open() {
-        Ok(m) => m,
-        Err(e) => return say(&News::Error(e)),
-    };
+/// Hears its name, and nothing else. Of what is said before that, two seconds are kept, in memory only.
+struct Wake {
+    names: Vec<String>,
+    said: Recognizer,
+    /// How much sound it got so far, in seconds. It counts from its beginning, over all that was said.
+    got: f32,
+    /// How loud it is when nobody speaks.
+    still: f32,
+}
+
+/// Seconds in a piece of sound.
+const SECONDS: f32 = PIECE as f32 / 2.0 / RATE;
+
+fn samples(piece: &[u8]) -> Vec<i16> {
+    piece.as_chunks::<2>().0.iter().map(|b| i16::from_le_bytes(*b)).collect()
+}
+
+fn loudness(sound: &[i16]) -> f32 {
+    (sound.iter().map(|s| f32::from(*s).powi(2)).sum::<f32>() / sound.len().max(1) as f32).sqrt()
+}
+
+impl Wake {
+    /// The name has to be there for so many more pieces. While it is being said, other words look like it for a moment.
+    const SURE: u32 = 2;
+    /// Pieces that were too quiet for speech, kept for the beginning of the first word.
+    const BEFORE: usize = 5;
+    /// So much silence ends a sentence, and then nothing is worked out any more until somebody speaks.
+    const AFTER: u32 = 8;
+    /// More than anybody needs for a name. Music and films go on and on.
+    const LONGEST: usize = 100;
+
+    fn new(l: &Language, names: Vec<String>, near: Vec<String>) -> Result<Self, String> {
+        let words: Vec<String> = names.iter().cloned().chain(near).chain(["[unk]".into()]).collect();
+        let mut said = Recognizer::new_with_grammar(&l.model, RATE, &words).ok_or("It can't wait for its name.")?;
+        said.set_words(true);
+        Ok(Self { names, said, got: 0.0, still: 100.0 })
+    }
+
+    fn is_in(&self, text: &str) -> bool {
+        let text = format!(" {text} ");
+        self.names.iter().any(|n| text.contains(&format!(" {n} ")))
+    }
+
+    /// When the name ended, if it is in these words.
+    fn end_of(&self, words: &[(String, f32)]) -> Option<f32> {
+        self.names.iter().find_map(|n| {
+            let n: Vec<&str> = n.split(' ').collect();
+            let at = words.windows(n.len()).position(|w| w.iter().map(|(t, _)| t.as_str()).eq(n.iter().copied()))?;
+            Some(words[at + n.len() - 1].1)
+        })
+    }
+
+    /// Hears until its name was said and what followed it, or until an order comes.
+    fn wait(&mut self, all: &mut Vec<Language>, orders: &Receiver<Order>, waiting: &mut Vec<Order>) {
+        let microphone = match Microphone::open() {
+            Ok(m) => m,
+            Err(_) => return Self::later(orders, waiting),
+        };
+        // What was given to the recognizer since somebody began to speak, and when that was.
+        let (mut given, mut since): (Vec<Vec<u8>>, f32) = (vec![], self.got);
+        let (mut speaks, mut quiet, mut sure) = (false, 0, 0);
+        loop {
+            if let Ok(o) = orders.try_recv() {
+                self.said.reset();
+                return waiting.push(o);
+            }
+            let piece = match microphone.1.recv_timeout(Duration::from_millis(400)) {
+                Ok(p) => p,
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
+                // Pulled out, or the sound system starts again.
+                Err(_) => return Self::later(orders, waiting),
+            };
+            let loud = loudness(&samples(&piece));
+            let is_speech = loud > (self.still * 2.5).max(120.0);
+            self.still = if loud < self.still { loud.max(10.0) } else { self.still + (loud - self.still) * 0.005 };
+            quiet = if is_speech { 0 } else { quiet + 1 };
+            let over;
+            if !speaks {
+                given.push(piece);
+                if !is_speech {
+                    let many = given.len().saturating_sub(Self::BEFORE);
+                    given.drain(..many);
+                    continue;
+                }
+                (speaks, sure, since) = (true, 0, self.got);
+                let first = given.concat();
+                over = self.hear(&first);
+            } else {
+                over = self.hear(&piece);
+                given.push(piece);
+            }
+            let partly = self.said.partial_result().partial.to_string();
+            sure = if self.is_in(&partly) { sure + 1 } else { 0 };
+            if over || sure > Self::SURE {
+                let r = if over { self.said.result() } else { self.said.final_result() };
+                let words: Vec<(String, f32)> =
+                    r.single().map(|r| r.result.iter().map(|w| (w.word.to_string(), w.end)).collect()).unwrap_or_default();
+                if let Some(end) = self.end_of(&words) {
+                    self.said.reset();
+                    // From the end of the name on. What follows it is meant for Kuroko.
+                    let from = (((end - since - 0.05).max(0.0) * RATE) as usize * 2).min(given.len() * PIECE);
+                    let rest = given.concat().split_off(from);
+                    say(&News::Woken);
+                    return listen(all, false, orders, waiting, &microphone, vec![rest]);
+                }
+                self.said.reset();
+                sure = 0;
+            }
+            if quiet > Self::AFTER || given.len() > Self::LONGEST {
+                self.said.reset();
+                given.clear();
+                speaks = false;
+            }
+        }
+    }
+
+    /// Gives true when a sentence seems to be over.
+    fn hear(&mut self, piece: &[u8]) -> bool {
+        self.got += piece.len() as f32 / PIECE as f32 * SECONDS;
+        matches!(self.said.accept_waveform(&samples(piece)), Ok(DecodingState::Finalized))
+    }
+
+    /// Without a microphone it tries again after a while, or does what it is told.
+    fn later(orders: &Receiver<Order>, waiting: &mut Vec<Order>) {
+        if let Ok(o) = orders.recv_timeout(Duration::from_secs(10)) {
+            waiting.push(o);
+        }
+    }
+}
+
+/// Listens to what somebody wants. `early` is what was said before this began.
+fn listen(
+    all: &mut Vec<Language>,
+    mut hold: bool,
+    orders: &Receiver<Order>,
+    waiting: &mut Vec<Order>,
+    microphone: &Microphone,
+    mut early: Vec<Vec<u8>>,
+) {
     say(&News::Listens);
     let mut last = String::new();
     let mut since = Instant::now();
     let mut hushed = false;
-    // What was said before the model was there.
-    let mut early: Vec<Vec<u8>> = vec![];
     loop {
         // Everything that came meanwhile, such as the models on the first time.
         while let Ok(o) = orders.try_recv() {
@@ -208,11 +372,12 @@ fn listen(all: &mut Vec<Language>, hold: bool, orders: &Receiver<Order>, waiting
                     Err(e) => say(&News::Error(e)),
                 },
                 Order::Hush => hushed = true,
+                Order::Free => (hold, since) = (false, Instant::now()),
                 Order::Cancel => {
                     all.iter_mut().for_each(|l| drop(l.end()));
                     return say(&News::Nothing);
                 }
-                o @ Order::Listen { .. } => waiting.push(o),
+                o @ (Order::Listen { .. } | Order::Wait { .. } | Order::Rest) => waiting.push(o),
             }
         }
         let piece = match microphone.1.recv_timeout(Duration::from_millis(if hushed { 1 } else { 400 })) {
@@ -227,16 +392,15 @@ fn listen(all: &mut Vec<Language>, hold: bool, orders: &Receiver<Order>, waiting
             early.push(piece);
             continue;
         }
+        // A short sentence may be over before this begins. On a slow PC that happens with every one.
+        let mut over = false;
         if !early.is_empty() {
-            let before: Vec<i16> =
-                early.drain(..).flat_map(|p| p.as_chunks::<2>().0.iter().map(|b| i16::from_le_bytes(*b)).collect::<Vec<_>>()).collect();
-            for l in all.iter_mut() {
-                l.hear(&before);
-            }
+            let before: Vec<i16> = early.drain(..).flat_map(|p| samples(&p)).collect();
+            over = all.iter_mut().fold(false, |over, l| l.hear(&before) | over);
             since = Instant::now();
         }
-        let sound: Vec<i16> = piece.as_chunks::<2>().0.iter().map(|b| i16::from_le_bytes(*b)).collect();
-        let mut over = all.iter_mut().fold(false, |over, l| l.hear(&sound) | over);
+        let sound = samples(&piece);
+        over = all.iter_mut().fold(over, |over, l| l.hear(&sound) | over);
         if over && all.iter().all(Language::is_noise) {
             all.iter_mut().for_each(|l| l.so_far = Default::default());
             over = false;
@@ -252,7 +416,6 @@ fn listen(all: &mut Vec<Language>, hold: bool, orders: &Receiver<Order>, waiting
             break;
         }
     }
-    drop(microphone);
     let heard: Vec<Heard> = all.iter_mut().map(Language::end).collect();
     if heard.iter().all(|h| h.open.is_empty() && h.told.is_empty()) { say(&News::Nothing) } else { say(&News::Heard(heard)) }
 }

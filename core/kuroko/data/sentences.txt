@@ -148,6 +148,9 @@ Lautstärke auf dreißig Prozent|volume 30
 Stell die Lautstärke auf 50|volume 50
 Lauter|volume-up
 Mach die Musik lauter|volume-up
+Mach das lauter.|volume-up
+Mach das leiser|volume-down
+Make that louder|volume-up
 Ich höre nichts|volume-up
 Leiser bitte|volume-down
 Das ist zu laut|volume-down
@@ -284,6 +287,11 @@ Muestra los números|numbers
 Número cuatro|click #4
 Número ciento treinta y dos|click #132
 How do I bake a cake?|?
+Write Ada into the field for the name|?
+Show me how I can go on to the next page|?
+Show me what is new here|?
+Zeig mir wie ich das speichern kann|?
+Schreib Ada in das Feld für den Namen|?
 What is the capital of France|?
 Don't close this window|?
 Mach bloß nichts kaputt|?

@@ -55,15 +55,17 @@ impl Scope {
                 let part = setting.split('.').next().unwrap_or_default();
                 self.settings.iter().any(|x| x == setting || x == part)
             }
-            Step::Do { action, app, .. } if action == "open" => program(app),
+            Step::Do { action, app, .. } if action == "open" => program(app) || (!at.opens.is_empty() && program(&at.opens)),
             Step::Do { action, .. } if matches!(action.as_str(), "type-text" | "send-keys") => program(&at.app),
             Step::Do { .. } => self.windows,
             Step::Type { .. }
+            | Step::Fill { .. }
             | Step::Press { .. }
             | Step::Click { .. }
             | Step::ClickAt { .. }
             | Step::Drag { .. }
             | Step::Scroll { .. } => program(&at.app),
+            Step::Tool { service, .. } => program(service),
             // Said above.
             Step::Say { .. } | Step::Timer { .. } | Step::Show { .. } | Step::Wipe | Step::Numbers => true,
             Step::Web { address } => {
@@ -94,6 +96,11 @@ mod tests {
         let click = Step::Click { name: "Next".into(), window: None };
         assert!(s.allows(&click, &at("org.mozilla.firefox")) && s.allows(&click, &at("org.gnome.TextEditor")));
         assert!(!s.allows(&click, &at("thunderbird")) && !s.allows(&click, &at("firefox-evil")) && !s.allows(&click, &at("")));
+        let opens = Place { opens: "org.mozilla.firefox".into(), ..Place::default() };
+        assert!(
+            s.allows(&Step::open("my browser"), &opens)
+                && !s.allows(&Step::open("firefox-evil"), &Place { opens: "evil".into(), ..Place::default() })
+        );
         assert!(s.allows(&Step::open("firefox"), &at("")) && !s.allows(&Step::open("org.iterum.Terminal"), &at("firefox")));
         assert!(s.allows(&Step::set("theme.font-size", "12"), &at("")) && s.allows(&Step::more("taskbar.height", 2.0), &at("")));
         assert!(!s.allows(&Step::set("theme.scheme", "light"), &at("")) && !s.allows(&Step::set("remote.enabled", "on"), &at("")));

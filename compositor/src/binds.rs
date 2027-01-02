@@ -15,6 +15,9 @@ pub struct Binds {
     alone: Option<usize>,
     /// Keys whose press was used, so their release isn't given to the program.
     used: Vec<u32>,
+    /// Keys that are down, with their name and what was held with them. Many people let go of Super before the other key, and
+    /// the end of a shortcut is still its end.
+    down: Vec<(u32, String, Held)>,
     /// Waiting to see if a key is held long enough.
     waiting: Option<(u32, Bind)>,
 }
@@ -71,6 +74,8 @@ impl Binds {
             return Decision::default();
         }
         self.alone = None;
+        self.down.retain(|(c, ..)| *c != code);
+        self.down.push((code, name.into(), held));
         let mut run = self.find(held, name, Trigger::Press, cx);
         let release = self.find(held, name, Trigger::Release, cx);
         let long = self.find(held, name, Trigger::LongPress, cx);
@@ -105,6 +110,8 @@ impl Binds {
             // The program saw the modifier go down, so it must see it come up.
             return Decision { run, swallow: false, ..Decision::default() };
         }
+        let begun = self.down.iter().position(|(c, ..)| *c == code).map(|i| self.down.swap_remove(i));
+        let (name, held) = begun.as_ref().map_or((name, held), |(_, n, h)| (n.as_str(), *h));
         Decision { run: self.find(held, name, Trigger::Release, cx), swallow, ..Decision::default() }
     }
 
@@ -191,6 +198,22 @@ mod tests {
         // Ctrl then Super.
         b.press(133, "Super", [false, true, false, false], cx);
         assert_eq!(actions(&b.release(133, "Super", [true, true, false, false], cx)), []);
+    }
+
+    #[test]
+    fn a_shortcut_ends_when_its_key_is_let_go_in_any_order() {
+        let mut b = Binds::default();
+        b.set(vec![Bind { on: Trigger::Release, ..bind("Super+J", Action::Lock) }]);
+        let cx = Context::default();
+        b.press(133, "Super", NONE, cx);
+        assert!(b.press(44, "J", SUPER, cx).swallow);
+        assert_eq!(actions(&b.release(44, "J", SUPER, cx)), [Action::Lock], "the key first");
+        b.press(44, "J", SUPER, cx);
+        b.release(133, "Super", SUPER, cx);
+        assert_eq!(actions(&b.release(44, "J", NONE, cx)), [Action::Lock], "Super first");
+        // A letter that was typed is no shortcut, even if Super comes along before it is let go.
+        b.press(44, "J", NONE, cx);
+        assert_eq!(actions(&b.release(44, "J", SUPER, cx)), []);
     }
 
     #[test]

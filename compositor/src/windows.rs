@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
-use iterum_components::{DesktopRule, Event, LayoutKind, Moment, WindowRule};
+use iterum_components::{DesktopRule, Event, LayoutKind, Moment, SplitWhich, TabPlace, WindowRule};
 use smithay::desktop::{Window, WindowSurfaceType};
 use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::{self, State as Toplevel};
 use smithay::reexports::wayland_server::Resource;
@@ -64,6 +64,8 @@ pub struct Win {
     pub everywhere: bool,
     pub desktop: u32,
     pub hidden: Option<String>,
+    /// Opened for somebody who works behind everything. See `behind.rs`.
+    pub behind: bool,
     pub screen: String,
     /// The screen it was on before that was unplugged.
     pub home_screen: Option<String>,
@@ -87,6 +89,8 @@ pub struct Win {
     /// A picture of it is on the way out of its button. Hide it until that is done.
     pub emerging: bool,
     pub moving: Option<(Rect, Tween)>,
+    /// It sways, because somebody drags it.
+    pub wobble: Option<Box<crate::render::wobble::Wobble>>,
     pub fading: Option<(f64, Tween)>,
 }
 
@@ -176,7 +180,7 @@ impl State {
     }
 
     pub fn tab_height(&self) -> i32 {
-        self.set.tabs.height as i32
+        (self.set.tabs.height + self.set.tabs.gap_below) as i32
     }
 
     pub fn is_current_tab(&self, w: &Win) -> bool {
@@ -224,6 +228,7 @@ impl State {
             everywhere: false,
             desktop,
             hidden,
+            behind: false,
             screen,
             home_screen: None,
             urgent: false,
@@ -242,6 +247,7 @@ impl State {
             opening: None,
             emerging: false,
             moving: None,
+            wobble: None,
             fading: None,
         });
     }
@@ -272,6 +278,7 @@ impl State {
         if let (Some(h), Some(w)) = (&r.hidden_desktop, self.win_mut(id)) {
             w.hidden = Some(h.clone());
         }
+        self.put_behind(id);
         let Some(w) = self.win(id) else { return };
         let (min, max) = w.limits();
         let fixed = min == max && max.w < i32::MAX;
@@ -370,7 +377,11 @@ impl State {
         }
         let join = self.set.tabs.join_new && self.win(id).is_some_and(|w| w.parent.is_none());
         let front = self.active;
-        if r.focus_on_open.unwrap_or(true) && r.focusable != Some(false) && !self.lock.active {
+        let behind = self.win(id).is_some_and(|w| w.behind);
+        if behind {
+            // Whoever works at the front doesn't notice it.
+            self.keep_behind_awake();
+        } else if r.focus_on_open.unwrap_or(true) && r.focusable != Some(false) && !self.lock.active {
             self.focus(id);
         } else {
             self.raise(id);
@@ -448,6 +459,11 @@ impl State {
         if self.active == Some(id) {
             self.active = None;
             let next = gone.parent.filter(|p| self.win(*p).is_some_and(|w| self.is_visible(w)));
+            let main = || {
+                let a = self.arrangements.get(&(gone.desktop, gone.screen.clone())).filter(|_| gone.tiled())?;
+                a.main_window().filter(|m| self.set.layout.master.focus_main_on_close && self.win(*m).is_some_and(|w| self.is_visible(w)))
+            };
+            let next = next.or_else(main);
             match next.or_else(|| self.recent(&gone.screen)) {
                 Some(n) => self.focus(n),
                 None => self.update_focus(),
@@ -680,7 +696,7 @@ impl State {
             .unwrap_or(self.set.tiling.layout)
     }
 
-    fn layout_settings(&self, desktop: u32) -> crate::layout::Settings {
+    pub fn layout_settings(&self, desktop: u32) -> crate::layout::Settings {
         let r = self.desktop_rule(desktop);
         let mut s = self.set.layout.clone();
         s.gap_inner = r.gap_inner.map_or(s.gap_inner, |g| g as i32);
@@ -698,6 +714,16 @@ impl State {
         let s = self.layout_settings(desktop);
         let current = self.active.filter(|a| self.win(*a).is_some_and(|w| w.desktop == desktop && w.screen == screen));
         let pointer = self.pointer.current_location();
+        let current = match s.dwindle.splits {
+            SplitWhich::Pointer if kind == LayoutKind::Dwindle => {
+                let under =
+                    self.windows.iter().rev().find(|w| {
+                        w.id != id && w.tiled() && w.desktop == desktop && w.screen == screen && w.rect.to_f64().contains(pointer)
+                    });
+                under.map(|w| w.id).or(current)
+            }
+            _ => current,
+        };
         let first = current.and_then(|c| self.win(c)).is_some_and(|w| {
             let m = w.rect.loc + w.rect.size.downscale(2);
             if w.rect.size.w >= w.rect.size.h { pointer.x < f64::from(m.x) } else { pointer.y < f64::from(m.y) }
@@ -1172,6 +1198,12 @@ impl State {
         nearest(from, dir, &rects).map(|i| others[i].0)
     }
 
+    /// From the last column of a strip on to the first, if that is wanted.
+    pub fn around(&self, id: u64, dir: Dir) -> Option<u64> {
+        let w = self.win(id).filter(|w| w.tiled())?;
+        self.arrangements.get(&(w.desktop, w.screen.clone()))?.around(id, dir, &self.layout_settings(w.desktop))
+    }
+
     pub fn swap_windows(&mut self, a: u64, b: u64) {
         let (Some(wa), Some(wb)) = (self.win(a), self.win(b)) else { return };
         let (d, s) = (wa.desktop, wa.screen.clone());
@@ -1220,7 +1252,10 @@ impl State {
         self.leave_tabs(id);
         self.untile(id);
         let t = self.tab_sets.entry(set).or_insert_with(|| Tabs { members: vec![with], current: with, locked: false, swallowed: false });
-        let at = t.members.iter().position(|m| *m == t.current).map_or(t.members.len(), |i| i + 1);
+        let at = match self.set.tabs.place {
+            TabPlace::AfterCurrent => t.members.iter().position(|m| *m == t.current).map_or(t.members.len(), |i| i + 1),
+            TabPlace::Last => t.members.len(),
+        };
         t.members.insert(at, id);
         for i in [id, with] {
             if let Some(w) = self.win_mut(i) {

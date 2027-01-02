@@ -18,6 +18,7 @@ dnsmasq
 du
 e2fsck
 earlyoom
+espeak-ng
 flatpak
 fwupdmgr
 gio
@@ -50,6 +51,7 @@ passwd
 pgrep
 pkexec
 plymouth
+pw-cat
 resize2fs
 restic
 runuser

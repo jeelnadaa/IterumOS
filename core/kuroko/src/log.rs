@@ -38,6 +38,7 @@ fn without_words(s: &Step) -> Step {
     let hide = |t: &str| format!("({} letters)", t.chars().count());
     match s {
         Step::Type { text } => Step::Type { text: hide(text) },
+        Step::Fill { name, text } => Step::Fill { name: name.clone(), text: hide(text) },
         Step::Do { action, to, app, window } if action == "type-text" => {
             Step::Do { action: action.clone(), to: hide(to), app: app.clone(), window: *window }
         }

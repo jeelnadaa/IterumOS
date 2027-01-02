@@ -43,6 +43,12 @@ pub enum Step {
     Type {
         text: String,
     },
+    /// Writes into a field by its name, in the place of what is there. Without text it is emptied.
+    Fill {
+        name: String,
+        #[serde(default)]
+        text: String,
+    },
     /// Presses keys, such as `Ctrl+S`.
     Press {
         keys: String,
@@ -104,6 +110,13 @@ pub enum Step {
         #[serde(default, skip_serializing_if = "String::is_empty")]
         name: String,
     },
+    /// Uses a tool of another program (MCP). `input` is JSON.
+    Tool {
+        service: String,
+        tool: String,
+        #[serde(default)]
+        input: String,
+    },
     /// An answer, in words.
     Say {
         text: String,
@@ -132,12 +145,14 @@ impl Step {
             Self::Volume { percent } => format!("volume {percent} %"),
             Self::Brightness { percent } => format!("brightness {percent} %"),
             Self::Type { text } => with("type", text),
+            Self::Fill { name, text } => format!("fill {name}: {text}"),
             Self::Press { keys } => with("keys", keys),
             Self::Click { name, .. } => with("press", name),
             Self::Timer { seconds, name } => with(&format!("timer {seconds} s"), name),
             Self::Web { address } => with("open", address),
             Self::Say { text } => with("say", text),
             Self::Show { name, text, .. } => with("show", if name.is_empty() { text } else { name }),
+            Self::Tool { service, tool, input } => with(&format!("{service}: {tool}"), if input == "{}" { "" } else { input }),
             Self::Wipe => "wipe".into(),
             Self::Numbers => "numbers".into(),
             Self::ClickAt { x, y, .. } => format!("click at {x:.0}, {y:.0}"),

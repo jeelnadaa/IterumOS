@@ -4,7 +4,8 @@
 use std::time::Duration;
 
 use iterum_components::{
-    Acceleration, Action, Bind, ClickMethod, CmdKey, Event as Happening, FocusMouse, Motion, ScrollMethod, Side, TitleClick, WindowButton,
+    Acceleration, Action, AnimationStyle, Bind, ClickMethod, CmdKey, Event as Happening, FocusMouse, Moment, Motion, ScrollMethod, Side,
+    TitleClick, WindowButton,
 };
 use smithay::backend::input::Device as _;
 use smithay::backend::input::{
@@ -31,6 +32,7 @@ use smithay::wayland::virtual_keyboard::VirtualKeyboardBackend;
 use tracing::{info, warn};
 
 use crate::actions::Doing;
+use crate::anim::{Slide, Tween};
 use crate::binds::{Context, Held, key_name};
 use crate::geometry::{Rect, Snap, rect};
 use crate::grabs::Edges;
@@ -43,6 +45,8 @@ type Under = Option<(WlSurface, Point<f64, Logical>)>;
 pub struct Input {
     sticky: crate::sticky::Sticky,
     pub own: crate::devices::Devices,
+    /// What was under the pointer when it was last told.
+    under: Under,
     /// Where the pointer was when it was last in the window with the focus.
     focus_from: Option<Point<f64, Logical>>,
     /// Keys of the keyboard on the screen that are down.
@@ -85,6 +89,10 @@ struct Swipe {
     y: f64,
     scale: f64,
     pinch: bool,
+    /// Once it is clear that it leads to another desktop: whether the fingers go up or down, and not to a side.
+    leads: Option<bool>,
+    /// How far they went in the last moment, for a short flick.
+    speed: (f64, f64),
 }
 
 impl Input {
@@ -174,15 +182,12 @@ impl State {
                 self.scroll::<B>(&event);
             }
             InputEvent::GestureSwipeBegin { event } => {
-                self.input.swipe = Some(Swipe { fingers: event.fingers(), x: 0.0, y: 0.0, scale: 1.0, pinch: false });
+                self.swipe_begins(event.fingers());
                 let e = GestureSwipeBeginEvent { serial: SERIAL_COUNTER.next_serial(), time: event.time(), fingers: event.fingers() };
                 self.pointer.clone().gesture_swipe_begin(self, &e);
             }
             InputEvent::GestureSwipeUpdate { event } => {
-                if let Some(s) = &mut self.input.swipe {
-                    s.x += event.delta_x();
-                    s.y += event.delta_y();
-                }
+                self.swipe_on(event.delta_x(), event.delta_y());
                 self.pointer.clone().gesture_swipe_update(self, &GestureSwipeUpdateEvent { time: event.time(), delta: event.delta() });
             }
             InputEvent::GestureSwipeEnd { event } => {
@@ -191,7 +196,8 @@ impl State {
                 self.pointer.clone().gesture_swipe_end(self, &e);
             }
             InputEvent::GesturePinchBegin { event } => {
-                self.input.swipe = Some(Swipe { fingers: event.fingers(), x: 0.0, y: 0.0, scale: 1.0, pinch: true });
+                self.input.swipe =
+                    Some(Swipe { fingers: event.fingers(), x: 0.0, y: 0.0, scale: 1.0, pinch: true, leads: None, speed: (0.0, 0.0) });
                 let e = GesturePinchBeginEvent { serial: SERIAL_COUNTER.next_serial(), time: event.time(), fingers: event.fingers() };
                 self.pointer.clone().gesture_pinch_begin(self, &e);
             }
@@ -367,6 +373,9 @@ impl State {
             return Err("The PC is locked.");
         }
         let w = self.win(id).ok_or("This window isn't there any more.")?;
+        if w.behind && !self.is_visible(w) {
+            return self.point_behind(id, at, what);
+        }
         let corner = w.rect.loc.to_f64();
         let p = corner + at;
         let mine = |s: &Self| s.win(id).and_then(|w| w.under(p)).map(|(s, _)| s);
@@ -721,23 +730,27 @@ impl State {
         }
     }
 
-    fn send_keys_now(&mut self, keys: &str) {
-        let Ok(combo) = iterum_schema::keys::parse(keys) else {
-            warn!("\"{keys}\" isn't a key combination");
-            return;
-        };
-        let Some(k) = self.seat.get_keyboard() else { return };
-        // Find the key that makes this name in the current layout.
-        let code = k.with_xkb_state(self, |cx| {
+    /// The key that makes this name in the current layout.
+    pub fn code_of(&mut self, k: &smithay::input::keyboard::KeyboardHandle<Self>, name: &str) -> Option<Keycode> {
+        k.with_xkb_state(self, |cx| {
             let xkb_lock = cx.xkb().lock().expect("not poisoned");
             // SAFETY: the keymap is only read here, while the lock is held.
             #[allow(unsafe_code)]
             let map = unsafe { xkb_lock.keymap() };
             (map.min_keycode().raw()..=map.max_keycode().raw()).map(Keycode::new).find(|c| {
                 let syms = map.key_get_syms_by_level(*c, 0, 0);
-                syms.iter().any(|s| key_name(&xkb::keysym_get_name(*s), s.key_char()).as_deref() == Some(&combo.key))
+                syms.iter().any(|s| key_name(&xkb::keysym_get_name(*s), s.key_char()).as_deref() == Some(name))
             })
-        });
+        })
+    }
+
+    fn send_keys_now(&mut self, keys: &str) {
+        let Ok(combo) = iterum_schema::keys::parse(keys) else {
+            warn!("\"{keys}\" isn't a key combination");
+            return;
+        };
+        let Some(k) = self.seat.get_keyboard() else { return };
+        let code = self.code_of(&k, &combo.key);
         let Some(code) = code else { return };
         let real = k.modifier_state();
         let [logo, ctrl, alt, shift] = combo.modifiers;
@@ -900,11 +913,17 @@ impl State {
     /// Each tab of a window's frame and where it is.
     pub fn tab_places(&self, w: &Win) -> Vec<(u64, Rect)> {
         let Some(t) = w.tabs.and_then(|t| self.tab_sets.get(&t)).filter(|t| !w.fullscreen && !t.swallowed) else { return vec![] };
-        let h = self.tab_height();
         let n = t.members.len() as i32;
-        let y = w.rect.loc.y - w.head(h);
-        let at = |i: i32| w.rect.loc.x + w.rect.size.w * i / n;
-        t.members.iter().enumerate().map(|(i, id)| (*id, rect(at(i as i32), y, at(i as i32 + 1) - at(i as i32), h))).collect()
+        let y = w.rect.loc.y - w.head(self.tab_height());
+        let gap = self.set.tabs.gap as i32;
+        // With the gap after the last one, too, so that all are equally wide.
+        let at = |i: i32| w.rect.loc.x + (w.rect.size.w + gap) * i / n;
+        let height = self.set.tabs.height as i32;
+        t.members
+            .iter()
+            .enumerate()
+            .map(|(i, id)| (*id, rect(at(i as i32), y, (at(i as i32 + 1) - at(i as i32) - gap).max(1), height)))
+            .collect()
     }
 
     pub fn frame_under(&self, p: Point<f64, Logical>) -> Option<(u64, Part)> {
@@ -1034,7 +1053,8 @@ impl State {
                 None => None,
             };
         }
-        pointer.motion(self, under.clone(), &MotionEvent { location: p, serial: SERIAL_COUNTER.next_serial(), time });
+        self.input.under.clone_from(&under);
+        pointer.motion(self, under, &MotionEvent { location: p, serial: SERIAL_COUNTER.next_serial(), time });
         pointer.frame(self);
         if self.set.windows.focus == FocusMouse::Hover && self.input.buttons.is_empty() && !pointer.is_grabbed() && !self.lock.active {
             let id = frame
@@ -1079,10 +1099,23 @@ impl State {
         });
     }
 
+    /// A window may open, close or move under a pointer that rests. Without this, the first click there would be lost. Only
+    /// when something is done with the mouse: a window that comes under it by itself isn't pointed at, and nothing in it
+    /// shall light up or show a preview.
+    fn look_before_use(&mut self) {
+        if !self.pointer.is_grabbed()
+            && self.input.buttons.is_empty()
+            && self.surface_under(self.pointer.current_location()) != self.input.under
+        {
+            self.point_again();
+        }
+    }
+
     /// Looks again at what is under the pointer after windows moved.
     pub fn point_again(&mut self) {
         let p = self.pointer.current_location();
         let under = self.surface_under(p);
+        self.input.under.clone_from(&under);
         self.pointer.clone().motion(
             self,
             under,
@@ -1146,6 +1179,7 @@ impl State {
         let down = state == ButtonState::Pressed;
         self.binds.disturb();
         if down {
+            self.look_before_use();
             if button == 0x110 {
                 self.pressed_at(self.pointer.current_location());
             }
@@ -1315,6 +1349,7 @@ impl State {
     }
 
     fn scroll<B: InputBackend>(&mut self, event: &B::PointerAxisEvent) {
+        self.look_before_use();
         let wheel = matches!(event.source(), AxisSource::Wheel | AxisSource::WheelTilt);
         let own = self.pointer.current_focus().and_then(|s| self.window_of_any(&s)).and_then(|w| w.rule.scroll_speed);
         let device = self.own(&event.device().name()).and_then(|o| o.scroll_speed);
@@ -1372,8 +1407,107 @@ impl State {
         self.win_of(&root)
     }
 
-    fn gesture_done(&mut self, cancelled: bool) {
-        let Some(s) = self.input.swipe.take().filter(|_| !cancelled && !self.lock.active) else { return };
+    pub fn swipe_begins(&mut self, fingers: u32) {
+        self.input.swipe = Some(Swipe { fingers, x: 0.0, y: 0.0, scale: 1.0, pinch: false, leads: None, speed: (0.0, 0.0) });
+    }
+
+    /// The fingers moved on. If this swipe leads to another desktop, both are seen now, and the edge between them stays
+    /// under the fingers.
+    pub fn swipe_on(&mut self, x: f64, y: f64) {
+        let Some(s) = &mut self.input.swipe else { return };
+        (s.x, s.y) = (s.x + x, s.y + y);
+        s.speed = (s.speed.0 * 0.5 + x * 0.5, s.speed.1 * 0.5 + y * 0.5);
+        let s = *s;
+        let begins = f64::from(self.set.touchpad.swipe_begins);
+        if s.leads.is_none() {
+            let upright = s.y.abs() > s.x.abs();
+            let follows = self.set.touchpad.follow_fingers && !self.lock.active && !self.no_movement() && self.spread.is_none();
+            if !follows || s.x.abs().max(s.y.abs()) < begins || self.swiped_to(s, upright).is_none() {
+                return;
+            }
+            if let Some(s) = &mut self.input.swipe {
+                s.leads = Some(upright);
+            }
+        }
+        let upright = s.leads.unwrap_or(s.y.abs() > s.x.abs());
+        let along = if upright { s.y } else { s.x };
+        let now = self.current_desktop();
+        let to = self.swiped_to(s, upright).flatten();
+        let p = crate::anim::pulled(along, self.swipe_length(), to.is_some());
+        let way = if along < 0.0 { 1 } else { -1 };
+        let style = if upright { AnimationStyle::SlideVertical } else { AnimationStyle::SlideHorizontal };
+        for s in self.screens.iter_mut().filter(|s| s.desktop == now) {
+            // Seen from the desktop that is still the one in use: the other one goes, as far as it isn't there yet.
+            s.slide = Some(Slide { other: to.unwrap_or(0), way: -way, style, from: 1.0 - p, tween: None });
+        }
+        self.redraw_all();
+    }
+
+    /// How far fingers go for a whole desktop.
+    fn swipe_length(&self) -> f64 {
+        f64::from(self.set.touchpad.swipe_distance) * 2.5
+    }
+
+    fn gesture_for(&self, motion: Motion, fingers: u32) -> Option<&iterum_components::Gesture> {
+        let held = self.input.held;
+        self.set.gestures.gestures.iter().find(|g| {
+            let keys = iterum_schema::keys::parse(&g.keys).map_or([false; 4], |c| c.modifiers);
+            g.motion == motion && g.fingers == fingers && keys == held
+        })
+    }
+
+    /// The desktop that a swipe leads to. Nothing if it does something else, and `Some(None)` if there is none on that side.
+    fn swiped_to(&self, s: Swipe, upright: bool) -> Option<Option<u32>> {
+        let motion = match (upright, if upright { s.y } else { s.x } < 0.0) {
+            (false, true) => Motion::SwipeLeft,
+            (false, false) => Motion::SwipeRight,
+            (true, true) => Motion::SwipeUp,
+            (true, false) => Motion::SwipeDown,
+        };
+        let g = self.gesture_for(motion, s.fingers).filter(|g| g.action == Action::Desktop)?;
+        let now = self.current_desktop();
+        // Further than the last one only where new ones are made by themselves.
+        let to = self.find_desktop(&g.to).filter(|n| *n != now);
+        Some(to.filter(|n| *n <= self.desktop_count || self.set.desktops.automatic))
+    }
+
+    /// The fingers were lifted. The desktop goes on to the other one, or back.
+    fn swipe_ends(&mut self, s: Swipe, upright: bool, cancelled: bool) {
+        let (along, speed) = if upright { (s.y, s.speed.1) } else { (s.x, s.speed.0) };
+        let p = crate::anim::pulled(along, self.swipe_length(), true);
+        let set = &self.set.touchpad;
+        let flick = set.swipe_speed > 0 && speed.abs() >= f64::from(set.swipe_speed) && (speed < 0.0) == (along < 0.0);
+        let enough = p >= set.swipe_share || flick;
+        let now = self.now();
+        match self.swiped_to(s, upright).flatten().filter(|_| !cancelled && enough) {
+            Some(n) => {
+                let screen = self.active_screen_name();
+                self.screens.iter_mut().for_each(|s| s.slide = None);
+                self.go_to_desktop(n, &screen);
+                let style = if upright { AnimationStyle::SlideVertical } else { AnimationStyle::SlideHorizontal };
+                let way = if along < 0.0 { 1 } else { -1 };
+                for s in self.screens.iter_mut().filter_map(|s| s.slide.as_mut()) {
+                    (s.from, s.style, s.way) = (p, style, way);
+                }
+            }
+            None => {
+                let back = crate::anim::play(Moment::Desktop, &self.set.animations, self.no_movement()).map(|p| Tween::new(now, p));
+                for s in &mut self.screens {
+                    s.slide = s.slide.filter(|_| back.is_some()).map(|s| Slide { tween: back, ..s });
+                }
+            }
+        }
+        self.redraw_all();
+    }
+
+    pub fn gesture_done(&mut self, cancelled: bool) {
+        let Some(s) = self.input.swipe.take() else { return };
+        if let Some(upright) = s.leads {
+            return self.swipe_ends(s, upright, cancelled || self.lock.active);
+        }
+        if cancelled || self.lock.active {
+            return;
+        }
         let far = f64::from(self.set.touchpad.swipe_distance);
         let motion = if s.pinch {
             match s.scale {
@@ -1390,12 +1524,7 @@ impl State {
         } else {
             Motion::SwipeDown
         };
-        let held = self.input.held;
-        let hit = self.set.gestures.gestures.iter().find(|g| {
-            let keys = iterum_schema::keys::parse(&g.keys).map_or([false; 4], |c| c.modifiers);
-            g.motion == motion && g.fingers == s.fingers && keys == held
-        });
-        if let Some(g) = hit {
+        if let Some(g) = self.gesture_for(motion, s.fingers) {
             let d = Doing {
                 action: g.action,
                 to: g.to.clone(),

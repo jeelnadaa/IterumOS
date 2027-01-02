@@ -242,7 +242,7 @@ def sticks(vm, d, out):
     fine, said = run("iterumctl drives connect TRIP")
     check(fine and run("touch /run/media/live/TRIP/mine")[0], "and can be written to by its owner", said)
     run("iterumctl drives remove TRIP")
-    vm.pull_out()    vm.pull_out("safe")
+    vm.pull_out()
     print(f"[{check.name}] {check.count - len(check.failed)} of {check.count} passed", flush=True)
     return check.failed
 
@@ -317,6 +317,8 @@ def locking(vm, d, out):
     vm.screenshot(out / "after-login.png")
     check(wait(lambda: vm.run("pgrep -u greeter -x iterum-composit", check=False)[0] != 0, 5), "and the login screen is gone")
 
+    assistant(vm, d, check)
+
     # Settings that break the desktop: here its bar can't start at all.
     def log_in():
         wait(lambda: vm.run("pgrep -u greeter -x iterum-lock", check=False)[0] == 0, 30)
@@ -338,6 +340,32 @@ def locking(vm, d, out):
     vm.screenshot(out / "safe-mode.png")
     print(f"[{check.name}] {check.count - len(check.failed)} of {check.count} passed", flush=True)
     return check.failed
+
+
+def assistant(vm, d, check):
+    """Kuroko on a PC where everything is real: the login opened the store for passwords, and it works the desktop."""
+    def mine(command):
+        """As the person who is logged in, with the surroundings of their desktop."""
+        vars = "tr '\\0' '\\n' < /proc/$(pgrep -u live -x iterum-shell | head -1)/environ | grep -E '^(DBUS_SESSION_BUS_ADDRESS|XDG_[A-Z_]*|WAYLAND_DISPLAY|ITERUM_SOCKET|HOME|PATH|LANG)='"
+        return vm.run(f"runuser -u live -- env $({vars} | tr '\\n' ' ') sh -c '{command}'", check=False)
+
+    d.configure('kuroko {\n    enabled #true\n    service "mine" {\n        address "http://127.0.0.1:9/v1"\n    }\n}\n', "kuroko.kdl")
+    check(wait(lambda: vm.run("pgrep -u live -x iterum-kuroko", check=False)[0] == 0, 10), "the assistant starts when it is switched on")
+    code, said = mine("echo not-a-real-key | timeout 20 iterum-kuroko keep mine && timeout 20 iterum-kuroko has mine")
+    check(code == 0, "the login opened the store for passwords, and nobody is asked again", (code, said))
+    code, said = mine("timeout 30 iterumctl kuroko do open the files")
+    check(code == 0 and wait(lambda: any(w["app"] == "org.iterum.Files" for w in d.windows()), 10), "it opens a program", (code, said, d.windows()))
+    code, said = mine("timeout 20 iterumctl kuroko do move this window to the left")
+    check(code == 0 and wait(lambda: any(w["app"] == "org.iterum.Files" and w["snapped"] for w in d.windows()), 5), "and moves its window", (code, said))
+    check("not found" not in vm.run("ldd /usr/bin/iterum-ears"), "what it needs to hear is installed", vm.run("ldd /usr/bin/iterum-ears"))
+    check(vm.run("ls /usr/lib/libonnxruntime.so", check=False)[0] == 0, "and what a natural voice needs")
+    size = int(vm.run("awk '/^Pss:/ {print $2}' /proc/$(pgrep -u live -x iterum-kuroko)/smaps_rollup").strip() or 0) / 1024
+    check(0 < size < 60, "and it needs little memory", f"{size:.0f} MB")
+    d.configure('kuroko {\n    enabled #true\n    only-here #true\n}\n', "kuroko.kdl")
+    shut = lambda: vm.run("nsenter -t $(pgrep -u live -x iterum-kuroko | tail -1) -n ip -o link", check=False)[1].count("\n") == 1  # noqa: E731
+    check(wait(shut, 12), "only on this PC means without any network", vm.run("nsenter -t $(pgrep -u live -x iterum-kuroko | tail -1) -n ip -o link", check=False))
+    d.configure("", "kuroko.kdl")
+    check(wait(lambda: vm.run("pgrep -u live -x iterum-kuroko", check=False)[0] != 0, 8), "switched off, nothing of it is left")
 
 
 def shared(d):

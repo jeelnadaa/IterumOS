@@ -13,6 +13,7 @@ type Result = std::result::Result<(), String>;
 pub fn run(args: &[&str], as_json: bool) -> Option<Result> {
     Some(match args {
         ["do", words @ ..] if !words.is_empty() => ask(&Request::Say(words.join(" ")), as_json),
+        ["behind", words @ ..] if !words.is_empty() => ask(&Request::SayBehind(words.join(" ")), as_json),
         // One step for each line, as JSON, such as those of a recorded task.
         ["steps", file] => std::fs::read_to_string(file)
             .map_err(|e| format!("{file}: {e}"))
@@ -25,6 +26,11 @@ pub fn run(args: &[&str], as_json: bool) -> Option<Result> {
         ["sentences", language, programs @ ..] => {
             heard::sentences(language, &programs.iter().map(ToString::to_string).collect::<Vec<_>>()).iter().for_each(|s| println!("{s}"));
             Ok(())
+        }
+        // How its name sounds in the words of a language, as the recognizer is told. For tests.
+        ["name", language] => {
+            let known = heard::name(language).ok_or_else(|| "It can't wait for its name in this language yet.".to_string());
+            known.map(|(names, near)| println!("{}", serde_json::json!({ "names": names, "near": near })))
         }
         ["heard"] => {
             for l in std::io::stdin().lines().map_while(std::result::Result::ok) {
@@ -45,9 +51,13 @@ pub fn run(args: &[&str], as_json: bool) -> Option<Result> {
         ["log", "forget"] => log::forget(&log::file()).map_err(|e| e.to_string()),
         ["stop"] => one(&Request::Stop),
         ["listen"] => ask(&Request::Listen { hold: false }, as_json),
+        ["tools"] => service_with(&["tools"]),
         ["hears"] => service_with(&["hears"]),
         ["hears", language] => service_with(&["hear", language]),
         ["hears", language, "off"] => service_with(&["deaf", language]),
+        ["voice"] => service_with(&["voices"]),
+        ["voice", language] => service_with(&["voice", language]),
+        ["voice", language, "off"] => service_with(&["voiceless", language]),
         // Secrets are read from the input, so that no other program sees them in the list of what runs.
         ["connect", name] => manage("keep", name, "The key, which isn't shown anywhere else: "),
         ["client", name] => manage("keep-client", name, "The client secret: "),
@@ -127,10 +137,28 @@ fn ask(r: &Request, as_json: bool) -> Result {
         if as_json {
             println!("{l}");
         }
+        // Of two things that are done at the same time, only what was asked for here.
+        let is_behind = match r {
+            Request::SayBehind(_) => true,
+            Request::Say(t) => iterum_kuroko::words::behind(t).is_some(),
+            _ => false,
+        };
+        let e = match (e, is_behind) {
+            (Event::Behind(e), true) => *e,
+            (Event::Behind(_), false) => continue,
+            (e @ (Event::Question { .. } | Event::Error(_)), _) | (e, false) => e,
+            _ => continue,
+        };
         match e {
             Event::Done { answer, .. } if !answer.is_empty() && !as_json => println!("{answer}"),
             Event::Heard { text, done: true } if !as_json && matches!(r, Request::Listen { .. }) => eprintln!("\u{201c}{text}\u{201d}"),
-            Event::Says(t) if !as_json => println!("{t}"),
+            Event::Says(t) => {
+                // A step that didn't work may have been done in another way. What it says at the end counts.
+                wrong = None;
+                if !as_json {
+                    println!("{t}");
+                }
+            }
             Event::Failed { why, .. } => wrong = Some(why),
             Event::Error(e) => return Err(e),
             Event::Question { number, step, why } => {

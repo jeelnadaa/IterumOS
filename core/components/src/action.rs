@@ -62,8 +62,8 @@ actions! {
     Restore Windows "",
     /// Fills the screen without borders, title or taskbar.
     Fullscreen Windows "",
-    /// Snaps the window to a side. Pressing on moves it through halves and quarters.
-    Snap Windows "left, right, up, down, top-left, top-right, bottom-left, bottom-right",
+    /// Puts the window on the left or right half of the screen, or in a corner. The same key again and again goes through halves and quarters.
+    Snap Windows "left, right, up, down, left-half, right-half, top-left, top-right, bottom-left, bottom-right",
     /// Shows the layouts a window can snap into.
     SnapLayouts Shell "",
     /// Puts the window in the middle of the screen.
@@ -123,7 +123,7 @@ actions! {
     /// Makes this the main window.
     MakeMain Windows "",
     /// Makes a column wider or narrower in the scrolling layout. Uses `amount`.
-    ColumnWidth Windows "",
+    ColumnWidth Windows "next, previous, or nothing and an amount",
     /// Joins windows into tabs, or takes them apart.
     ToggleTabs Windows "",
     /// Goes to the next tab.
@@ -174,7 +174,7 @@ actions! {
     Kuroko Shell "",
     /// Talks to Kuroko: it listens until you make a pause. Once more stops it.
     #[choice(title = "Talk to Kuroko")]
-    KurokoListen Shell "",
+    KurokoListen Shell "pressed, released",
     /// Goes to the next one of the looks you kept.
     NextLook Shell "",
     /// Lets you point at anything to see what it is called, why it looks like that, and to change it.

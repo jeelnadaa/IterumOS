@@ -95,6 +95,24 @@ pub fn best<'a>(all: &'a [Thing], said: &str) -> Option<&'a Thing> {
         .map(|(_, _, t)| t)
 }
 
+/// A field by its name. A button with the same name isn't meant.
+pub fn field<'a>(all: &'a [Thing], said: &str) -> Option<&'a Thing> {
+    let fields = all.iter().filter(|t| t.is_field() && t.is_shown() && t.can_be_used());
+    fields.filter_map(|t| Some((fit(&t.name, said)?, t))).max_by_key(|(how, _)| *how).map(|(_, t)| t)
+}
+
+/// Whether something lies in a thing, or is the thing itself.
+pub fn is_in(all: &[Thing], inner: &Thing, outer: &Thing) -> bool {
+    let mut i = all.iter().position(|t| t == inner);
+    while let Some(n) = i {
+        if (&all[n].bus, &all[n].path) == (&outer.bus, &outer.path) {
+            return true;
+        }
+        i = all[n].parent.filter(|p| *p < n);
+    }
+    false
+}
+
 /// Words around a thing, for the rules: what the window and the boxes it is in are called, and the buttons beside it.
 pub fn around(all: &[Thing], at: &Thing) -> String {
     let i = all.iter().position(|t| t == at);
@@ -329,6 +347,47 @@ impl Eyes {
         out
     }
 
+    /// What stands in a field. Nothing for a password, and for a program that doesn't say it.
+    pub async fn content(&self, t: &Thing) -> Option<String> {
+        if is_password(t) {
+            return None;
+        }
+        let at = (t.bus.as_str(), t.path.as_str());
+        let text = self.call(at, "org.a11y.atspi.Text", "GetText", Some(&(0i32, -1i32).to_variant())).await?;
+        <(String,)>::from_variant(&text).map(|(t,)| t)
+    }
+
+    /// The same for all fields that are shown.
+    pub async fn contents(&self, all: &[Thing]) -> HashMap<String, String> {
+        /// More fields than any form has.
+        const MOST: usize = 60;
+        let mut out = HashMap::new();
+        for t in all.iter().filter(|t| t.is_field() && t.is_shown()).take(MOST) {
+            if let Some(text) = self.content(t).await {
+                out.insert(t.path.clone(), text);
+            }
+        }
+        out
+    }
+
+    /// Puts a text in the place of all that is in a field, without any keyboard.
+    pub async fn replace(&self, t: &Thing, text: &str) -> bool {
+        let at = (t.bus.as_str(), t.path.as_str());
+        let done = self.call(at, "org.a11y.atspi.EditableText", "SetTextContents", Some(&(text,).to_variant())).await;
+        done.and_then(|v| <(bool,)>::from_variant(&v)) == Some((true,))
+    }
+
+    /// Writes into a field without any keyboard, where the cursor is. For windows that don't have it.
+    pub async fn write(&self, t: &Thing, text: &str) -> bool {
+        let at = (t.bus.as_str(), t.path.as_str());
+        let caret =
+            self.call(at, "org.freedesktop.DBus.Properties", "Get", Some(&("org.a11y.atspi.Text", "CaretOffset").to_variant())).await;
+        let caret = caret.and_then(|v| v.child_value(0).as_variant()).and_then(|v| v.get::<i32>()).unwrap_or(0).max(0);
+        let args = (caret, text, text.chars().count() as i32).to_variant();
+        let done = self.call(at, "org.a11y.atspi.EditableText", "InsertText", Some(&args)).await;
+        done.and_then(|v| <(bool,)>::from_variant(&v)) == Some((true,))
+    }
+
     /// The words of what lies at a place: the innermost thing that has a name and can be pressed, or a field.
     pub async fn at(&self, all: &[Thing], (x, y): (f64, f64)) -> String {
         let inside = |a: &Area| x >= a.0 && y >= a.1 && x < a.0 + a.2 && y < a.1 + a.3;
@@ -368,6 +427,25 @@ fn space(a: Area, inside: &[Area]) -> (f64, f64) {
     (half(x, same || !in_row(across)), half(y, same || !in_row(down)))
 }
 
+/// Only what is in one window, if the program has several. They are told apart by their titles.
+pub fn only_window(all: &[Thing], title: &str) -> Option<Vec<Thing>> {
+    let windows: Vec<usize> = (1..all.len()).filter(|i| all[*i].parent == Some(0)).collect();
+    if windows.len() < 2 {
+        return None;
+    }
+    let mine = *windows.iter().find(|i| all[**i].name == title)?;
+    let mut at: HashMap<usize, usize> = [(0, 0), (mine, 1)].into();
+    let mut out = vec![all[0].clone(), all[mine].clone()];
+    // Whatever something is in comes before it in the list.
+    for (i, t) in all.iter().enumerate().skip(mine + 1) {
+        if let Some(p) = t.parent.and_then(|p| at.get(&p)).copied().filter(|p| *p > 0) {
+            at.insert(i, out.len());
+            out.push(Thing { parent: Some(p), ..t.clone() });
+        }
+    }
+    Some(out)
+}
+
 /// The best thing with this name, also one that can't be pressed. For pointing at it.
 pub fn best_of_all<'a>(all: &'a [Thing], said: &str) -> Option<&'a Thing> {
     best(all, said).or_else(|| {
@@ -377,7 +455,7 @@ pub fn best_of_all<'a>(all: &'a [Thing], said: &str) -> Option<&'a Thing> {
 }
 
 /// What is there, in words and in the order it stands there. What a password field holds is never read.
-pub fn tell(all: &[Thing]) -> String {
+pub fn tell(all: &[Thing], contents: &HashMap<String, String>) -> String {
     /// A model pays for every word, and the rest can be asked for after scrolling.
     const LINES: usize = 300;
     let mut out: Vec<String> = vec![];
@@ -404,7 +482,13 @@ pub fn tell(all: &[Thing]) -> String {
             (.., true) => " (has the keyboard)",
             _ => "",
         };
-        let line = format!("{kind}: {name}{more}");
+        let inside = match contents.get(&t.path).map(|c| c.trim()) {
+            None => String::new(),
+            Some("") => ", empty".into(),
+            Some(c) if c.chars().count() > 300 => format!(", in it: {}…", c.chars().take(300).collect::<String>()),
+            Some(c) => format!(", in it: {c}"),
+        };
+        let line = format!("{kind}: {name}{inside}{more}");
         // A button has a label inside with the same words.
         if out.last().is_none_or(|l| !(kind == "text" && l.contains(&name))) {
             out.push(line);
@@ -457,6 +541,25 @@ mod tests {
     }
 
     #[test]
+    fn windows_of_one_program_are_told_apart() {
+        let mut all = vec![
+            thing("Program", 75, 0),
+            thing("One", 23, 0),
+            thing("Two", 23, 0),
+            thing("Save", 43, 1),
+            thing("Save", 43, 2),
+            thing("x", 39, 4),
+        ];
+        all[0].parent = None;
+        let two = only_window(&all, "Two").unwrap();
+        assert_eq!(
+            two.iter().map(|t| (t.name.as_str(), t.parent)).collect::<Vec<_>>(),
+            [("Program", None), ("Two", Some(0)), ("Save", Some(1)), ("x", Some(2))]
+        );
+        assert!(only_window(&all, "Three").is_none() && only_window(&all[..2], "One").is_none());
+    }
+
+    #[test]
     fn spacing_that_gtk_forgets_is_found() {
         // The column of a page in Settings, one of its rows, and the switch in it, as GTK tells them.
         assert_eq!(
@@ -471,6 +574,20 @@ mod tests {
         assert_eq!(space(Area(0.0, 0.0, 900.0, 540.0), &[Area(0.0, 0.0, 200.0, 540.0), Area(200.0, 0.0, 700.0, 540.0)]), (0.0, 0.0));
         assert_eq!(space(Area(0.0, 0.0, 900.0, 540.0), &[Area(0.0, 0.0, 300.0, 40.0)]), (0.0, 0.0));
         assert_eq!(space(Area(0.0, 0.0, 9.0, 9.0), &[]), (0.0, 0.0));
+    }
+
+    #[test]
+    fn a_field_is_found_by_its_name_and_told_with_its_text() {
+        // The label of a button with the same name is no field, and one inside the other is the same place.
+        let all = vec![thing("Form", 23, 0), thing("Name", 79, 0), thing("Name", 43, 0), thing("inner", 61, 1), thing("Code", 40, 0)];
+        assert_eq!(field(&all, "name"), Some(&all[1]));
+        assert_eq!(field(&all, "address"), None);
+        assert!(is_in(&all, &all[3], &all[1]) && is_in(&all, &all[1], &all[1]) && !is_in(&all, &all[1], &all[3]));
+        let said = tell(&all, &HashMap::from([("/Name".to_string(), "Ada\n".to_string()), ("/inner".to_string(), String::new())]));
+        assert!(
+            said.contains("field: Name, in it: Ada") && said.contains("field: inner, empty") && said.contains("password field: Code"),
+            "{said}"
+        );
     }
 
     #[test]

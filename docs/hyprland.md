@@ -9,14 +9,14 @@ iterumctl import-hyprland --try     # only look
 iterumctl import-hyprland           # from ~/.config/hypr
 ```
 
-This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **105 are the same here, 52 work in another way, 129 aren't needed, and 124 are missing**. Most of those missing are effects. Shortcuts, rules, screens, devices, animations and layouts are converted too.
+This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **134 are the same here, 55 work in another way, 134 aren't needed, and 87 are missing**. Most of those missing are effects. Shortcuts, rules, screens, devices, animations and layouts are converted too.
 
 ## animations
 
 | Hyprland | Here | |
 |---|---|---|
 | `enabled` | `animations.enabled` (Animations: Enabled) | the same |
-| `workspace_wraparound` | Going from the last to the first desktop always moves the short way | **missing** |
+| `workspace_wraparound` | `desktops.go-around` (Desktops: Go around) | the same |
 
 ## binds
 
@@ -29,7 +29,7 @@ This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **10
 | `drag_center_window` | A window being dragged keeps its distance to the pointer | **missing** |
 | `drag_threshold` | Clicks and drags are told apart by themselves | not needed |
 | `focus_preferred_method` | Moving the focus takes the window that is nearest | not needed |
-| `hide_special_on_workspace_change` | A hidden desktop stays until it is closed | **missing** |
+| `hide_special_on_workspace_change` | `desktops.close-hidden` (Desktops: Close hidden) | the same |
 | `ignore_group_lock` | The action lock-tabs | another way |
 | `movefocus_cycles_fullscreen` | Fixed | **missing** |
 | `movefocus_cycles_groupfirst` | The actions next-tab and previous-tab | another way |
@@ -177,14 +177,14 @@ This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **10
 | `shadow:render_power` | windows.shadow-falloff | another way |
 | `shadow:scale` | `windows.shadow-scale` (Windows: Shadow scale) | the same |
 | `shadow:sharp` | `windows.shadow-hard` (Windows: Hard shadow) | the same |
-| `wobble:damping` | No such effect | **missing** |
-| `wobble:enabled` | No such effect | **missing** |
-| `wobble:intensity` | No such effect | **missing** |
-| `wobble:mass` | No such effect | **missing** |
-| `wobble:mesh` | No such effect | **missing** |
-| `wobble:stiffness` | No such effect | **missing** |
-| `wobble:value_epsilon` | No such effect | **missing** |
-| `wobble:velocity_epsilon` | No such effect | **missing** |
+| `wobble:damping` | `animations.wobble-damping` (Animations: Wobble damping) | the same |
+| `wobble:enabled` | `animations.wobble` (Animations: Wobble) | the same |
+| `wobble:intensity` | `animations.wobble-strength` (Animations: Wobble strength) | the same |
+| `wobble:mass` | The stiffness says the same | not needed |
+| `wobble:mesh` | Sixteen points, always | not needed |
+| `wobble:stiffness` | `animations.wobble-stiffness` (Animations: Wobble stiffness) | the same |
+| `wobble:value_epsilon` | Decided by itself | not needed |
+| `wobble:velocity_epsilon` | Decided by itself | not needed |
 
 ## dwindle
 
@@ -192,16 +192,16 @@ This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **10
 |---|---|---|
 | `default_split_ratio` | `dwindle.split` (Dwindle layout: Split) | the same |
 | `force_split` | `dwindle.new-window` (Dwindle layout: New window) | the same |
-| `permanent_direction_override` | The action next-split counts for one window | **missing** |
+| `permanent_direction_override` | `dwindle.keep-next` (Dwindle layout: Keep next) | the same |
 | `precise_mouse_move` | A window is dropped on the half the pointer is over | **missing** |
 | `preserve_split` | `dwindle.keep-direction` (Dwindle layout: Keep direction) | the same |
 | `pseudotile` | A tiled window always fills its place | **missing** |
 | `smart_resizing` | Fixed | **missing** |
 | `smart_split` | dwindle.new-window pointer | another way |
 | `special_scale_factor` | `tiling.hidden-desktop-size` (Tiling: Hidden desktop size) | the same |
-| `split_bias` | The share of the first window is for both directions | **missing** |
+| `split_bias` | `dwindle.split-for` (Dwindle layout: Split for) | the same |
 | `split_width_multiplier` | `dwindle.width-factor` (Dwindle layout: Width factor) | the same |
-| `use_active_for_splits` | Fixed | **missing** |
+| `use_active_for_splits` | `dwindle.splits` (Dwindle layout: Makes room) | the same |
 
 ## ecosystem
 
@@ -231,7 +231,7 @@ This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **10
 | `float_gaps` | Floating windows stay where they are put | not needed |
 | `gaps_in` | `windows.gap-inner` (Windows: Gap between windows) | the same |
 | `gaps_out` | `windows.gap-outer` (Windows: Gap around windows) | the same |
-| `gaps_workspaces` | Fixed | **missing** |
+| `gaps_workspaces` | `desktops.gap` (Desktops: Gap) | the same |
 | `hover_icon_on_border` | Always | not needed |
 | `layout` | `tiling.layout` (Tiling: Layout) | the same |
 | `locale` | "iter language", for the whole system | another way |
@@ -252,14 +252,14 @@ This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **10
 | `close_max_timeout` | Decided by itself | not needed |
 | `scrolling:move_snap_cursor` | No | **missing** |
 | `scrolling:move_snap_to_grid` | No | **missing** |
-| `workspace_swipe_cancel_ratio` | Half of the way | **missing** |
+| `workspace_swipe_cancel_ratio` | `touchpad.swipe-share` (Touchpad: Swipe share) | the same |
 | `workspace_swipe_create_new` | `desktops.automatic` (Desktops: Automatic) | the same |
 | `workspace_swipe_direction_lock` | Always | not needed |
-| `workspace_swipe_direction_lock_threshold` | Fixed | **missing** |
+| `workspace_swipe_direction_lock_threshold` | `touchpad.swipe-begins` (Touchpad: Swipe begins) | the same |
 | `workspace_swipe_distance` | `touchpad.swipe-distance` (Touchpad: Swipe distance) | the same |
 | `workspace_swipe_forever` | One desktop for each swipe | **missing** |
 | `workspace_swipe_invert` | gesture with the other direction | another way |
-| `workspace_swipe_min_speed_to_force` | Fixed | **missing** |
+| `workspace_swipe_min_speed_to_force` | `touchpad.swipe-speed` (Touchpad: Swipe speed) | the same |
 | `workspace_swipe_touch` | Gestures on a touch screen | **missing** |
 | `workspace_swipe_touch_invert` | Gestures on a touch screen | **missing** |
 | `workspace_swipe_use_r` | Desktops belong to all screens | not needed |
@@ -273,35 +273,35 @@ This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **10
 | `col.border_inactive` | windows.border-inactive, as for all windows | another way |
 | `col.border_locked_active` | tabs.locked shows it on the tabs | another way |
 | `col.border_locked_inactive` | tabs.locked shows it on the tabs | another way |
-| `drag_into_group` | The action move-into-tabs does it, dragging doesn't | **missing** |
-| `focus_removed_window` | Fixed | **missing** |
+| `drag_into_group` | `tabs.drop` (Tabs: Drop) | the same |
+| `focus_removed_window` | `tabs.focus-taken-out` (Tabs: Focus taken out) | the same |
 | `group_on_movetoworkspace` | tabs.join-new | another way |
 | `groupbar:blur` | As the design has it | not needed |
 | `groupbar:col.active` | `tabs.active` (Tabs: Active) | the same |
 | `groupbar:col.inactive` | `tabs.inactive` (Tabs: Inactive) | the same |
 | `groupbar:col.locked_active` | `tabs.locked` (Tabs: Locked) | the same |
 | `groupbar:col.locked_inactive` | `tabs.locked` (Tabs: Locked) | the same |
-| `groupbar:disable_when_only` | Tabs are shown also for one window | **missing** |
+| `groupbar:disable_when_only` | A single window has no tabs | not needed |
 | `groupbar:enabled` | Tabs are always shown | **missing** |
 | `groupbar:font_family` | `theme.font` (Theme: Font) | the same |
 | `groupbar:font_size` | theme.font-size | another way |
 | `groupbar:font_weight_active` | As the design has it | not needed |
 | `groupbar:font_weight_inactive` | As the design has it | not needed |
-| `groupbar:gaps_in` | Fixed | **missing** |
-| `groupbar:gaps_out` | Fixed | **missing** |
+| `groupbar:gaps_in` | `tabs.gap` (Tabs: Gap) | the same |
+| `groupbar:gaps_out` | `tabs.gap-below` (Tabs: Gap below) | the same |
 | `groupbar:gradient_round_only_edges` | As the design has it | **missing** |
 | `groupbar:gradient_rounding` | As the design has it | **missing** |
 | `groupbar:gradient_rounding_power` | As the design has it | **missing** |
 | `groupbar:gradients` | One colour | **missing** |
 | `groupbar:height` | `tabs.height` (Tabs: Height) | the same |
 | `groupbar:indicator_gap` | No line below tabs | **missing** |
-| `groupbar:indicator_height` | No line below tabs | **missing** |
+| `groupbar:indicator_height` | `tabs.line` (Tabs: Line) | the same |
 | `groupbar:keep_upper_gap` | Decided by itself | not needed |
 | `groupbar:middle_click_close` | `tabs.middle-click-close` (Tabs: Middle click close) | the same |
 | `groupbar:priority` | Decided by itself | not needed |
 | `groupbar:render_titles` | `tabs.titles` (Tabs: Titles) | the same |
 | `groupbar:round_only_edges` | As the design has it | **missing** |
-| `groupbar:rounding` | As the design has it | **missing** |
+| `groupbar:rounding` | `tabs.radius` (Tabs: Radius) | the same |
 | `groupbar:rounding_power` | As the design has it | **missing** |
 | `groupbar:scrolling` | Always | not needed |
 | `groupbar:stacked` | Side by side | **missing** |
@@ -311,10 +311,10 @@ This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **10
 | `groupbar:text_color_locked_inactive` | tabs.text-inactive | another way |
 | `groupbar:text_offset` | In the middle | not needed |
 | `groupbar:text_padding` | As the design has it | not needed |
-| `insert_after_current` | Fixed | **missing** |
-| `merge_floated_into_tiled_on_groupbar` | The action move-into-tabs does it, dragging doesn't | **missing** |
-| `merge_groups_on_drag` | The action move-into-tabs does it, dragging doesn't | **missing** |
-| `merge_groups_on_groupbar` | The action move-into-tabs does it, dragging doesn't | **missing** |
+| `insert_after_current` | `tabs.place` (Tabs: Place) | the same |
+| `merge_floated_into_tiled_on_groupbar` | tabs.drop | another way |
+| `merge_groups_on_drag` | tabs.drop | another way |
+| `merge_groups_on_groupbar` | tabs.drop | another way |
 
 ## input
 
@@ -401,18 +401,18 @@ This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **10
 
 | Hyprland | Here | |
 |---|---|---|
-| `allow_small_split` | Fixed | **missing** |
+| `allow_small_split` | `master.main-beside` (Main window layout: Main beside) | the same |
 | `always_keep_position` | `master.keep-when-alone` (Main window layout: Keep when alone) | the same |
 | `center_ignores_reserved` | The bar always keeps its place | not needed |
-| `center_master_fallback` | To the left | **missing** |
+| `center_master_fallback` | `master.center-otherwise` (Main window layout: Center otherwise) | the same |
 | `drop_at_cursor` | Fixed | **missing** |
-| `focus_master_on_close` | The window used before gets the focus | **missing** |
+| `focus_master_on_close` | `master.focus-main-on-close` (Main window layout: Focus main on close) | the same |
 | `mfact` | `master.size` (Main window layout: Size) | the same |
 | `new_on_active` | master.new-window after-current | another way |
 | `new_on_top` | `master.new-window` (Main window layout: New window) | the same |
 | `new_status` | `master.new-window` (Main window layout: New window) | the same |
 | `orientation` | `master.main` (Main window layout: Main) | the same |
-| `slave_count_for_center_master` | Two | **missing** |
+| `slave_count_for_center_master` | `master.center-from` (Main window layout: Center from) | the same |
 | `smart_resizing` | Fixed | **missing** |
 | `special_scale_factor` | `tiling.hidden-desktop-size` (Tiling: Hidden desktop size) | the same |
 
@@ -508,14 +508,14 @@ This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **10
 | Hyprland | Here | |
 |---|---|---|
 | `column_width` | `scrolling.column-width` (Scrolling layout: Column width) | the same |
-| `direction` | To the right | **missing** |
-| `explicit_column_widths` | The action column-width changes it by any share | **missing** |
+| `direction` | `scrolling.direction` (Scrolling layout: Direction) | the same |
+| `explicit_column_widths` | `scrolling.widths` (Scrolling layout: Widths) | the same |
 | `focus_fit_method` | `scrolling.follow` (Scrolling layout: Follow) | the same |
 | `follow_focus` | Always | not needed |
-| `follow_min_visible` | No | **missing** |
+| `follow_min_visible` | `scrolling.min-visible` (Scrolling layout: Min visible) | the same |
 | `fullscreen_on_one_column` | `scrolling.fill-single` (Scrolling layout: Fill single) | the same |
-| `wrap_focus` | The focus stops at the last column | **missing** |
-| `wrap_swapcol` | A column stops at the end | **missing** |
+| `wrap_focus` | `scrolling.wrap-focus` (Scrolling layout: Wrap focus) | the same |
+| `wrap_swapcol` | `scrolling.wrap-columns` (Scrolling layout: Wrap columns) | the same |
 
 ## xwayland
 

@@ -124,6 +124,15 @@ pub struct Terminal {
     pub confirm_close: bool,
 }
 
+/// The window where everything is set.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Programs", name = "settings-window", title = "Settings")]
+pub struct SettingsWindow {
+    /// Shows every setting at once. Without it, what few people need is folded away under "Advanced".
+    #[setting(default = false)]
+    pub everything: bool,
+}
+
 /// Running programs and what they use.
 #[derive(Component, Clone, Debug, PartialEq)]
 #[component(group = "Programs")]

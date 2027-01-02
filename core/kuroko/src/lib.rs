@@ -7,6 +7,8 @@
 //! * [`costs`] and [`log`] are what it used and what it did, for looking back.
 //! * [`heard`] makes sentences of what was said.
 //! * [`fetch`] gets files whose checksum is known.
+//! * [`live`] talks to models that hear and speak in real time.
+//! * [`mcp`] uses tools of other programs.
 //! * [`draw`] is what it draws on top of the screen.
 //! * [`engine`] carries steps out, asks where it has to, and stops at once.
 //! * [`talk`] is what it says to the desktop, to commands and to scripts.
@@ -24,7 +26,11 @@ pub mod engine;
 pub mod fetch;
 pub mod guard;
 pub mod heard;
+#[cfg(feature = "models")]
+pub mod live;
 pub mod log;
+#[cfg(feature = "models")]
+pub mod mcp;
 #[cfg(feature = "models")]
 pub mod model;
 #[cfg(feature = "models")]

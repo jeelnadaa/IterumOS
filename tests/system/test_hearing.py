@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -63,6 +64,86 @@ def heard(language):
     return [(s, w, f"{told} / {free}", m) for (s, w, told, free), m in zip(rows, means)]
 
 
+class Stream:
+    """A microphone that never stops, as in a room where somebody speaks now and then. Ten times as fast as a real one."""
+    SPEED = 10
+    SECOND = 32000
+
+    def __init__(self, language):
+        self.pipe = KEPT / f"room-{language}"
+        self.pipe.unlink(missing_ok=True)
+        os.mkfifo(self.pipe)
+        # Reading and writing, so that it goes on when the program opens its microphone anew.
+        self.out = os.open(self.pipe, os.O_RDWR)
+        self.recorder = KEPT / f"recorder-room-{language}"
+        self.recorder.write_text(f"#!/bin/sh\nexec cat {self.pipe}\n")
+        self.recorder.chmod(0o755)
+
+    @staticmethod
+    def sound(files):
+        """These recordings one after the other, each with a second of quiet after it, over the soft noise of a room."""
+        each = "".join(f"[{i}:a]aresample=16000,apad=pad_dur=1.2[a{i}];" for i in range(len(files)))
+        joined = "".join(f"[a{i}]" for i in range(len(files)))
+        noise = f"anoisesrc=color=pink:amplitude=0.004:sample_rate=16000:seed=7[n];{joined}concat=n={len(files)}:v=0:a=1[s];[s][n]amix=inputs=2:duration=first:normalize=0"
+        inputs = [x for f in files for x in ("-i", str(f))]
+        return subprocess.run(["ffmpeg", "-loglevel", "error", *inputs, "-filter_complex", each + noise, "-f", "s16le", "-ar", "16000", "-ac", "1", "-"],
+                              capture_output=True, check=True).stdout
+
+    def play(self, sound, speed=SPEED):
+        for i in range(0, len(sound), 3200):
+            os.write(self.out, sound[i:i + 3200])
+            time.sleep(0.1 / speed)
+
+    def close(self):
+        os.close(self.out)
+        self.pipe.unlink()
+
+
+def woken(language):
+    """What is said to wake it and what comes of that, and then how often it wakes while others talk about other things."""
+    folder = models(language)
+    room = Stream(language)
+    p = subprocess.Popen([BIN / "iterum-ears"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env={**os.environ, "ITERUM_RECORDER": str(room.recorder)})
+    told = subprocess.run([BIN / "iterumctl", "kuroko", "sentences", language, "files", "dateien", "archivos"], capture_output=True, text=True).stdout.splitlines()
+    names = json.loads(subprocess.run([BIN / "iterumctl", "kuroko", "name", language], capture_output=True, text=True, check=True).stdout)
+    give = lambda o: (p.stdin.write(json.dumps(o) + "\n"), p.stdin.flush())  # noqa: E731
+    news = []
+    threading.Thread(target=lambda: news.extend(json.loads(x) for x in iter(p.stdout.readline, "")), daemon=True).start()
+    give({"model": {"language": language, "path": str(folder / NAMES[language]), "sentences": told}})
+    give({"wait": names})
+    time.sleep(1.5)
+
+    rows = []
+    for line in (VOICE / "wake.txt").read_text(encoding="utf-8").splitlines():
+        if not line.startswith(language + "/"):
+            continue
+        file, sentence, want = line.split("|")
+        news.clear()
+        # As fast as somebody speaks: what counts here is a pause, and the program measures that with a clock.
+        room.play(Stream.sound([VOICE / file]), 1)
+        over = time.monotonic() + 20
+        while time.monotonic() < over and not any(n == "nothing" or "heard" in n for n in news if "woken" in news):
+            # Somebody who said only the name is waited for.
+            if not want and "listens" in news:
+                break
+            room.play(bytes(3200), 1)
+        h = next((n["heard"][0] for n in news if "heard" in n), {"told": "", "open": ""})
+        rows.append((sentence, want, "woken" in news, h["told"], h["open"]))
+        give("cancel")
+        room.play(bytes(Stream.SECOND))
+
+    others = [VOICE / f for l in NAMES for f, said, _ in recordings(l) if "kuroko" not in said.lower()]
+    news.clear()
+    sound = Stream.sound(others)
+    room.play(sound)
+    wrong = news.count("woken")
+    p.stdin.close()
+    p.wait(10)
+    room.close()
+    means = subprocess.run([BIN / "iterumctl", "kuroko", "heard"], input="".join(f"{t}|{f}\n" for *_, t, f in rows), capture_output=True, text=True).stdout.split("\n")
+    return [(s, w, ok, f"{t} / {f}", m) for (s, w, ok, t, f), m in zip(rows, means)], wrong, len(others), len(sound) / Stream.SECOND / 60
+
+
 def same(want, got):
     """The list and the log write some steps differently: `click` and `press`, `timer 600` and `timer 600 s`."""
     def plain(t):
@@ -71,6 +152,9 @@ def same(want, got):
             t = t.replace(a, b)
         return "".join(c for c in t if c.isalnum() or c == "-")
     return plain(want) == plain(got)
+
+
+all_of = all
 
 
 def main():
@@ -98,6 +182,13 @@ def main():
         strange = [r for r in rows if r[1] == "?" and r[3]]
         check(not strange, f"{language}: nothing is done for what isn't in the list", strange)
     check(right >= 200, "two hundred sentences work by voice, without the internet", right)
+    with ThreadPoolExecutor(3) as pool:
+        all = dict(zip(NAMES, pool.map(woken, NAMES)))
+    for language, (rows, wrong, many, minutes) in all.items():
+        check(all_of(r[2] for r in rows), f"{language}: its name wakes it", [r[0] for r in rows if not r[2]])
+        bad = [r for r in rows if r[1] and not same(r[1], r[4])]
+        check(not bad, f"{language}: and what is said after the name in the same breath is done", bad)
+        check(wrong <= 1, f"{language}: while others talk it stays quiet", f"woke {wrong} times in {many} sentences, {minutes:.0f} minutes")
     print(f"     {time.monotonic() - began:.0f} s")
     sys.exit(bool(failed))
 

@@ -102,6 +102,37 @@ pub fn play(moment: Moment, all: &Animations, reduce_motion: bool) -> Option<Pla
     Some(Play { style: a.style, duration, curve: Curve::find(&a.curve, all), from: a.from })
 }
 
+/// Two desktops that are seen at once: one comes, and pushes the other one out.
+#[derive(Clone, Copy, Debug)]
+pub struct Slide {
+    /// The one that goes.
+    pub other: u32,
+    /// Which way it goes: 1 is to the left or up.
+    pub way: i32,
+    pub style: AnimationStyle,
+    /// How much of the new one could be seen when this began.
+    pub from: f64,
+    /// Nothing while fingers on the touchpad hold it.
+    pub tween: Option<Tween>,
+}
+
+impl Slide {
+    pub fn progress(&self, now: Duration) -> f64 {
+        self.from + (1.0 - self.from) * self.tween.map_or(0.0, |t| t.progress(now))
+    }
+
+    pub fn done(&self, now: Duration) -> bool {
+        self.tween.is_some_and(|t| t.done(now))
+    }
+}
+
+/// How far a desktop is pulled when the fingers went `along` of `full`. Without another one on that side it gives way a
+/// little, and then no more, so that one feels where the end is.
+pub fn pulled(along: f64, full: f64, has_other: bool) -> f64 {
+    let p = (along.abs() / full.max(1.0)).min(1.0);
+    if has_other { p } else { 0.12 * (1.0 - (-2.5 * p).exp()) }
+}
+
 /// Something that moves from one value to another.
 #[derive(Clone, Copy, Debug)]
 pub struct Tween {
@@ -142,6 +173,19 @@ mod tests {
     use super::*;
 
     const D: Duration = Duration::from_millis(300);
+
+    #[test]
+    fn a_desktop_follows_the_fingers_and_goes_on_from_there() {
+        assert_eq!((pulled(0.0, 300.0, true), pulled(-150.0, 300.0, true), pulled(900.0, 300.0, true)), (0.0, 0.5, 1.0));
+        let end: Vec<f64> = [0.0, 100.0, 300.0, 3000.0].map(|a| pulled(a, 300.0, false)).to_vec();
+        assert!(end[0] == 0.0 && end[1] < end[2] && end[2] == end[3] && end[3] < 0.12, "{end:?}");
+        let play = play(Moment::Desktop, &Animations::default(), false).unwrap();
+        let s = Slide { other: 2, way: 1, style: play.style, from: 0.4, tween: None };
+        assert_eq!((s.progress(Duration::from_secs(9)), s.done(Duration::from_secs(9))), (0.4, false), "held, it waits");
+        let s = Slide { tween: Some(Tween::new(Duration::ZERO, play)), ..s };
+        assert!((s.progress(Duration::ZERO) - 0.4).abs() < 1e-9 && (s.progress(Duration::from_secs(9)) - 1.0).abs() < 1e-9);
+        assert!(s.done(Duration::from_secs(9)));
+    }
 
     #[test]
     fn every_curve_starts_and_ends_exactly() {

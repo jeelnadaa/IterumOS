@@ -21,6 +21,8 @@ pub fn socket() -> PathBuf {
 pub enum Request {
     /// A sentence, typed or heard.
     Say(String),
+    /// The same, but in the background: on a hidden desktop, with hands of its own, while the person goes on working.
+    SayBehind(String),
     /// Steps as they are, such as those of a recorded task.
     Steps(Vec<Step>),
     /// The answer to a question, by its number.
@@ -37,6 +39,10 @@ pub enum Request {
         hold: bool,
     },
     Hush,
+    /// The key was let go at once: it was a tap, and it listens until somebody makes a pause.
+    Tapped,
+    /// Whether it may wait for its name now. It does if the settings say so, and never while the screen is locked.
+    Waits(bool),
     /// Reads something out. Who shows its words has them in the right language.
     Speak(String),
     /// What it does now, and everything from now on.
@@ -99,6 +105,8 @@ pub enum Event {
     },
     /// Everything that was drawn goes away.
     Wiped,
+    /// The same about something that is done in the background. Questions come as they are.
+    Behind(Box<Event>),
     /// The time of a timer is up. What it was for.
     Rings(String),
     /// Everything of what was asked for is done, or stopped.

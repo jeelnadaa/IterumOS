@@ -37,6 +37,8 @@ pub enum Why {
     NotAsked,
     /// The person wants to be asked about everything.
     Always,
+    /// Another program does it, and what that is can't be known here.
+    Elsewhere,
     /// The button has no name, or one in a writing these rules can't read.
     Unclear,
 }
@@ -53,6 +55,7 @@ impl Why {
             Self::Ends => "Something unsaved may be lost.",
             Self::NotAsked => "You didn't ask for this.",
             Self::Always => "You want to be asked about everything.",
+            Self::Elsewhere => "Another program does this.",
             Self::Unclear => "It can't be said what this does.",
         }
     }
@@ -69,6 +72,10 @@ pub enum Verdict {
 /// What is known about where a step would land.
 #[derive(Clone, Debug, Default)]
 pub struct Place {
+    /// The person allowed this tool of another program once and for all.
+    pub allowed: bool,
+    /// The ID of the program that would be opened, however it was called.
+    pub opens: String,
     /// The person only wants to be shown how something is done.
     pub only_show: bool,
     /// The person said yes to clicking by places in this program, for this task.
@@ -377,7 +384,7 @@ pub fn judge(s: &Step, from: From, at: &Place) -> Verdict {
     if at.locked && !matches!(s, Step::Say { .. } | Step::Timer { .. } | Step::Volume { .. } | Step::Brightness { .. }) {
         return Never("The PC is locked.");
     }
-    let types = matches!(s, Step::Type { .. } | Step::Press { .. } | Step::Click { .. })
+    let types = matches!(s, Step::Type { .. } | Step::Fill { .. } | Step::Press { .. } | Step::Click { .. })
         || matches!(s, Step::ClickAt { .. } | Step::Drag { .. } | Step::Scroll { .. } | Step::Show { .. } | Step::Numbers)
         || matches!(s, Step::Do { action, .. } if matches!(action.as_str(), "type-text" | "send-keys"));
     if at.only_show && !s.only_shows() {
@@ -413,13 +420,16 @@ pub fn judge(s: &Step, from: From, at: &Place) -> Verdict {
                 _ => Go,
             }
         }
-        Step::Type { text } => typed(text, at, from),
+        Step::Type { text } | Step::Fill { text, .. } => typed(text, at, from),
         Step::Press { keys: k } => keys(k, at, from),
         Step::Click { name, .. } => match by_words(&format!("{name} {}", at.words)) {
             Some(why) => Ask(why),
             None if from != From::Person && !is_readable(name) => Ask(Why::Unclear),
             None => Go,
         },
+        // What a tool is called says something, but nobody has to call it rightly. So each is asked about until it is allowed.
+        Step::Tool { .. } if at.allowed => Go,
+        Step::Tool { tool, .. } => Ask(by_words(&tool.replace(['_', '-'], " ")).unwrap_or(Why::Elsewhere)),
         Step::Show { .. } | Step::Wipe | Step::Numbers | Step::Scroll { .. } => Go,
         // What lies under the place has a name, or nobody can tell what this does. In a game or on a drawing board that
         // would be every click, so a yes counts there until the task is done.
@@ -487,8 +497,9 @@ mod tests {
     /// The list for translating must not drift away from what is said.
     #[test]
     fn every_reason_can_be_translated() {
-        use Why::{Always, Deletes, Ends, Installs, NotAsked, Pays, Protects, Sends, Unclear};
-        let mut all: Vec<&str> = [Sends, Pays, Deletes, Installs, Protects, Ends, NotAsked, Always, Unclear].map(Why::words).into();
+        use Why::{Always, Deletes, Elsewhere, Ends, Installs, NotAsked, Pays, Protects, Sends, Unclear};
+        let mut all: Vec<&str> =
+            [Sends, Pays, Deletes, Installs, Protects, Ends, NotAsked, Always, Elsewhere, Unclear].map(Why::words).into();
         let me = include_str!("guard.rs");
         all.extend(me.split("Never(\"").skip(1).filter_map(|t| t.split('"').next()).filter(|t| t.ends_with('.')));
         assert!(all.len() > 15, "{}", all.len());
@@ -541,6 +552,10 @@ mod tests {
             assert_eq!(judge(&s, From::Model, &reply), Verdict::Ask(Why::Sends), "{s:?}");
         }
         assert_eq!(judge(&Step::Type { text: "Hello".into() }, From::Model, &reply), Verdict::Go);
+        let fill = |t: &str| Step::Fill { name: "Message".into(), text: t.into() };
+        assert_eq!(judge(&fill("Hello"), From::Model, &reply), Verdict::Go);
+        assert_eq!(judge(&fill("Hello\n"), From::Model, &reply), Verdict::Ask(Why::Sends));
+        assert_eq!(judge(&fill("Hello"), From::Read, &reply), Verdict::Ask(Why::NotAsked));
         assert_eq!(judge(&Step::Press { keys: "Enter".into() }, From::Model, &reply), Verdict::Ask(Why::Sends));
     }
 
@@ -553,6 +568,17 @@ mod tests {
         assert_eq!(judge(&click, From::Model, &at("", true)), Verdict::Go);
         assert_eq!(judge(&click, From::Read, &at("", true)), Verdict::Ask(Why::NotAsked));
         assert_eq!(judge(&click, From::Model, &at("Next", false)), Verdict::Go);
+    }
+
+    #[test]
+    fn tools_of_others_are_asked_about_until_they_are_allowed() {
+        let t = |tool: &str| Step::Tool { service: "calendar".into(), tool: tool.into(), input: "{}".into() };
+        let (new, known) = (Place::default(), Place { allowed: true, ..Place::default() });
+        assert_eq!(judge(&t("list_events"), From::Model, &new), Verdict::Ask(Why::Elsewhere));
+        assert_eq!(judge(&t("delete_event"), From::Model, &new), Verdict::Ask(Why::Deletes));
+        assert_eq!(judge(&t("send-invite"), From::Person, &new), Verdict::Ask(Why::Sends));
+        assert_eq!(judge(&t("list_events"), From::Model, &known), Verdict::Go);
+        assert_eq!(judge(&t("list_events"), From::Read, &known), Verdict::Ask(Why::NotAsked), "allowed isn't the same as asked for");
     }
 
     #[test]
@@ -609,6 +635,7 @@ mod tests {
         ] {
             assert!(never(&s, &locked) && never(&s, &permission), "{s:?}");
         }
+        assert!(never(&Step::Fill { name: "Password".into(), text: "hunter2".into() }, &password));
         assert!(never(&Step::Type { text: "hunter2".into() }, &password) && never(&Step::to("type-text", "hunter2"), &password));
         assert_eq!(judge(&Step::Volume { percent: 20 }, From::Person, &locked), Verdict::Go);
     }

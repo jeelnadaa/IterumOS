@@ -54,8 +54,10 @@ pub fn button(name: &str, child: &impl IsA<gtk::Widget>) -> gtk::Button {
 /// The name of a program as a class, so that a style can mean only this one: `.taskbar .app.firefox`.
 pub fn program_class(b: &gtk::Button, id: &str) {
     let plain = |t: &str| t.to_lowercase().replace(|c: char| !c.is_alphanumeric(), "-");
-    b.add_css_class(&plain(id));
-    b.add_css_class(&plain(id.rsplit('.').next().unwrap_or(id)));
+    // Some programs never say what they are called, and others only after their window is there.
+    for class in [plain(id), plain(id.rsplit('.').next().unwrap_or(id))].iter().filter(|c| !c.is_empty()) {
+        b.add_css_class(class);
+    }
 }
 
 fn icon(name: &str, size: i32) -> gtk::Image {

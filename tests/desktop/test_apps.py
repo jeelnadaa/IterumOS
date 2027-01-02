@@ -1242,6 +1242,31 @@ def looks(check):
         check(wait(lambda: 'effects "light"' in value("theme.effects"), 5), "and it can be made lighter", value("theme.effects"))
 
 
+def everything(check):
+    """Settings shows little at first, and one switch shows all there is."""
+    with Shell() as d:
+        d.open(str(BIN / "iterum-settings"), "taskbar")
+        e = Eyes(d, "iterum-settings")
+        wait(lambda: e.names("check box"), 8)
+        time.sleep(0.6)
+        # Previews are for few people, and the height of the bar is for all.
+        shows = lambda what: any(what in n for n in e.names())  # noqa: E731
+        check(shows("How thick the bar is") and not shows("preview when pointing"), "at first only what most people need is there")
+        check("Show everything" in e.names("check box"), "there is a switch for it", e.names("check box")[:5])
+        e.click("check box", "Show everything")
+        check(wait(lambda: shows("preview when pointing"), 5) and shows("How thick the bar is"), "then the rest is there too, in the same place")
+        check("everything #true" in d.config_text(), "and it stays like that", d.config_text()[-200:])
+        d.picture(OUT / "settings-everything.png")
+        d.do("close")
+        wait(lambda: not d.windows(), 4)
+        d.open(str(BIN / "iterum-settings"), "taskbar")
+        check(wait(lambda: shows("preview when pointing"), 8), "also the next time")
+        # The window is still on its way to its place.
+        time.sleep(0.6)
+        e.click("check box", "Show everything")
+        check(wait(lambda: not shows("preview when pointing"), 5) and shows("How thick the bar is"), "and back")
+
+
 def css_editor(check):
     """SPEC 5.10: the editor in Settings. The desktop changes while one types."""
     with Shell("taskbar { margin 0; }\n") as d:
@@ -1812,4 +1837,4 @@ def file_manager(check):
 
 
 if __name__ == "__main__":
-    main([terminal, task_manager, network, proxy, devices, controllers, camera, windows_program, store, guide, standard, clock, boot, people, limits, screens_page, what_is_this, sound_page, moving_in, backup, power, drivers, printers, bluetooth, bluetooth_files, looks, css_editor, sharing, storage, gallery, shortcuts_page, shortcuts_own, file_manager])
+    main([terminal, task_manager, network, proxy, devices, controllers, camera, windows_program, store, guide, standard, clock, boot, people, limits, screens_page, what_is_this, sound_page, moving_in, backup, power, drivers, printers, bluetooth, bluetooth_files, looks, everything, css_editor, sharing, storage, gallery, shortcuts_page, shortcuts_own, file_manager])

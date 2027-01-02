@@ -51,6 +51,8 @@ class Service:
                     self.send_header("Location", to)
                     self.send_header("Content-Length", "0")
                     return self.end_headers()
+                if u.path == "/v1/realtime":
+                    return me.talk(self) if self.known() else None
                 if u.path == "/v1/models":
                     return self.say(200, {"data": [{"id": "big"}, {"id": "small"}]}) if self.known() else None
                 self.say(404, {})
@@ -93,6 +95,20 @@ class Service:
         self.server.daemon_threads = True
         self.address = f"http://127.0.0.1:{self.server.server_port}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def talk(self, http):
+        """A talk in real time, over a WebSocket (RFC 6455). `self.live(wire)` is the model."""
+        key = http.headers["Sec-WebSocket-Key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+        http.send_response(101)
+        for k, v in (("Upgrade", "websocket"), ("Connection", "Upgrade"), ("Sec-WebSocket-Accept", base64.b64encode(hashlib.sha1(key.encode()).digest()).decode())):
+            http.send_header(k, v)
+        http.end_headers()
+        http.wfile.flush()
+        http.close_connection = True
+        try:
+            self.live(Wire(http.rfile, http.wfile))
+        except (OSError, EOFError):
+            pass
 
     def token(self, q):
         new = {"access_token": f"access-{len(self.tokens)}", "refresh_token": "again", "expires_in": self.lasts}
@@ -158,6 +174,40 @@ class Service:
                 yield {"type": "content_block_delta", "index": i, "delta": {"type": "input_json_delta", "partial_json": json.dumps(p["input"])}}
             yield {"type": "content_block_stop", "index": i}
         yield {"type": "message_delta", "delta": {}, "usage": {"output_tokens": 100}}
+
+
+class Wire:
+    """Messages over a WebSocket, as the server sees them."""
+
+    def __init__(self, read, write):
+        self.read, self.write = read, write
+
+    def _bytes(self, n):
+        b = self.read.read(n)
+        if len(b) < n:
+            raise EOFError
+        return b
+
+    def get(self):
+        """The next message. `None` when the other side says goodbye."""
+        a, b = self._bytes(2)
+        n = b & 127
+        if n == 126:
+            n = int.from_bytes(self._bytes(2), "big")
+        elif n == 127:
+            n = int.from_bytes(self._bytes(8), "big")
+        mask, data = self._bytes(4), self._bytes(n)
+        if a & 15 == 8:
+            return None
+        whole = int.from_bytes(data, "little") ^ int.from_bytes((mask * (n // 4 + 1))[:n], "little")
+        return json.loads(whole.to_bytes(n, "little")) if a & 15 == 1 else self.get()
+
+    def give(self, **message):
+        data = json.dumps(message).encode()
+        n = len(data)
+        head = bytes([0x81, n]) if n < 126 else bytes([0x81, 126]) + n.to_bytes(2, "big") if n < 65536 else bytes([0x81, 127]) + n.to_bytes(8, "big")
+        self.write.write(head + data)
+        self.write.flush()
 
 
 def needs(programs=(), settings=(), sites=(), windows=False):

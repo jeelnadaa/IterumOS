@@ -112,7 +112,7 @@ fn draw(b: &gtk::Box, live: &Live) {
     let k = live.get::<Kuroko>();
     let info = Kuroko::info();
     let row = |key: &str| info.settings.iter().find(|s| s.key == key).map(|s| controls::row(live, info, s));
-    b.append(&card(["enabled", "ask"].into_iter().filter_map(row)));
+    b.append(&card(["enabled", "does", "ask", "only-here"].into_iter().filter_map(row)));
     b.append(&note(&tr(
         "Simple sentences such as \"open Files\" or \"make everything dark\" work at once and without the internet. For everything else it needs a model: on this PC, or a service in the cloud.",
     )));
@@ -197,6 +197,7 @@ fn talking(page: &gtk::Box, live: &Live) -> gtk::ListBox {
     let mut rows: Vec<gtk::ListBoxRow> = vec![];
     if missing.is_empty() {
         rows.extend(row("listens"));
+        rows.extend(row("wakes"));
     } else {
         let size: u64 = missing.iter().map(|m| m.1).sum();
         let get = named_button(&format!("{} ({} MB)", tr("Download"), size.div_ceil(1_000_000)), &tr("Download what it needs to hear"));
@@ -218,7 +219,47 @@ fn talking(page: &gtk::Box, live: &Live) -> gtk::ListBox {
         rows.push(fact(&tr("Listening"), &tr("For this a small model of your language is needed (Vosk, Apache-2.0)"), &get));
     }
     rows.extend(["language", "speaks"].into_iter().filter_map(row));
+    rows.extend(natural_voice(page, live));
+    rows.extend(row("live"));
     card(rows)
+}
+
+/// Fetches a voice that sounds like a person, or deletes it again.
+fn natural_voice(page: &gtk::Box, live: &Live) -> Option<gtk::ListBoxRow> {
+    let all: Vec<(String, u64)> = service(&["voices"], None)
+        .ok()?
+        .lines()
+        .filter_map(|l| l.split_once(' ').and_then(|(l, n)| Some((l.to_string(), n.parse().ok()?))))
+        .collect();
+    let size: u64 = all.iter().map(|v| v.1).sum();
+    let there = size == 0;
+    let b = if there {
+        named_button(&tr("Remove"), &tr("Remove the natural voice"))
+    } else {
+        named_button(&format!("{} ({} MB)", tr("Download"), size.div_ceil(1_000_000)), &tr("Download a natural voice"))
+    };
+    let (page, live) = (page.clone(), live.clone());
+    b.connect_clicked(move |b| {
+        b.set_sensitive(false);
+        b.set_label(&tr("Loading…"));
+        let (page, live, all) = (page.clone(), live.clone(), all.clone());
+        glib::spawn_future_local(async move {
+            let what = if there { "voiceless" } else { "voice" };
+            let done = gio::spawn_blocking(move || all.iter().try_for_each(|(l, _)| service(&[what, l], None).map(|_| ()))).await;
+            match done {
+                Ok(Ok(())) if !there => drop(live.set("kuroko", "speaks", Some(Value::Bool(true)))),
+                Ok(Err(e)) => tell(&page, &e),
+                Err(_) => tell(&page, "iterum-kuroko"),
+                _ => {}
+            }
+            draw(&page, &live);
+        });
+    });
+    Some(fact(
+        &tr("Natural voice"),
+        &tr("Sounds like a person, and is made on this PC (Piper). Without it the voice sounds like a machine"),
+        &b,
+    ))
 }
 
 fn made(name: &str, way: Speaks, address: &str) -> ModelService {

@@ -9,6 +9,7 @@ mod text;
 mod tone;
 mod touch;
 mod wallpaper;
+pub mod wobble;
 
 use std::collections::HashMap;
 use std::time::Duration;
@@ -28,11 +29,11 @@ use smithay::utils::{Buffer, Logical, Physical, Point, Rectangle, Scale, Size, T
 use smithay::wayland::shell::wlr_layer::Layer;
 use tracing::warn;
 
-use elements::{Clipped, Corner, Pane, Picture, Programs, Shape, ShapeKind};
+use elements::{Clipped, Corner, Pane, Picture, Programs, Shape, ShapeKind, Turned};
 pub use elements::{Elem, Part as WinElem};
 pub use text::{local_hour, local_minute};
 
-use crate::anim::{Tween, mix, play};
+use crate::anim::{Slide, Tween, mix, play};
 use crate::fit::Level;
 use crate::geometry::{Rect, Snap, Zone, rect};
 use crate::input::{Part, title_bar, title_buttons};
@@ -422,6 +423,16 @@ impl State {
     }
 
     /// Whether things are where they belong at once.
+    /// How windows sway, if they do.
+    pub fn soft(&self) -> Option<wobble::Soft> {
+        let a = &self.set.animations;
+        (a.enabled && a.wobble && !self.no_movement()).then_some(wobble::Soft {
+            strength: a.wobble_strength,
+            stiffness: a.wobble_stiffness,
+            damping: a.wobble_damping,
+        })
+    }
+
     pub fn no_movement(&self) -> bool {
         self.set.theme.reduce_motion || self.effects() == Level::NoMovement
     }
@@ -570,24 +581,24 @@ impl State {
         }
 
         let normal: Vec<u64> = ids.into_iter().filter(|id| self.win(*id).is_some_and(|w| w.hidden.is_none())).collect();
-        let fade = matches!(slide, Some((_, _, t)) if t.play().style == AnimationStyle::Fade);
+        let fade = slide.is_some_and(|s| s.style == AnimationStyle::Fade);
         for id in normal {
             let Some(w) = self.win(id) else { continue };
             let on_new = w.everywhere || w.desktop == desktop;
-            let on_old = slide.is_some_and(|(old, ..)| w.desktop == old && !w.everywhere);
+            let on_old = slide.is_some_and(|s| w.desktop == s.other && !w.everywhere);
             if !on_new && !on_old {
                 continue;
             }
             let mut shift = (0, 0);
-            if let Some((_, way, t)) = slide.filter(|_| !w.everywhere && !fade) {
+            if let Some(Slide { way, style, .. }) = slide.filter(|_| !w.everywhere && !fade) {
                 // The new desktop pushes the old one out.
-                let upright = t.play().style == AnimationStyle::SlideVertical;
-                let length = f64::from(if upright { area.size.h } else { area.size.w });
-                let p = t.progress(now);
+                let upright = style == AnimationStyle::SlideVertical;
+                let length = f64::from(if upright { area.size.h } else { area.size.w }) + f64::from(self.set.desktops.gap);
+                let p = slide.map_or(1.0, |s| s.progress(now));
                 let share = if on_new { f64::from(way) * (1.0 - p) } else { -f64::from(way) * p };
                 let by = (share * length).round() as i32;
                 shift = if upright { (0, by) } else { (by, 0) };
-            } else if on_old && slide.is_some_and(|(_, _, t)| t.progress(now) > 0.5) {
+            } else if on_old && slide.is_some_and(|s| s.progress(now) > 0.5) {
                 continue;
             }
             let view = view.shifted(shift.into());
@@ -685,6 +696,9 @@ impl State {
         self.draw_popups(renderer, &surface, popups_at, view, out);
 
         let view = view.shifted(slide.into());
+        if !moving && self.draw_swaying(renderer, id, view, now, out) {
+            return;
+        }
         self.window_parts(renderer, id, view, screen, alpha, now, &mut parts);
         if moving && (shown.size != target.size || shown.loc != target.loc) {
             // Drawn at its new size, then stretched to where it is on the way there.
@@ -702,6 +716,33 @@ impl State {
         } else {
             out.extend(parts);
         }
+    }
+
+    /// A window that is dragged and sways. False if it doesn't, and then it is drawn as always.
+    fn draw_swaying(&mut self, renderer: &mut GlesRenderer, id: u64, view: View, now: Duration, out: &mut Vec<Elem>) -> bool {
+        let Some(w) = self.win(id) else { return false };
+        let (Some(wobble), Some(program)) = (w.wobble.as_deref(), self.drawing.programs.as_ref().map(|p| p.bend.clone())) else {
+            return false;
+        };
+        let wobble = wobble.clone();
+        let shadow = if w.style.shadow.is_some() {
+            self.set.windows.shadow_size as i32 + self.set.windows.shadow_y.abs().max(self.set.windows.shadow_x.abs())
+        } else {
+            0
+        };
+        let (outer, gid) = (w.outer(self.tab_height()), Id::from_wayland_resource(w.surface()).namespaced(9));
+        // In steps, so that not every picture has another size.
+        let pad = ((shadow + wobble.most().ceil() as i32 + 2) / 32 + 1) * 32;
+        let area = rect(outer.loc.x - pad, outer.loc.y - pad, outer.size.w + 2 * pad, outer.size.h + 2 * pad);
+        let mut parts = Vec::new();
+        self.window_parts(renderer, id, View { origin: area.loc, scale: view.scale }, area, 1.0, now, &mut parts);
+        let px = view.px(area);
+        let Ok(texture) = render_to_texture(renderer, &parts, px.size, view.scale.x) else { return false };
+        let (w, h) = (f64::from(area.size.w), f64::from(area.size.h));
+        let inner = [f64::from(pad) / w, f64::from(pad) / h, f64::from(outer.size.w) / w, f64::from(outer.size.h) / h];
+        let bent = Turned::bent(gid, texture, program, px, inner.map(|v| v as f32), wobble.for_shader(w, h), now.as_millis() as usize);
+        out.push(Elem::Plain(WinElem::Turned(bent)));
+        true
     }
 
     /// The window at its place: picture, title, border, blur, shadow.
@@ -905,7 +946,8 @@ impl State {
             let colors = self.set.tabs.clone();
             for (i, r) in &tabs {
                 let current = *i == id;
-                let ink = if current { &colors.text_active } else { &colors.text_inactive };
+                // With a line below it, the current tab has the same colour as the others.
+                let ink = if current && colors.line == 0 { &colors.text_active } else { &colors.text_inactive };
                 if colors.titles
                     && let Some(t) = self.win(*i).map(|w| if w.title.is_empty() { w.app.clone() } else { w.title.clone() })
                     && let Some((b, _)) = texts.line(
@@ -938,8 +980,28 @@ impl State {
                 } else {
                     &set.active
                 };
-                let c = color(g.colors.first().map_or("#30353A", String::as_str));
-                self.solid(i, ShapeKind::Tab, view, r, c.map(|v| v * alpha), out);
+                let g = if set.line > 0 { &set.inactive } else { g };
+                let c = color(g.colors.first().map_or("#30353A", String::as_str)).map(|v| v * alpha);
+                if set.line > 0 && i == id {
+                    // In front of the tab, so it comes first.
+                    let line = (set.line as i32).min(r.size.h);
+                    // Not out over the round corners.
+                    let in_by = (set.radius as i32).min(r.size.w / 4);
+                    let under = rect(r.loc.x + in_by, r.loc.y + r.size.h - line, r.size.w - 2 * in_by, line);
+                    let g = if locked { &set.locked } else { &set.active };
+                    let c = color(g.colors.first().map_or("#F2B01E", String::as_str)).map(|v| v * alpha);
+                    self.solid(i, ShapeKind::TabLine, view, under, c, out);
+                }
+                if set.radius == 0 {
+                    self.solid(i, ShapeKind::Tab, view, r, c, out);
+                } else if let Some(p) = &self.drawing.programs {
+                    let s = self.drawing.shapes.entry((i, ShapeKind::Tab)).or_default();
+                    s.used = self.drawing.frame;
+                    let corner = Corner { radius: view.length(set.radius as i32), power: self.set.windows.corner_shape as f32 };
+                    let px = view.px(r);
+                    let e = s.frame(&p.frame, px, corner, 0.0, px.size.h as f32, c, g, 1.0);
+                    out.push(Elem::Plain(WinElem::Shape(e)));
+                }
             }
         }
     }
@@ -1100,7 +1162,11 @@ impl State {
         let now = self.now();
         let mut moving = std::mem::take(&mut self.drawing.cursors.moving);
         moving |= self.is_measuring(now);
+        let soft = self.soft();
         for w in self.windows.iter_mut().filter(|w| w.screen == screen) {
+            if let Some(s) = &mut w.wobble {
+                if soft.is_some_and(|soft| s.step(now, soft)) { moving = true } else { w.wobble = None }
+            }
             if w.opening.is_some_and(|t| t.done(now)) {
                 w.opening = None;
             }
@@ -1113,13 +1179,14 @@ impl State {
             moving |= w.opening.is_some() || w.moving.is_some() || w.fading.is_some();
         }
         if let Some(s) = self.screen_mut(screen) {
-            if s.slide.is_some_and(|(_, _, t)| t.done(now)) {
+            if s.slide.is_some_and(|s| s.done(now)) {
                 s.slide = None;
             }
             if s.hidden_slide.as_ref().is_some_and(|(_, _, t)| t.done(now)) {
                 s.hidden_slide = None;
             }
-            moving |= s.slide.is_some() || s.hidden_slide.is_some();
+            // Held by fingers it stands still, until they move.
+            moving |= s.slide.is_some_and(|s| s.tween.is_some()) || s.hidden_slide.is_some();
         }
         moving |= self.drawing.ghosts.iter().any(|g| g.screen == screen);
         if let Some(s) = &mut self.spread {

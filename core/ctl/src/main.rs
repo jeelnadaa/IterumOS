@@ -47,6 +47,7 @@ Settings
   css of PART                 how a part is now, as CSS to copy
   css on|off                  uses it or not; Super+Ctrl+Shift+Esc turns it off at once
   kuroko do WORDS             what the assistant shall do; understand WORDS only tells what it means
+  kuroko behind WORDS         the same in the background, on a hidden desktop
   kuroko stop, log            stops it; what it did; also: log forget
   kuroko connect SERVICE      takes the key of a service; also: sign-in SERVICE [code], disconnect, models
   kuroko steps FILE           does recorded steps, one in each line as JSON

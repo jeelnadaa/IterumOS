@@ -9,7 +9,7 @@
 #   option ! words                   missing
 
 animations:enabled = animations.enabled
-animations:workspace_wraparound ! Going from the last to the first desktop always moves the short way
+animations:workspace_wraparound = desktops.go-around
 
 binds:allow_pin_fullscreen - A window on all desktops can always be fullscreen
 binds:allow_workspace_cycles = desktops.back-and-forth
@@ -18,7 +18,7 @@ binds:disable_keybind_grabbing ~ window-rule allow-grabbing-keys #false, for one
 binds:drag_center_window ! A window being dragged keeps its distance to the pointer
 binds:drag_threshold - Clicks and drags are told apart by themselves
 binds:focus_preferred_method - Moving the focus takes the window that is nearest
-binds:hide_special_on_workspace_change ! A hidden desktop stays until it is closed
+binds:hide_special_on_workspace_change = desktops.close-hidden
 binds:ignore_group_lock ~ The action lock-tabs
 binds:movefocus_cycles_fullscreen ! Fixed
 binds:movefocus_cycles_groupfirst ~ The actions next-tab and previous-tab
@@ -154,27 +154,27 @@ decoration:shadow:range = windows.shadow-size
 decoration:shadow:render_power ~ windows.shadow-falloff
 decoration:shadow:scale = windows.shadow-scale
 decoration:shadow:sharp = windows.shadow-hard
-decoration:wobble:damping ! No such effect
-decoration:wobble:enabled ! No such effect
-decoration:wobble:intensity ! No such effect
-decoration:wobble:mass ! No such effect
-decoration:wobble:mesh ! No such effect
-decoration:wobble:stiffness ! No such effect
-decoration:wobble:value_epsilon ! No such effect
-decoration:wobble:velocity_epsilon ! No such effect
+decoration:wobble:damping = animations.wobble-damping
+decoration:wobble:enabled = animations.wobble
+decoration:wobble:intensity = animations.wobble-strength
+decoration:wobble:mass - The stiffness says the same
+decoration:wobble:mesh - Sixteen points, always
+decoration:wobble:stiffness = animations.wobble-stiffness
+decoration:wobble:value_epsilon - Decided by itself
+decoration:wobble:velocity_epsilon - Decided by itself
 
 dwindle:default_split_ratio = dwindle.split
 dwindle:force_split = dwindle.new-window  0:pointer 1:first 2:second
-dwindle:permanent_direction_override ! The action next-split counts for one window
+dwindle:permanent_direction_override = dwindle.keep-next
 dwindle:precise_mouse_move ! A window is dropped on the half the pointer is over
 dwindle:preserve_split = dwindle.keep-direction
 dwindle:pseudotile ! A tiled window always fills its place
 dwindle:smart_resizing ! Fixed
 dwindle:smart_split ~ dwindle.new-window pointer
 dwindle:special_scale_factor = tiling.hidden-desktop-size
-dwindle:split_bias ! The share of the first window is for both directions
+dwindle:split_bias = dwindle.split-for  0:first 1:current
 dwindle:split_width_multiplier = dwindle.width-factor
-dwindle:use_active_for_splits ! Fixed
+dwindle:use_active_for_splits = dwindle.splits  true:current false:pointer
 
 ecosystem:enforce_permissions ~ Sandboxed programs have to ask before they see the screen or the clipboard; others don't
 ecosystem:no_donation_nag - There is none
@@ -192,7 +192,7 @@ general:extend_border_grab_area = windows.resize-area
 general:float_gaps - Floating windows stay where they are put
 general:gaps_in = windows.gap-inner
 general:gaps_out = windows.gap-outer
-general:gaps_workspaces ! Fixed
+general:gaps_workspaces = desktops.gap
 general:hover_icon_on_border - Always
 general:layout = tiling.layout  dwindle:dwindle master:master scrolling:scrolling monocle:single
 general:locale ~ "iter language", for the whole system
@@ -209,14 +209,14 @@ general:snap:window_gap = snapping.distance
 gestures:close_max_timeout - Decided by itself
 gestures:scrolling:move_snap_cursor ! No
 gestures:scrolling:move_snap_to_grid ! No
-gestures:workspace_swipe_cancel_ratio ! Half of the way
+gestures:workspace_swipe_cancel_ratio = touchpad.swipe-share
 gestures:workspace_swipe_create_new = desktops.automatic
 gestures:workspace_swipe_direction_lock - Always
-gestures:workspace_swipe_direction_lock_threshold ! Fixed
+gestures:workspace_swipe_direction_lock_threshold = touchpad.swipe-begins
 gestures:workspace_swipe_distance = touchpad.swipe-distance
 gestures:workspace_swipe_forever ! One desktop for each swipe
 gestures:workspace_swipe_invert ~ gesture with the other direction
-gestures:workspace_swipe_min_speed_to_force ! Fixed
+gestures:workspace_swipe_min_speed_to_force = touchpad.swipe-speed
 gestures:workspace_swipe_touch ! Gestures on a touch screen
 gestures:workspace_swipe_touch_invert ! Gestures on a touch screen
 gestures:workspace_swipe_use_r - Desktops belong to all screens
@@ -226,35 +226,35 @@ group:col.border_active ~ windows.border-active, as for all windows
 group:col.border_inactive ~ windows.border-inactive, as for all windows
 group:col.border_locked_active ~ tabs.locked shows it on the tabs
 group:col.border_locked_inactive ~ tabs.locked shows it on the tabs
-group:drag_into_group ! The action move-into-tabs does it, dragging doesn't
-group:focus_removed_window ! Fixed
+group:drag_into_group = tabs.drop  0:never 1:on-title 2:on-tabs
+group:focus_removed_window = tabs.focus-taken-out
 group:group_on_movetoworkspace ~ tabs.join-new
 group:groupbar:blur - As the design has it
 group:groupbar:col.active = tabs.active
 group:groupbar:col.inactive = tabs.inactive
 group:groupbar:col.locked_active = tabs.locked
 group:groupbar:col.locked_inactive = tabs.locked
-group:groupbar:disable_when_only ! Tabs are shown also for one window
+group:groupbar:disable_when_only - A single window has no tabs
 group:groupbar:enabled ! Tabs are always shown
 group:groupbar:font_family = theme.font
 group:groupbar:font_size ~ theme.font-size
 group:groupbar:font_weight_active - As the design has it
 group:groupbar:font_weight_inactive - As the design has it
-group:groupbar:gaps_in ! Fixed
-group:groupbar:gaps_out ! Fixed
+group:groupbar:gaps_in = tabs.gap
+group:groupbar:gaps_out = tabs.gap-below
 group:groupbar:gradient_round_only_edges ! As the design has it
 group:groupbar:gradient_rounding ! As the design has it
 group:groupbar:gradient_rounding_power ! As the design has it
 group:groupbar:gradients ! One colour
 group:groupbar:height = tabs.height
 group:groupbar:indicator_gap ! No line below tabs
-group:groupbar:indicator_height ! No line below tabs
+group:groupbar:indicator_height = tabs.line
 group:groupbar:keep_upper_gap - Decided by itself
 group:groupbar:middle_click_close = tabs.middle-click-close
 group:groupbar:priority - Decided by itself
 group:groupbar:render_titles = tabs.titles
 group:groupbar:round_only_edges ! As the design has it
-group:groupbar:rounding ! As the design has it
+group:groupbar:rounding = tabs.radius
 group:groupbar:rounding_power ! As the design has it
 group:groupbar:scrolling - Always
 group:groupbar:stacked ! Side by side
@@ -264,10 +264,10 @@ group:groupbar:text_color_locked_active ~ tabs.text-active
 group:groupbar:text_color_locked_inactive ~ tabs.text-inactive
 group:groupbar:text_offset - In the middle
 group:groupbar:text_padding - As the design has it
-group:insert_after_current ! Fixed
-group:merge_floated_into_tiled_on_groupbar ! The action move-into-tabs does it, dragging doesn't
-group:merge_groups_on_drag ! The action move-into-tabs does it, dragging doesn't
-group:merge_groups_on_groupbar ! The action move-into-tabs does it, dragging doesn't
+group:insert_after_current = tabs.place  true:after-current false:last
+group:merge_floated_into_tiled_on_groupbar ~ tabs.drop
+group:merge_groups_on_drag ~ tabs.drop
+group:merge_groups_on_groupbar ~ tabs.drop
 
 input:accel_profile = mouse.acceleration  flat:flat adaptive:adaptive
 input:emulate_discrete_scroll - Decided by itself
@@ -337,18 +337,18 @@ layers:layers_hog_keyboard_focus - Decided by itself
 layout:single_window_aspect_ratio = tiling.single-aspect
 layout:single_window_aspect_ratio_tolerance - Not needed for what it does here
 
-master:allow_small_split ! Fixed
+master:allow_small_split = master.main-beside
 master:always_keep_position = master.keep-when-alone
 master:center_ignores_reserved - The bar always keeps its place
-master:center_master_fallback ! To the left
+master:center_master_fallback = master.center-otherwise
 master:drop_at_cursor ! Fixed
-master:focus_master_on_close ! The window used before gets the focus
+master:focus_master_on_close = master.focus-main-on-close
 master:mfact = master.size
 master:new_on_active ~ master.new-window after-current
 master:new_on_top = master.new-window  true:first false:last
 master:new_status = master.new-window  master:main slave:last inherit:after-current
 master:orientation = master.main  left:left right:right top:top bottom:bottom center:center
-master:slave_count_for_center_master ! Two
+master:slave_count_for_center_master = master.center-from  0:1
 master:smart_resizing ! Fixed
 master:special_scale_factor = tiling.hidden-desktop-size
 
@@ -423,14 +423,14 @@ render:use_shader_blur_blend - Decided by itself
 render:xp_mode - Only what can be seen is drawn
 
 scrolling:column_width = scrolling.column-width
-scrolling:direction ! To the right
-scrolling:explicit_column_widths ! The action column-width changes it by any share
+scrolling:direction = scrolling.direction
+scrolling:explicit_column_widths = scrolling.widths
 scrolling:focus_fit_method = scrolling.follow  0:center 1:fit
 scrolling:follow_focus - Always
-scrolling:follow_min_visible ! No
+scrolling:follow_min_visible = scrolling.min-visible
 scrolling:fullscreen_on_one_column = scrolling.fill-single
-scrolling:wrap_focus ! The focus stops at the last column
-scrolling:wrap_swapcol ! A column stops at the end
+scrolling:wrap_focus = scrolling.wrap-focus
+scrolling:wrap_swapcol = scrolling.wrap-columns
 
 xwayland:create_abstract_socket - Decided by itself
 xwayland:enabled - Started when an older program needs it

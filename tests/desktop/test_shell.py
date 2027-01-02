@@ -562,6 +562,35 @@ def sound(check):
             player.terminate()
 
 
+def nameless(check):
+    """A program whose name has no last part, or none at all, gets its button like any other."""
+    with Shell() as d:
+        d.open("foot", "--app-id=odd.", "--title=Who am I", "cat")
+        check(wait(lambda: any("Who am I" in n for n in d.eyes.names("button")), 5), "it is on the taskbar", d.eyes.names("button"))
+        bad = [line for line in d.output().splitlines() if "CRITICAL" in line]
+        check(not bad, "without errors", bad[:3])
+
+
+def sound_later(check):
+    """A speaker that comes while the quick settings are open gets its slider at once, and nobody has to open them again."""
+    with SoundServer() as s:
+        with Shell(env={"PULSE_SERVER": f"unix:{s.env['XDG_RUNTIME_DIR']}/pulse/native", "PIPEWIRE_REMOTE": f"{s.env['XDG_RUNTIME_DIR']}/pipewire-0"}) as d:
+            slider = lambda name: d.eyes.all("slider", name, "Quick settings")  # noqa: E731
+            d.keys("super+a")
+            check(d.opens("menu-quick"), "quick settings open")
+            time.sleep(1)
+            check(not slider("Microphone"), "without a microphone there is no slider for one")
+            s.plug_in("mic", "Built-in microphone", microphone=True)
+            s.pactl("set-default-source", "mic")
+            check(wait(lambda: slider("Microphone"), 6), "plugged in, its slider is there")
+            s.plug_in("speakers", "Built-in speakers")
+            s.pactl("set-default-sink", "speakers")
+            check(wait(lambda: slider("Volume"), 6), "and that of a speaker")
+            s.unplug("mic")
+            check(wait(lambda: not slider("Microphone"), 6) and slider("Volume"), "pulled out, it goes")
+            check("menu-quick" in d.panels(), "and the page stays open", list(d.panels()))
+
+
 READER = r"""#!/usr/bin/python3
 # Stands in for Orca, with the same library Orca hears its keys with: it takes Insert+H, and watches the rest.
 import gi, os, sys
@@ -974,6 +1003,16 @@ def shortcut_menu(check):
             typed = d.home / "typed"
             check(wait(lambda: typed.exists() and typed.read_text() == "Grüße, 5 € & more\n"), "a text is typed, with every letter", typed.read_text() if typed.exists() else None)
             check(subprocess.run(["wl-paste", "-n"], env=d.env, capture_output=True, text=True, timeout=5).stdout == "from before", "and the clipboard has what it had")
+            d.open(str(BIN / "iterum-terminal"), "--", "sh", "-c", "head -n 1 > $HOME/twice")
+            time.sleep(1)
+            d.keys("super+ctrl+i")
+            time.sleep(0.3)
+            d.keys("super+ctrl+i")
+            time.sleep(1.2)
+            d.keys("Return")
+            twice = d.home / "twice"
+            check(wait(lambda: twice.exists() and twice.read_text() == "Grüße, 5 € & more" * 2 + "\n"), "two texts right after each other", twice.read_text() if twice.exists() else None)
+            check(subprocess.run(["wl-paste", "-n"], env=d.env, capture_output=True, text=True, timeout=5).stdout == "from before", "and it still has what the person had copied")
 
             # Another theme changes how it looks, and no key.
             ctl = lambda *a: subprocess.run([BIN / "iterumctl", *a], env=d.env, capture_output=True, text=True, timeout=20)  # noqa: E731, B023
@@ -1886,4 +1925,4 @@ def look_inside(check):
 
 
 if __name__ == "__main__":
-    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, in_use, clocks, scripts, screen_keyboard, screen_colors, screen_reader, addons, adding, addon_press, stuck_services, turning_off, shortcut_menu, safe_mode, sound_kept, small_menus, screenshots, tray, mac, first_start, recording, visual_editor, pulling, tour, from_hyprland, locking, resting, css, look_inside])
+    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, sound_later, nameless, in_use, clocks, scripts, screen_keyboard, screen_colors, screen_reader, addons, adding, addon_press, stuck_services, turning_off, shortcut_menu, safe_mode, sound_kept, small_menus, screenshots, tray, mac, first_start, recording, visual_editor, pulling, tour, from_hyprland, locking, resting, css, look_inside])

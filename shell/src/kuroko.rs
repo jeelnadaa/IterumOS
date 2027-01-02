@@ -41,6 +41,8 @@ struct State {
     write: Option<Rc<Menu>>,
     question: Option<Rc<Menu>>,
     listens: bool,
+    /// It runs without network. Only a new start changes that.
+    only_here: bool,
     /// Something that was asked for by voice is answered by voice.
     spoken: bool,
 }
@@ -58,17 +60,31 @@ pub fn start() {
     std::mem::forget(shell().live.on_change(|changed| {
         if changed.contains(&"kuroko") {
             look();
+            waits();
+        }
+    }));
+    let locked = Cell::new(shell().desk.state().locked);
+    std::mem::forget(shell().desk.on_state(move |s| {
+        if locked.replace(s.locked) != s.locked {
+            waits();
         }
     }));
 }
 
+/// Whether it may wait for its name. Nobody can use it on a locked screen, so the microphone is closed there.
+fn waits() {
+    tell(&Request::Waits(!shell().desk.fresh().locked));
+}
+
 /// Starts or ends the service, as the settings say.
 fn look() {
-    let on = shell().live.get::<Kuroko>().enabled;
-    if on == is_on() {
+    let set = shell().live.get::<Kuroko>();
+    let on = set.enabled;
+    let changed = on && is_on() && NOW.with_borrow(|n| n.only_here) != set.only_here;
+    if on == is_on() && !changed {
         return;
     }
-    if !on {
+    if !on || changed {
         let mut old = NOW.take();
         if let Some(mut c) = old.service.take() {
             let _ = c.kill();
@@ -80,11 +96,13 @@ fn look() {
         if let Some(l) = old.line {
             l.window.destroy();
         }
-        return;
+        if !on {
+            return;
+        }
     }
     match iterum_ui::alone::command("iterum-kuroko").stdin(Stdio::null()).spawn() {
         Ok(c) => {
-            NOW.with_borrow_mut(|n| n.service = Some(c));
+            NOW.with_borrow_mut(|n| (n.service, n.only_here) = (Some(c), set.only_here));
             follow();
         }
         Err(e) => shell().notes.say("dialog-warning", &tr("Kuroko can't start"), &format!("iterum-kuroko: {e}"), &[], |_| {}),
@@ -131,6 +149,7 @@ fn follow() {
                         n.talk = Some(c);
                         n.first.take()
                     });
+                    waits();
                     if let Some(t) = first {
                         ask(&t);
                     }
@@ -174,15 +193,32 @@ pub fn ask(text: &str) {
     }
 }
 
-/// The key for talking. Once more ends it, and so does everything else that means "stop".
-pub fn listen() {
-    if !is_on() || !shell().live.get::<Kuroko>().listens {
+thread_local! {
+    /// When the key for talking was pressed.
+    static PRESSED: Cell<Option<std::time::Instant>> = const { Cell::new(None) };
+}
+
+/// The key for talking. Somebody who holds it talks until it is let go, and after a tap it listens until there is a pause.
+/// Once more ends it. `released` is the other half of it.
+pub fn listen(to: &str) {
+    /// Shorter than this is a tap.
+    const TAP: Duration = Duration::from_millis(350);
+    if to == "released" {
+        if let Some(t) = PRESSED.take() {
+            tell(&if t.elapsed() < TAP { Request::Tapped } else { Request::Hush });
+        }
+        return;
+    }
+    if !is_on() || !(shell().live.get::<Kuroko>().listens || shell().live.get::<Kuroko>().live) {
         return shell().open_settings("kuroko");
     }
     if let Some(m) = NOW.with_borrow(|n| n.write.clone()) {
         m.close();
     }
-    tell(&Request::Listen { hold: false });
+    // A button in a window or a command has no second half, so it is a tap.
+    let held = to == "pressed";
+    PRESSED.set(held.then(std::time::Instant::now));
+    tell(&Request::Listen { hold: held });
 }
 
 /// The key for it: opens the field for writing, or stops what it does.
@@ -207,7 +243,7 @@ pub fn toggle() {
     row.append(&entry);
     let talk = gtk::Button::builder().icon_name("audio-input-microphone-symbolic").tooltip_text(tr("Talk")).build();
     talk.update_property(&[Property::Label(&tr("Talk"))]);
-    talk.connect_clicked(|_| listen());
+    talk.connect_clicked(|_| listen(""));
     row.append(&talk);
     s.append(&row);
     let words =
@@ -354,6 +390,7 @@ fn hear(e: Event) {
             l.show(&t, false);
             l.leave(reading(&t));
         }
+        Event::Behind(e) => behind(*e),
         // It may be looked at much later, so it stays in the list of notifications.
         Event::Rings(name) => {
             let text = if name.is_empty() { tr("Your time is up.") } else { name };
@@ -373,6 +410,17 @@ fn hear(e: Event) {
         }
         _ => {}
     }
+}
+
+/// Something is done on the hidden desktop. Only the end of it is told, where it doesn't disturb.
+fn behind(e: Event) {
+    let (head, text) = match e {
+        Event::Says(t) if !t.trim().is_empty() => (tr("Kuroko is done"), tr_told(t.trim())),
+        Event::Failed { why, .. } => (tr("Kuroko couldn't do it"), tr_told(&why)),
+        _ => return,
+    };
+    let show = [("show", tr("Show"))];
+    shell().notes.say("iterum-kuroko-symbolic", &head, &text, &show, |_| shell().desk.do_to("hidden-desktop", "kuroko"));
 }
 
 /// Shows what it wants to do, and waits. Only the person can answer: the service presses nothing while a question is open.
@@ -444,12 +492,14 @@ fn in_words(s: &Step) -> String {
         Step::Volume { percent } => with(tr("Volume"), &format!("{percent} %")),
         Step::Brightness { percent } => with(tr("Brightness"), &format!("{percent} %")),
         Step::Type { text } => with(tr("Write"), text),
+        Step::Fill { name, text } => with(tr("Write"), &format!("{name}: {text}")),
         Step::Press { keys } => with(tr("Press"), keys),
         Step::Click { name, .. } => with(tr("Press"), name),
         Step::Timer { name, .. } => with(tr("Timer"), name),
         Step::Web { address } => with(tr("Open"), address),
         Step::Say { text } => text.clone(),
         Step::Show { name, text, .. } => with(tr("Show"), if name.is_empty() { text } else { name }),
+        Step::Tool { service, tool, .. } => with(service.clone(), tool),
         Step::Wipe => tr("Wipe the screen clean"),
         Step::Numbers => tr("Number everything that can be pressed"),
         Step::ClickAt { .. } => tr("Click at a place in this window"),

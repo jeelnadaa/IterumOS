@@ -14,6 +14,42 @@ use crate::words::{self, understand};
 pub const LANGUAGES: [(&str, &str); 3] =
     [("en", "vosk-model-small-en-us-0.15"), ("de", "vosk-model-small-de-0.15"), ("es", "vosk-model-small-es-0.42")];
 
+/// How "Kuroko" sounds in the words that each model knows, and words that could be taken for it. No model knows the name
+/// itself. Found by trying with nine voices: see `tests/voice`.
+const NAMES: [(&str, &[&str], &[&str]); 3] = [
+    (
+        "en",
+        &["kuh row ko", "cure oh ko", "kyoko", "hiroko", "ko row ko"],
+        &[
+            "the", "a", "i", "you", "your", "core", "crow", "cocoa", "coco", "rope", "roll", "cooker", "go", "okay", "hello", "open",
+            "close", "window", "hey", "can", "could", "curious", "hero", "euro", "coat", "call", "rock", "car", "who", "zero",
+        ],
+    ),
+    (
+        "de",
+        &["kuh roco", "kuh rock oh"],
+        &[
+            "die", "der", "das", "ich", "du", "kuh", "guru", "hugo", "euro", "roco", "rock", "kurz", "kuchen", "hallo", "öffne", "fenster",
+            "hey", "kann", "zurück", "cookies", "konto", "büro", "gut", "und", "zu", "oh", "groß", "komm", "kommt", "los", "gurke", "grün",
+            "ruhe", "buch", "tür", "kultur", "ruf", "uhr", "rück", "kuckuck", "große", "größer", "kopf", "schrift", "kopiere", "koch",
+            "ruck",
+        ],
+    ),
+    (
+        "es",
+        &["curo ko", "curó co", "curo co", "colocó"],
+        &[
+            "el", "la", "los", "yo", "tú", "curo", "coco", "loco", "poco", "juro", "truco", "trucos", "euro", "hola", "abre", "cierra",
+            "ventana", "oye", "puede", "colocar", "cuando", "cuatro", "curso", "oro", "como", "con", "y", "que",
+        ],
+    ),
+];
+
+/// The name in a language, and what is near it.
+pub fn name(language: &str) -> Option<(&'static [&'static str], &'static [&'static str])> {
+    NAMES.iter().find(|(l, ..)| *l == language).map(|(_, names, near)| (*names, *near))
+}
+
 /// What the recognizer writes for a word it wasn't told.
 const UNKNOWN: &str = "[unk]";
 
@@ -180,7 +216,7 @@ fn nearly(t: &str) -> Option<Vec<Step>> {
 /// Whether a step has words in it that somebody chose freely. Those only the open recognizer can have heard.
 fn is_free(s: &Step) -> bool {
     match s {
-        Step::Type { .. } | Step::Web { .. } | Step::Click { .. } | Step::Show { .. } => true,
+        Step::Type { .. } | Step::Fill { .. } | Step::Web { .. } | Step::Click { .. } | Step::Show { .. } => true,
         Step::Timer { name, .. } => !name.is_empty(),
         Step::Do { action, app, .. } => action == "type-text" || !app.is_empty(),
         _ => false,

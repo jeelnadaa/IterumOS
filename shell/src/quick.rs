@@ -20,7 +20,10 @@ pub struct Quick {
     sheet: gtk::Box,
     stack: gtk::Stack,
     awake: RefCell<Option<std::process::Child>>,
-    made: Cell<bool>,
+    /// Whether it follows what comes and goes already.
+    follows: Cell<bool>,
+    /// What this PC had when the page was built.
+    had: Cell<Parts>,
 }
 
 pub fn network_words(n: &Now) -> String {
@@ -85,6 +88,13 @@ fn fader(short: &str, name: &str, value: u32, more: More, set: fn(u32), read: fn
     column.upcast()
 }
 
+/// What decides which pieces the page has: brightness, speaker, microphone, Wi-Fi, Bluetooth.
+type Parts = [bool; 5];
+
+fn parts(n: &Now) -> Parts {
+    [n.brightness.is_some(), n.has_sound, n.has_mic, n.has_wifi, n.has_bluetooth]
+}
+
 impl Quick {
     pub fn new(app: &gtk::Application) -> Rc<Self> {
         let sheet = gtk::Box::new(gtk::Orientation::Vertical, 0);
@@ -98,7 +108,7 @@ impl Quick {
         sheet.append(&stack);
         let menu = Menu::new(app, "quick", Place::End, &sheet);
         menu.window.update_property(&[Property::Label(&tr("Quick settings"))]);
-        let me = Rc::new(Self { menu, sheet, stack, awake: RefCell::default(), made: Cell::new(false) });
+        let me = Rc::new(Self { menu, sheet, stack, awake: RefCell::default(), follows: Cell::default(), had: Cell::default() });
         let weak = Rc::downgrade(&me);
         me.menu.on_open(move || {
             if let Some(m) = weak.upgrade() {
@@ -113,10 +123,31 @@ impl Quick {
         self.menu.toggle();
     }
 
+    /// A headset that is plugged in while this is open gets its slider at once. So do devices that are only found a moment
+    /// after the login.
+    fn follow(self: &Rc<Self>) {
+        if self.follows.replace(true) {
+            return;
+        }
+        let me = Rc::downgrade(self);
+        shell().status.follow(move |n| {
+            let Some(m) = me.upgrade() else { return false };
+            if m.menu.is_open() && m.stack.visible_child_name().as_deref() == Some("home") && m.had.get() != parts(n) {
+                let keyboard = m.stack.focus_child().is_some();
+                m.fill();
+                if keyboard {
+                    m.stack.child_focus(gtk::DirectionType::TabForward);
+                }
+            }
+            true
+        });
+    }
+
     fn fill(self: &Rc<Self>) {
+        self.follow();
+        self.had.set(parts(&shell().status.now()));
         let set = shell().live.get::<QuickSettings>();
         self.sheet.set_size_request(set.width as i32, -1);
-        clear(&self.stack);
         if set.mixer {
             return self.mixer(&set);
         }
@@ -135,9 +166,27 @@ impl Quick {
             page.append(&music(&m.title, &m.artist, m.playing));
         }
         page.append(&self.foot());
-        self.stack.add_named(&page, Some("home"));
+        self.put(&page);
+    }
+
+    /// Shows the first page. Its frame stays, because a stack can't exchange what it shows right now.
+    fn put(&self, page: &gtk::Box) {
+        let home = self.stack.child_by_name("home").and_downcast::<gtk::Box>().unwrap_or_else(|| {
+            let b = gtk::Box::new(gtk::Orientation::Vertical, 0);
+            self.stack.add_named(&b, Some("home"));
+            b
+        });
+        clear(&home);
+        home.append(page);
         self.stack.set_visible_child_name("home");
-        self.made.set(true);
+        // Those of last time are made anew when somebody goes there.
+        let mut next = self.stack.first_child();
+        while let Some(w) = next {
+            next = w.next_sibling();
+            if w != home {
+                self.stack.remove(&w);
+            }
+        }
     }
 
     fn foot(self: &Rc<Self>) -> gtk::Widget {
@@ -246,9 +295,7 @@ impl Quick {
         both.append(&switches);
         page.append(&both);
         page.append(&self.foot());
-        self.stack.add_named(&page, Some("home"));
-        self.stack.set_visible_child_name("home");
-        self.made.set(true);
+        self.put(&page);
     }
 
     fn tile(self: &Rc<Self>, t: Tile) -> Option<gtk::Widget> {

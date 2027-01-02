@@ -298,6 +298,18 @@ pub struct Touchpad {
     /// How far fingers must swipe for a gesture.
     #[setting(default = 120u32, range = 20..=1000, unit = "px", advanced)]
     pub swipe_distance: u32,
+    /// The desktop moves along with the fingers, and goes back if you let go too early. Otherwise it changes once you swiped.
+    #[setting(default = true)]
+    pub follow_fingers: bool,
+    /// How much of the other desktop has to be seen so that it stays.
+    #[setting(default = 0.4, range = 0.1..=0.9, advanced)]
+    pub swipe_share: f64,
+    /// A short flick with this speed is enough, too. 0 turns that off.
+    #[setting(default = 20u32, range = 0..=200, unit = "px", advanced)]
+    pub swipe_speed: u32,
+    /// How far fingers go before it is clear where a swipe leads.
+    #[setting(default = 10u32, range = 1..=100, unit = "px", advanced)]
+    pub swipe_begins: u32,
 }
 
 /// Settings for one keyboard, mouse, touchpad, pen or controller only.

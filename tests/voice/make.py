@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Speaks every sentence of list.txt that has no recording yet:  python make.py FOLDER-WITH-VOICES [LANGUAGE]"""
+"""Speaks every sentence of list.txt and wake.txt that has no recording yet:  python make.py FOLDER-WITH-VOICES [LANGUAGE]"""
 import io
 import subprocess
 import sys
@@ -14,7 +14,7 @@ VOICES = {"en": "en_US-ljspeech-medium", "de": "de_DE-thorsten-medium", "es": "e
 for language in sys.argv[2:] or VOICES:
     voice = PiperVoice.load(f"{sys.argv[1]}/{VOICES[language]}.onnx")
     (HERE / language).mkdir(exist_ok=True)
-    for line in (HERE / "list.txt").read_text(encoding="utf-8").splitlines():
+    for line in [x for n in ("list.txt", "wake.txt") for x in (HERE / n).read_text(encoding="utf-8").splitlines()]:
         if not line.startswith(language + "/"):
             continue
         file, sentence, _ = line.split("|")

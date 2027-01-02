@@ -61,7 +61,8 @@ class Desktop:
         # Tests run side by side, so each needs a screen number of its own.
         with Desktop.lock:
             Desktop.number += 1
-            start = 100 + os.getpid() % 400 + 10 * Desktop.number
+            # Somebody who starts a hundred of them one after the other begins again from the front.
+            start = 100 + (os.getpid() % 400 + 10 * Desktop.number) % 880
         for number in range(start, 1000):
             self.x = subprocess.Popen(["Xvfb", f":{number}", "-screen", "0", f"{size[0]}x{size[1]}x24", "-nolisten", "tcp"], stderr=subprocess.DEVNULL)
             self.xenv = {"DISPLAY": f":{number}", "PATH": os.environ["PATH"]}

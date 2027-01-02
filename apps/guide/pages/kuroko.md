@@ -18,11 +18,13 @@ These and many more work at once, without the internet and without a model, also
 
 ## Saying it aloud
 
-In Settings, **Talking to it** fetches what is needed to hear: about 45 MB for each language. After that, `Super+Alt+J` or the microphone in its field makes it listen until you make a pause. The words stand on the screen while you speak. Press the key again to stop it, or just talk over it: then it ends what it does and says, and listens to you.
+In Settings, **Talking to it** fetches what is needed to hear: about 45 MB for each language. After that, `Super+Alt+J` or the microphone in its field makes it listen until you make a pause. Hold the key down instead, and it listens for as long as you hold it, also while you think. The words stand on the screen while you speak. Press the key again to stop it, or just talk over it: then it ends what it does and says, and listens to you.
 
 What you say becomes text on this PC. The part that hears has no way to the internet at all, and the sound is never kept. The sign for the microphone stands on the bar for as long as it listens.
 
-It speaks English, German and Spanish, or several of them if you add them under **You speak**. With **Speaks** it also reads its answers out.
+With **Wakes** you only say its name: "Kuroko, open Files". For that the microphone is on all the time, and its sign on the bar says so. What it hears before its name is kept for a few seconds in the memory of this PC and nowhere else. On a locked screen the microphone is closed. Now and then a word that sounds like its name will wake it; then it listens for a moment and goes back to waiting.
+
+It speaks English, German and Spanish, or several of them if you add them under **You speak**. With **Speaks** it also reads its answers out. **Natural voice** fetches one that sounds like a person, 64 MB for each language. It is made on this PC, too.
 
 ## It shows you where things are
 
@@ -46,7 +48,42 @@ For sentences that aren't in the list it needs a language model. In Settings you
 - **In the cloud.** Sign in, or paste a key of the service. You pay there for what you use. A limit for a day and a month stops it in time, if you also enter what the service costs.
 - **Another address,** such as a PC in your house, if it is spoken to like OpenAI or Anthropic.
 
+When a model looks into a window, it gets the names of what is in it, the texts, and what stands in its fields. What stands in a field for a password it never gets.
+
 Keys lie in the password store, never in a file of settings. **Only here** switches off everything that isn't on this PC.
+
+## In the background
+
+"In the background, find three trains to Berlin for tomorrow": then it works on a hidden desktop, with a mouse and a keyboard of its own. You go on typing in your windows, and nothing jumps to the front. When it is done it says so, and **Show** lets you have a look. It needs a model, and the program has to be able to open a second window.
+
+## Talking in real time
+
+Some services have models that hear you while you speak and answer by voice at once. Enter the name of such a model under **Live** of the service, and switch on **Live** under **Talking to it**. The key for talking then begins a talk that lasts until you press it again or `Esc`. For that long your voice, and a picture of the window in use whenever it changes, go to this service. Programs under **Leave out** are never shown.
+
+## Once more, by name
+
+Did it do something well that you need often? Say "remember this as Work time". From then on "work time" does the same steps again, at once and without a model. What it asked you about the first time, it asks about again.
+
+Routines are in [Settings](setting:kuroko) and in `kuroko.kdl`, where you can change or delete them. If a step writes a text, that text stands there too, so don't keep anything secret this way.
+
+## More tools
+
+Other programs can give it more to work with, such as a calendar. They speak MCP. Add one under **Tools** in the code of the settings:
+
+```
+kuroko {
+    tools "calendar" {
+        from "npx -y some-calendar-server"
+        allow "list_events"
+    }
+}
+```
+
+`iterumctl kuroko tools` lists what each offers. Only those under `allow` are used without a question.
+
+## Only on this PC
+
+With **Only here**, the assistant runs in a place that has no network at all. The kernel sees to that, and not a promise. Only models on this PC can still be reached.
 
 ## What it asks first
 

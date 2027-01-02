@@ -127,6 +127,18 @@ const CSS: &str = "
 .pill:checked { background: @it_accent; color: @it_on_accent; }
 ";
 
+/// Opens or closes everything that is for few people, and leaves the page as it is.
+fn unfold(w: &gtk::Widget, open: bool) {
+    if let Some(e) = w.downcast_ref::<gtk::Expander>().filter(|e| e.has_css_class("advanced")) {
+        e.set_expanded(open);
+    }
+    let mut next = w.first_child();
+    while let Some(c) = next {
+        next = c.next_sibling();
+        unfold(&c, open);
+    }
+}
+
 impl Window {
     fn new(app: &gtk::Application, live: Live) -> Rc<Self> {
         let order: Vec<_> = {
@@ -193,6 +205,15 @@ impl Window {
                 .build(),
         );
         side.append(&steps);
+        // One switch for everybody who wants to see all there is. What is searched is found with and without it.
+        let everything = gtk::CheckButton::builder()
+            .label(tr("Show everything"))
+            .active(live.get::<iterum_components::SettingsWindow>().everything)
+            .margin_start(12)
+            .margin_bottom(8)
+            .build();
+        everything.set_tooltip_text(Some(&tr("Also what few people need")));
+        side.append(&everything);
         let content = gtk::ScrolledWindow::builder().hexpand(true).vexpand(true).hscrollbar_policy(gtk::PolicyType::Never).build();
         let both = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         both.append(&side);
@@ -263,9 +284,11 @@ impl Window {
             .default_width(width)
             .default_height(height)
             .child(&{
-                let (list, show, panel, search, title) = (list.clone(), show.clone(), panel.clone(), search.clone(), title.clone());
+                let (list, show, panel, search, title, everything) =
+                    (list.clone(), show.clone(), panel.clone(), search.clone(), title.clone(), everything.clone());
                 iterum_ui::fold::Fold::new(&both, move |room| {
                     iterum_ui::fold::only_signs(&list, room < Room::Plenty);
+                    everything.set_visible(room == Room::Plenty);
                     // Its panel only has room beside the page in a wide window.
                     show.set_visible(room == Room::Plenty);
                     let small = room == Room::Little;
@@ -297,6 +320,16 @@ impl Window {
             quiet: Cell::new(false),
         });
         me.connect(&undo, &redo);
+        let weak = Rc::downgrade(&me);
+        everything.connect_toggled(move |b| {
+            let Some(me) = weak.upgrade() else { return };
+            if let Err(e) = me.live.set("settings-window", "everything", Some(iterum_ui::Value::Bool(b.is_active()))) {
+                eprintln!("{e}");
+            }
+            if let Some(page) = me.content.child() {
+                unfold(&page, b.is_active());
+            }
+        });
         let weak = Rc::downgrade(&me);
         me.live.follow(&me.window, move |changed| {
             if let Some(m) = weak.upgrade() {
@@ -509,9 +542,18 @@ impl Window {
                 to.append(&card(live, info, &simple, focus, target));
             }
             if !advanced.is_empty() {
-                let e = gtk::Expander::builder().label(tr("Advanced")).margin_top(6).margin_start(16).margin_bottom(12).build();
+                let e = gtk::Expander::builder()
+                    .label(tr("Advanced"))
+                    .css_classes(["advanced"])
+                    .margin_top(6)
+                    .margin_start(16)
+                    .margin_bottom(12)
+                    .build();
                 e.set_child(Some(&card(live, info, &advanced, focus, target)));
-                e.set_expanded(focus.is_some_and(|f| advanced.iter().any(|s| s.key == f)));
+                e.set_expanded(
+                    live.get::<iterum_components::SettingsWindow>().everything
+                        || focus.is_some_and(|f| advanced.iter().any(|s| s.key == f)),
+                );
                 to.append(&e);
             }
         };
@@ -559,8 +601,15 @@ impl Window {
                     inside.append(&card(&live, info, &simple, None, &mut None));
                 }
                 if !advanced.is_empty() {
-                    let e = gtk::Expander::builder().label(tr("Advanced")).margin_top(6).margin_start(16).margin_bottom(12).build();
+                    let e = gtk::Expander::builder()
+                        .label(tr("Advanced"))
+                        .css_classes(["advanced"])
+                        .margin_top(6)
+                        .margin_start(16)
+                        .margin_bottom(12)
+                        .build();
                     e.set_child(Some(&card(&live, info, &advanced, None, &mut None)));
+                    e.set_expanded(live.get::<iterum_components::SettingsWindow>().everything);
                     inside.append(&e);
                 }
             }

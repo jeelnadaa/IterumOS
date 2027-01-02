@@ -36,6 +36,7 @@ const CLOSED: &[&str] = &[
     "backup",
     "addons",
     "kuroko",
+    "settings-window",
     "devices",
     "screens",
     "power",

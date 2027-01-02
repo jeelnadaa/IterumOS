@@ -414,7 +414,8 @@ impl XdgShellHandler for State {
     }
 
     fn grab(&mut self, surface: PopupSurface, seat: WlSeat, serial: Serial) {
-        let Some(seat) = Seat::<Self>::from_resource(&seat) else { return };
+        // A menu behind everything opens without a grab: that would take the keyboard of the person.
+        let Some(seat) = Seat::<Self>::from_resource(&seat).filter(|s| *s == self.seat) else { return };
         let kind = PopupKind::Xdg(surface);
         let Ok(root) = find_popup_root_surface(&kind) else { return };
         let Ok(mut grab) = self.popups.grab_popup(root, kind, &seat, serial) else { return };
@@ -436,13 +437,19 @@ impl XdgShellHandler for State {
         self.popup_grab = Some(grab);
     }
 
-    fn move_request(&mut self, surface: ToplevelSurface, _: WlSeat, _: Serial) {
+    fn move_request(&mut self, surface: ToplevelSurface, seat: WlSeat, _: Serial) {
+        if !self.is_mine(&seat) {
+            return;
+        }
         if let Some(id) = self.win_of(surface.wl_surface()).map(|w| w.id) {
             self.start_move(id, true);
         }
     }
 
-    fn resize_request(&mut self, surface: ToplevelSurface, _: WlSeat, _: Serial, edges: ResizeEdge) {
+    fn resize_request(&mut self, surface: ToplevelSurface, seat: WlSeat, _: Serial, edges: ResizeEdge) {
+        if !self.is_mine(&seat) {
+            return;
+        }
         use ResizeEdge as E;
         let e = Edges {
             left: matches!(edges, E::Left | E::TopLeft | E::BottomLeft),
@@ -482,7 +489,10 @@ impl XdgShellHandler for State {
         }
     }
 
-    fn show_window_menu(&mut self, surface: ToplevelSurface, _: WlSeat, _: Serial, _: Point<i32, Logical>) {
+    fn show_window_menu(&mut self, surface: ToplevelSurface, seat: WlSeat, _: Serial, _: Point<i32, Logical>) {
+        if !self.is_mine(&seat) {
+            return;
+        }
         if let Some(id) = self.win_of(surface.wl_surface()).map(|w| w.id) {
             let d = crate::actions::Doing { window: Some(id), ..crate::actions::Doing::just(iterum_components::Action::WindowMenu, "") };
             self.act(&d);
@@ -491,6 +501,11 @@ impl XdgShellHandler for State {
 }
 
 impl State {
+    /// Whether the person did it, and not the hands behind everything.
+    fn is_mine(&self, seat: &WlSeat) -> bool {
+        Seat::<Self>::from_resource(seat).is_some_and(|s| s == self.seat)
+    }
+
     /// A program asks for a state. Before its first picture it is only noted.
     fn request(&mut self, surface: &ToplevelSurface, what: Toplevel, on: bool, f: impl FnOnce(&mut Self, u64)) {
         let Some(id) = self.win_of(surface.wl_surface()).map(|w| w.id) else { return };
@@ -633,12 +648,19 @@ impl SeatHandler for State {
         set_primary_focus(&self.dh, seat, client);
     }
 
-    fn cursor_image(&mut self, _: &Seat<Self>, image: CursorImageStatus) {
+    fn cursor_image(&mut self, seat: &Seat<Self>, image: CursorImageStatus) {
+        // The hands behind everything have no pointer that anybody sees.
+        if seat != &self.seat {
+            return;
+        }
         self.cursor = image;
         self.redraw_all();
     }
 
-    fn led_state_changed(&mut self, _: &Seat<Self>, leds: LedState) {
+    fn led_state_changed(&mut self, seat: &Seat<Self>, leds: LedState) {
+        if seat != &self.seat {
+            return;
+        }
         self.input.set_leds(leds);
     }
 }

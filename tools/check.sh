@@ -24,6 +24,7 @@ if [ "${1:-}" != --quick ]; then
   step "Other programs in the design" python3 tests/desktop/test_others.py
   step "Kuroko, the assistant" python3 tests/desktop/test_kuroko.py
   step "Two hundred sentences by voice" python3 tests/system/test_hearing.py "${CARGO_TARGET_DIR:-target}/debug"
+  step "Natural voices" python3 tests/system/test_speaking.py "${CARGO_TARGET_DIR:-target}/debug"
   step "The programs" python3 tests/desktop/test_apps.py
   step "Speakers and microphones" python3 tests/system/test_sound.py "${CARGO_TARGET_DIR:-target}/debug"
   step "The package" python3 tests/system/test_package.py "${CARGO_TARGET_DIR:-target}/debug"

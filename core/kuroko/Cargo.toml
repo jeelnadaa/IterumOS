@@ -9,7 +9,7 @@ publish.workspace = true
 
 [features]
 # Talking to models. Who only talks to the service, such as the shell, needs none of it.
-models = ["dep:sha2", "dep:ureq"]
+models = ["dep:sha2", "dep:tungstenite", "dep:ureq"]
 
 [dependencies]
 iterum-components.workspace = true
@@ -18,6 +18,8 @@ iterum-schema.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2 = { version = "0.10", optional = true }
+# One connection that stays open, for models that hear and speak in real time. Also with rustls.
+tungstenite = { version = "0.30", optional = true, features = ["rustls-tls-webpki-roots"] }
 # Speaks HTTPS with rustls, so there is no second library for encryption in C.
 ureq = { version = "3", optional = true, default-features = false, features = ["rustls"] }
 

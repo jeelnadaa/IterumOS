@@ -180,10 +180,12 @@ def new_look(check):
         d.keys("super+e")
         check(wait(lambda: d.window(app="org.iterum.Files"), 6), "keys work while the look changes")
     with Design("windows", more="") as d:
-        d.configure('theme { base "windows"; reduce-motion #true; }\n')
+        # A clock that stands still. The minute changed in the middle of the film once, and that isn't the movement meant here.
+        still = 'taskbar { clock "12:00"; date "Monday"; }\n'
+        d.configure(still + 'theme { base "windows"; reduce-motion #true; }\n')
         time.sleep(0.5)
         # Loading the light picture takes its time. What counts is how long something moves.
-        film = d.film(3.5, 20, lambda: d.configure('theme { base "windows"; reduce-motion #true; scheme "light"; }\n'))
+        film = d.film(3.5, 20, lambda: d.configure(still + 'theme { base "windows"; reduce-motion #true; scheme "light"; }\n'))
         steps = [n for n in range(1, len(film)) if film[n].tobytes() != film[n - 1].tobytes()]
         check(steps and sum(film[-1].getpixel((W // 2, 40))) != sum(film[0].getpixel((W // 2, 40))), "the light look is there", len(steps))
         check(steps and (steps[-1] - steps[0]) / 20 <= 0.35, "with less motion it is over at once", [n / 20 for n in steps])
