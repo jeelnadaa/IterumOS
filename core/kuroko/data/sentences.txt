@@ -100,6 +100,8 @@ Write see you tomorrow|type-text see you tomorrow
 Click on save|click save
 Set a timer for ten minutes|timer 600
 Remind me in half an hour|timer 1800
+In ten minutes remind me of the tea|timer 600 the tea
+Remind me in two hours to call Ada|timer 7200 call ada
 Open Files and go to desktop two|open files; desktop 2
 Mute the microphone and lock the screen|microphone-mute; lock
 Öffne Firefox|open firefox
@@ -187,6 +189,7 @@ Schreib bis morgen|type-text bis morgen
 Klick auf Speichern|click speichern
 Stell einen Timer auf zehn Minuten|timer 600
 Erinnere mich in zwei Stunden|timer 7200
+In zehn Minuten erinnere mich an den Tee|timer 600 den tee
 Öffne Dateien und dann geh zu Desktop zwei|open dateien; desktop 2
 Abre Firefox|open firefox
 Por favor abre los archivos|open archivos

@@ -73,6 +73,8 @@ pub struct Input {
     leds: LedState,
     wheel: (f64, f64),
     screens_off: bool,
+    /// Somebody else works, such as the assistant, and wants to know when the person takes over. How far the mouse moved.
+    pub hand: Option<f64>,
     pub ignored: Vec<Keycode>,
 }
 
@@ -149,6 +151,9 @@ impl State {
         match event {
             InputEvent::DeviceAdded { .. } | InputEvent::DeviceRemoved { .. } => {}
             _ => self.activity(),
+        }
+        if self.input.hand.is_some() && self.hand_takes_over(&event) {
+            return;
         }
         match event {
             InputEvent::Keyboard { event } => {
@@ -326,6 +331,52 @@ impl State {
             ProximityState::Out => tool.proximity_out(self, &ProximityOutEvent { serial, time: event.time() }),
         }
         tool.frame(self, event.time());
+    }
+
+    /// Whether the person wants the PC back. Gives true for an `Esc` that only meant this, and isn't for a window.
+    fn hand_takes_over<B: InputBackend>(&mut self, event: &InputEvent<B>) -> bool {
+        use smithay::backend::input::PointerMotionEvent as _;
+        /// A knock against the table moves the mouse too.
+        const FAR: f64 = 24.0;
+        let (moved, esc) = match event {
+            InputEvent::PointerMotion { event } => (event.delta_x().hypot(event.delta_y()), false),
+            InputEvent::PointerMotionAbsolute { event } => {
+                let at = self.pointer.current_location();
+                (self.absolute(event).map_or(0.0, |p| (p.x - at.x).hypot(p.y - at.y)), false)
+            }
+            InputEvent::PointerButton { .. } | InputEvent::TouchDown { .. } => (FAR, false),
+            InputEvent::Keyboard { event } => {
+                let esc = event.key_code().raw() == 9 && event.state() == KeyState::Pressed;
+                (if esc { FAR } else { 0.0 }, esc)
+            }
+            _ => (0.0, false),
+        };
+        let far = self.input.hand.unwrap_or(0.0) + moved;
+        self.input.hand = (far < FAR).then_some(far);
+        if far >= FAR {
+            self.ipc.tell_hand();
+        }
+        esc
+    }
+
+    /// A click into a window, by somebody who can't hold a mouse.
+    pub fn click_in(&mut self, id: u64, at: Point<f64, Logical>) -> Result<(), &'static str> {
+        use smithay::backend::input::InputTime;
+        if self.lock.active {
+            return Err("The PC is locked.");
+        }
+        let w = self.win(id).ok_or("This window isn't there any more.")?;
+        let p = w.rect.loc.to_f64() + at;
+        let mine = |s: &Self| s.win(id).and_then(|w| w.under(p)).map(|(s, _)| s);
+        // What was seen there has to be what is hit. Another window or a question may have come in front.
+        let same = |s: &Self| mine(s).is_some_and(|m| s.surface_under(p).is_some_and(|(u, _)| u == m));
+        if !self.is_visible(w) || !same(self) {
+            return Err("Something else is in front of it.");
+        }
+        self.point_at(p, InputTime::now());
+        self.pointer_button(0x110, ButtonState::Pressed, InputTime::now());
+        self.pointer_button(0x110, ButtonState::Released, InputTime::now());
+        Ok(())
     }
 
     // -- keys

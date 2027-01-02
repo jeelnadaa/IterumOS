@@ -48,7 +48,7 @@ SMALL = {
     "disk": "drive-harddisk drive-removable-media media-removable drive-harddisk-usb", "bin": "user-trash edit-delete user-trash-full", "grid": "view-grid view-app-grid", "list": "view-list", "cols": "view-column",
     "moon": "weather-clear-night", "sun": "display-brightness weather-clear", "bt": "bluetooth-active bluetooth", "plane": "airplane-mode", "tile": "view-dual", "cam": "applets-screenshooter camera-photo view-fullscreen",
     "power": "system-shutdown", "lock": "system-lock-screen changes-prevent network-wireless-encrypted", "user": "avatar-default user-info", "play": "media-playback-start", "pause": "media-playback-pause",
-    "prev": "media-skip-backward", "skip": "media-skip-forward", "code": "iterum-code", "brush": "applications-graphics preferences-desktop-theme", "window": "window-new window focus-windows", "keyboard": "input-keyboard",
+    "prev": "media-skip-backward", "skip": "media-skip-forward", "code": "iterum-code", "kuroko": "iterum-kuroko", "brush": "applications-graphics preferences-desktop-theme", "window": "window-new window focus-windows", "keyboard": "input-keyboard",
     "screen": "video-display computer video-single-display", "shield": "security-high", "chip": "utilities-system-monitor", "check": "object-select emblem-ok", "star": "starred", "cloud": "weather-overcast", "mail": "mail-unread",
 }
 

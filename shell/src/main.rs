@@ -20,6 +20,7 @@ mod drives;
 mod edit;
 mod inside;
 mod keys;
+mod kuroko;
 mod memory;
 mod menubar;
 mod notify;
@@ -169,6 +170,7 @@ impl Shell {
         receive::start();
         typing::start();
         remote::start();
+        kuroko::start();
         time_left::start();
         using::start();
         reader::start();

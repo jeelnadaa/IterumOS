@@ -1589,6 +1589,198 @@ msgid_plural "{} are different from the set"
 msgstr[0] "Eines ist anders als im Satz"
 msgstr[1] "{} sind anders als im Satz"
 
+#: apps/settings/src/kuroko.rs
+msgid "Simple sentences such as \"open Files\" or \"make everything dark\" work at once and without the internet. For everything else it needs a model: on this PC, or a service in the cloud."
+msgstr "Einfache Sätze wie „Öffne Dateien“ oder „Mach alles dunkel“ gehen sofort und ohne Internet. Für alles andere braucht es ein Modell: auf diesem PC oder einen Dienst in der Cloud."
+
+#: apps/settings/src/kuroko.rs
+msgid "What it thinks with"
+msgstr "Womit er denkt"
+
+#: apps/settings/src/kuroko.rs
+msgid "Nothing yet."
+msgstr "Noch nichts."
+
+#: apps/settings/src/kuroko.rs
+msgid "Use a key"
+msgstr "Schlüssel verwenden"
+
+#: apps/settings/src/kuroko.rs
+msgid "Sign in"
+msgstr "Anmelden"
+
+#: apps/settings/src/kuroko.rs
+msgid "In the cloud. You pay there for what you use"
+msgstr "In der Cloud. Du bezahlst dort, was du verbrauchst"
+
+#: apps/settings/src/kuroko.rs
+msgid "In the cloud. Many models with one account, paid there"
+msgstr "In der Cloud. Viele Modelle mit einem Konto, bezahlt wird dort"
+
+#: apps/settings/src/kuroko.rs
+msgid "Enter"
+msgstr "Eingabe"
+
+#: apps/settings/src/kuroko.rs
+msgid "Enter another service"
+msgstr "Anderen Dienst eintragen"
+
+#: apps/settings/src/kuroko.rs
+msgid "Another one"
+msgstr "Ein anderer"
+
+#: apps/settings/src/kuroko.rs
+msgid "Anything that is spoken to like OpenAI or Anthropic, also in your house"
+msgstr "Alles, was man wie OpenAI oder Anthropic anspricht, auch bei dir zu Hause"
+
+#: apps/settings/src/kuroko.rs
+msgid "What goes to a service: your sentence, the names of the open programs, and the words in a window if the task needs them. Never passwords, and nothing of programs you leave out. A model on this PC sends nothing at all."
+msgstr "Was an einen Dienst geht: dein Satz, die Namen der offenen Programme und die Wörter in einem Fenster, wenn die Aufgabe sie braucht. Nie Passwörter, und nichts aus Programmen, die du auslässt. Ein Modell auf diesem PC sendet gar nichts."
+
+#: apps/settings/src/kuroko.rs
+msgid "What it cost and did"
+msgstr "Was er gekostet und getan hat"
+
+#: apps/settings/src/kuroko.rs
+msgid "Loading…"
+msgstr "Wird geladen …"
+
+#: apps/settings/src/kuroko.rs
+msgid "Model of"
+msgstr "Modell von"
+
+#: apps/settings/src/kuroko.rs
+msgid "Key…"
+msgstr "Schlüssel …"
+
+#: apps/settings/src/kuroko.rs
+msgid "New key for"
+msgstr "Neuer Schlüssel für"
+
+#: apps/settings/src/kuroko.rs
+msgid "Choose a model"
+msgstr "Modell wählen"
+
+#: apps/settings/src/kuroko.rs
+msgid "None"
+msgstr "Keine"
+
+#: apps/settings/src/kuroko.rs
+msgid "If it doesn't answer"
+msgstr "Wenn er nicht antwortet"
+
+#: apps/settings/src/kuroko.rs
+msgid "This one is asked instead"
+msgstr "Dann wird dieser gefragt"
+
+#: apps/settings/src/kuroko.rs
+msgid "Ask first"
+msgstr "Zuerst fragen"
+
+#: apps/settings/src/kuroko.rs
+msgid "With none, only simple sentences work"
+msgstr "Ohne einen gehen nur einfache Sätze"
+
+#: apps/settings/src/kuroko.rs
+msgid "Look for it"
+msgstr "Suchen"
+
+#: apps/settings/src/kuroko.rs
+msgid "Look for models on this PC"
+msgstr "Modelle auf diesem PC suchen"
+
+#: apps/settings/src/kuroko.rs
+msgid "No program with models runs on this PC. Ollama is one: install it with \"iter add ollama\" and start it."
+msgstr "Auf diesem PC läuft kein Programm mit Modellen. Ollama ist eines: Installiere es mit „iter add ollama“ und starte es."
+
+#: apps/settings/src/kuroko.rs
+msgid "It is in the list already"
+msgstr "Steht schon in der Liste"
+
+#: apps/settings/src/kuroko.rs
+msgid "On this PC"
+msgstr "Auf diesem PC"
+
+#: apps/settings/src/kuroko.rs
+msgid "Nothing leaves it, and it costs nothing. It is weaker than the large ones, and needs a strong PC"
+msgstr "Nichts verlässt ihn, und es kostet nichts. Es ist schwächer als die großen und braucht einen starken PC"
+
+#: apps/settings/src/kuroko.rs
+msgid "Where a key is made"
+msgstr "Wo man einen Schlüssel bekommt"
+
+#: apps/settings/src/kuroko.rs
+msgid "Key"
+msgstr "Schlüssel"
+
+#: apps/settings/src/kuroko.rs
+msgid "Paste the key first."
+msgstr "Füge zuerst den Schlüssel ein."
+
+#: apps/settings/src/kuroko.rs
+msgid "Such as: Home"
+msgstr "Zum Beispiel: Zuhause"
+
+#: apps/settings/src/kuroko.rs
+msgid "Address"
+msgstr "Adresse"
+
+#: apps/settings/src/kuroko.rs
+msgid "Spoken to like"
+msgstr "Angesprochen wie"
+
+#: apps/settings/src/kuroko.rs
+msgid "Key, if it needs one"
+msgstr "Schlüssel, wenn er einen braucht"
+
+#: apps/settings/src/kuroko.rs
+msgid "Another service"
+msgstr "Ein anderer Dienst"
+
+#: apps/settings/src/kuroko.rs
+msgid "It needs a name."
+msgstr "Er braucht einen Namen."
+
+#: apps/settings/src/kuroko.rs
+msgid "There is one with this name already."
+msgstr "Es gibt schon einen mit diesem Namen."
+
+#: apps/settings/src/kuroko.rs
+msgid "The address has to begin with https://, or everybody on the way could read along."
+msgstr "Die Adresse muss mit https:// beginnen, sonst könnte unterwegs jeder mitlesen."
+
+#: apps/settings/src/kuroko.rs
+msgid "words"
+msgstr "Wörter"
+
+#: apps/settings/src/kuroko.rs
+msgid "By the prices you entered for a service, in your money"
+msgstr "Nach den Preisen, die du für einen Dienst eingetragen hast, in deinem Geld"
+
+#: apps/settings/src/kuroko.rs
+msgid "This month"
+msgstr "Dieser Monat"
+
+#: apps/settings/src/kuroko.rs
+msgid "Limits for a day and a month are below"
+msgstr "Grenzen für einen Tag und einen Monat stehen unten"
+
+#: apps/settings/src/kuroko.rs
+msgid "Done"
+msgstr "Fertig"
+
+#: apps/settings/src/kuroko.rs
+msgid "Forget what Kuroko did"
+msgstr "Vergessen, was Kuroko getan hat"
+
+#: apps/settings/src/kuroko.rs
+msgid "This list"
+msgstr "Diese Liste"
+
+#: apps/settings/src/kuroko.rs
+msgid "It stays on this PC, and is forgotten after thirty days"
+msgstr "Sie bleibt auf diesem PC und wird nach dreißig Tagen vergessen"
+
 #: apps/settings/src/limits.rs
 msgid "The time for today is used up."
 msgstr "Die Zeit für heute ist verbraucht."
@@ -1876,10 +2068,6 @@ msgid "Use the wallpaper"
 msgstr "Hintergrundbild verwenden"
 
 #: apps/settings/src/move_in.rs
-msgid "Done"
-msgstr "Fertig"
-
-#: apps/settings/src/move_in.rs
 msgid "Wallpaper"
 msgstr "Hintergrundbild"
 
@@ -1970,6 +2158,10 @@ msgstr "Drucker"
 #: apps/settings/src/pages.rs
 msgid "Sharing"
 msgstr "Freigaben"
+
+#: apps/settings/src/pages.rs
+msgid "Kuroko"
+msgstr "Kuroko"
 
 #: apps/settings/src/pages.rs
 msgid "Storage"
@@ -2652,14 +2844,6 @@ msgid "Forget files used lately"
 msgstr "Zuletzt verwendete Dateien vergessen"
 
 #: apps/settings/src/privacy.rs
-msgid "This list"
-msgstr "Diese Liste"
-
-#: apps/settings/src/privacy.rs
-msgid "It stays on this PC, and is forgotten after thirty days"
-msgstr "Sie bleibt auf diesem PC und wird nach dreißig Tagen vergessen"
-
-#: apps/settings/src/privacy.rs
 msgid "Files used lately"
 msgstr "Zuletzt verwendete Dateien"
 
@@ -2876,10 +3060,6 @@ msgstr "Lege zuerst eins fest. Ohne es kommt niemand herein"
 #: apps/settings/src/sharing.rs
 msgid "No network"
 msgstr "Kein Netzwerk"
-
-#: apps/settings/src/sharing.rs
-msgid "Address"
-msgstr "Adresse"
 
 #: apps/settings/src/sharing.rs
 msgid "For a program for VNC on the other side, such as TigerVNC or Connections"
@@ -3568,6 +3748,166 @@ msgstr "Tasten, zum Beispiel Ctrl+C"
 #: core/components/src/action.rs
 msgid "the text"
 msgstr "der Text"
+
+#: core/components/src/kuroko.rs
+msgid "This goes to somebody else."
+msgstr "Das geht an jemand anderen."
+
+#: core/components/src/kuroko.rs
+msgid "This costs money."
+msgstr "Das kostet Geld."
+
+#: core/components/src/kuroko.rs
+msgid "This may be gone for good."
+msgstr "Das ist danach vielleicht endgültig weg."
+
+#: core/components/src/kuroko.rs
+msgid "This changes which programs are installed."
+msgstr "Das ändert, welche Programme installiert sind."
+
+#: core/components/src/kuroko.rs
+msgid "This changes what protects you."
+msgstr "Das ändert, was dich schützt."
+
+#: core/components/src/kuroko.rs
+msgid "Something unsaved may be lost."
+msgstr "Ungespeichertes kann verloren gehen."
+
+#: core/components/src/kuroko.rs
+msgid "You didn't ask for this."
+msgstr "Darum hast du nicht gebeten."
+
+#: core/components/src/kuroko.rs
+msgid "You want to be asked about everything."
+msgstr "Du willst bei allem gefragt werden."
+
+#: core/components/src/kuroko.rs
+msgid "It can't be said what this does."
+msgstr "Es lässt sich nicht sagen, was das tut."
+
+#: core/components/src/kuroko.rs
+msgid "The PC is locked."
+msgstr "Der PC ist gesperrt."
+
+#: core/components/src/kuroko.rs
+msgid "This program is left out in the settings."
+msgstr "Dieses Programm ist in den Einstellungen ausgelassen."
+
+#: core/components/src/kuroko.rs
+msgid "The question for the administrator's password is answered only by you."
+msgstr "Die Frage nach dem Passwort des Administrators beantwortest nur du."
+
+#: core/components/src/kuroko.rs
+msgid "Passwords are typed only by you."
+msgstr "Passwörter tippst nur du."
+
+#: core/components/src/kuroko.rs
+msgid "There is no such action."
+msgstr "Diese Aktion gibt es nicht."
+
+#: core/components/src/kuroko.rs
+msgid "Commands are started only by you."
+msgstr "Befehle startest nur du."
+
+#: core/components/src/kuroko.rs
+msgid "My own rights are changed only by you."
+msgstr "Meine eigenen Rechte änderst nur du."
+
+#: core/components/src/kuroko.rs
+msgid "That isn't the address of a page."
+msgstr "Das ist keine Adresse einer Seite."
+
+#: core/components/src/kuroko.rs
+msgid "You said no."
+msgstr "Du hast Nein gesagt."
+
+#: core/components/src/kuroko.rs
+msgid "Something else is on the screen now."
+msgstr "Auf dem Bildschirm ist jetzt etwas anderes."
+
+#: core/components/src/kuroko.rs
+msgid "It was stopped."
+msgstr "Es wurde gestoppt."
+
+#: core/components/src/kuroko.rs
+msgid "I don't know these words, and no model is connected."
+msgstr "Diese Worte kenne ich nicht, und es ist kein Modell verbunden."
+
+#: core/components/src/kuroko.rs
+msgid "There is no program called \"{}\"."
+msgstr "Es gibt kein Programm namens „{}“."
+
+#: core/components/src/kuroko.rs
+msgid "There is no \"{}\" in this window."
+msgstr "In diesem Fenster gibt es kein „{}“."
+
+#: core/components/src/kuroko.rs
+msgid "\"{}\" can't be pressed."
+msgstr "„{}“ lässt sich nicht drücken."
+
+#: core/components/src/kuroko.rs
+msgid "This window doesn't say what is in it."
+msgstr "Dieses Fenster sagt nicht, was darin ist."
+
+#: core/components/src/kuroko.rs
+msgid "Something else is in front of it."
+msgstr "Davor liegt etwas anderes."
+
+#: core/components/src/kuroko.rs
+msgid "There is no speaker."
+msgstr "Es gibt keinen Lautsprecher."
+
+#: core/components/src/kuroko.rs
+msgid "This screen has no brightness to set."
+msgstr "Dieser Bildschirm hat keine einstellbare Helligkeit."
+
+#: core/components/src/kuroko.rs
+msgid "Your time is up."
+msgstr "Deine Zeit ist um."
+
+#: core/components/src/kuroko.rs
+msgid "There is no service called \"{}\" in the settings."
+msgstr "In den Einstellungen gibt es keinen Dienst namens „{}“."
+
+#: core/components/src/kuroko.rs
+msgid "\"{}\" isn't on this PC, and nothing may leave it."
+msgstr "„{}“ ist nicht auf diesem PC, und nichts darf ihn verlassen."
+
+#: core/components/src/kuroko.rs
+msgid "\"{}\" has no key yet. Settings or `iterumctl kuroko connect` takes it."
+msgstr "„{}“ hat noch keinen Schlüssel. Die Einstellungen oder `iterumctl kuroko connect` nehmen ihn an."
+
+#: core/components/src/kuroko.rs
+msgid "There is a limit for the costs, but what \"{}\" costs isn't known. Its price can be entered in Settings."
+msgstr "Es gibt eine Grenze für die Kosten, aber was „{}“ kostet, ist nicht bekannt. Der Preis lässt sich in den Einstellungen eintragen."
+
+#: core/components/src/kuroko.rs
+msgid "The limit for today is reached, so nothing more is sent."
+msgstr "Die Grenze für heute ist erreicht, es wird nichts mehr gesendet."
+
+#: core/components/src/kuroko.rs
+msgid "The limit for this month is reached, so nothing more is sent."
+msgstr "Die Grenze für diesen Monat ist erreicht, es wird nichts mehr gesendet."
+
+#: core/components/src/kuroko.rs
+msgid "This task would cost more than you allowed."
+msgstr "Diese Aufgabe würde mehr kosten, als du erlaubt hast."
+
+#: core/components/src/kuroko.rs
+msgid "It took too many steps, so it was ended."
+msgstr "Es wurden zu viele Schritte, deshalb wurde es beendet."
+
+#: core/components/src/kuroko.rs
+msgid "You have to sign in again."
+msgstr "Du musst dich neu anmelden."
+
+#: core/components/src/kuroko.rs
+msgid "Nobody signed in, so it was ended."
+msgstr "Niemand hat sich angemeldet, deshalb wurde es beendet."
+
+#: core/components/src/kuroko.rs
+msgid "The password store was not opened."
+msgstr "Der Passwortspeicher wurde nicht geöffnet."
 
 #: core/components/src/palette.rs
 msgid "Calm"
@@ -5171,6 +5511,54 @@ msgstr "Verborgene"
 msgid "Show it again"
 msgstr "Wieder anzeigen"
 
+#: shell/src/kuroko.rs
+msgid "Kuroko can't start"
+msgstr "Kuroko kann nicht starten"
+
+#: shell/src/kuroko.rs
+msgid "What shall I do?"
+msgstr "Was soll ich tun?"
+
+#: shell/src/kuroko.rs
+msgid "What Kuroko shall do"
+msgstr "Was Kuroko tun soll"
+
+#: shell/src/kuroko.rs
+msgid "Such as: open Files, move this to the left, make everything dark."
+msgstr "Zum Beispiel: Öffne Dateien, schieb das nach links, mach alles dunkel."
+
+#: shell/src/kuroko.rs
+msgid "Thinking…"
+msgstr "Denkt nach …"
+
+#: shell/src/kuroko.rs
+msgid "Timer"
+msgstr "Timer"
+
+#: shell/src/kuroko.rs
+msgid "May I do this?"
+msgstr "Darf ich das tun?"
+
+#: shell/src/kuroko.rs
+msgid "No"
+msgstr "Nein"
+
+#: shell/src/kuroko.rs
+msgid "Do it"
+msgstr "Tu es"
+
+#: shell/src/kuroko.rs
+msgid "Write"
+msgstr "Schreiben"
+
+#: shell/src/kuroko.rs
+msgid "Press"
+msgstr "Drück"
+
+#: shell/src/kuroko.rs
+msgid "Take back the last change"
+msgstr "Die letzte Änderung zurücknehmen"
+
 #: shell/src/memory.rs
 msgid "was ended, because the memory was full"
 msgstr "wurde beendet, weil der Speicher voll war"
@@ -5466,6 +5854,10 @@ msgstr "Der Desktop sieht aus, wie er ohne es aussähe. In deinen Dateien wurde 
 #: shell/src/safe.rs
 msgid "Your CSS is switched off"
 msgstr "Dein CSS ist ausgeschaltet"
+
+#: shell/src/search.rs
+msgid "Ask Kuroko"
+msgstr "Kuroko fragen"
 
 #: shell/src/search.rs
 msgid "File"
@@ -5838,10 +6230,6 @@ msgid "Tour"
 msgstr "Tour"
 
 #: shell/src/tour.rs
-msgid "Press"
-msgstr "Drück"
-
-#: shell/src/tour.rs
 msgid "Everything starts here"
 msgstr "Hier beginnt alles"
 
@@ -6206,10 +6594,6 @@ msgid "Tab"
 msgstr "Tabulator"
 
 #: ui/src/touch_keys.rs
-msgid "Enter"
-msgstr "Eingabe"
-
-#: ui/src/touch_keys.rs
 msgid "Shift"
 msgstr "Umschalt"
 
@@ -6332,6 +6716,10 @@ msgstr "Wählen, was Bildschirme zeigen"
 #: themes/iterum/iterum.kdl
 msgid "Lock, sign out or shut down"
 msgstr "Sperren, abmelden oder herunterfahren"
+
+#: themes/iterum/iterum.kdl
+msgid "Kuroko, the assistant"
+msgstr "Kuroko, der Assistent"
 
 #: themes/iterum/iterum.kdl
 msgid "Turn off your own CSS"
@@ -7064,10 +7452,6 @@ msgstr "Filter"
 #: setting screen-colors
 msgid "Changes colours that are hard to tell apart."
 msgstr "Ändert Farben, die schwer zu unterscheiden sind."
-
-#: setting screen-colors
-msgid "None"
-msgstr "Keine"
 
 #: setting screen-colors
 msgid "Every colour as it is."
@@ -10346,6 +10730,10 @@ msgid "Opens the menu with system tools."
 msgstr "Öffnet das Menü mit Systemwerkzeugen."
 
 #: setting shortcuts
+msgid "Writes or talks to Kuroko, the assistant, or stops it."
+msgstr "Schreibt oder spricht mit Kuroko, dem Assistenten, oder stoppt ihn."
+
+#: setting shortcuts
 msgid "Next look"
 msgstr "Nächstes Design"
 
@@ -10944,6 +11332,182 @@ msgstr "Was jede darf: ihr Name, eine Art und wofür, etwa \"weather network api
 #: setting addons
 msgid "Those that stand on the desktop instead of the bar: the name, and how far from the left and from the top, each from 0 to 100, such as \"world-clock 90 10\"."
 msgstr "Die, die auf dem Desktop statt in der Leiste stehen: der Name und der Abstand von links und von oben, jeweils von 0 bis 100, zum Beispiel \"world-clock 90 10\"."
+
+#: setting kuroko
+msgid "The assistant. It does what you write, and is off until you switch it on."
+msgstr "Der Assistent. Er tut, was du schreibst, und ist aus, bis du ihn einschaltest."
+
+#: setting kuroko
+msgid "Switches the assistant on. Simple sentences work at once, without the internet and without a model."
+msgstr "Schaltet den Assistenten ein. Einfache Sätze gehen sofort, ohne Internet und ohne Modell."
+
+#: setting kuroko
+msgid "What thinks about everything that isn't a simple sentence: the name of a service below. Empty for nothing."
+msgstr "Was über alles nachdenkt, das kein einfacher Satz ist: der Name eines Dienstes unten. Leer für nichts."
+
+#: setting kuroko
+msgid "The service that is used when the first one doesn't answer. Empty for none."
+msgstr "Der Dienst, der verwendet wird, wenn der erste nicht antwortet. Leer für keinen."
+
+#: setting kuroko
+msgid "Only here"
+msgstr "Nur hier"
+
+#: setting kuroko
+msgid "Nothing leaves this PC, whatever else is chosen."
+msgstr "Nichts verlässt diesen PC, was auch sonst gewählt ist."
+
+#: setting kuroko
+msgid "Asks before"
+msgstr "Fragt vorher"
+
+#: setting kuroko
+msgid "What you are asked about before it is done."
+msgstr "Wonach du gefragt wirst, bevor es getan wird."
+
+#: setting kuroko
+msgid "Usual"
+msgstr "Üblich"
+
+#: setting kuroko
+msgid "What sends, pays, deletes, installs or protects, and everything you didn't ask for."
+msgstr "Was sendet, bezahlt, löscht, installiert oder schützt, und alles, worum du nicht gebeten hast."
+
+#: setting kuroko
+msgid "Every single step."
+msgstr "Jeder einzelne Schritt."
+
+#: setting kuroko
+msgid "Programs it never looks into and never works in, by their ID."
+msgstr "Programme, in die er nie hineinsieht und in denen er nie arbeitet, mit ihrer ID."
+
+#: setting kuroko
+msgid "Limit for a day"
+msgstr "Grenze für einen Tag"
+
+#: setting kuroko
+msgid "The most it may cost in a day, in your money. 0 for no limit."
+msgstr "Das Höchste, was er an einem Tag kosten darf, in deinem Geld. 0 für keine Grenze."
+
+#: setting kuroko
+msgid "Limit for a month"
+msgstr "Grenze für einen Monat"
+
+#: setting kuroko
+msgid "The most it may cost in a month. 0 for no limit."
+msgstr "Das Höchste, was er in einem Monat kosten darf. 0 für keine Grenze."
+
+#: setting kuroko
+msgid "Service"
+msgstr "Dienst"
+
+#: setting kuroko
+msgid "Services with models."
+msgstr "Dienste mit Modellen."
+
+#: setting kuroko
+msgid "What you call it."
+msgstr "Wie du ihn nennst."
+
+#: setting kuroko
+msgid "Way"
+msgstr "Art"
+
+#: setting kuroko
+msgid "The way it is spoken to."
+msgstr "Die Art, wie er angesprochen wird."
+
+#: setting kuroko
+msgid "OpenAI"
+msgstr "OpenAI"
+
+#: setting kuroko
+msgid "The way OpenAI's service is spoken to. Most others understand it too, and so do programs for models on this PC."
+msgstr "Die Art, wie der Dienst von OpenAI angesprochen wird. Die meisten anderen verstehen sie auch, ebenso Programme für Modelle auf diesem PC."
+
+#: setting kuroko
+msgid "Anthropic"
+msgstr "Anthropic"
+
+#: setting kuroko
+msgid "The way Anthropic's service is spoken to."
+msgstr "Die Art, wie der Dienst von Anthropic angesprochen wird."
+
+#: setting kuroko
+msgid "Where it is, such as `https://api.example.org/v1` or `http://localhost:11434/v1`."
+msgstr "Wo er ist, etwa `https://api.example.org/v1` oder `http://localhost:11434/v1`."
+
+#: setting kuroko
+msgid "Model"
+msgstr "Modell"
+
+#: setting kuroko
+msgid "The model that thinks. `iterumctl kuroko models` lists what there is."
+msgstr "Das Modell, das denkt. `iterumctl kuroko models` zeigt, welche es gibt."
+
+#: setting kuroko
+msgid "Header"
+msgstr "Kopfzeile"
+
+#: setting kuroko
+msgid "Further lines for each question, such as `X-Team: home`. Nothing secret belongs here."
+msgstr "Eine weitere Zeile für jede Frage, etwa `X-Team: home`. Nichts Geheimes gehört hierher."
+
+#: setting kuroko
+msgid "Client"
+msgstr "Client"
+
+#: setting kuroko
+msgid "For signing in: the name your program has there (client ID)."
+msgstr "Zum Anmelden: der Name, den dein Programm dort hat (Client-ID)."
+
+#: setting kuroko
+msgid "Page for signing in"
+msgstr "Seite zum Anmelden"
+
+#: setting kuroko
+msgid "For signing in: the page that opens in the browser."
+msgstr "Zum Anmelden: die Seite, die im Browser aufgeht."
+
+#: setting kuroko
+msgid "Page for a code"
+msgstr "Seite für einen Code"
+
+#: setting kuroko
+msgid "For signing in with a code on another device: where the code comes from."
+msgstr "Zum Anmelden mit einem Code auf einem anderen Gerät: woher der Code kommt."
+
+#: setting kuroko
+msgid "Page for the token"
+msgstr "Seite für das Token"
+
+#: setting kuroko
+msgid "For signing in: where the token comes from."
+msgstr "Zum Anmelden: woher das Token kommt."
+
+#: setting kuroko
+msgid "Rights"
+msgstr "Rechte"
+
+#: setting kuroko
+msgid "For signing in: the rights that are asked for."
+msgstr "Zum Anmelden: die Rechte, um die gebeten wird."
+
+#: setting kuroko
+msgid "Price for what is sent"
+msgstr "Preis für Gesendetes"
+
+#: setting kuroko
+msgid "What a million words (tokens) cost that are sent, in your money. It is needed for the limits."
+msgstr "Was eine Million gesendete Wörter (Token) kosten, in deinem Geld. Für die Grenzen wird das gebraucht."
+
+#: setting kuroko
+msgid "Price for what comes back"
+msgstr "Preis für Antworten"
+
+#: setting kuroko
+msgid "What a million words (tokens) cost that come back."
+msgstr "Was eine Million Wörter (Token) kosten, die zurückkommen."
 
 #: setting screen-reader
 msgid "Reads aloud what is on the screen. It is Orca, the one most people on Linux use."

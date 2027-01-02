@@ -8,6 +8,14 @@ mod bluetooth;
 mod css;
 mod desktop;
 mod hyprland;
+#[cfg(unix)]
+mod kuroko;
+#[cfg(not(unix))]
+mod kuroko {
+    pub fn run(_: &[&str], _: bool) -> Option<Result<(), String>> {
+        None
+    }
+}
 mod pads;
 mod settings;
 mod sound;
@@ -38,6 +46,10 @@ Settings
   css names [PART]            everything that can be named, and the settings of a part
   css of PART                 how a part is now, as CSS to copy
   css on|off                  uses it or not; Super+Ctrl+Shift+Esc turns it off at once
+  kuroko do WORDS             what the assistant shall do; understand WORDS only tells what it means
+  kuroko stop, log            stops it; what it did; also: log forget
+  kuroko connect SERVICE      takes the key of a service; also: sign-in SERVICE [code], disconnect, models
+  kuroko steps FILE           does recorded steps, one in each line as JSON
   import-hyprland [FILE]      bring over a Hyprland config; with --try it only shows the result
 
 Windows and desktops
@@ -162,6 +174,7 @@ fn main() -> ExitCode {
         [command, rest @ ..] => settings::run(command, rest, json)
             .or_else(|| desktop::run(command, rest, json))
             .or_else(|| system::run(command, rest, json))
+            .or_else(|| (*command == "kuroko").then(|| kuroko::run(rest, json))?)
             .or_else(|| (*command == "css").then(|| css::run(rest, json))?)
             .or_else(|| (*command == "about").then(|| about::run(json)))
             .or_else(|| (*command == "import-hyprland").then(|| hyprland::run(rest))?)
@@ -172,7 +185,10 @@ fn main() -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("{e}");
+            // Whoever gives no reason has said it already.
+            if !e.is_empty() {
+                eprintln!("{e}");
+            }
             ExitCode::FAILURE
         }
     }

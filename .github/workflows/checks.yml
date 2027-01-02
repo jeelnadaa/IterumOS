@@ -65,7 +65,7 @@ jobs:
       # The programs for the jobs below, without what only a debugger needs.
       - run: |
           mkdir programs
-          for p in iter iterumctl iterum-compositor iterum-shell iterum-settings iterum-lock iterum-terminal iterum-tasks iterum-files iterum-guide iterum-store iterum-install iterum-installer iterum-runtime; do
+          for p in iter iterumctl iterum-compositor iterum-shell iterum-settings iterum-lock iterum-terminal iterum-tasks iterum-files iterum-guide iterum-store iterum-install iterum-installer iterum-runtime iterum-kuroko; do
             strip -o programs/$p target/debug/$p
           done
           mv addons programs/addons
@@ -100,6 +100,9 @@ jobs:
           - part: apps
             what: The programs
             tests: tests/desktop/test_apps.py
+          - part: kuroko
+            what: Kuroko, the assistant
+            tests: tests/desktop/test_kuroko.py
           - part: settings
             what: Settings the way a screen reader uses it
             tests: tests/ui/test_settings.py

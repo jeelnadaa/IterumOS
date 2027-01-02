@@ -160,6 +160,10 @@ fn sandbox(folder: &Path, out: &Path, keys: Option<&Path>, online: bool, args: &
     }
     if online {
         c.args(["--share-net", "--ro-bind-try", "/run/systemd/resolve", "/run/systemd/resolve"]);
+        // Where the name servers stand can be a link into a folder that is hidden here.
+        if let Ok(real) = std::fs::canonicalize("/etc/resolv.conf") {
+            c.arg("--ro-bind-try").arg(&real).arg(&real);
+        }
     }
     c.arg("--bind").arg(folder).arg("/tmp/build").arg("--bind").arg(out).arg("/tmp/out");
     if let Some(k) = keys {
@@ -245,9 +249,17 @@ fn make_as(folder: &Path, number: Option<u32>) -> Done<Vec<PathBuf>> {
         let recipe = std::fs::read_to_string(build.join("PKGBUILD")).map_err(|e| e.to_string())?;
         std::fs::write(build.join("PKGBUILD"), set_number(&recipe, n)).map_err(|e| e.to_string())?;
     }
+    let clean = || {
+        let _ = std::fs::remove_dir_all(&work);
+    };
     let go = |online: bool, args: &[&str]| -> Done {
         let s = sandbox(&build, &out, None, online, args).status().map_err(|e| format!("The sandbox didn't start: {e}"))?;
-        if s.success() { Ok(()) } else { Err("The build failed. What it said is above. Your installed version is untouched.".into()) }
+        if s.success() {
+            Ok(())
+        } else {
+            clean();
+            Err("The build failed. What it said is above. Your installed version is untouched.".into())
+        }
     };
     // For packages that are only made here, and not built against, what they need later doesn't count.
     let needs = missing(&build, number.is_none())?;

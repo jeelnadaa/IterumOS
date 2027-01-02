@@ -26,6 +26,7 @@ iterum-system = { path = "core/system" }
 iter = { path = "core/iter" }
 iterum-bluetooth = { path = "core/bluetooth" }
 iterum-pictures = { path = "core/pictures" }
+iterum-kuroko = { path = "core/kuroko" }
 iterum-install = { path = "core/install" }
 gio-unix = "0.22"
 glib-unix = "0.22"

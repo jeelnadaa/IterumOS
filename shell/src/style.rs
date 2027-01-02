@@ -55,6 +55,9 @@ const CSS: &str = r#"
 
 /* Menus */
 window.bare .sheet { background: alpha(@it_tint, it_opacity); color: @it_text; border: 1px solid alpha(@it_line, 0.8); border-radius: it_cornerspx; padding: 18px; }
+.kuroko entry { min-height: 40px; font-size: 16px; }
+window.bare .kuroko-line { padding: 10px 14px; }
+.kuroko-line button { padding: 4px 12px; min-height: 24px; }
 .sheet .question { font-size: 17px; font-weight: 700; }
 window.bare .emoji-sheet { padding: 0; }
 .emoji-sheet popover > contents { background: none; border: none; box-shadow: none; padding: 6px; }
@@ -106,6 +109,7 @@ window.bare .emoji-sheet { padding: 0; }
 .sheet button.app label { font-size: 12.5px; }
 .sheet button.recent label.hit { font-size: 14px; }
 .sheet .heading { font-size: 14px; font-weight: 600; margin: 4px 6px; }
+.sheet > .heading:first-child { margin-left: 0; }
 .sheet flowboxchild { padding: 0; background: transparent; border-radius: it_smallpx; }
 .sheet row { padding: 6px 10px; }
 .sheet entry.find { min-height: 44px; font-size: 16px; border-radius: it_smallpx; padding: 0 16px; background: alpha(@it_field, 0.24); border: none; }

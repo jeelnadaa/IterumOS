@@ -22,7 +22,7 @@ use std::fmt;
 use std::path::PathBuf;
 
 pub use css::{Layer, set_evening};
-pub use edit::snippet;
+pub use edit::{node_text, snippet};
 pub use history::Entry;
 pub use load::{Change, Config, Origin, Paths, Scope, is_safe};
 pub use looks::PICTURE;

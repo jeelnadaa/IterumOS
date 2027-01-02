@@ -300,7 +300,9 @@ def main(groups):
         sys.exit(f"There is no group called {', '.join(unknown)}")
     (Path("out")).mkdir(exist_ok=True)
     wanted = [g for g in groups if len(sys.argv) < 2 or g.__name__ in sys.argv[1:]]
+    # What measures times runs by itself, or it would measure the others.
+    failed = [f for g in wanted if getattr(g, "alone", False) for f in run(g)]
     with ThreadPoolExecutor(4) as pool:
-        failed = [f for r in pool.map(run, wanted) for f in r]
+        failed += [f for r in pool.map(run, [g for g in wanted if not getattr(g, "alone", False)]) for f in r]
     print(json.dumps({"failed": failed}) if failed else "All passed.")
     sys.exit(bool(failed))

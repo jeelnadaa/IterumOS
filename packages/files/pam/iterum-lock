@@ -1,4 +1,6 @@
 # How the lock screen checks a password: the same way as every other login.
 auth      include  system-auth
+# After a login without a password this is the first time that one is typed.
+auth      optional pam_gnome_keyring.so
 account   include  system-auth
 account   required  pam_exec.so quiet stdout /usr/bin/iter people may-enter

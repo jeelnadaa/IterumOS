@@ -41,7 +41,7 @@ build=(
   libinput seatd libxkbcommon libdisplay-info mesa wayland-protocols pixman systemd-libs
   xorg-server-xvfb xorg-xwayland xdotool xorg-xeyes weston foot wtype grim wl-clipboard pipewire pipewire-audio pipewire-pulse wireplumber
   at-spi2-core bubblewrap nftables iproute2 cups ghostscript wf-recorder dnsmasq wayvnc samba smbclient fcitx5 fcitx5-hangul wayland-utils ffmpeg restic dbus ttf-dejavu inter-font papirus-icon-theme firefox xwayland-satellite
-  adw-gtk-theme qt6ct qt6-wayland kvantum dconf gvfs gtk3-demos gtk4-demos libadwaita-demos
+  adw-gtk-theme qt6ct qt6-wayland kvantum dconf gvfs gnome-keyring gtk3-demos gtk4-demos libadwaita-demos
 )
 machines=(
   archiso squashfs-tools qemu-system-x86 qemu-img qemu-hw-display-virtio-gpu
@@ -52,11 +52,24 @@ install=(pacman -Syyuu --noconfirm --needed "${build[@]}" "${machines[@]}")
 # The fast mirror drops old versions. If one is missing, take all from the archive.
 # The archive is one server for everybody and sometimes stands still for minutes. What arrived is kept, so each
 # try goes on where the last one stopped. Nothing is installed before every file is there and its signature is right.
+# A file that arrived damaged is taken away first, or every further try would find it again. Its signature is what tells.
+try() {
+  local said damaged
+  said=$(mktemp)
+  LC_ALL=C "$@" 2>&1 | tee "$said"
+  local code=${PIPESTATUS[0]}
+  for damaged in $(sed -n 's/^error: \([^ :]*\): signature from .* is invalid$/\1/p' "$said" | sort -u); do
+    echo "$damaged arrived damaged and is fetched again." >&2
+    rm -f /var/cache/pacman/pkg/"$damaged"-[0-9]*
+  done
+  rm -f "$said"
+  return "$code"
+}
 patiently() {
-  "$@" && return
+  try "$@" && return
   sed -i '/^CacheServer/d' "$mirrors"
   for wait in 20 60 120 0; do
-    "$@" --disable-download-timeout && return
+    try "$@" --disable-download-timeout && return
     [ "$wait" -gt 0 ] || exit 1
     echo "The package server didn't answer. Another try in $wait seconds." >&2
     sleep "$wait"

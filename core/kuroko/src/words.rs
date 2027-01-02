@@ -142,6 +142,14 @@ fn as_written(s: Step, sentence: &str) -> Step {
 
 /// "Set a timer for five minutes", "wecke mich in einer Stunde". Times have units, which a pattern can't count with.
 fn timer(words: &[String]) -> Option<Step> {
+    // "In ten minutes remind me of the tea": the same with its halves the other way round.
+    if words.first().is_some_and(|w| w == "in" || w == "en") {
+        let asks: [&[&str]; 6] =
+            [&["remind", "me"], &["wake", "me"], &["erinnere", "mich"], &["wecke", "mich"], &["recuérdame"], &["avísame"]];
+        let (at, n) = asks.iter().find_map(|a| Some((words.windows(a.len()).position(|w| w == *a)?, a.len())))?;
+        let turned: Vec<String> = [&words[at..at + n], &words[..at], &words[at + n..]].concat();
+        return timer(&turned);
+    }
     let starts: [&[&str]; 14] = [
         &["set", "a", "timer", "for"],
         &["timer", "for"],
@@ -163,6 +171,7 @@ fn timer(words: &[String]) -> Option<Step> {
     // "half an hour" has no number in it.
     let half = [&["half", "an", "hour"][..], &["einer", "halben", "stunde"], &["eine", "halbe", "stunde"], &["media", "hora"]];
     if let Some(h) = half.iter().find(|h| rest.starts_with(&h.iter().map(ToString::to_string).collect::<Vec<_>>())) {
+        // The word in between is "to" or "of".
         let name = rest[h.len()..].iter().skip(1).cloned().collect::<Vec<_>>().join(" ");
         return Some(Step::Timer { seconds: 1800, name });
     }
@@ -179,7 +188,7 @@ fn timer(words: &[String]) -> Option<Step> {
         // "one hour and ten minutes", and what it is for: "to call Ada".
         match rest.get(at).map(String::as_str) {
             Some("and" | "und" | "y") => at += 1,
-            Some("to" | "for" | "zum" | "für" | "para") => {
+            Some("to" | "for" | "of" | "about" | "zum" | "für" | "an" | "daran" | "para" | "de") => {
                 return Some(Step::Timer { seconds, name: rest[at + 1..].join(" ") });
             }
             Some(_) => return None,

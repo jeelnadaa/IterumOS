@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! What is said between Kuroko and everybody who uses it: the panel of the desktop, `iterumctl kuroko`, and scripts. One
+//! line of JSON each, over a socket in the folder of the session.
+
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+
+use crate::guard::Why;
+use crate::step::Step;
+
+/// Where Kuroko listens. Only the user can reach it.
+pub fn socket() -> PathBuf {
+    let run = std::env::var_os("XDG_RUNTIME_DIR").map_or_else(std::env::temp_dir, PathBuf::from);
+    run.join("iterum.kuroko.sock")
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Request {
+    /// A sentence, typed or heard.
+    Say(String),
+    /// Steps as they are, such as those of a recorded task.
+    Steps(Vec<Step>),
+    /// The answer to a question, by its number.
+    Answer {
+        question: u64,
+        yes: bool,
+    },
+    /// Nothing moves any more.
+    Stop,
+    /// A key is held: it listens until `Hush`.
+    Listen,
+    Hush,
+    /// What it does now, and everything from now on.
+    Follow,
+    State,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Mood {
+    #[default]
+    Idle,
+    Listening,
+    Thinking,
+    Working,
+    /// It waits for an answer.
+    Asking,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Event {
+    Mood(Mood),
+    /// What was heard so far, and whether that is all of it.
+    Heard {
+        text: String,
+        done: bool,
+    },
+    /// A step begins.
+    Begins(Step),
+    /// It is done, with an answer if there is one.
+    Done {
+        step: Step,
+        answer: String,
+    },
+    /// It wasn't done, and why.
+    Failed {
+        step: Step,
+        why: String,
+    },
+    Question {
+        number: u64,
+        step: Step,
+        why: Why,
+    },
+    /// Words for the person.
+    Says(String),
+    /// The time of a timer is up. What it was for.
+    Rings(String),
+    /// Everything of what was asked for is done, or stopped.
+    Finished {
+        stopped: bool,
+    },
+    Error(String),
+    Ok,
+}

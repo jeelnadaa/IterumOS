@@ -11,6 +11,7 @@ mod cost;
 mod devices;
 mod gallery;
 mod keys;
+mod kuroko;
 mod limits;
 mod look;
 mod move_in;
@@ -432,6 +433,7 @@ impl Window {
             "gallery" => column.append(&gallery::page(&self.live)),
             "backup" => column.append(&backup::page(&self.live)),
             "sharing" => column.append(&sharing::page(&self.live)),
+            "kuroko" => column.append(&kuroko::page(&self.live)),
             "storage" => column.append(&storage::page()),
             "printers" => column.append(&printers::page()),
             "bluetooth" => column.append(&bluetooth::page()),
@@ -471,7 +473,7 @@ impl Window {
             column.append(&l);
         }
         // A page with one part and nothing above it shows it at once.
-        let single = all.len() == 1 && page.top.is_empty() && !["network", "sharing"].contains(&page.id);
+        let single = all.len() == 1 && page.top.is_empty() && !["network", "sharing", "kuroko"].contains(&page.id);
         for info in &all {
             self.problems(&column, info);
             // The page above has all of it already.

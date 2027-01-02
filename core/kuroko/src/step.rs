@@ -67,6 +67,26 @@ pub enum Step {
 }
 
 impl Step {
+    /// In one line, for a list. The words are those of the command, as they stand in the files.
+    pub fn in_short(&self) -> String {
+        let with = |a: &str, b: &str| if b.is_empty() { a.to_string() } else { format!("{a} {b}") };
+        match self {
+            Self::Do { action, app, .. } if !app.is_empty() => with(action, app),
+            Self::Do { action, to, .. } => with(action, to),
+            Self::Set { setting, value } => format!("{setting} = {value}"),
+            Self::Change { setting, by } => format!("{setting} {by:+}"),
+            Self::Undo => "undo".into(),
+            Self::Volume { percent } => format!("volume {percent} %"),
+            Self::Brightness { percent } => format!("brightness {percent} %"),
+            Self::Type { text } => with("type", text),
+            Self::Press { keys } => with("keys", keys),
+            Self::Click { name, .. } => with("press", name),
+            Self::Timer { seconds, name } => with(&format!("timer {seconds} s"), name),
+            Self::Web { address } => with("open", address),
+            Self::Say { text } => with("say", text),
+        }
+    }
+
     pub fn action(name: &str) -> Self {
         Self::to(name, "")
     }

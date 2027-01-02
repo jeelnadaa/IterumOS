@@ -1,0 +1,160 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""A service of our own for tests of Kuroko. It speaks both usual ways, signs people in, and its "model" is a function."""
+import base64
+import hashlib
+import json
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlencode, urlparse
+
+KEY = "sk-test-0123456789"
+
+
+def call(tool, /, **input):
+    return {"name": tool, "input": input}
+
+
+class Service:
+    """`think(ask)` gets what was asked and gives a list of texts and calls. `ask` has `tools`, `system` and `read`: all
+    texts of the conversation, each with who it is from."""
+
+    def __init__(self, think, key=KEY, slow=0):
+        self.think, self.key, self.slow = think, key, slow
+        self.asked, self.codes, self.tokens, self.renewed, self.waits = [], {}, {}, 0, 2
+        me = self
+
+        class Answer(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, *_):
+                pass
+
+            def say(self, status, v, kind="application/json"):
+                b = v if isinstance(v, bytes) else json.dumps(v).encode()
+                self.send_response(status)
+                self.send_header("Content-Type", kind)
+                self.send_header("Content-Length", str(len(b)))
+                self.end_headers()
+                self.wfile.write(b)
+
+            def do_GET(self):
+                u = urlparse(self.path)
+                q = {k: v[0] for k, v in parse_qs(u.query).items()}
+                if u.path == "/sign-in":
+                    me.page = q
+                    if q.get("client_id") != "our-client" or q.get("code_challenge_method") != "S256":
+                        return self.say(400, {"error": "wrong"})
+                    me.codes["one-time"] = q["code_challenge"]
+                    to = q["redirect_uri"] + "?" + urlencode({"code": "one-time", "state": q["state"]})
+                    self.send_response(302)
+                    self.send_header("Location", to)
+                    self.send_header("Content-Length", "0")
+                    return self.end_headers()
+                if u.path == "/v1/models":
+                    return self.say(200, {"data": [{"id": "big"}, {"id": "small"}]}) if self.known() else None
+                self.say(404, {})
+
+            def known(self):
+                got = self.headers.get("x-api-key") or self.headers.get("authorization", "").removeprefix("Bearer ")
+                if got == me.key or me.tokens.get(got, 0) > time.time():
+                    return True
+                self.say(401, {"error": {"message": f"Wrong key {got}"}})
+                return False
+
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers["Content-Length"])).decode()
+                if self.path == "/token":
+                    return self.say(*me.token({k: v[0] for k, v in parse_qs(body).items()}))
+                if self.path == "/code":
+                    return self.say(200, {"device_code": "dev", "user_code": "ABCD-EFGH", "verification_uri": f"{me.address}/activate", "interval": 1, "expires_in": 60})
+                if not self.known():
+                    return
+                ask = json.loads(body)
+                me.asked.append(ask)
+                anthropic = self.path == "/v1/messages"
+                parts = me.think(me.plain(ask, anthropic))
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                try:
+                    time.sleep(me.slow)
+                    for e in (me.in_anthropic if anthropic else me.in_openai)(parts):
+                        self.wfile.write(f"data: {json.dumps(e)}\n\n".encode())
+                        self.wfile.flush()
+                    if not anthropic:
+                        self.wfile.write(b"data: [DONE]\n\n")
+                except OSError:
+                    pass
+                self.close_connection = True
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Answer)
+        self.server.daemon_threads = True
+        self.address = f"http://127.0.0.1:{self.server.server_port}"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def token(self, q):
+        new = {"access_token": f"access-{len(self.tokens)}", "refresh_token": "again", "expires_in": self.lasts}
+        if q["grant_type"] == "authorization_code":
+            want = self.codes.pop(q["code"], None)
+            got = base64.urlsafe_b64encode(hashlib.sha256(q["code_verifier"].encode()).digest()).decode().rstrip("=")
+            if want != got or q["redirect_uri"] != self.page["redirect_uri"]:
+                return 400, {"error": "invalid_grant"}
+        elif q["grant_type"] == "refresh_token":
+            if q["refresh_token"] != "again":
+                return 400, {"error": "invalid_grant"}
+            self.renewed += 1
+            new["expires_in"] = 3600
+        else:
+            self.waits -= 1
+            if self.waits > 0:
+                return 400, {"error": "authorization_pending"}
+        self.tokens[new["access_token"]] = time.time() + new["expires_in"]
+        return 200, new
+
+    lasts = 3600
+
+    @staticmethod
+    def plain(ask, anthropic):
+        """What was asked, in the same form for both ways."""
+        read = []
+        for m in ask["messages"]:
+            c = m["content"]
+            for p in [{"type": "text", "text": c}] if isinstance(c, str) else c:
+                text = p.get("text") or p.get("content")
+                if text:
+                    read.append(("result" if m["role"] == "tool" or p["type"] == "tool_result" else m["role"], text))
+        names = [t["name"] if anthropic else t["function"]["name"] for t in ask.get("tools", [])]
+        return {"tools": names, "read": [r for r in read if r[0] != "system"]}
+
+    @staticmethod
+    def in_openai(parts):
+        n = 0
+        for p in parts:
+            if isinstance(p, str):
+                for w in p.split(" "):
+                    yield {"choices": [{"delta": {"content": w + " "}}]}
+            else:
+                text = json.dumps(p["input"])
+                yield {"choices": [{"delta": {"tool_calls": [{"index": n, "id": f"c{n}", "function": {"name": p["name"], "arguments": text[:5]}}]}}]}
+                yield {"choices": [{"delta": {"tool_calls": [{"index": n, "function": {"arguments": text[5:]}}]}}]}
+                n += 1
+        yield {"choices": [], "usage": {"prompt_tokens": 1000, "completion_tokens": 100}}
+
+    @staticmethod
+    def in_anthropic(parts):
+        yield {"type": "message_start", "message": {"usage": {"input_tokens": 1000}}}
+        for i, p in enumerate(parts):
+            if isinstance(p, str):
+                yield {"type": "content_block_start", "index": i, "content_block": {"type": "text", "text": ""}}
+                yield {"type": "content_block_delta", "index": i, "delta": {"type": "text_delta", "text": p}}
+            else:
+                yield {"type": "content_block_start", "index": i, "content_block": {"type": "tool_use", "id": f"c{i}", "name": p["name"], "input": {}}}
+                yield {"type": "content_block_delta", "index": i, "delta": {"type": "input_json_delta", "partial_json": json.dumps(p["input"])}}
+            yield {"type": "content_block_stop", "index": i}
+        yield {"type": "message_delta", "delta": {}, "usage": {"output_tokens": 100}}
+
+
+def needs(programs=(), settings=(), sites=(), windows=False):
+    return [call("needs", programs=list(programs), settings=list(settings), sites=list(sites), windows=windows)]

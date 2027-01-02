@@ -170,6 +170,8 @@ actions! {
     Screenshot Shell "screen, area, window, tools",
     /// Opens the menu with system tools.
     SystemMenu Shell "",
+    /// Writes or talks to Kuroko, the assistant, or stops it.
+    Kuroko Shell "",
     /// Goes to the next one of the looks you kept.
     NextLook Shell "",
     /// Lets you point at anything to see what it is called, why it looks like that, and to change it.

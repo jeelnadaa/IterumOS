@@ -40,6 +40,19 @@ pub fn tr(text: &str) -> String {
     t
 }
 
+/// A sentence of a service that speaks English. A name in quotation marks stays as it is.
+pub fn tr_told(text: &str) -> String {
+    let known = tr(text);
+    if known != text {
+        return known;
+    }
+    let part = text.find('"').and_then(|a| Some((a + 1, text.rfind('"').filter(|b| *b > a)?)));
+    let Some((a, b)) = part else { return known };
+    let general = format!("{}{{}}{}", &text[..a], &text[b..]);
+    let there = tr(&general);
+    if there == general { known } else { there.replacen("{}", &text[a..b], 1) }
+}
+
 /// Text with one number in it, written as `{}`.
 pub fn tr_n(one: &str, many: &str, n: u32) -> String {
     gettextrs::ngettext(one, many, n).replace("{}", &n.to_string())

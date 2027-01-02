@@ -13,6 +13,7 @@ iterum-bluetooth.workspace = true
 iterum-components.workspace = true
 iterum-config.workspace = true
 iterum-css.workspace = true
+iterum-kuroko.workspace = true
 iterum-pictures.workspace = true
 iterum-ipc.workspace = true
 iterum-runtime.workspace = true

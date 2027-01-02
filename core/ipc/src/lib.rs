@@ -39,6 +39,11 @@ pub enum Request {
     /// Presses keys one after the other and lets go of them in the opposite order, as a keyboard would. For the
     /// keyboard on the screen. The numbers are those of X: 38 is the A of a US keyboard.
     Press { keys: Vec<u32> },
+    /// Moves the pointer into a window and clicks there. The place is counted from the corner of what the program draws,
+    /// without the title bar. Refused if something else is in front of it. For programs that can't be asked to press.
+    Click { window: u64, x: f64, y: f64 },
+    /// Answers once more, with [`Reply::Hand`], as soon as the person takes the mouse or presses `Esc`.
+    Hand { watch: bool },
 }
 
 /// Where a window is shown in the overview.
@@ -104,6 +109,8 @@ pub enum Reply {
         selected: u64,
     },
     SwitcherEnd,
+    /// The person took the mouse or pressed `Esc` while somebody else worked.
+    Hand,
     /// Something was copied. The kinds it can be pasted as, or none if it is gone.
     Clipboard(Vec<String>),
     /// Something happened, for scripts. See `Event` in the settings for the names.

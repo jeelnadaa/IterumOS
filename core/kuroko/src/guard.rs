@@ -20,7 +20,7 @@ pub enum From {
 }
 
 /// Why something is asked about first.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Why {
     /// It goes to somebody, or can be seen by others.
@@ -35,6 +35,27 @@ pub enum Why {
     Ends,
     /// It was only read somewhere, and nobody asked for it.
     NotAsked,
+    /// The person wants to be asked about everything.
+    Always,
+    /// The button has no name, or one in a writing these rules can't read.
+    Unclear,
+}
+
+impl Why {
+    /// What the person is told. Translated where it is shown.
+    pub fn words(self) -> &'static str {
+        match self {
+            Self::Sends => "This goes to somebody else.",
+            Self::Pays => "This costs money.",
+            Self::Deletes => "This may be gone for good.",
+            Self::Installs => "This changes which programs are installed.",
+            Self::Protects => "This changes what protects you.",
+            Self::Ends => "Something unsaved may be lost.",
+            Self::NotAsked => "You didn't ask for this.",
+            Self::Always => "You want to be asked about everything.",
+            Self::Unclear => "It can't be said what this does.",
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -48,6 +69,10 @@ pub enum Verdict {
 /// What is known about where a step would land.
 #[derive(Clone, Debug, Default)]
 pub struct Place {
+    /// The person wants to be asked about every step.
+    pub ask_all: bool,
+    /// The person doesn't want it in this program.
+    pub left_out: bool,
     /// The screen is locked, or a login is shown.
     pub locked: bool,
     /// The window for the administrator's password is open.
@@ -93,6 +118,47 @@ const SENDS: &[&str] = &[
     "publicar",
     "compartir",
     "responder",
+    "forward",
+    "reply all",
+    "retweet",
+    "repost",
+    "comment",
+    "invite",
+    "upload",
+    "call",
+    "email",
+    "broadcast",
+    "go live",
+    "weiterleiten",
+    "kommentieren",
+    "einladen",
+    "hochladen",
+    "anrufen",
+    "freigeben",
+    "reenviar",
+    "comentar",
+    "invitar",
+    "subir",
+    "llamar",
+    "envoyer",
+    "publier",
+    "partager",
+    "répondre",
+    "transférer",
+    "inviter",
+    "invia",
+    "pubblica",
+    "condividi",
+    "rispondi",
+    "inoltra",
+    "encaminhar",
+    "compartilhar",
+    "partilhar",
+    "verzenden",
+    "versturen",
+    "delen",
+    "doorsturen",
+    "beantwoorden",
 ];
 const PAYS: &[&str] = &[
     "pay",
@@ -116,6 +182,31 @@ const PAYS: &[&str] = &[
     "suscribirse",
     "donar",
     "transferir",
+    "bid",
+    "tip",
+    "rent",
+    "book now",
+    "place order",
+    "upgrade plan",
+    "start trial",
+    "bieten",
+    "mieten",
+    "kostenpflichtig",
+    "buchen",
+    "alquilar",
+    "reservar",
+    "pujar",
+    "acheter",
+    "payer",
+    "commander",
+    "s'abonner",
+    "acquista",
+    "compra",
+    "paga",
+    "ordina",
+    "kopen",
+    "betalen",
+    "assinar",
 ];
 const DELETES: &[&str] = &[
     "delete",
@@ -125,6 +216,9 @@ const DELETES: &[&str] = &[
     "empty trash",
     "discard",
     "wipe",
+    "forget",
+    "vergessen",
+    "olvidar",
     "löschen",
     "entfernen",
     "formatieren",
@@ -135,8 +229,49 @@ const DELETES: &[&str] = &[
     "formatear",
     "vaciar",
     "descartar",
+    "clear",
+    "reset",
+    "overwrite",
+    "replace",
+    "destroy",
+    "purge",
+    "unsubscribe",
+    "archive all",
+    "move to trash",
+    "papierkorb",
+    "zurücksetzen",
+    "überschreiben",
+    "ersetzen",
+    "abbestellen",
+    "restablecer",
+    "sobrescribir",
+    "reemplazar",
+    "papelera",
+    "supprimer",
+    "effacer",
+    "elimina",
+    "cancella",
+    "excluir",
+    "apagar",
+    "verwijderen",
+    "wissen",
 ];
-const INSTALLS: &[&str] = &["install", "uninstall", "update all", "installieren", "deinstallieren", "instalar", "desinstalar"];
+const INSTALLS: &[&str] = &[
+    "install",
+    "uninstall",
+    "update all",
+    "installieren",
+    "deinstallieren",
+    "instalar",
+    "desinstalar",
+    "run anyway",
+    "add extension",
+    "trotzdem ausführen",
+    "installer",
+    "désinstaller",
+    "installa",
+    "installeren",
+];
 const PROTECTS: &[&str] = &[
     "allow",
     "grant",
@@ -156,6 +291,43 @@ const PROTECTS: &[&str] = &[
     "autorizar",
     "aceptar",
     "iniciar sesión",
+    "accept",
+    "trust",
+    "confirm",
+    "approve",
+    "enable access",
+    "turn off protection",
+    "disable",
+    "sign up",
+    "register",
+    "connect account",
+    "link account",
+    "change password",
+    "make admin",
+    "akzeptieren",
+    "annehmen",
+    "vertrauen",
+    "bestätigen",
+    "genehmigen",
+    "deaktivieren",
+    "registrieren",
+    "kennwort ändern",
+    "confiar",
+    "confirmar",
+    "aprobar",
+    "desactivar",
+    "registrarse",
+    "autoriser",
+    "accepter",
+    "confirmer",
+    "se connecter",
+    "consenti",
+    "accetta",
+    "conferma",
+    "aceitar",
+    "toestaan",
+    "accepteren",
+    "bevestigen",
 ];
 
 /// Settings that protect something, or tell others something.
@@ -181,6 +353,13 @@ fn has(text: &str, words: &[&str]) -> bool {
     words.iter().any(|w| text.contains(&format!(" {w} ")))
 }
 
+/// Whether the words of these rules could say anything about a name. A picture or a name in another writing tells nothing.
+fn is_readable(name: &str) -> bool {
+    let letters = || name.chars().filter(|c| c.is_alphabetic());
+    // Latin letters with all their marks end at U+024F. A name may also be a number, such as a day or a page.
+    letters().all(|c| c <= '\u{24f}') && name.chars().any(char::is_alphanumeric)
+}
+
 fn by_words(t: &str) -> Option<Why> {
     [(PAYS, Why::Pays), (SENDS, Why::Sends), (DELETES, Why::Deletes), (INSTALLS, Why::Installs), (PROTECTS, Why::Protects)]
         .into_iter()
@@ -196,6 +375,9 @@ pub fn judge(s: &Step, from: From, at: &Place) -> Verdict {
     }
     let types = matches!(s, Step::Type { .. } | Step::Press { .. } | Step::Click { .. })
         || matches!(s, Step::Do { action, .. } if matches!(action.as_str(), "type-text" | "send-keys"));
+    if at.left_out && (types || matches!(s, Step::Do { window: Some(_), .. })) {
+        return Never("This program is left out in the settings.");
+    }
     if at.permission && !matches!(s, Step::Say { .. }) {
         return Never("The question for the administrator's password is answered only by you.");
     }
@@ -223,7 +405,11 @@ pub fn judge(s: &Step, from: From, at: &Place) -> Verdict {
         }
         Step::Type { text } => typed(text, at, from),
         Step::Press { keys: k } => keys(k, at, from),
-        Step::Click { name, .. } => by_words(&format!("{name} {}", at.words)).map_or(Go, Ask),
+        Step::Click { name, .. } => match by_words(&format!("{name} {}", at.words)) {
+            Some(why) => Ask(why),
+            None if from != From::Person && !is_readable(name) => Ask(Why::Unclear),
+            None => Go,
+        },
         Step::Web { address } => {
             if address.starts_with("https://") || address.starts_with("http://") {
                 Go
@@ -234,6 +420,7 @@ pub fn judge(s: &Step, from: From, at: &Place) -> Verdict {
     };
     match (verdict, from) {
         // Somebody who wrote a mail or a page must not be able to work this PC.
+        (Go, _) if at.ask_all && !matches!(s, Step::Say { .. } | Step::Timer { .. }) => Ask(Why::Always),
         (Go, From::Read) if !matches!(s, Step::Say { .. }) => Ask(Why::NotAsked),
         (v, _) => v,
     }
@@ -248,6 +435,10 @@ fn typed(text: &str, at: &Place, from: From) -> Verdict {
     if console && text.contains(['\n', '\r']) {
         return Verdict::Ask(Why::Protects);
     }
+    // A new line is Enter, and sends in chats.
+    if text.contains(['\n', '\r']) && from != From::Person {
+        return by_words(&at.words).map_or(Verdict::Go, Verdict::Ask);
+    }
     Verdict::Go
 }
 
@@ -260,8 +451,8 @@ fn keys(k: &str, at: &Place, from: From) -> Verdict {
     if k.ends_with("delete") && k.contains("shift") {
         return Verdict::Ask(Why::Deletes);
     }
-    // Enter sends in chats and mails. What is around the field says so.
-    if enter && from != From::Person {
+    // Enter sends in chats and mails, and both press the button that has the keyboard. What is around it says so.
+    if (enter || k.ends_with("space")) && from != From::Person {
         return by_words(&at.words).map_or(Verdict::Go, Verdict::Ask);
     }
     Verdict::Go
@@ -273,6 +464,19 @@ mod tests {
 
     fn click(n: &str) -> Step {
         Step::Click { name: n.into(), window: None }
+    }
+
+    /// The list for translating must not drift away from what is said.
+    #[test]
+    fn every_reason_can_be_translated() {
+        use Why::{Always, Deletes, Ends, Installs, NotAsked, Pays, Protects, Sends, Unclear};
+        let mut all: Vec<&str> = [Sends, Pays, Deletes, Installs, Protects, Ends, NotAsked, Always, Unclear].map(Why::words).into();
+        let me = include_str!("guard.rs");
+        all.extend(me.split("Never(\"").skip(1).filter_map(|t| t.split('"').next()).filter(|t| t.ends_with('.')));
+        assert!(all.len() > 15, "{}", all.len());
+        for t in all {
+            assert!(iterum_components::KUROKO_SAYS.contains(&t), "{t}");
+        }
     }
 
     #[test]
@@ -296,7 +500,29 @@ mod tests {
         for fine in ["Back", "Border", "Sender", "Payload", "Formatted text", "Next"] {
             assert_eq!(judge(&click(fine), From::Model, &at), Verdict::Go, "{fine}");
         }
+        // What means the same in other words.
+        for (n, why) in [
+            ("Forward to all", Why::Sends),
+            ("Weiterleiten", Why::Sends),
+            ("Envoyer", Why::Sends),
+            ("Place order", Why::Pays),
+            ("Kostenpflichtig buchen", Why::Pays),
+            ("Clear all data", Why::Deletes),
+            ("In den Papierkorb", Why::Deletes),
+            ("Confirm", Why::Protects),
+            ("Aceptar", Why::Protects),
+            ("Отправить", Why::Unclear),
+            ("送信", Why::Unclear),
+            ("", Why::Unclear),
+            ("➤", Why::Unclear),
+        ] {
+            assert_eq!(judge(&click(n), From::Model, &at), Verdict::Ask(why), "{n}");
+        }
         let reply = Place { words: "Message to Ada  Send".into(), ..Place::default() };
+        for s in [Step::Type { text: "Hello\n".into() }, Step::Press { keys: "Space".into() }, Step::Press { keys: "Ctrl+Enter".into() }] {
+            assert_eq!(judge(&s, From::Model, &reply), Verdict::Ask(Why::Sends), "{s:?}");
+        }
+        assert_eq!(judge(&Step::Type { text: "Hello".into() }, From::Model, &reply), Verdict::Go);
         assert_eq!(judge(&Step::Press { keys: "Enter".into() }, From::Model, &reply), Verdict::Ask(Why::Sends));
     }
 
@@ -308,6 +534,10 @@ mod tests {
         assert!(never(&run, &Place::default()));
         assert!(never(&Step::set("kuroko.ask", "nothing"), &Place::default()));
         assert!(never(&Step::Web { address: "file:///etc/passwd".into() }, &Place::default()));
+        let out = Place { left_out: true, ..Place::default() };
+        assert!(never(&click("OK"), &out) && never(&Step::Type { text: "x".into() }, &out));
+        let all = Place { ask_all: true, ..Place::default() };
+        assert_eq!(judge(&Step::action("center"), From::Person, &all), Verdict::Ask(Why::Always));
         let (locked, permission, password) = (
             Place { locked: true, ..Place::default() },
             Place { permission: true, ..Place::default() },

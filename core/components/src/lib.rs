@@ -14,6 +14,7 @@ mod clocks;
 pub mod codes;
 pub mod input;
 pub mod keys;
+mod kuroko;
 pub mod look;
 mod net;
 pub mod palette;
@@ -33,6 +34,7 @@ pub use apps::*;
 pub use clocks::*;
 pub use input::*;
 use iterum_schema::{Component, ComponentInfo};
+pub use kuroko::*;
 pub use look::*;
 pub use net::*;
 pub use parts::*;
@@ -92,6 +94,7 @@ pub fn all() -> Vec<&'static ComponentInfo> {
         Remote::info(),
         Backup::info(),
         Addons::info(),
+        Kuroko::info(),
         ScreenReader::info(),
         Keyboard::info(),
         Typing::info(),

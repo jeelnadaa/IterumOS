@@ -26,6 +26,8 @@ struct Peer {
     stream: UnixStream,
     unsent: Vec<u8>,
     subscribed: bool,
+    /// Wants to know when the person takes the mouse.
+    hand: bool,
     gone: bool,
 }
 
@@ -101,6 +103,18 @@ impl Ipc {
         self.peers.retain(|p| !p.borrow().gone);
     }
 
+    /// Tells who asked for it, once.
+    pub fn tell_hand(&mut self) {
+        let Ok(mut line) = serde_json::to_vec(&Reply::Hand) else { return };
+        line.push(b'\n');
+        for p in &self.peers {
+            let mut p = p.borrow_mut();
+            if std::mem::take(&mut p.hand) {
+                p.send(&line);
+            }
+        }
+    }
+
     /// True when the shell or another program listens.
     pub fn has_listeners(&self) -> bool {
         self.peers.iter().any(|p| p.borrow().subscribed)
@@ -111,7 +125,7 @@ impl State {
     fn add_peer(&mut self, stream: UnixStream) {
         let _ = stream.set_nonblocking(true);
         let Ok(copy) = stream.try_clone() else { return };
-        let peer = Rc::new(RefCell::new(Peer { stream, unsent: vec![], subscribed: false, gone: false }));
+        let peer = Rc::new(RefCell::new(Peer { stream, unsent: vec![], subscribed: false, hand: false, gone: false }));
         self.ipc.peers.push(peer.clone());
         let mut received = Vec::new();
         let _ = self.handle.insert_source(Generic::new(copy, Interest::READ, Mode::Level), move |_, stream, state| {
@@ -140,6 +154,11 @@ impl State {
                     Ok(Request::Subscribe) => {
                         peer.borrow_mut().subscribed = true;
                         Reply::State(state.snapshot_state())
+                    }
+                    Ok(Request::Hand { watch }) => {
+                        peer.borrow_mut().hand = watch;
+                        state.input.hand = watch.then_some(0.0);
+                        Reply::Ok
                     }
                     Ok(r) => state.answer(r),
                     Err(e) => Reply::Error(format!("This message can't be understood: {e}")),
@@ -259,6 +278,13 @@ impl State {
                 self.press_keys(&keys);
                 Reply::Ok
             }
+            Request::Click { window, x, y } => match self.click_in(window, (x, y).into()) {
+                Ok(()) => Reply::Ok,
+                Err(e) => Reply::Error(e.into()),
+            },
+            // Belongs to a connection, and is answered where that is known.
+            Request::Hand { .. } => Reply::Ok,
+
             Request::Under { x, y } => {
                 let p = (x, y).into();
                 let what = if self.lock.active {

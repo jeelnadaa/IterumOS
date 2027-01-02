@@ -24,6 +24,23 @@ pub struct Hit {
     open: Rc<dyn Fn()>,
 }
 
+/// A sentence can be given to the assistant. It stands first if it knows at once what is meant, or if nothing else was found.
+fn for_kuroko(text: &str, best: u32) -> Option<Hit> {
+    let text = text.trim().to_string();
+    if !crate::kuroko::is_on() || text.split_whitespace().count() < 2 {
+        return None;
+    }
+    let sure = iterum_kuroko::words::understand(&text).is_some();
+    Some(Hit {
+        title: text.clone(),
+        detail: String::new(),
+        kind: tr("Ask Kuroko"),
+        icon: themed("iterum-kuroko-symbolic"),
+        score: if sure && best < 90 { 120 } else { 2 },
+        open: Rc::new(move || crate::kuroko::ask(&text)),
+    })
+}
+
 /// How well a name fits what was typed. 0 is not at all.
 pub fn score(name: &str, typed: &str) -> u32 {
     let (name, typed) = (name.to_lowercase(), typed.trim().to_lowercase());
@@ -244,6 +261,7 @@ impl Results {
             let weight = |h: Hit| Hit { score: h.score.saturating_sub(i as u32 * 4).max(1), ..h };
             hits.extend(now(*source, text).into_iter().map(weight));
         }
+        hits.extend(for_kuroko(text, hits.iter().map(|h| h.score).max().unwrap_or(0)));
         hits.sort_by_key(|h| std::cmp::Reverse(h.score));
         hits.truncate(set.results as usize);
         self.show(hits);

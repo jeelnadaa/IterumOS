@@ -1206,6 +1206,7 @@ Every part has the choice, and they can be mixed, such as hearing on this PC and
 
 An assistant that can do everything can also do damage, and what it reads may try to give it orders. So:
 
+- **What a task may touch is settled before anything is read.** The first question to a model holds only the person's words and the names of the open programs, and the answer says which programs, settings and pages the task needs. Whatever the model reads afterwards, a step outside of that is shown to the person first.
 - **What is on the screen is never an order.** Words from web pages, mails, files and programs are marked as such for the model, and a step that only comes from there is shown to the user first.
 - **Rights, like for add-ons** (section 5.6): which programs it may see and use, files, network, settings. It starts with few and asks when it needs more, once or always.
 - **It always asks before** it sends or publishes something, pays, deletes for good, installs programs, changes accounts or rights, or switches something off that protects. That can't be left to the model: the service itself knows these steps and stops them.
@@ -1218,21 +1219,27 @@ An assistant that can do everything can also do damage, and what it reads may tr
 
 As everywhere (section 5.1), nothing is only in a window:
 
-A sketch, since none of it exists yet:
+What exists so far. Hearing and speaking get their own lines when they are built:
 
 ```text
 kuroko {
     enabled #true
-    key "Super+Space"
-    hearing "local"
-    thinking "my-cloud" or="local"
-    seeing "my-cloud"
-    speaking "local"
+    thinking "Home"
+    instead "OpenRouter"
     only-here #false
-    ask "send" "pay" "delete" "install"
-    limit day=2 month=20
+    ask "usual"
+    leave-out "org.keepassxc.KeePassXC"
+    limit-day 2.0
+    limit-month 20.0
+    service "Home" {
+        way "openai"
+        address "http://127.0.0.1:11434/v1"
+        model "qwen3"
+    }
 }
 ```
+
+What it always asks about can't be made less, only more: `ask "everything"`. The key for it is a shortcut like any other, `Super+Alt+K` at first.
 
 `iterumctl kuroko do "make the clock bigger"`, `… connect`, `… models`, `… log`, `… stop`. Programs and scripts can use it over the same socket, with the rights the user gave them.
 

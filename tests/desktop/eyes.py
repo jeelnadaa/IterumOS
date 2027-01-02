@@ -105,7 +105,7 @@ def main():
         except Exception:
             pass
         return {"role": node.get_role_name(), "name": node.get_name() or "", "path": path, "text": text, "description": node.get_description() or "", "focused": states.contains(S.FOCUSED),
-                "selected": states.contains(S.SELECTED), "checked": states.contains(S.CHECKED) or states.contains(S.PRESSED), **place}
+                "selected": states.contains(S.SELECTED), "enabled": states.contains(S.SENSITIVE), "checked": states.contains(S.CHECKED) or states.contains(S.PRESSED), **place}
 
     for line in sys.stdin:
         q = json.loads(line)
