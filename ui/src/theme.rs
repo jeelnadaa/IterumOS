@@ -39,6 +39,11 @@ fn contrast(a: [f32; 4], b: [f32; 4]) -> f32 {
     (a.max(b) + 0.05) / (a.min(b) + 0.05)
 }
 
+/// Light and dark of two colours as a ratio, as WCAG counts it.
+pub fn contrast_of(a: &str, b: &str) -> Option<f32> {
+    Some(contrast(parse_color(a)?, parse_color(b)?))
+}
+
 fn hex(c: [f32; 4]) -> String {
     format!("#{:02X}{:02X}{:02X}", (c[0] * 255.0).round() as u8, (c[1] * 255.0).round() as u8, (c[2] * 255.0).round() as u8)
 }
@@ -486,6 +491,7 @@ pub fn install(live: &Live) {
     windows.connect_items_changed(move |l, _, _, _| sign(l));
     update();
     crate::own_css::install(live);
+    crate::inside::install();
     let update = std::rc::Rc::new(update);
     let again = update.clone();
     std::mem::forget(live.on_change(move |_| again()));

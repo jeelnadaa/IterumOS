@@ -738,3 +738,65 @@ fn mistakes_in_css_are_named_and_the_rest_counts() {
     assert_eq!(c.get::<Taskbar>().label, "fine");
     assert!(c.write_css("Style", &s.0.join("other.css"), "").is_err() && c.write_css("Style", &s.0.join("user/theme.kdl"), "").is_err());
 }
+
+#[test]
+fn looks_are_kept_and_come_back() {
+    let s = Sandbox::new();
+    s.put("user/taskbar.kdl", "taskbar {\n    height 50 // mine\n}\nbind \"Super+Q\" action=\"close\"\n");
+    s.put("user/style.css", ".taskbar { color: red }");
+    let mut c = s.load();
+    assert!(c.looks().is_empty() && c.next_look().is_none());
+    c.keep_look("Evening").unwrap();
+    c.set("taskbar", "height", Some(Value::Int(60))).unwrap();
+    c.set("taskbar", "label", Some(text("x"))).unwrap();
+    c.set("theme", "base", Some(text("mac"))).unwrap();
+    s.put("user/style.css", ".taskbar { color: blue }");
+    let mut c = s.load();
+    c.keep_look("Day").unwrap();
+    assert_eq!(c.looks().into_iter().map(|(n, _)| n).collect::<Vec<_>>(), ["Day", "Evening"]);
+    assert_eq!(c.next_look().as_deref(), Some("Evening"));
+    let before = c.history().len();
+    c.use_look("Evening").unwrap();
+    let t: Taskbar = c.get();
+    assert_eq!((t.height, t.label.as_str(), c.get::<Theme>().base.as_str()), (50, "Start", "windows"));
+    assert_eq!(s.user("style.css"), ".taskbar { color: red }");
+    assert!(
+        s.user("taskbar.kdl").contains("// mine") && s.user("taskbar.kdl").contains("Super+Q"),
+        "the rest stays: {}",
+        s.user("taskbar.kdl")
+    );
+    assert_eq!(c.history().len(), before + 1, "it is one step");
+    c.undo().unwrap();
+    let t: Taskbar = c.get();
+    assert_eq!((t.height, s.user("style.css").as_str()), (60, ".taskbar { color: blue }"));
+    assert!(c.use_look("None").unwrap_err().to_string().contains("Day, Evening"));
+    for bad in ["", "../x", ".a", "a/b"] {
+        assert!(c.keep_look(bad).is_err() && c.use_look(bad).is_err() && c.forget_look(bad).is_err(), "{bad}");
+    }
+    c.forget_look("Day").unwrap();
+    assert_eq!(c.looks().len(), 1);
+}
+
+#[test]
+fn something_can_be_tried_out_without_touching_a_file() {
+    let s = Sandbox::new();
+    s.put("user/taskbar.kdl", "taskbar { height 50; }\n");
+    s.put("user/style.css", ".taskbar { --label: css }");
+    let mut c = s.load();
+    let now = |c: &Config| (c.get::<Taskbar>().height, c.get::<Taskbar>().position, c.get::<Taskbar>().label);
+    let change = |component: &str, key: &str, v: Value| Change { component: component.into(), key: key.into(), value: Some(v) };
+    c.preview(&[change("taskbar", "height", Value::Int(70)), change("taskbar", "label", text("x")), change("theme", "base", text("mac"))])
+        .unwrap();
+    assert_eq!(now(&c), (70, Side::Top, "x".into()), "another design brings its own, and even the CSS waits");
+    assert_eq!(now(&s.load()), (70, Side::Top, "x".into()), "every program sees it");
+    assert_eq!(c.origin("taskbar", "height"), Origin::Preview);
+    assert!(c.is_preview() && c.history().is_empty() && s.user("taskbar.kdl") == "taskbar { height 50; }\n");
+    c.end_preview();
+    assert_eq!((now(&c), c.origin("taskbar", "height")), ((50, Side::Bottom, "css".into()), Origin::User));
+    // Choosing it while it is shown.
+    c.preview(&[change("taskbar", "height", Value::Int(70))]).unwrap();
+    c.set("taskbar", "height", Some(Value::Int(70))).unwrap();
+    c.end_preview();
+    assert_eq!((c.get::<Taskbar>().height, c.history().len()), (70, 1));
+    assert!(c.preview(&[change("taskbar", "height", Value::Int(7000))]).is_err() && !c.is_preview());
+}

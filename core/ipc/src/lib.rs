@@ -32,6 +32,8 @@ pub enum Request {
     Spread { windows: Vec<Place>, dim: f64, blur: bool },
     /// How fast the desktop was since the last time this was asked.
     Speed,
+    /// Draws everything again and again for so long, to find out with [`Request::Speed`] what it costs.
+    Measure { ms: u32 },
     /// Tells the compositor what the pointer would hit. For tests and tools.
     Under { x: f64, y: f64 },
     /// Presses keys one after the other and lets go of them in the opposite order, as a keyboard would. For the

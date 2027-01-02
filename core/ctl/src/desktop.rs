@@ -87,6 +87,7 @@ pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
         },
         ("devices", ["test"]) => crate::pads::test(),
         ("devices", ["hold"]) => crate::pads::hold(),
+        ("speed", ["measure"]) => measure(as_json),
         ("speed", []) => match ask(&Request::Speed) {
             Ok(Reply::Speed(s)) if as_json => show(&s),
             Ok(Reply::Speed(s)) => {
@@ -137,6 +138,20 @@ pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
         }),
         _ => return None,
     })
+}
+
+/// What one picture costs with everything that is on the screen now.
+fn measure(as_json: bool) -> Result {
+    const MS: u32 = 600;
+    ask(&Request::Measure { ms: MS })?;
+    std::thread::sleep(std::time::Duration::from_millis(u64::from(MS) + 80));
+    let Reply::Speed(s) = ask(&Request::Speed)? else { return Err("The desktop gave an unexpected answer.".into()) };
+    if as_json {
+        return show(&s);
+    }
+    println!("{} ms for one picture, {} ms at worst", s.draw_ms, s.worst_ms);
+    println!("decoration: {}", s.effects);
+    Ok(())
 }
 
 fn act(action: &str, rest: &[&str]) -> Result {

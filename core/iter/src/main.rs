@@ -8,7 +8,8 @@ use iter::catalog::{self, Section};
 use iter::packages::{self, Package, Source};
 use iter::system::{Done, Root, as_root, is_root};
 use iter::{
-    camera, clean, custom, drivers, firewall, firmware, guest, language, limits, people, proxy, secure, share, snapshots, splash, update,
+    camera, clean, custom, drivers, firewall, firmware, guest, language, limits, people, proxy, read_ahead, secure, share, snapshots,
+    splash, start_over, update, usb,
 };
 
 const HELP: &str = "\
@@ -32,6 +33,8 @@ Going back
   snapshot [WHY]            keep the state of now
   rollback [NUMBER]         go back to one; without a number, to the newest
   forget NUMBER             delete one
+  start-over [--settings]   the system as it was on the first day. Everybody's files stay, programs you
+                            installed go; --settings also puts aside how the desktop was set up
 
 Your own version of a program
   edit NAME                 get its recipe, to change it
@@ -47,6 +50,7 @@ The system
   drivers install | remove  NVIDIA's own driver, for games; or back to the one of the kernel
   camera [on|off]           lets no program at all use a camera, or allows it again
   firmware [update]         new firmware for the PC and its devices, where the maker takes part
+  usb [on | off]            whether new USB devices wait while the screen is locked
   clean                     removes packages that are installed already, and unused parts of Flathub programs
   share                     folders and printers that other PCs can use
   share add FOLDER [NAME] [--write]
@@ -227,6 +231,7 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
                 let what = match d.advice {
                     drivers::Advice::Fine => String::new(),
                     drivers::Advice::Better => "  NVIDIA's own driver is faster. Get it with: iter drivers install".into(),
+                    drivers::Advice::Older => "  NVIDIA's last driver for it is faster. Get it with: iter drivers install".into(),
                     drivers::Advice::Old => "  NVIDIA doesn't make drivers for it any more.".into(),
                     drivers::Advice::Missing => "  Nothing drives it. An update may help.".into(),
                 };
@@ -253,6 +258,13 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
         ["firmware", "update"] if is_root() => {
             firmware::update(ask)?;
             println!("Done. Some of it is written when the PC starts the next time. Keep it plugged in then.");
+            Ok(())
+        }
+        // For a test, and for whoever wants to look at them first.
+        ["drivers", "older-packages"] => {
+            for f in drivers::older_packages()? {
+                println!("{}", f.display());
+            }
             Ok(())
         }
         ["drivers", what @ ("install" | "remove")] if is_root() => {
@@ -542,6 +554,34 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
             println!("Restart to go back to number {n}. Your own files stay as they are.");
             Ok(())
         }
+        ["usb"] => {
+            println!("{}", if usb::is_on(&root) { "on: new USB devices wait while the screen is locked" } else { "off" });
+            Ok(())
+        }
+        ["usb", on @ ("on" | "off")] if is_root() => usb::set(&root, *on == "on"),
+        ["usb", "arrived", name] if is_root() => usb::arrived(&root, name),
+        ["start-files", "remember"] if is_root() => read_ahead::remember(&root).map(|n| println!("{n} files")),
+        ["start-files", "read"] if is_root() => read_ahead::read(&root).map(|n| println!("{} MB", n >> 20)),
+        ["snapshot-first-day"] if is_root() => snapshots::keep_first_day(&root),
+        ["start-over", rest @ ..] if is_root() && matches!(rest, [] | ["--settings"]) => {
+            if ask {
+                println!(
+                    "The system becomes as it was on the first day. The files of everybody stay. Programs that were installed since then, and\nchanges to the system, go. The state of now is kept as an older state.\n\nWrite yes to do it:"
+                );
+                let mut answer = String::new();
+                std::io::stdin().read_line(&mut answer).map_err(|e| e.to_string())?;
+                if answer.trim() != "yes" {
+                    return Err("Nothing was changed.".into());
+                }
+            }
+            start_over::start_over(&root)?;
+            if rest == ["--settings"] {
+                let day = iter::system::run("date", &["+%Y-%m-%d"])?;
+                start_over::put_settings_aside(&people::homes(&root), day.trim())?;
+            }
+            println!("Restart to begin again. Then look for updates with: iter update");
+            Ok(())
+        }
         ["forget", n] if is_root() => {
             snapshots::delete(&root, n.parse().map_err(|_| "Give the number of a snapshot.")?)?;
             boot::write_menu(&root, &snapshots::list(&root), false)
@@ -585,7 +625,7 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
         }
         [
             "update" | "language" | "share" | "proxy" | "people" | "firewall" | "clean" | "drivers" | "camera" | "firmware" | "secure-boot"
-            | "channel" | "snapshot" | "rollback" | "forget" | "add-own" | "drop-own" | "hook",
+            | "channel" | "usb" | "snapshot" | "rollback" | "forget" | "start-over" | "add-own" | "drop-own" | "hook",
             ..,
         ] if !is_root() => again(words, ask),
         [other, ..] => Err(format!("iter doesn't know \"{other}\" with these words. See: iter help")),

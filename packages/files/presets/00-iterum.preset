@@ -18,6 +18,8 @@ enable systemd-resolved.service
 enable systemd-timesyncd.service
 # Says when a changed system started well, so it is kept.
 enable iterum-started-well.service
+enable iterum-read-ahead.service
+enable iterum-remember-start.timer
 enable iterum-check-updates.timer
 
 # NetworkManager looks after the network.

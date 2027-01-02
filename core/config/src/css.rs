@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use iterum_css::settings::{Settings, collect};
+use iterum_css::settings::{Settings, Titled, collect};
 use iterum_css::{Mistake, Sheet, Situation};
 use iterum_schema::Value;
 
@@ -45,6 +45,10 @@ pub struct Layer {
 pub(crate) struct Css {
     pub layers: Vec<Layer>,
     pub now: Situation,
+    /// Rules for windows by their title, and panels with or without glass.
+    pub titled: Vec<Titled>,
+    pub panels: Vec<(String, bool)>,
+    pub moves: Vec<iterum_css::moves::Move>,
     pub places: BTreeMap<(&'static str, &'static str), (Origin, PathBuf, usize)>,
 }
 
@@ -93,7 +97,7 @@ impl Config {
                 layers.push(Layer { origin: Origin::Css, sheet: all });
             }
         }
-        Css { layers, now, places: BTreeMap::new() }
+        Css { layers, now, ..Css::default() }
     }
 
     /// The settings that the CSS decides, by layer, and its mistakes.
@@ -126,6 +130,16 @@ impl Config {
     /// The sheets in use, the one that counts most last.
     pub fn sheets(&self) -> &[Layer] {
         &self.css.layers
+    }
+
+    /// What the CSS says about windows with a certain title, as rules for windows.
+    pub fn css_window_rules(&self) -> &[Titled] {
+        &self.css.titled
+    }
+
+    /// Panels that the CSS gives glass, or takes it from.
+    pub fn css_panels(&self) -> &[(String, bool)] {
+        &self.css.panels
     }
 
     /// What `@media` was asked with.

@@ -910,6 +910,8 @@ It is measured in a virtual machine made this weak on purpose: two cores held at
 
 **Packages:** builds for newer processors (x86-64-v3) for packages where it measurably helps, with standard builds for older ones. Link-time and profile-guided optimization go to heavy packages first.
 
+**Start:** once a login went well, the system remembers which files the desktop needed. At the next start they are read while the system still starts, when the disk has little to do.
+
 **Background:** services start only when needed. File indexing pauses on battery and under load.
 
 ### Keeping it fast
@@ -989,7 +991,7 @@ It is measured in a virtual machine made this weak on purpose: two cores held at
 |---|---|
 | AMD and Intel graphics | Built in, through Mesa |
 | NVIDIA GTX 16, RTX 20 and newer | Current driver with open kernel modules, installed with one click (`iter drivers install`). It needs 350 MB, which would make the install image too large. Until then the driver of the kernel shows the desktop |
-| NVIDIA GTX 900 and 10 series | Older 580 driver. NVIDIA's 590 driver dropped them and Arch moved the old one to the AUR, so **we build, sign and host it ourselves**. |
+| NVIDIA GTX 900 and 10 series | Older 580 driver. NVIDIA's 590 driver dropped them and Arch moved the old one to the AUR, so `iter drivers install` builds it on the PC itself, in the sandbox, from exactly the recipe we tried out, with a checksum for everything in it. It takes some minutes and about 1 GB. Hosting finished packages comes with our own package server. |
 | Older NVIDIA | Basic open driver; limited gaming performance |
 | Wi-Fi and Bluetooth | Firmware included; extra drivers on the image for chips that need them |
 | Printers and scanners | Driverless printing; vendor drivers in the Store |
@@ -1107,7 +1109,7 @@ People change their OS when staying becomes painful and moving feels safe. Most 
 
 **The idea.** You say or type what you want, and the PC does it while you watch: "Put these three photos into a mail to Ada", "Why is the fan so loud?", "Make the clock bigger". You can talk over it, change your mind in the middle and take the mouse at any moment.
 
-**The measure is OpenAI's Skydive,** which came out on 14 December 2026. What is known of it comes from the press, not from tests of ours: it controls the computer by voice and by what it sees, is said to be 17 times faster than OpenAI's voice feature before it, and to click up to 300 times a minute in its fastest mode. It needs a paid plan, runs only with OpenAI's models, and works from the outside on systems that weren't made for it. We want to be at least as good at the same tasks, and faster in everything that isn't the model. "Skydive" is OpenAI's name. Ours needs one of its own; until then it is called *the assistant*.
+**The measure is OpenAI's Skydive,** which came out on 14 December 2026. What is known of it comes from the press, not from tests of ours: it controls the computer by voice and by what it sees, is said to be 17 times faster than OpenAI's voice feature before it, and to click up to 300 times a minute in its fastest mode. It needs a paid plan, runs only with OpenAI's models, and works from the outside on systems that weren't made for it. We want to be at least as good at the same tasks, and faster in everything that isn't the model. "Skydive" is OpenAI's name, and ours has its own.
 
 **What we can do better, because the whole system is ours:**
 
@@ -1249,7 +1251,7 @@ Steps A and B are task 3.9, C and D are 3.10, E and F are 5.10. Nothing of it is
 
 **Comes before it:** everything by command (5.1), names for every control (5.2), hidden desktops, the microphone sign, the password store and add-on rights. So it is built after these.
 
-**Open questions:** its name; which open models are good enough at that time and have a licence that fits; whether a service may be set up in advance, or the user always chooses; which providers allow signing in from other programs, which has to be read in their terms when it is built.
+**Open questions:** which open models are good enough at that time and have a licence that fits; whether a service may be set up in advance, or the user always chooses; which providers allow signing in from other programs, which has to be read in their terms when it is built.
 
 ## 15. Code layout and testing
 

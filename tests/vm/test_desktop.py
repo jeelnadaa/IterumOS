@@ -280,9 +280,19 @@ def locking(vm, d, out):
     check(locked(), "when the lock screen crashes the PC stays locked")
     check(wait(lambda: vm.run("pgrep -x iterum-lock", check=False)[1].strip() not in ("", old), 8), "and a new one starts")
     check(wait(takes_letters, 20), "which takes letters")
+    # Somebody plugs in a stick while the owner is away. This is the real kernel with the real udev.
+    drives = lambda: vm.run("lsblk -dnro NAME,TRAN").split()  # noqa: E731
+    Path(out / "away.img").write_bytes(b"\0" * (8 << 20))
+    vm.plug_in(out / "away.img", "away")
+    check(wait(lambda: vm.run("ls /run/iterum/usb-waiting", check=False)[1].strip(), 8), "a USB stick that is plugged in now has to wait", vm.run("journalctl -b -u 'iterum-usb@*' --no-pager | tail -5", check=False)[1])
+    time.sleep(3)
+    check("usb" not in drives(), "and isn't used", drives())
+    vm.screenshot(out / "locked-usb.png")
     d.xdo("type", "correct-horse")
     d.keys("Return")
     check(wait(lambda: not locked(), 8), "the right password unlocks")
+    check(wait(lambda: "usb" in drives(), 8), "and then the stick is there", drives())
+    vm.pull_out("away")
     check(d.window(w), "and the window is still there")
 
     d.configure("power { lock-after 1; screen-off-after 0; sleep-after 0; sleep-after-battery 0; }\n")

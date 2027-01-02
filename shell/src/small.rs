@@ -142,6 +142,8 @@ impl Small {
             Action::DisplayMode => self.screens(),
             Action::Customize => crate::edit::toggle(&d.to),
             Action::Shortcuts => crate::cheat::toggle(),
+            Action::NextLook => next_look(),
+            Action::LookInside => crate::inside::toggle(),
             Action::PlainLook => crate::safe::css_is_off(),
             Action::TypeText => type_text(&d.to),
             Action::Tour => crate::tour::start(),
@@ -960,4 +962,22 @@ pub fn log_out() {
     let mut c = iterum_ui::alone::command("loginctl");
     c.args(["terminate-session", &std::env::var("XDG_SESSION_ID").unwrap_or_default()]);
     apps::spawn(c);
+}
+
+/// Goes through the looks that the user kept.
+fn next_look() {
+    let live = &shell().live;
+    let Some(name) = live.with(iterum_config::Config::next_look) else {
+        shell().notes.say(
+            "dialog-information",
+            &tr("You have kept no look yet"),
+            &tr("Settings, Look, My looks keeps the one you see now."),
+            &[],
+            |_| {},
+        );
+        return;
+    };
+    if let Err(e) = live.change(|c| c.use_look(&name)) {
+        eprintln!("The look {name} can't be used: {e}");
+    }
 }

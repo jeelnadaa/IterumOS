@@ -198,6 +198,12 @@ impl State {
                     .collect(),
             ),
             Request::Speed => Reply::Speed(iterum_ipc::Speed { effects: self.effects().as_str().into(), ..self.speeds.take() }),
+            Request::Measure { ms } => {
+                self.drawing.measure_until = Some(self.now() + std::time::Duration::from_millis(u64::from(ms.min(3000))));
+                let _ = self.speeds.take();
+                self.redraw_all();
+                Reply::Ok
+            }
             Request::Panels => {
                 let keys = self.seat.get_keyboard().and_then(|k| k.current_focus());
                 Reply::Panels(

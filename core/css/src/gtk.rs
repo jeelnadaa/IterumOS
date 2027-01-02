@@ -21,10 +21,29 @@ pub struct Extra {
     pub important: bool,
 }
 
+/// One property with its place in the file, to tell why something looks as it does.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Placed {
+    /// In the words of GTK.
+    pub selector: String,
+    pub weight: (u32, u32, u32),
+    pub important: bool,
+    pub name: String,
+    /// As it was written.
+    pub value: String,
+    pub file: std::path::PathBuf,
+    pub line: usize,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Written {
     pub css: String,
     pub extra: Vec<Extra>,
+    pub placed: Vec<Placed>,
+    /// Classes for the how many-eth child something is: what is between the brackets, and the class.
+    pub counted: Vec<(String, String)>,
+    /// Classes for windows by their title: the pattern with stars, and the class that stands for it in the sheet.
+    pub titles: Vec<(String, String)>,
     pub mistakes: Vec<Mistake>,
 }
 
@@ -266,6 +285,7 @@ pub fn write(sheet: &Sheet, now: Situation, app: Option<&str>, theme: &dyn Fn(&s
         }
         let mut selectors = vec![];
         for s in &rule.selectors {
+            let s = &counted(&by_title(s, &mut out.titles), &mut out.counted);
             match selector(s, app) {
                 Ok(list) => selectors.extend(list.into_iter().map(|g| (g, select::weight(s)))),
                 Err(Some((why, hint))) => {
@@ -277,6 +297,17 @@ pub fn write(sheet: &Sheet, now: Situation, app: Option<&str>, theme: &dyn Fn(&s
         }
         if !holds || selectors.is_empty() || lines.is_empty() {
             continue;
+        }
+        for (g, weight) in &selectors {
+            out.placed.extend(rule.declarations.iter().filter(|d| !d.name.starts_with("--")).map(|d| Placed {
+                selector: g.clone(),
+                weight: *weight,
+                important: d.important,
+                name: d.name.clone(),
+                value: d.value.clone(),
+                file: rule.file.clone(),
+                line: d.line,
+            }));
         }
         let plain: Vec<String> = lines
             .iter()
@@ -303,15 +334,139 @@ pub fn write(sheet: &Sheet, now: Situation, app: Option<&str>, theme: &dyn Fn(&s
     for k in &sheet.keyframes {
         let body = value::resolve(&k.body, now.dark, &variable).unwrap_or_else(|| k.body.clone());
         let body = body.replace('\u{1}', "var(--").replace('\u{2}', ", ").replace('\u{3}', ")");
-        out.css.push_str(&format!("@keyframes {} {{ {body} }}\n", k.name));
+        // Every rule is one line. Others go through them line by line.
+        out.css.push_str(&format!("@keyframes {} {{ {} }}\n", k.name, body.split_whitespace().collect::<Vec<_>>().join(" ")));
     }
     let mut seen = std::collections::BTreeSet::new();
     out.mistakes.retain(|m| seen.insert((m.file.clone(), m.line, m.message.clone())));
     out
 }
 
+/// GTK can't ask for the title of a window. So such a window gets a class, and the rule asks for that.
+fn by_title(selector: &str, titles: &mut Vec<(String, String)>) -> String {
+    let mut all = select::parts(selector);
+    for c in all.iter_mut().map(|(_, c)| c).filter(|c| c.kind == "window") {
+        let found = c.states.iter().enumerate().find_map(|(i, s)| Some((i, crate::settings::title_pattern(s)?)));
+        let Some((i, pattern)) = found else { continue };
+        c.states.remove(i);
+        let class = match titles.iter().find(|(p, _)| *p == pattern) {
+            Some((_, class)) => class.clone(),
+            None => {
+                let class = format!("it-title-{}", titles.len() + 1);
+                titles.push((pattern, class.clone()));
+                class
+            }
+        };
+        // In front there may be the name of a program, and that has to stay the first.
+        c.classes.push(class);
+    }
+    select::join(&all)
+}
+
+/// GTK counts only what can be seen. When one piece is hidden, every other one would get another number, and the rule for
+/// the second would mean the third. So the layer for widgets does the counting, with what was hidden, and gives a class.
+fn counted(selector: &str, all: &mut Vec<(String, String)>) -> String {
+    let mut parts = select::parts(selector);
+    for c in parts.iter_mut().map(|(_, c)| c) {
+        let mut classes = vec![];
+        c.states.retain(|s| {
+            let Some(which) = s.strip_prefix(":nth-child(").and_then(|s| s.strip_suffix(')')) else { return true };
+            let class = match all.iter().find(|(w, _)| w == which) {
+                Some((_, class)) => class.clone(),
+                None => {
+                    let class = format!("it-nth-{}", all.len() + 1);
+                    all.push((which.to_string(), class.clone()));
+                    class
+                }
+            };
+            classes.push(class);
+            false
+        });
+        c.classes.extend(classes);
+    }
+    select::join(&parts)
+}
+
+/// The same for GTK 3, which knows less: colours only in the old way, and no variables.
+pub fn old(css: &str) -> String {
+    let mut out = String::new();
+    for l in css.lines() {
+        let Some((names, rest)) = l.split_once(" {").filter(|_| !l.starts_with('@')) else { continue };
+        let lines: Vec<String> = value::split(rest.trim().trim_end_matches('}'), ';')
+            .iter()
+            .filter_map(|d| d.split_once(": "))
+            .filter(|(n, v)| {
+                !(n.starts_with("--")
+                    || v.contains("var(")
+                    || matches!(*n, "transform" | "line-height" | "filter" | "text-transform" | "border-spacing"))
+            })
+            .map(|(n, v)| format!("{n}: {};", old_colors(v)))
+            .collect();
+        if !lines.is_empty() {
+            // Some parts are one level deeper there, so one is found wherever it is.
+            out.push_str(&format!("{} {{ {} }}\n", names.replace(" > ", " "), lines.join(" ")));
+        }
+    }
+    out
+}
+
+fn old_colors(text: &str) -> String {
+    let word = |w: &String| {
+        let plain = w.strip_suffix(',').unwrap_or(w);
+        let tail = &w[plain.len()..];
+        if let Ok(c) = csscolorparser::parse(plain)
+            && (plain.contains('(') || plain.starts_with('#'))
+        {
+            let [r, g, b, a] = c.to_rgba8();
+            return format!("rgba({r}, {g}, {b}, {}){tail}", (f64::from(a) / 255.0 * 1000.0).round() / 1000.0);
+        }
+        match plain.split_once('(') {
+            Some((f, inside)) if f.ends_with("gradient") => {
+                let parts: Vec<String> = value::split(inside.trim_end_matches(')'), ',').iter().map(|p| old_colors(p)).collect();
+                format!("{f}({}){tail}", parts.join(", "))
+            }
+            _ => w.clone(),
+        }
+    };
+    value::split(text, ' ').iter().map(word).collect::<Vec<_>>().join(" ")
+}
+
+/// What is said about one name as it is, without any state or place. For Qt, which has parts but no rules.
+pub fn plain(
+    sheet: &Sheet,
+    now: Situation,
+    app: Option<&str>,
+    name: &str,
+    theme: &dyn Fn(&str) -> Option<String>,
+) -> Vec<(String, String)> {
+    let vars = sheet.variables(now);
+    let variable = |n: &str| theme(n).or_else(|| vars.iter().find(|(k, _)| k == n).map(|(_, v)| v.clone()));
+    let mut out: Vec<(String, String)> = vec![];
+    for r in sheet.now(now) {
+        let fits = r.selectors.iter().any(|s| {
+            let mut all = select::parts(s);
+            let (program, whole) = take_program(&mut all);
+            let other = program.is_some_and(|p| !app.is_some_and(|a| is_program(&p, a)));
+            !other && !whole && matches!(all.as_slice(), [(_, c)] if c.text() == name)
+        });
+        for d in r.declarations.iter().filter(|_| fits) {
+            if let Some(v) = value::resolve(&d.value, now.dark, &variable) {
+                out.retain(|(n, _)| *n != d.name);
+                out.push((d.name.clone(), v));
+            }
+        }
+    }
+    out
+}
+
 /// Whether the compositor has this, so it is no matter for GTK.
 fn frames(rule: &Rule, name: &str, text: &str) -> bool {
+    if name == "backdrop-filter" && rule.selectors.iter().all(|s| names::panel(s).is_some()) {
+        return true;
+    }
+    if matches!(name, "animation" | "transition") && rule.selectors.iter().all(|s| crate::moves::is_ours(s, text)) {
+        return true;
+    }
     let all_frames = |s: &String| {
         let mut parts = select::parts(s);
         let (app, whole) = take_program(&mut parts);
@@ -350,7 +505,7 @@ fn property(name: &str, text: &str, rule: &Rule) -> Result<(String, String, bool
             None if matches!(name, "position" | "float" | "top" | "left" | "right" | "bottom" | "z-index") => {
                 "Parts of the desktop are placed with their settings, such as --side and --items, and with order and align-self.".into()
             }
-            None if name == "backdrop-filter" => "It is there for window, and counts for the panels too.".into(),
+            None if name == "backdrop-filter" => "It is there for window, and for panels such as .taskbar and .start-menu.".into(),
             None => String::new(),
         };
         return Err((format!("\"{name}\" isn't known here."), hint));
@@ -648,6 +803,45 @@ mod tests {
             good(".dock { --m: 4px; .app { margin: var(--m) } }"),
             ".dock { --m: 4px; } | .dock button.it-app { margin: var(--m); }"
         );
+    }
+
+    #[test]
+    fn a_window_by_its_title() {
+        let w = run(
+            "window[title*=\"Bills\"] button { color: red } window.iterum-files[title=\"Bin\"] { color: red } window[title*=\"Bills\"]:hover { color: blue }",
+            Some("org.iterum.Files"),
+        );
+        assert_eq!(w.mistakes, []);
+        assert_eq!(w.titles, [("*Bills*".to_string(), "it-title-1".to_string()), ("Bin".into(), "it-title-2".into())]);
+        assert!(w.css.contains(".it-title-1:not(.bare):not(.lock) button { color: red; }") && w.css.contains(".it-title-2"), "{}", w.css);
+    }
+
+    #[test]
+    fn children_are_counted_by_our_own_layer() {
+        let w = run(".taskbar > button:nth-child(2):hover { color: red } .dock button:nth-child(2) { display: none }", None);
+        assert_eq!(w.css, ".bar > button.it-nth-1:hover { color: red; }\n");
+        assert_eq!((w.extra[0].selector.as_str(), w.counted), (".dock button.it-nth-1", vec![("2".to_string(), "it-nth-1".to_string())]));
+    }
+
+    #[test]
+    fn older_gtk_gets_what_it_knows() {
+        assert_eq!(
+            old(
+                "a > b { color: #FF000080; transform: scale(2); background: linear-gradient(90deg, rgb(0 0 255 / 50%), red 20%); }\nc { --x: 1; color: var(--x); }\n@keyframes a { }"
+            ),
+            "a b { color: rgba(255, 0, 0, 0.502); background: linear-gradient(90deg, rgba(0, 0, 255, 0.502), red 20%); }\n"
+        );
+    }
+
+    #[test]
+    fn what_is_said_about_one_name() {
+        let s = crate::parse(
+            Path::new("s.css"),
+            ":root { --c: blue } button { color: var(--c); padding: 3px } button:hover { color: red } .a button { color: red } app.vlc button { padding: 9px }",
+        );
+        let of = |app| plain(&s, Situation::default(), app, "button", &|_| None);
+        assert_eq!(of(None), [("color".to_string(), "blue".to_string()), ("padding".into(), "3px".into())]);
+        assert_eq!(of(Some("org.videolan.vlc"))[1].1, "9px");
     }
 
     #[test]

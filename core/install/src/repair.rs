@@ -100,6 +100,12 @@ impl<'a> Open<'a> {
         self.w.inside(&args, "")
     }
 
+    /// As on the first day, with everybody's files.
+    pub fn start_over(&mut self) -> Done<String> {
+        self.w.stage("Starting over", 20);
+        self.w.inside(&["iter", "start-over", "--yes"], "")
+    }
+
     /// A console inside, for those who know what to do.
     pub fn console(&mut self) -> Done {
         Command::new("arch-chroot").args([TARGET, "bash", "-l"]).status().map(drop).map_err(|e| e.to_string())

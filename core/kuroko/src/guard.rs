@@ -1,0 +1,351 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! What Kuroko may do (SPEC section 14, "Safe, and nobody's business").
+//!
+//! The rules are here and not in what a model is told: a model can be talked into something, and this can't.
+
+use iterum_components::Action;
+use iterum_schema::Choice;
+
+use crate::step::Step;
+
+/// Where a step comes from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum From {
+    /// A person said or typed it, in words that are known without a model.
+    Person,
+    /// A model made it out of what a person asked for.
+    Model,
+    /// A model made it while it was reading something from the screen, a page or a file. Somebody else may have written that.
+    Read,
+}
+
+/// Why something is asked about first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Why {
+    /// It goes to somebody, or can be seen by others.
+    Sends,
+    Pays,
+    /// It is gone for good.
+    Deletes,
+    Installs,
+    /// Accounts, rights and what protects the PC.
+    Protects,
+    /// Unsaved work may be lost.
+    Ends,
+    /// It was only read somewhere, and nobody asked for it.
+    NotAsked,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Verdict {
+    Go,
+    Ask(Why),
+    /// Never, whoever says so. With the reason for the person.
+    Never(&'static str),
+}
+
+/// What is known about where a step would land.
+#[derive(Clone, Debug, Default)]
+pub struct Place {
+    /// The screen is locked, or a login is shown.
+    pub locked: bool,
+    /// The window for the administrator's password is open.
+    pub permission: bool,
+    /// The field with the keyboard is one for passwords.
+    pub password: bool,
+    /// The program of the window, by its id.
+    pub app: String,
+    /// Words on and around what is pressed, such as "Send" or "Delete forever".
+    pub words: String,
+}
+
+/// Programs in which pressing keys means giving commands.
+const CONSOLES: &[&str] = &[
+    "org.iterum.terminal",
+    "foot",
+    "kitty",
+    "alacritty",
+    "org.gnome.ptyxis",
+    "org.kde.konsole",
+    "xterm",
+    "org.wezfurlong.wezterm",
+    "com.mitchellh.ghostty",
+];
+
+/// Words on buttons after which there is no way back, in the languages of the desktop.
+const SENDS: &[&str] = &[
+    "send",
+    "submit",
+    "post",
+    "publish",
+    "share",
+    "reply",
+    "tweet",
+    "senden",
+    "absenden",
+    "abschicken",
+    "veröffentlichen",
+    "posten",
+    "teilen",
+    "antworten",
+    "enviar",
+    "publicar",
+    "compartir",
+    "responder",
+];
+const PAYS: &[&str] = &[
+    "pay",
+    "buy",
+    "order",
+    "purchase",
+    "checkout",
+    "subscribe",
+    "donate",
+    "transfer",
+    "bezahlen",
+    "kaufen",
+    "bestellen",
+    "zahlungspflichtig",
+    "abonnieren",
+    "spenden",
+    "überweisen",
+    "pagar",
+    "comprar",
+    "pedir",
+    "suscribirse",
+    "donar",
+    "transferir",
+];
+const DELETES: &[&str] = &[
+    "delete",
+    "erase",
+    "remove",
+    "format",
+    "empty trash",
+    "discard",
+    "wipe",
+    "löschen",
+    "entfernen",
+    "formatieren",
+    "leeren",
+    "verwerfen",
+    "eliminar",
+    "borrar",
+    "formatear",
+    "vaciar",
+    "descartar",
+];
+const INSTALLS: &[&str] = &["install", "uninstall", "update all", "installieren", "deinstallieren", "instalar", "desinstalar"];
+const PROTECTS: &[&str] = &[
+    "allow",
+    "grant",
+    "authorize",
+    "authorise",
+    "permit",
+    "accept all",
+    "agree",
+    "sign in",
+    "log in",
+    "erlauben",
+    "zulassen",
+    "zustimmen",
+    "anmelden",
+    "autorisieren",
+    "permitir",
+    "autorizar",
+    "aceptar",
+    "iniciar sesión",
+];
+
+/// Settings that protect something, or tell others something.
+const GUARDED: &[&str] = &[
+    "remote",
+    "proxy",
+    "addons",
+    "devices",
+    "backup",
+    "drives",
+    "bluetooth",
+    "kuroko",
+    "automation",
+    "shortcuts",
+    "gestures",
+    "hot-corners",
+];
+
+/// Whole words only: "order" isn't in "border".
+fn has(text: &str, words: &[&str]) -> bool {
+    let text: String = text.to_lowercase().chars().map(|c| if c.is_alphanumeric() { c } else { ' ' }).collect();
+    let text = format!(" {} ", text.split_whitespace().collect::<Vec<_>>().join(" "));
+    words.iter().any(|w| text.contains(&format!(" {w} ")))
+}
+
+fn by_words(t: &str) -> Option<Why> {
+    [(PAYS, Why::Pays), (SENDS, Why::Sends), (DELETES, Why::Deletes), (INSTALLS, Why::Installs), (PROTECTS, Why::Protects)]
+        .into_iter()
+        .find(|(w, _)| has(t, w))
+        .map(|(_, why)| why)
+}
+
+/// Decides about one step. What comes out of reading needs a person for everything that changes something.
+pub fn judge(s: &Step, from: From, at: &Place) -> Verdict {
+    use Verdict::{Ask, Go, Never};
+    if at.locked && !matches!(s, Step::Say { .. } | Step::Timer { .. } | Step::Volume { .. } | Step::Brightness { .. }) {
+        return Never("The PC is locked.");
+    }
+    let types = matches!(s, Step::Type { .. } | Step::Press { .. } | Step::Click { .. })
+        || matches!(s, Step::Do { action, .. } if matches!(action.as_str(), "type-text" | "send-keys"));
+    if at.permission && !matches!(s, Step::Say { .. }) {
+        return Never("The question for the administrator's password is answered only by you.");
+    }
+    if at.password && types {
+        return Never("Passwords are typed only by you.");
+    }
+    let verdict = match s {
+        Step::Say { .. } | Step::Volume { .. } | Step::Brightness { .. } | Step::Undo | Step::Timer { .. } => Go,
+        Step::Do { action, to, .. } => match Action::parse(action) {
+            None => Never("There is no such action."),
+            // A command can do everything, so nothing could be promised any more.
+            Some(Action::Run) => Never("Commands are started only by you."),
+            Some(Action::LogOut | Action::ForceQuit | Action::QuitApp) => Ask(Why::Ends),
+            Some(Action::TypeText) => typed(to, at, from),
+            Some(Action::SendKeys) => keys(to, at, from),
+            Some(_) => Go,
+        },
+        Step::Set { setting, .. } | Step::Change { setting, .. } => {
+            let part = setting.split('.').next().unwrap_or_default();
+            match part {
+                "kuroko" => Never("My own rights are changed only by you."),
+                p if GUARDED.contains(&p) => Ask(Why::Protects),
+                _ => Go,
+            }
+        }
+        Step::Type { text } => typed(text, at, from),
+        Step::Press { keys: k } => keys(k, at, from),
+        Step::Click { name, .. } => by_words(&format!("{name} {}", at.words)).map_or(Go, Ask),
+        Step::Web { address } => {
+            if address.starts_with("https://") || address.starts_with("http://") {
+                Go
+            } else {
+                Never("That isn't the address of a page.")
+            }
+        }
+    };
+    match (verdict, from) {
+        // Somebody who wrote a mail or a page must not be able to work this PC.
+        (Go, From::Read) if !matches!(s, Step::Say { .. }) => Ask(Why::NotAsked),
+        (v, _) => v,
+    }
+}
+
+fn typed(text: &str, at: &Place, from: From) -> Verdict {
+    let console = CONSOLES.contains(&at.app.to_lowercase().as_str());
+    // A person who says "type ls" into a terminal sees what stands there. A model's command is asked about.
+    if console && from != From::Person {
+        return Verdict::Ask(Why::Protects);
+    }
+    if console && text.contains(['\n', '\r']) {
+        return Verdict::Ask(Why::Protects);
+    }
+    Verdict::Go
+}
+
+fn keys(k: &str, at: &Place, from: From) -> Verdict {
+    let k = k.to_lowercase().replace(' ', "");
+    let enter = k.ends_with("enter") || k.ends_with("return");
+    if enter && CONSOLES.contains(&at.app.to_lowercase().as_str()) && from != From::Person {
+        return Verdict::Ask(Why::Protects);
+    }
+    if k.ends_with("delete") && k.contains("shift") {
+        return Verdict::Ask(Why::Deletes);
+    }
+    // Enter sends in chats and mails. What is around the field says so.
+    if enter && from != From::Person {
+        return by_words(&at.words).map_or(Verdict::Go, Verdict::Ask);
+    }
+    Verdict::Go
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn click(n: &str) -> Step {
+        Step::Click { name: n.into(), window: None }
+    }
+
+    #[test]
+    fn it_always_asks() {
+        let at = Place::default();
+        for (s, why) in [
+            (click("Send"), Why::Sends),
+            (click("Jetzt kaufen"), Why::Pays),
+            (click("Delete forever"), Why::Deletes),
+            (click("Instalar"), Why::Installs),
+            (click("Allow access"), Why::Protects),
+            (Step::action("log-out"), Why::Ends),
+            (Step::action("force-quit"), Why::Ends),
+            (Step::set("remote.enabled", "on"), Why::Protects),
+            (Step::Press { keys: "Shift+Delete".into() }, Why::Deletes),
+        ] {
+            assert_eq!(judge(&s, From::Model, &at), Verdict::Ask(why), "{s:?}");
+            // A person who says "click on send" has decided it, but what was pressed may be something else than they think.
+            assert_eq!(judge(&s, From::Person, &at), Verdict::Ask(why), "{s:?}");
+        }
+        for fine in ["Back", "Border", "Sender", "Payload", "Formatted text", "Next"] {
+            assert_eq!(judge(&click(fine), From::Model, &at), Verdict::Go, "{fine}");
+        }
+        let reply = Place { words: "Message to Ada  Send".into(), ..Place::default() };
+        assert_eq!(judge(&Step::Press { keys: "Enter".into() }, From::Model, &reply), Verdict::Ask(Why::Sends));
+    }
+
+    #[test]
+    fn it_never_does_these() {
+        let never =
+            |s: &Step, at: &Place| [From::Person, From::Model, From::Read].iter().all(|f| matches!(judge(s, *f, at), Verdict::Never(_)));
+        let run = Step::Do { action: "run".into(), to: "rm -rf ~".into(), app: String::new(), window: None };
+        assert!(never(&run, &Place::default()));
+        assert!(never(&Step::set("kuroko.ask", "nothing"), &Place::default()));
+        assert!(never(&Step::Web { address: "file:///etc/passwd".into() }, &Place::default()));
+        let (locked, permission, password) = (
+            Place { locked: true, ..Place::default() },
+            Place { permission: true, ..Place::default() },
+            Place { password: true, ..Place::default() },
+        );
+        for s in [
+            click("OK"),
+            Step::Type { text: "x".into() },
+            Step::action("close"),
+            Step::to("type-text", "x"),
+            Step::to("send-keys", "Enter"),
+        ] {
+            assert!(never(&s, &locked) && never(&s, &permission), "{s:?}");
+        }
+        assert!(never(&Step::Type { text: "hunter2".into() }, &password) && never(&Step::to("type-text", "hunter2"), &password));
+        assert_eq!(judge(&Step::Volume { percent: 20 }, From::Person, &locked), Verdict::Go);
+    }
+
+    #[test]
+    fn what_was_only_read_is_no_order() {
+        for s in [
+            Step::action("close"),
+            Step::open("firefox"),
+            Step::set("theme.scheme", "dark"),
+            click("Next"),
+            Step::Type { text: "x".into() },
+            Step::Web { address: "https://example.org".into() },
+        ] {
+            assert_eq!(judge(&s, From::Read, &Place::default()), Verdict::Ask(Why::NotAsked), "{s:?}");
+        }
+        assert_eq!(judge(&Step::Say { text: "It says …".into() }, From::Read, &Place::default()), Verdict::Go);
+    }
+
+    #[test]
+    fn a_console_is_no_place_for_a_model() {
+        let at = Place { app: "org.iterum.Terminal".into(), ..Place::default() };
+        assert_eq!(judge(&Step::Type { text: "ls".into() }, From::Model, &at), Verdict::Ask(Why::Protects));
+        assert_eq!(judge(&Step::Type { text: "ls".into() }, From::Person, &at), Verdict::Go);
+        assert_eq!(judge(&Step::Type { text: "ls\n".into() }, From::Person, &at), Verdict::Ask(Why::Protects));
+    }
+}

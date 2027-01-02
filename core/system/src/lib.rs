@@ -12,6 +12,7 @@
 //! * [`drives`] lists drives and sticks, connects them and lets go of them.
 //! * [`load`] reads processes, processor, memory, disks and network from the kernel.
 //! * [`power`] chooses speed or a longer battery.
+//! * [`privacy`] remembers which program used the camera, the microphone or the screen.
 //! * [`printers`] lists printers and what waits for them.
 //! * [`record`] records the screen as a video.
 //! * [`remote`] lets another PC see and use this one.
@@ -38,6 +39,7 @@ pub mod network;
 pub mod own_look;
 pub mod power;
 pub mod printers;
+pub mod privacy;
 pub mod record;
 #[cfg(target_os = "linux")]
 pub mod remote;

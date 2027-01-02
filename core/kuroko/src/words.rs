@@ -1,0 +1,272 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Everyday sentences, understood on this PC and at once, without any model (SPEC section 14, step B).
+//!
+//! The sentences are in `data/words.txt`, in English, German and Spanish. All three are tried, whatever the language of the
+//! desktop is: people mix them, and a name such as "Files" is the same in all.
+
+use std::sync::OnceLock;
+
+use crate::pattern::{Found, Pattern, number};
+use crate::step::Step;
+
+const SENTENCES: &str = include_str!("../data/words.txt");
+
+struct Known {
+    /// The step as JSON, with names in braces for what stands in the sentence.
+    step: &'static str,
+    pattern: Pattern,
+}
+
+fn known() -> &'static [Known] {
+    static ALL: OnceLock<Vec<Known>> = OnceLock::new();
+    ALL.get_or_init(|| {
+        let (mut all, mut step) = (vec![], "");
+        for l in SENTENCES.lines().filter(|l| !l.trim().is_empty() && !l.starts_with('#')) {
+            match l.split_once(' ') {
+                Some(("=", s)) => step = s,
+                Some((_, p)) => all.push(Known { step, pattern: Pattern::new(p) }),
+                None => {}
+            }
+        }
+        all
+    })
+}
+
+/// Words that say nothing about what shall be done. Longer ones first.
+const POLITE: &[&str] = &[
+    "could you please",
+    "can you please",
+    "would you please",
+    "could you",
+    "can you",
+    "would you",
+    "i want you to",
+    "i'd like you to",
+    "please",
+    "now please",
+    "kannst du bitte",
+    "könntest du bitte",
+    "kannst du",
+    "könntest du",
+    "würdest du",
+    "ich möchte dass du",
+    "bitte",
+    "mal",
+    "doch",
+    "puedes por favor",
+    "podrías por favor",
+    "puedes",
+    "podrías",
+    "quiero que",
+    "por favor",
+    "hey kuroko",
+    "ok kuroko",
+    "okay kuroko",
+    "hallo kuroko",
+    "hola kuroko",
+    "kuroko",
+];
+
+/// Small letters, no signs, and nothing that is only polite. A file name keeps its dot, and "don't" its apostrophe.
+pub fn plain(sentence: &str) -> Vec<String> {
+    let text: String = sentence
+        .to_lowercase()
+        .replace('’', "'")
+        .chars()
+        .map(|c| if c.is_alphanumeric() || "'-%.:/+".contains(c) { c } else { ' ' })
+        .collect();
+    let mut words: Vec<String> =
+        text.split_whitespace().map(|w| w.trim_matches(['.', ':', '-', '\'']).to_string()).filter(|w| !w.is_empty()).collect();
+    // "Kuroko, please": until nothing is left of it.
+    loop {
+        let before = words.len();
+        for p in POLITE {
+            let p: Vec<&str> = p.split(' ').collect();
+            // Only at the ends. In the middle it may be what somebody wants to write.
+            while words.len() > p.len() && words[..p.len()] == p[..] {
+                words.drain(..p.len());
+            }
+            while words.len() > p.len() && words[words.len() - p.len()..] == p[..] {
+                words.truncate(words.len() - p.len());
+            }
+        }
+        if words.len() == before {
+            break;
+        }
+    }
+    words
+}
+
+fn fill(step: &str, found: &Found) -> Option<Step> {
+    let mut text = step.to_string();
+    for (k, v) in found {
+        let safe = serde_json::to_string(v).ok()?;
+        text = text.replace(&format!("{{{k}}}"), safe.trim_matches('"'));
+    }
+    serde_json::from_str(&text).ok()
+}
+
+/// The steps for a sentence. Nothing when it isn't known: then a model may have a look at it.
+pub fn understand(sentence: &str) -> Option<Vec<Step>> {
+    let words = plain(sentence);
+    if words.is_empty() {
+        return None;
+    }
+    // "Open Files and close this": several that are all known by themselves. Otherwise the word belongs to what is said, as
+    // in "write bread and butter".
+    let parts: Vec<&[String]> =
+        words.split(|w| ["and", "und", "y", "then", "dann", "luego"].contains(&w.as_str())).filter(|p| !p.is_empty()).collect();
+    if (2..=5).contains(&parts.len())
+        && let Some(all) = parts.iter().map(|p| timer(p).or_else(|| one(p))).collect::<Option<Vec<Step>>>()
+    {
+        return Some(all);
+    }
+    // The text that is typed keeps its capital letters.
+    let s = timer(&words).or_else(|| one(&words))?;
+    Some(vec![as_written(s, sentence)])
+}
+
+fn one(words: &[String]) -> Option<Step> {
+    known().iter().find_map(|k| fill(k.step, &k.pattern.find(words)?))
+}
+
+fn as_written(s: Step, sentence: &str) -> Step {
+    match s {
+        Step::Do { action, to, app, window } if action == "type-text" => {
+            let at = sentence.to_lowercase().find(to.split(' ').next().unwrap_or_default()).filter(|i| sentence.is_char_boundary(*i));
+            Step::Do { to: at.map_or(to, |i| sentence[i..].trim().trim_end_matches(" please").to_string()), action, app, window }
+        }
+        s => s,
+    }
+}
+
+/// "Set a timer for five minutes", "wecke mich in einer Stunde". Times have units, which a pattern can't count with.
+fn timer(words: &[String]) -> Option<Step> {
+    let starts: [&[&str]; 14] = [
+        &["set", "a", "timer", "for"],
+        &["timer", "for"],
+        &["remind", "me", "in"],
+        &["wake", "me", "in"],
+        &["stell", "einen", "timer", "auf"],
+        &["stelle", "einen", "timer", "auf"],
+        &["timer", "auf"],
+        &["timer", "für"],
+        &["erinnere", "mich", "in"],
+        &["wecke", "mich", "in"],
+        &["pon", "un", "temporizador", "de"],
+        &["temporizador", "de"],
+        &["avísame", "en"],
+        &["recuérdame", "en"],
+    ];
+    let rest = starts.iter().find_map(|s| (words.len() > s.len() && words[..s.len()] == s[..]).then(|| &words[s.len()..]))?;
+    let (mut at, mut seconds) = (0, 0u64);
+    // "half an hour" has no number in it.
+    let half = [&["half", "an", "hour"][..], &["einer", "halben", "stunde"], &["eine", "halbe", "stunde"], &["media", "hora"]];
+    if let Some(h) = half.iter().find(|h| rest.starts_with(&h.iter().map(ToString::to_string).collect::<Vec<_>>())) {
+        let name = rest[h.len()..].iter().skip(1).cloned().collect::<Vec<_>>().join(" ");
+        return Some(Step::Timer { seconds: 1800, name });
+    }
+    while at < rest.len() {
+        let (k, n) = (1..=(rest.len() - at).min(3)).rev().find_map(|k| Some((k, number(&rest[at..at + k])?)))?;
+        let unit = match rest.get(at + k)?.as_str() {
+            "second" | "seconds" | "sekunde" | "sekunden" | "segundo" | "segundos" => 1,
+            "minute" | "minutes" | "minuten" | "minuto" | "minutos" => 60,
+            "hour" | "hours" | "stunde" | "stunden" | "hora" | "horas" => 3600,
+            _ => return None,
+        };
+        seconds += u64::from(n) * unit;
+        at += k + 1;
+        // "one hour and ten minutes", and what it is for: "to call Ada".
+        match rest.get(at).map(String::as_str) {
+            Some("and" | "und" | "y") => at += 1,
+            Some("to" | "for" | "zum" | "für" | "para") => {
+                return Some(Step::Timer { seconds, name: rest[at + 1..].join(" ") });
+            }
+            Some(_) => return None,
+            None => {}
+        }
+    }
+    (seconds > 0).then(|| Step::Timer { seconds, name: String::new() })
+}
+
+#[cfg(test)]
+mod tests {
+    use iterum_components::Action;
+    use iterum_schema::Choice;
+
+    use super::*;
+
+    #[test]
+    fn every_step_in_the_list_exists() {
+        let c = iterum_config::Config::load(
+            iterum_config::Paths { themes: vec![], user: "/none".into(), state: "/none".into() },
+            iterum_components::all(),
+        );
+        let found: Found = [("n", "5"), ("app", "x"), ("text", "x")].map(|(k, v)| (k.to_string(), v.to_string())).into();
+        for k in known() {
+            match fill(k.step, &found).unwrap_or_else(|| panic!("{} is no step", k.step)) {
+                Step::Do { action, .. } => assert!(Action::parse(&action).is_some(), "{action}"),
+                Step::Set { setting, value } => {
+                    let (part, key) = setting.split_once('.').unwrap();
+                    let (_, s) = c.find(part, key).unwrap();
+                    iterum_config::parse_value(s, &[&value]).unwrap();
+                }
+                Step::Change { setting, .. } => {
+                    let (part, key) = setting.split_once('.').unwrap();
+                    c.find(part, key).unwrap();
+                }
+                Step::Press { keys } => {
+                    iterum_schema::keys::parse(&keys).unwrap();
+                }
+                _ => {}
+            }
+        }
+        assert!(known().len() > 200);
+    }
+
+    #[test]
+    fn nothing_is_understood_that_was_not_said() {
+        for t in [
+            "",
+            "please",
+            "don't close this",
+            "the window is nice",
+            "close to you",
+            "what do you think about open source",
+            "schließ bloß nicht das fenster",
+            "no cierres la ventana",
+            "volume of a sphere",
+        ] {
+            assert_eq!(understand(t), None, "{t}");
+        }
+    }
+
+    #[test]
+    fn what_is_written_keeps_its_letters() {
+        assert_eq!(
+            understand("Type Hello Ada, how are you?"),
+            Some(vec![Step::Do { action: "type-text".into(), to: "Hello Ada, how are you?".into(), app: String::new(), window: None }])
+        );
+        let two = understand("Kuroko, please open Firefox and then go to desktop two").unwrap();
+        assert_eq!(two, [Step::open("firefox"), Step::to("desktop", "2")]);
+        assert_eq!(understand("open \"; rm -rf /\""), Some(vec![Step::open("rm rf /")]), "a name is only a name");
+    }
+
+    #[test]
+    fn times() {
+        for (t, want) in [
+            ("set a timer for five minutes", Some((300, ""))),
+            ("remind me in one hour and ten minutes to call Ada", Some((4200, "call ada"))),
+            ("Wecke mich in einer Stunde", Some((3600, ""))),
+            ("timer auf 30 sekunden", Some((30, ""))),
+            ("avísame en veinte minutos para el té", Some((1200, "el té"))),
+            ("set a timer for five bananas", None),
+        ] {
+            let got = understand(t).map(|s| match &s[0] {
+                Step::Timer { seconds, name } => (*seconds, name.clone()),
+                o => panic!("{o:?}"),
+            });
+            assert_eq!(got, want.map(|(s, n)| (s, n.to_string())), "{t}");
+        }
+    }
+}

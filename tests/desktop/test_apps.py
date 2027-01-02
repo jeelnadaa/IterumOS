@@ -426,7 +426,8 @@ def limits(check):
     # Time for one who is warned: whoever runs this test.
     limit(me, day=60, weekend=60)
     used(me, 51)
-    with Shell(env={"PATH": f"{folder}:{BIN}:{os.environ['PATH']}", "ITERUM_ROOT": str(folder / "root")}) as d:
+    # The warning stays on the screen, because how long everything before it takes depends on the PC.
+    with Shell("notifications { seconds 60; }\n", env={"PATH": f"{folder}:{BIN}:{os.environ['PATH']}", "ITERUM_ROOT": str(folder / "root")}) as d:
         d.open(str(BIN / "iterum-settings"), "people")
         e = Eyes(d, "iterum-settings")
         check(wait(lambda: e.all("button", "Limits"), 8) and len(e.all("button", "Limits")) == 1, "only who is no administrator can have limits", e.names("button"))
@@ -1176,6 +1177,71 @@ def bluetooth(check):
         check(wait(lambda: ["hci0", "StopDiscovery", []] in radio.asked()[-8:], 5), "on another page the looking ends, because it costs battery", radio.asked()[-8:])
 
 
+def looks(check):
+    """SPEC 5.11: see a look before choosing it, keep looks with a name, and six from one picture."""
+    with Shell("taskbar { margin 0; }\n") as d:
+        ctl = lambda *a: subprocess.run([BIN / "iterumctl", *a], env=d.env, capture_output=True, text=True, timeout=30)  # noqa: E731
+        value = lambda what: ctl("get", what).stdout.strip()  # noqa: E731
+        mine = lambda: {p.name: p.read_text() for p in d.user.glob("*.kdl")}  # noqa: E731
+        d.open(str(BIN / "iterum-settings"), "look")
+        e = Eyes(d, "iterum-settings")
+        before = mine()
+        b = e.one("toggle button", "Mac")
+        w, frames = d.window(d.focused()), e.all("frame")
+        title = w["height"] - frames[0]["height"]
+        at = (w["x"] + b["x"] + b["width"] / 2, w["y"] + title + b["y"] + b["height"] / 2)
+        d.move(*at)
+        check(wait(lambda: 'base "mac"' in value("theme.base"), 3) and wait(lambda: "dock" in d.panels(), 5), "pointing at a design shows it on the desktop", (value("theme.base"), d.panels().keys()))
+        d.picture(OUT / "looks-try.png")
+        check(mine() == before, "and no file changed", mine())
+        d.move(w["x"] + 4, w["y"] + w["height"] - 4)
+        check(wait(lambda: 'base "windows"' in value("theme.base"), 3) and wait(lambda: "dock" not in d.panels(), 5), "moving away brings the old one back", value("theme.base"))
+        check(mine() == before and not ctl("history").stdout.count("Look:"), "nothing is left of it")
+
+        # Kept with a name, changed, and back.
+        r = ctl("looks", "keep", "Blue hour")
+        check(r.returncode == 0, "the command keeps a look", r.stderr)
+        ctl("set", "theme.accent", "#FF0000")
+        ctl("set", "taskbar.height", "64")
+        ctl("theme", "mac")
+        d.start("iterum-settings", "windows")
+        wait(lambda: "Windows" in e.names("heading"), 4)
+        d.start("iterum-settings", "look")
+        check(wait(lambda: e.names("button") and any(n == "Use the look: Blue hour" for n in e.names("button")), 5), "Settings shows it", [n for n in e.names("button") if "ook" in n])
+        e.press("button", "Use the look: Blue hour")
+        check(wait(lambda: 'base "windows"' in value("theme.base") and "height 48" in value("taskbar.height").replace("56", "48"), 5), "one click brings it back", (value("theme.base"), value("taskbar.height")))
+        check("wallpaper" in value("theme.accent"), "with its colours", value("theme.accent"))
+        ctl("undo")
+        check('base "mac"' in value("theme.base") and "#FF0000" in value("theme.accent"), "one undo takes all of it back", (value("theme.base"), value("theme.accent")))
+        ctl("looks", "keep", "Red")
+        check(ctl("looks", "next").stdout.strip() == "Blue hour" and ctl("looks", "next").stdout.strip() == "Red", "a command goes through them")
+        check(ctl("looks", "use", "Gone").returncode != 0, "one that isn't there is refused")
+
+        d.start("iterum-settings", "wallpaper")
+        check(wait(lambda: all(n in e.names("button") for n in ("Calm", "Strong", "Light", "Dark", "One colour", "Two colours")), 5), "six looks come from the picture", e.names("button"))
+        e.press("button", "Light")
+        check(wait(lambda: "light" in value("theme.scheme"), 4), "and one of them is used with a click", value("theme.scheme"))
+        d.picture(OUT / "looks-six.png")
+
+        # Colours that can't be read, and what the look costs.
+        style = d.user / "style.css"
+        style.write_text(".taskbar { background: #808080; color: #767676 }\n")
+        d.start("iterum-settings", "css")
+        hard = lambda: next((n for n in e.names("button") if n.startswith("Correct it: .taskbar")), None)  # noqa: E731
+        check(wait(hard, 6), "text that is hard to read is named", e.names("button")[-8:])
+        e.press("button", hard())
+        check(wait(lambda: not hard() and "#767676" not in style.read_text() and "background: #808080" in style.read_text(), 5), "and corrected with one click", style.read_text())
+        style.unlink()
+        r = ctl("speed", "measure")
+        check(r.returncode == 0 and "ms for one picture" in r.stdout, "the cost of a picture can be measured", r.stdout + r.stderr)
+        d.start("iterum-settings", "look")
+        wait(lambda: "Measure" in e.names("button"), 5)
+        e.press("button", "Measure")
+        check(wait(lambda: any(" ms · " in n and "%" in n for n in e.names("label") + e.names("status bar")), 6), "in Settings, too", [n for n in e.names("label") if "ms" in n])
+        e.press("button", "Make it lighter")
+        check(wait(lambda: 'effects "light"' in value("theme.effects"), 5), "and it can be made lighter", value("theme.effects"))
+
+
 def css_editor(check):
     """SPEC 5.10: the editor in Settings. The desktop changes while one types."""
     with Shell("taskbar { margin 0; }\n") as d:
@@ -1746,4 +1812,4 @@ def file_manager(check):
 
 
 if __name__ == "__main__":
-    main([terminal, task_manager, network, proxy, devices, controllers, camera, windows_program, store, guide, standard, clock, boot, people, limits, screens_page, what_is_this, sound_page, moving_in, backup, power, drivers, printers, bluetooth, bluetooth_files, css_editor, sharing, storage, gallery, shortcuts_page, shortcuts_own, file_manager])
+    main([terminal, task_manager, network, proxy, devices, controllers, camera, windows_program, store, guide, standard, clock, boot, people, limits, screens_page, what_is_this, sound_page, moving_in, backup, power, drivers, printers, bluetooth, bluetooth_files, looks, css_editor, sharing, storage, gallery, shortcuts_page, shortcuts_own, file_manager])

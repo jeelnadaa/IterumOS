@@ -234,6 +234,10 @@ fn everything(w: &mut Work, plan: &Plan, a: &Install, image: &Path) -> Done {
     starter(w, plan, &facts, &disk)?;
 
     w.stage("Finishing", 97);
+    // For starting over one day. Without it the system is complete all the same.
+    if let Err(e) = w.inside(&["iter", "snapshot-first-day"], "") {
+        eprintln!("The state of the first day couldn't be kept: {e}");
+    }
     let _ = fs::copy(LOG, at(LOG));
     w.run("sync", &[])?;
     Ok(())

@@ -42,6 +42,11 @@ pub use tone::*;
 pub use typing::*;
 pub use windows::*;
 
+/// Marks a text that is translated where it is shown, such as one in a list of constants.
+pub const fn tr_later(text: &'static str) -> &'static str {
+    text
+}
+
 /// In the order Settings shows them.
 pub fn all() -> Vec<&'static ComponentInfo> {
     vec![
@@ -139,6 +144,34 @@ mod tests {
         }
         // Enough to know that the loop above looked at something.
         assert!(n > 200, "{n}");
+    }
+
+    #[test]
+    fn css_moves_windows_makes_rules_and_takes_glass_away() {
+        use crate::{AnimationStyle, Animations, Moment, WindowRule};
+        use iterum_schema::Component;
+        let t = std::env::temp_dir().join(format!("iterum-css-parts-{}", std::process::id()));
+        std::fs::create_dir_all(t.join("user")).unwrap();
+        std::fs::write(t.join("user/animations.kdl"), "animations {\n    animation \"window-open\" style=\"slide\" duration=90\n}\n")
+            .unwrap();
+        std::fs::write(
+            t.join("user/style.css"),
+            "window { animation: 500ms cubic-bezier(0, 1, 1, 1) }\nwindow.closing { animation: none }\nwindow[title=\"A\"] { opacity: 50%; border-radius: 3px }\n.dock { backdrop-filter: none }",
+        )
+        .unwrap();
+        let paths = iterum_config::Paths { themes: vec![], user: t.join("user"), state: t.join("state") };
+        let c = iterum_config::Config::load(paths, super::all());
+        std::fs::remove_dir_all(&t).unwrap();
+        assert!(c.problems().is_empty(), "{:?}", c.problems());
+        let a: Animations = c.get();
+        let of = |m| a.animations.iter().find(|a| a.moment == m).cloned().unwrap();
+        assert_eq!((of(Moment::WindowOpen).duration, of(Moment::WindowOpen).curve.as_str()), (500, "css-window-open"));
+        assert_eq!(of(Moment::WindowOpen).style, AnimationStyle::Slide, "what the CSS says nothing about stays");
+        assert_eq!(of(Moment::WindowClose).style, AnimationStyle::None);
+        assert_eq!((a.curves.len(), a.curves[0].x2), (1, 1.0));
+        let r = WindowRule::from_values(&c.css_window_rules()[0].values);
+        assert_eq!((r.title.as_deref(), r.opacity, r.opacity_inactive, r.corner_radius), (Some("A"), Some(0.5), Some(0.5), Some(3)));
+        assert_eq!(c.css_panels(), [("iterum-dock".to_string(), false)]);
     }
 
     /// Whoever adds a part decides whether a style that somebody shares may change it.

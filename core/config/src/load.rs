@@ -71,6 +71,8 @@ pub enum Origin {
     App,
     /// Written by the user in CSS.
     Css,
+    /// Only shown for a moment, to see it before choosing it.
+    Preview,
 }
 
 /// What a change applies to (SPEC section 6.2). The narrowest choice wins.
@@ -246,6 +248,13 @@ impl Config {
         })
     }
 
+    /// What the user's own files say about a setting, for everything and not for one design or program.
+    pub fn chosen(&self, component: &str, key: &str) -> Option<Value> {
+        let (info, s) = self.find(component, key).ok()?;
+        let files = self.layers.iter().find(|(o, _)| *o == Origin::User).map_or(&[][..], |(_, l)| l);
+        layer_values(info, files, &mut vec![]).remove(s.key)
+    }
+
     pub fn origin(&self, component: &str, key: &str) -> Origin {
         self.resolved.get(component).and_then(|(_, o)| o.get(key).copied()).unwrap_or(Origin::Default)
     }
@@ -267,9 +276,11 @@ impl Config {
         let mut old: BTreeMap<Origin, Vec<Loaded>> = std::mem::take(&mut self.layers).into_iter().collect();
         let mut before = |o: Origin| old.remove(&o).unwrap_or_default();
         let user = self.read_folder(&self.paths.user, &before(Origin::User), true);
+        let tried: Vec<Loaded> = self.read_file(self.preview_file(), &[], false).into_iter().collect();
         let chosen = |key: &str| -> Option<String> {
             let (info, _) = self.find(THEME.0, key).ok()?;
-            let values = layer_values(info, &user, &mut vec![]);
+            let mut values = layer_values(info, &user, &mut vec![]);
+            values.extend(layer_values(info, &tried, &mut vec![]));
             match values.get(key).cloned().or_else(|| info.setting(key).map(|s| s.default.clone())) {
                 Some(Value::Text(t)) if !t.is_empty() => Some(t),
                 _ => None,
@@ -337,11 +348,17 @@ impl Config {
             self.changed.insert("css");
         }
         for (origin, s) in &said {
+            css.titled.extend(s.titled.iter().cloned());
+            css.panels.extend(s.panels.iter().cloned());
+            css.moves.extend(s.moves.iter().cloned());
             for f in &s.found {
                 css.places.insert((f.component, f.key), (*origin, f.file.clone(), f.line));
             }
         }
         self.css = css;
+        if !tried.is_empty() {
+            self.layers.push((Origin::Preview, tried));
+        }
 
         let new = self.resolve(&said);
         let changed: Vec<&'static str> =
@@ -425,6 +442,25 @@ impl Config {
             }
             counts
         });
+        // What is only tried out lies over all of it.
+        if let Some((_, tried)) = self.layers.iter().find(|(o, _)| *o == Origin::Preview) {
+            for info in &self.all {
+                if let Some((values, origins)) = all.get_mut(info.name) {
+                    for (key, v) in layer_values(info, tried, &mut vec![]) {
+                        values.insert(key, v);
+                        origins.insert(key, Origin::Preview);
+                    }
+                }
+            }
+        }
+        // Movements are entries in a list. Each changes the one for the same moment.
+        if let Some((v, _)) = all.get_mut("animations").filter(|_| !self.css.moves.is_empty())
+            && let (Some(mut a), Some(mut c)) = (v.remove("animation"), v.remove("curve"))
+        {
+            iterum_css::moves::over(&self.css.moves, &mut a, &mut c);
+            v.insert("animation", a);
+            v.insert("curve", c);
+        }
         all
     }
 

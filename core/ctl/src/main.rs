@@ -31,6 +31,8 @@ Settings
   list, get, set, add, remove and reset. The narrowest one wins.
   check                       find mistakes in your config files
   help PART[.SETTING]         explain a part or setting
+  looks                       the looks you kept
+  looks keep NAME             keeps how everything looks now; also: use NAME, next, forget NAME
   css                         your own CSS in ~/.config/iterum/style.css: which files are in use
   css check [FILE]            finds mistakes in it
   css names [PART]            everything that can be named, and the settings of a part
@@ -44,7 +46,7 @@ Windows and desktops
   actions                     every action, with an explanation
   devices, panels             names to use in your config files
   devices test                what is pressed on controllers for games
-  speed                       how fast the desktop draws and opens menus
+  speed [measure]             how fast the desktop draws and opens menus; what one picture costs now
   events                      print everything that happens, for scripts
   screens on|off|main NAME    uses a screen or not, or makes it the main one
   screens place NAME right-of NAME
@@ -60,6 +62,7 @@ System
   weather [PLACE]             the weather there, or at the place in the settings
   standard [KIND [PROGRAM]]   which program opens the web, mail, music, video, pictures and so on
   load                        how busy the PC is
+  privacy [forget]            which program used the camera, the microphone or the screen, and when
   processes                   what runs, busiest first
   end NUMBER [--force]        end a program
   startup [NAME on|off]       what starts by itself at login

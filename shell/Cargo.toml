@@ -17,6 +17,7 @@ iterum-ipc.workspace = true
 iterum-runtime.workspace = true
 iterum-schema.workspace = true
 iterum-config.workspace = true
+iterum-css.workspace = true
 iterum-system.workspace = true
 iterum-ui.workspace = true
 iterum-bluetooth.workspace = true

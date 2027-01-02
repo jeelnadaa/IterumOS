@@ -860,6 +860,10 @@ msgid "Caps Lock is on"
 msgstr "Bloq Mayús está activado"
 
 #: apps/lock/src/face.rs
+msgid "Something was plugged in. It waits until you unlock."
+msgstr "Se ha conectado algo. Espera hasta que desbloquees."
+
+#: apps/lock/src/face.rs
 msgid "Who logs in"
 msgstr "Quién entra"
 
@@ -878,6 +882,10 @@ msgstr "Apagar"
 #: apps/lock/src/face.rs
 msgid "Not now."
 msgstr "Ahora no."
+
+#: apps/lock/src/face.rs
+msgid "Keyboard on the screen"
+msgstr "Teclado en pantalla"
 
 #: apps/lock/src/face.rs
 msgid "Nobody can log in on this PC."
@@ -1122,6 +1130,46 @@ msgstr "Trabajando…"
 #: apps/settings/src/boot.rs
 msgid "This couldn't be changed"
 msgstr "No se ha podido cambiar"
+
+#: apps/settings/src/cost.rs
+msgid "glass shows only the wallpaper"
+msgstr "el cristal solo muestra el fondo"
+
+#: apps/settings/src/cost.rs
+msgid "the blur is less soft"
+msgstr "el desenfoque es menos suave"
+
+#: apps/settings/src/cost.rs
+msgid "windows have no shadow"
+msgstr "las ventanas no tienen sombra"
+
+#: apps/settings/src/cost.rs
+msgid "nothing shines through softly"
+msgstr "nada se trasluce suavemente"
+
+#: apps/settings/src/cost.rs
+msgid "less moves"
+msgstr "se mueve menos"
+
+#: apps/settings/src/cost.rs
+msgid "Measure"
+msgstr "Medir"
+
+#: apps/settings/src/cost.rs
+msgid "Make it lighter"
+msgstr "Aligerarlo"
+
+#: apps/settings/src/cost.rs
+msgid "It can't be measured now"
+msgstr "No se puede medir ahora"
+
+#: apps/settings/src/cost.rs
+msgid "What this look costs"
+msgstr "Lo que cuesta este aspecto"
+
+#: apps/settings/src/cost.rs
+msgid "The time for one picture, and its share of the time there is for it. Less saves battery"
+msgstr "El tiempo de una imagen y su parte del tiempo disponible. Menos ahorra batería"
 
 #: apps/settings/src/devices.rs
 msgid "Mouse"
@@ -1624,6 +1672,30 @@ msgstr[0] "Hoy queda un minuto"
 msgstr[1] "Hoy quedan {} minutos"
 
 #: apps/settings/src/look.rs
+msgid "Amber"
+msgstr "Ámbar"
+
+#: apps/settings/src/look.rs
+msgid "Coral"
+msgstr "Coral"
+
+#: apps/settings/src/look.rs
+msgid "Pink"
+msgstr "Rosa"
+
+#: apps/settings/src/look.rs
+msgid "Purple"
+msgstr "Morado"
+
+#: apps/settings/src/look.rs
+msgid "Blue"
+msgstr "Azul"
+
+#: apps/settings/src/look.rs
+msgid "Teal"
+msgstr "Verde azulado"
+
+#: apps/settings/src/look.rs
 msgid "Accent colour"
 msgstr "Color de acento"
 
@@ -1831,6 +1903,38 @@ msgstr "ya estaban aquí"
 msgid "couldn't be read. The first one"
 msgstr "no se han podido leer. El primero"
 
+#: apps/settings/src/my_looks.rs
+msgid "My looks"
+msgstr "Mis aspectos"
+
+#: apps/settings/src/my_looks.rs
+msgid "Keeps how everything looks now, to come back to it with one click"
+msgstr "Guarda cómo se ve todo ahora, para volver con un clic"
+
+#: apps/settings/src/my_looks.rs
+msgid "Name of the look"
+msgstr "Nombre del aspecto"
+
+#: apps/settings/src/my_looks.rs
+msgid "Keep this look"
+msgstr "Guardar este aspecto"
+
+#: apps/settings/src/my_looks.rs
+msgid "Use the look"
+msgstr "Usar el aspecto"
+
+#: apps/settings/src/my_looks.rs
+msgid "Forget the look"
+msgstr "Olvidar el aspecto"
+
+#: apps/settings/src/my_looks.rs
+msgid "Six looks from this picture"
+msgstr "Seis aspectos de esta imagen"
+
+#: apps/settings/src/my_looks.rs
+msgid "Point at one to see it, and click to keep it"
+msgstr "Señala uno para verlo y haz clic para conservarlo"
+
 #: apps/settings/src/pages.rs
 msgid "Layouts"
 msgstr "Disposición"
@@ -1884,6 +1988,10 @@ msgid "Security"
 msgstr "Seguridad"
 
 #: apps/settings/src/pages.rs
+msgid "Privacy"
+msgstr "Privacidad"
+
+#: apps/settings/src/pages.rs
 msgid "People"
 msgstr "Personas"
 
@@ -1934,6 +2042,10 @@ msgstr "El nuevo controlador se usa tras el próximo arranque"
 #: apps/settings/src/pc.rs
 msgid "NVIDIA's own driver is faster, and games need it. It is about 350 MB."
 msgstr "El controlador propio de NVIDIA es más rápido, y los juegos lo necesitan. Ocupa unos 350 MB."
+
+#: apps/settings/src/pc.rs
+msgid "NVIDIA's last driver for this card is faster, and games need it. It is built on this PC, which takes some minutes and about 1 GB."
+msgstr "El último controlador de NVIDIA para esta tarjeta es más rápido, y los juegos lo necesitan. Se compila en este PC, lo que lleva unos minutos y cerca de 1 GB."
 
 #: apps/settings/src/pc.rs
 msgid "NVIDIA doesn't make drivers for this card any more. This is the best there is."
@@ -2292,6 +2404,14 @@ msgid "Turn on Secure Boot"
 msgstr "Activar Secure Boot"
 
 #: apps/settings/src/pc.rs
+msgid "New USB devices wait while the screen is locked"
+msgstr "Los dispositivos USB nuevos esperan mientras la pantalla está bloqueada"
+
+#: apps/settings/src/pc.rs
+msgid "What somebody plugs in while you are away is used only after you unlock"
+msgstr "Lo que alguien conecte mientras no estás solo se usa cuando desbloquees"
+
+#: apps/settings/src/pc.rs
 msgid "Programs from the store"
 msgstr "Programas de la tienda"
 
@@ -2338,6 +2458,38 @@ msgstr "Volver a como estaba antes"
 #: apps/settings/src/pc.rs
 msgid "To how it was before the last update"
 msgstr "A como estaba antes de la última actualización"
+
+#: apps/settings/src/pc.rs
+msgid "Start over"
+msgstr "Empezar de nuevo"
+
+#: apps/settings/src/pc.rs
+msgid "The system as it was on the first day. Everybody's files stay, programs you installed go"
+msgstr "El sistema como el primer día. Los archivos de todos se quedan, los programas instalados se van"
+
+#: apps/settings/src/pc.rs
+msgid "Start over?"
+msgstr "¿Empezar de nuevo?"
+
+#: apps/settings/src/pc.rs
+msgid "The system becomes as it was on the first day. Everybody's files stay. Programs that were installed since then, and changes to the system, go. It can be taken back from the start menu."
+msgstr "El sistema queda como el primer día. Los archivos de todos se quedan. Los programas instalados desde entonces y los cambios en el sistema se van. Se puede deshacer desde el menú de arranque."
+
+#: apps/settings/src/pc.rs
+msgid "Keep how the desktop looks"
+msgstr "Conservar el aspecto del escritorio"
+
+#: apps/settings/src/pc.rs
+msgid "Settings of the desktop, too"
+msgstr "También los ajustes del escritorio"
+
+#: apps/settings/src/pc.rs
+msgid "Ready"
+msgstr "Lista"
+
+#: apps/settings/src/pc.rs
+msgid "Restart the PC to begin again."
+msgstr "Reinicia el PC para empezar de nuevo."
 
 #: apps/settings/src/people.rs
 msgid "Guest"
@@ -2436,10 +2588,6 @@ msgid "Use always"
 msgstr "Usar siempre"
 
 #: apps/settings/src/printers.rs
-msgid "Ready"
-msgstr "Lista"
-
-#: apps/settings/src/printers.rs
 msgid "Printing"
 msgstr "Imprimiendo"
 
@@ -2471,6 +2619,68 @@ msgstr "Por su dirección"
 msgid "Only when it isn't found by itself"
 msgstr "Solo si no se encuentra sola"
 
+#: apps/settings/src/privacy.rs
+msgid "now"
+msgstr "ahora"
+
+#: apps/settings/src/privacy.rs
+msgid "less than a minute"
+msgstr "menos de un minuto"
+
+#: apps/settings/src/privacy.rs
+msgid "Microphone"
+msgstr "Micrófono"
+
+#: apps/settings/src/privacy.rs
+msgid "Screen"
+msgstr "Pantalla"
+
+#: apps/settings/src/privacy.rs
+msgid "What was used"
+msgstr "Lo que se ha usado"
+
+#: apps/settings/src/privacy.rs
+msgid "No program used the camera, the microphone or the screen."
+msgstr "Ningún programa ha usado la cámara, el micrófono ni la pantalla."
+
+#: apps/settings/src/privacy.rs
+msgid "Forget what was used"
+msgstr "Olvidar lo que se ha usado"
+
+#: apps/settings/src/privacy.rs
+msgid "Forget files used lately"
+msgstr "Olvidar los archivos recientes"
+
+#: apps/settings/src/privacy.rs
+msgid "This list"
+msgstr "Esta lista"
+
+#: apps/settings/src/privacy.rs
+msgid "It stays on this PC, and is forgotten after thirty days"
+msgstr "Se queda en este PC y se olvida a los treinta días"
+
+#: apps/settings/src/privacy.rs
+msgid "Files used lately"
+msgstr "Archivos recientes"
+
+#: apps/settings/src/privacy.rs
+msgid "The Start menu and programs offer them again"
+msgstr "El menú Inicio y los programas los ofrecen de nuevo"
+
+#: apps/settings/src/privacy.rs
+msgid "Nothing is sent"
+msgstr "No se envía nada"
+
+#: apps/settings/src/privacy.rs
+msgid "IterumOS has no account, no ads, and tells nobody what you do"
+msgstr "IterumOS no tiene cuenta ni anuncios, y no dice a nadie lo que haces"
+
+#: apps/settings/src/privacy.rs
+msgid "one minute"
+msgid_plural "{} minutes"
+msgstr[0] "un minuto"
+msgstr[1] "{} minutos"
+
 #: apps/settings/src/scope.rs
 msgid "Everything"
 msgstr "Todo"
@@ -2498,10 +2708,6 @@ msgstr "Muestra un aspecto cambiado después de reiniciarse"
 #: apps/settings/src/screens.rs
 msgid "Where your screens stand. Drag them, or move them with the arrow keys."
 msgstr "Dónde están tus pantallas. Arrástralas o muévelas con las flechas."
-
-#: apps/settings/src/screens.rs
-msgid "Screen"
-msgstr "Pantalla"
 
 #: apps/settings/src/screens.rs
 msgid "Switch on"
@@ -3363,6 +3569,22 @@ msgstr "teclas, como Ctrl+C"
 msgid "the text"
 msgstr "el texto"
 
+#: core/components/src/palette.rs
+msgid "Calm"
+msgstr "Tranquilo"
+
+#: core/components/src/palette.rs
+msgid "Strong"
+msgstr "Intenso"
+
+#: core/components/src/palette.rs
+msgid "One colour"
+msgstr "Un color"
+
+#: core/components/src/palette.rs
+msgid "Two colours"
+msgstr "Dos colores"
+
 #: core/css/src/names.rs
 msgid "The taskbar."
 msgstr "La barra de tareas."
@@ -3800,6 +4022,30 @@ msgid "A window that fills the whole screen."
 msgstr "Una ventana que llena toda la pantalla."
 
 #: core/css/src/names.rs
+msgid "A window that opens. For its movement."
+msgstr "Una ventana que se abre. Para su movimiento."
+
+#: core/css/src/names.rs
+msgid "A window that closes. For its movement."
+msgstr "Una ventana que se cierra. Para su movimiento."
+
+#: core/css/src/names.rs
+msgid "A window that changes place or size. For its movement."
+msgstr "Una ventana que cambia de lugar o tamaño. Para su movimiento."
+
+#: core/css/src/names.rs
+msgid "A window that is minimized or comes back. For its movement."
+msgstr "Una ventana que se minimiza o vuelve. Para su movimiento."
+
+#: core/css/src/names.rs
+msgid "Windows when another one gets the focus. For their movement."
+msgstr "Las ventanas cuando otra recibe el foco. Para su movimiento."
+
+#: core/css/src/names.rs
+msgid "The border when it changes its colour. For its movement."
+msgstr "El borde cuando cambia de color. Para su movimiento."
+
+#: core/css/src/names.rs
 msgid "The colour for what is chosen."
 msgstr "El color de lo elegido."
 
@@ -4132,6 +4378,10 @@ msgid "Do this as yourself, not as root. The recipe belongs to you."
 msgstr "Hazlo con tu propia cuenta, no como root. La receta es tuya."
 
 #: core/iter/src/custom.rs
+msgid "The recipe isn't the one that was tested."
+msgstr "La receta no es la que se probó."
+
+#: core/iter/src/custom.rs
 msgid "The build failed. What it said is above. Your installed version is untouched."
 msgstr "La compilación ha fallado. Arriba pone por qué. Tu versión instalada sigue intacta."
 
@@ -4154,6 +4404,14 @@ msgstr "NVIDIA ya no hace controladores para esta tarjeta. El que está en uso e
 #: core/iter/src/drivers.rs
 msgid "Every part of this PC has the right driver already."
 msgstr "Todo en este PC tiene ya el controlador adecuado."
+
+#: core/iter/src/drivers.rs
+msgid "The driver doesn't fit the kernel of this PC, so it was taken out again. An update of IterumOS brings one that does."
+msgstr "El controlador no encaja con el núcleo de este PC, así que se ha vuelto a quitar. Una actualización de IterumOS traerá uno que sí."
+
+#: core/iter/src/drivers.rs
+msgid "The build didn't give both packages."
+msgstr "La compilación no dio los dos paquetes."
 
 #: core/iter/src/drivers.rs
 msgid "NVIDIA's driver isn't installed."
@@ -4203,6 +4461,10 @@ msgstr "Un nombre no puede tener «:», «,» ni un salto de línea."
 msgid "This is the only administrator. Make somebody else one first."
 msgstr "Es el único administrador. Nombra antes a otra persona."
 
+#: core/iter/src/read_ahead.rs
+msgid "No desktop runs now."
+msgstr "Ahora no hay ningún escritorio en marcha."
+
 #: core/iter/src/secure.rs
 msgid "The program that starts this PC wasn't found."
 msgstr "No se ha encontrado el programa que arranca este PC."
@@ -4244,6 +4506,10 @@ msgid "Share a folder first. Then it can have a password."
 msgstr "Comparte antes una carpeta. Luego puede tener contraseña."
 
 #: core/iter/src/snapshots.rs
+msgid "The state of the first day is kept already."
+msgstr "El estado del primer día ya está guardado."
+
+#: core/iter/src/snapshots.rs
 msgid "This system has no snapshots, because its disk isn't set up for them."
 msgstr "Este sistema no tiene instantáneas, porque su disco no está preparado para ellas."
 
@@ -4254,6 +4520,14 @@ msgstr "El PC funciona ahora desde esta instantánea."
 #: core/iter/src/snapshots.rs
 msgid "The older system has no kernel."
 msgstr "El sistema anterior no tiene núcleo."
+
+#: core/iter/src/start_over.rs
+msgid "There are too many old settings already."
+msgstr "Ya hay demasiados ajustes antiguos."
+
+#: core/iter/src/start_over.rs
+msgid "This system doesn't know how it was on the first day. Start from the USB stick, and install it again beside your files."
+msgstr "Este sistema no sabe cómo era el primer día. Arranca desde la memoria USB e instálalo de nuevo junto a tus archivos."
 
 #: core/iter/src/update.rs
 msgid "Tested, about every two weeks. For most people."
@@ -4785,53 +5059,117 @@ msgstr "Deshacerlo todo"
 msgid "Everything about it"
 msgstr "Todo sobre ello"
 
-#: shell/src/keys.rs
-msgid "Backspace"
-msgstr "Retroceso"
+#: shell/src/inside.rs
+msgid "Look inside"
+msgstr "Mirar por dentro"
 
-#: shell/src/keys.rs
-msgid "Tab"
-msgstr "Tabulador"
+#: shell/src/inside.rs
+msgid "Space inside"
+msgstr "Espacio interior"
 
-#: shell/src/keys.rs
-msgid "Enter"
-msgstr "Intro"
+#: shell/src/inside.rs
+msgid "Space around"
+msgstr "Espacio exterior"
 
-#: shell/src/keys.rs
-msgid "Shift"
-msgstr "Mayús"
+#: shell/src/inside.rs
+msgid "Border"
+msgstr "Borde"
 
-#: shell/src/keys.rs
-msgid "Start key"
-msgstr "Tecla de inicio"
+#: shell/src/inside.rs
+msgid "Text size"
+msgstr "Tamaño del texto"
 
-#: shell/src/keys.rs
-msgid "Space"
-msgstr "Espacio"
+#: shell/src/inside.rs
+msgid "Least width"
+msgstr "Anchura mínima"
 
-#: shell/src/keys.rs
-msgid "Up"
-msgstr "Arriba"
+#: shell/src/inside.rs
+msgid "Least height"
+msgstr "Altura mínima"
 
-#: shell/src/keys.rs
-msgid "Left"
-msgstr "Izquierda"
+#: shell/src/inside.rs
+msgid "To the other side"
+msgstr "Al otro lado"
 
-#: shell/src/keys.rs
-msgid "Right"
-msgstr "Derecha"
+#: shell/src/inside.rs
+msgid "Point at anything and click on it. Esc ends it."
+msgstr "Señala cualquier cosa y haz clic en ella. Esc lo termina."
 
-#: shell/src/keys.rs
-msgid "Down"
-msgstr "Abajo"
+#: shell/src/inside.rs
+msgid "All like it"
+msgstr "Todos iguales"
 
-#: shell/src/keys.rs
-msgid "Delete"
-msgstr "Suprimir"
+#: shell/src/inside.rs
+msgid "Only this one"
+msgstr "Solo este"
 
-#: shell/src/keys.rs
-msgid "Close the keyboard"
-msgstr "Cerrar el teclado"
+#: shell/src/inside.rs
+msgid "Any line of CSS"
+msgstr "Cualquier línea de CSS"
+
+#: shell/src/inside.rs
+msgid "Background"
+msgstr "Fondo"
+
+#: shell/src/inside.rs
+msgid "Text colour"
+msgstr "Color del texto"
+
+#: shell/src/inside.rs
+msgid "Opacity"
+msgstr "Opacidad"
+
+#: shell/src/inside.rs
+msgid "Words"
+msgstr "Palabras"
+
+#: shell/src/inside.rs
+msgid "Hide it"
+msgstr "Ocultarlo"
+
+#: shell/src/inside.rs
+msgid "Why it looks like this"
+msgstr "Por qué se ve así"
+
+#: shell/src/inside.rs
+msgid "Something stronger says otherwise"
+msgstr "Algo más fuerte dice otra cosa"
+
+#: shell/src/inside.rs
+msgid "Back to the theme"
+msgstr "Volver al tema"
+
+#: shell/src/inside.rs
+msgid "Copy style"
+msgstr "Copiar estilo"
+
+#: shell/src/inside.rs
+msgid "Paste style"
+msgstr "Pegar estilo"
+
+#: shell/src/inside.rs
+msgid "Its settings"
+msgstr "Sus ajustes"
+
+#: shell/src/inside.rs
+msgid "Edit the CSS"
+msgstr "Editar el CSS"
+
+#: shell/src/inside.rs
+msgid "The frame of all windows"
+msgstr "El marco de todas las ventanas"
+
+#: shell/src/inside.rs
+msgid "The frame of"
+msgstr "El marco de"
+
+#: shell/src/inside.rs
+msgid "Hidden"
+msgstr "Ocultos"
+
+#: shell/src/inside.rs
+msgid "Show it again"
+msgstr "Mostrarlo de nuevo"
 
 #: shell/src/memory.rs
 msgid "was ended, because the memory was full"
@@ -4917,6 +5255,10 @@ msgstr "¿Permitir esto?"
 msgid "Allow"
 msgstr "Permitir"
 
+#: shell/src/pull.rs
+msgid "Pull"
+msgstr "Tirar"
+
 #: shell/src/quick.rs
 msgid "Connected by cable"
 msgstr "Conectado por cable"
@@ -4956,10 +5298,6 @@ msgstr "Elegir un micrófono"
 #: shell/src/quick.rs
 msgid "Mic"
 msgstr "Mic"
-
-#: shell/src/quick.rs
-msgid "Microphone"
-msgstr "Micrófono"
 
 #: shell/src/quick.rs
 msgid "Airplane mode"
@@ -5074,6 +5412,10 @@ msgid "The screen is being recorded. Click to end."
 msgstr "Se está grabando la pantalla. Haz clic para terminar."
 
 #: shell/src/record.rs
+msgid "Recording of the screen"
+msgstr "Grabación de la pantalla"
+
+#: shell/src/record.rs
 msgid "Recording. End it:"
 msgstr "Grabando. Terminar:"
 
@@ -5084,6 +5426,10 @@ msgstr "Otros no pueden ver este PC"
 #: shell/src/remote.rs
 msgid "Somebody sees this PC"
 msgstr "Alguien ve este PC"
+
+#: shell/src/remote.rs
+msgid "Another PC"
+msgstr "Otro PC"
 
 #: shell/src/remote.rs
 msgid "Somebody sees this PC. Click to end."
@@ -5393,6 +5739,14 @@ msgstr "mostrado por:"
 msgid "Your Hyprland config couldn't be read"
 msgstr "No se ha podido leer tu configuración de Hyprland"
 
+#: shell/src/small.rs
+msgid "You have kept no look yet"
+msgstr "Todavía no has guardado ningún aspecto"
+
+#: shell/src/small.rs
+msgid "Settings, Look, My looks keeps the one you see now."
+msgstr "En Ajustes, Aspecto, Mis aspectos se guarda el que ves ahora."
+
 #: shell/src/sound.rs
 msgid "Play on"
 msgstr "Reproducir en"
@@ -5404,10 +5758,6 @@ msgstr "Grabar desde"
 #: shell/src/sound.rs
 msgid "Play on several at once"
 msgstr "Reproducir en varios a la vez"
-
-#: shell/src/start.rs
-msgid "now"
-msgstr "ahora"
 
 #: shell/src/start.rs
 msgid "min ago"
@@ -5558,6 +5908,10 @@ msgstr "Ctrl+Espacio pasa de un idioma al siguiente."
 #: shell/src/typing.rs
 msgid "It couldn't be installed"
 msgstr "No se ha podido instalar"
+
+#: shell/src/using.rs
+msgid "A program"
+msgstr "Un programa"
 
 #: shell/src/using.rs
 msgid "The microphone is used by"
@@ -5797,6 +6151,14 @@ msgstr "Fondos de pantalla"
 msgid "Your own picture"
 msgstr "Tu propia imagen"
 
+#: ui/src/readable.rs
+msgid "This is hard to read"
+msgstr "Esto es difícil de leer"
+
+#: ui/src/readable.rs
+msgid "Correct it"
+msgstr "Corregirlo"
+
 #: ui/src/records.rs
 msgid "off"
 msgstr "desactivado"
@@ -5834,6 +6196,54 @@ msgid "{} file"
 msgid_plural "{} files"
 msgstr[0] "{} archivo"
 msgstr[1] "{} archivos"
+
+#: ui/src/touch_keys.rs
+msgid "Backspace"
+msgstr "Retroceso"
+
+#: ui/src/touch_keys.rs
+msgid "Tab"
+msgstr "Tabulador"
+
+#: ui/src/touch_keys.rs
+msgid "Enter"
+msgstr "Intro"
+
+#: ui/src/touch_keys.rs
+msgid "Shift"
+msgstr "Mayús"
+
+#: ui/src/touch_keys.rs
+msgid "Start key"
+msgstr "Tecla de inicio"
+
+#: ui/src/touch_keys.rs
+msgid "Space"
+msgstr "Espacio"
+
+#: ui/src/touch_keys.rs
+msgid "Up"
+msgstr "Arriba"
+
+#: ui/src/touch_keys.rs
+msgid "Left"
+msgstr "Izquierda"
+
+#: ui/src/touch_keys.rs
+msgid "Right"
+msgstr "Derecha"
+
+#: ui/src/touch_keys.rs
+msgid "Down"
+msgstr "Abajo"
+
+#: ui/src/touch_keys.rs
+msgid "Delete"
+msgstr "Suprimir"
+
+#: ui/src/touch_keys.rs
+msgid "Close the keyboard"
+msgstr "Cerrar el teclado"
 
 #: themes/iterum/iterum.kdl
 msgid "All shortcuts"
@@ -6456,10 +6866,6 @@ msgid "The font for code and the terminal."
 msgstr "La fuente del código y del terminal."
 
 #: setting theme
-msgid "Text size"
-msgstr "Tamaño del texto"
-
-#: setting theme
 msgid "Size of normal text."
 msgstr "Tamaño del texto normal."
 
@@ -6682,10 +7088,6 @@ msgstr "Verde"
 #: setting screen-colors
 msgid "For people who hardly see green. The most common one."
 msgstr "Para quien apenas ve el verde. Es lo más común."
-
-#: setting screen-colors
-msgid "Blue"
-msgstr "Azul"
 
 #: setting screen-colors
 msgid "For people who hardly see blue."
@@ -7700,10 +8102,6 @@ msgid "Which animation. \"still\" shows the logo without moving."
 msgstr "Qué animación. \"still\" muestra el logotipo sin moverse."
 
 #: setting boot-animation
-msgid "Background"
-msgstr "Fondo"
-
-#: setting boot-animation
 msgid "Colour behind everything."
 msgstr "El color que hay detrás de todo."
 
@@ -8206,10 +8604,6 @@ msgstr "Color, otras ventanas"
 #: setting title-bar
 msgid "Its colour in the other windows."
 msgstr "Su color en las demás ventanas."
-
-#: setting title-bar
-msgid "Text colour"
-msgstr "Color del texto"
 
 #: setting title-bar
 msgid "The colour of the title in the window in use. Empty takes it from the theme."
@@ -8754,10 +9148,6 @@ msgstr "Fundido"
 #: setting animations
 msgid "Windows fade when the focus changes."
 msgstr "Las ventanas se funden cuando cambia el foco."
-
-#: setting animations
-msgid "Border"
-msgstr "Borde"
 
 #: setting animations
 msgid "The border changes colour."
@@ -9314,10 +9704,6 @@ msgstr "Se queda por encima de las demás ventanas."
 #: setting rules
 msgid "Shows on every desktop."
 msgstr "Aparece en todos los escritorios."
-
-#: setting rules
-msgid "Opacity"
-msgstr "Opacidad"
 
 #: setting rules
 msgid "How solid the window is."
@@ -9958,6 +10344,18 @@ msgstr "Abre el selector de emoji."
 #: setting shortcuts
 msgid "Opens the menu with system tools."
 msgstr "Abre el menú con herramientas del sistema."
+
+#: setting shortcuts
+msgid "Next look"
+msgstr "Siguiente aspecto"
+
+#: setting shortcuts
+msgid "Goes to the next one of the looks you kept."
+msgstr "Pasa al siguiente de los aspectos guardados."
+
+#: setting shortcuts
+msgid "Lets you point at anything to see what it is called, why it looks like that, and to change it."
+msgstr "Permite señalar cualquier cosa para ver cómo se llama, por qué se ve así y cambiarla."
 
 #: setting shortcuts
 msgid "Plain look"
@@ -11526,10 +11924,6 @@ msgstr "Carpetas primero"
 #: setting file-manager
 msgid "Puts folders before files."
 msgstr "Pone las carpetas antes que los archivos."
-
-#: setting file-manager
-msgid "Hidden"
-msgstr "Ocultos"
 
 #: setting file-manager
 msgid "Shows hidden files."

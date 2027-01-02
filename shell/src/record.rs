@@ -75,6 +75,7 @@ pub fn sign() -> gtk::Widget {
         let Some(b) = weak.upgrade() else { return false };
         let now = running();
         b.set_visible(now.is_some());
+        crate::using::screen(&tr("Recording of the screen"), now.is_some());
         if let Some(r) = &now {
             let since = std::time::UNIX_EPOCH + std::time::Duration::from_secs(r.since);
             let s = since.elapsed().map_or(0, |d| d.as_secs());

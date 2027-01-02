@@ -10,9 +10,13 @@
 //! * [`names`] is the list of names that users can rely on.
 //! * [`settings`] finds what belongs to a setting of a part, such as `--side: left`.
 //! * [`windows`] does the same for the frame of windows, which the compositor draws.
+//! * [`moves`] is how windows and panels move, which is the compositor's too.
+//! * [`edit`] changes one property in the file and leaves the rest alone.
 //! * [`gtk`] writes the rest for GTK.
 
+pub mod edit;
 pub mod gtk;
+pub mod moves;
 pub mod names;
 pub mod select;
 pub mod settings;

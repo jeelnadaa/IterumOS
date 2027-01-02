@@ -149,7 +149,8 @@ def follow(check):
             part.write_text('parts {\n    part "button" color="#2979FF"\n}\n')
             check(wait(lambda w=w: count(d.inside(w), BLUE) > 300, 12), f"{kind}: and a new colour of the buttons", count(d.inside(w), BLUE))
             part.unlink()
-            check(wait(lambda w=w: count(d.inside(w), BLUE) < 100, 6), f"{kind}: and goes back", count(d.inside(w), BLUE))
+            # As long as on the way there. On a busy PC with four desktops at once, GTK needs its time.
+            check(wait(lambda w=w: count(d.inside(w), BLUE) < 100, 12), f"{kind}: and goes back", count(d.inside(w), BLUE))
             d.do("close", window=w)
             wait(lambda w=w: not d.window(w), 4)
         # Kvantum reads its pictures only when a program starts. So an open one keeps the whole old look: new
@@ -265,6 +266,9 @@ def scopes(check):
         time.sleep(2)
         check(look()[0] > 60, "and more than what is chosen for everything", look())
         ctl("set", "theme.accent", "#00C853", "--app", IDS["gtk4"])
+        # A program reads its style once, when it starts. So it has to be written by then.
+        sheet = d.home / f".local/share/iterum/apps/{IDS['gtk4']}/gtk-4.0/iterum.css"
+        wait(lambda: sheet.exists() and "#00C853" in sheet.read_text(), 10)
         pid = d.window(w)["pid"]
         d.do("close", window=w)
         # While the old one still runs, it would only open another window with its old look.
@@ -335,6 +339,33 @@ def parts(check):
             wait(lambda: not d.window(w), 4)
 
 
+def css(check):
+    """SPEC 5.10: the same style.css counts in programs that nobody prepared for it."""
+    with Others("windows") as d:
+        d.dressed()
+        style = d.user / "style.css"
+        style.write_text("button { background: #FF2D95; border-radius: 0 }\n.taskbar { background: #00C853 }\n")
+        sheet = d.home / ".config/gtk-4.0/iterum.css"
+        check(wait(lambda: "#FF2D95" in sheet.read_text(), 6), "the style is given to other programs")
+        for name, command in PROGRAMS.items():
+            w = d.launch(*command)
+            pink = lambda: count(d.inside(w), PINK)  # noqa: E731,B023
+            check(wait(lambda: pink() > 800, 8), f"{name}: its buttons have the colour", pink())
+            d.picture(OUT / f"css-{name}.png")
+            d.do("close", window=w)
+            wait(lambda: w not in [x["id"] for x in d.windows()], 5)
+        # Only one of them, by the short name it has in CSS.
+        style.write_text("app.qt6ct button { background: #2979FF }\n")
+        wait(lambda: "#FF2D95" not in sheet.read_text(), 6)
+        check(wait(lambda: (d.home / ".local/share/iterum/apps/qt6ct/environment").exists(), 6), "one program gets a style of its own", list((d.home / ".local/share/iterum/apps").glob("*")))
+        d.do("open", app="qt6ct")
+        w = wait(lambda: next((w["id"] for w in d.windows() if "qt6ct" in w["app"]), None), 20)
+        check(w and wait(lambda: count(d.inside(w), BLUE) > 800, 8), "and looks like it", w and count(d.inside(w), BLUE))
+        d.picture(OUT / "css-one.png")
+        other = d.launch(*PROGRAMS["gtk4"])
+        check(count(d.inside(other), BLUE) < 300 + 0.02 * 800 * 600, "and the others don't", count(d.inside(other), BLUE))
+
+
 def adapters(check):
     """SPEC 6.3: the real Firefox with our settings, and as it was before. VS Code by its file only."""
     with Others("windows", 'accent "#00C853";') as d:
@@ -375,4 +406,4 @@ def adapters(check):
 
 
 if __name__ == "__main__":
-    main([windows, mac, iterum, follow, one_program, scopes, parts, adapters])
+    main([windows, mac, iterum, follow, one_program, scopes, parts, css, adapters])

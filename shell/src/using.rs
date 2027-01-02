@@ -8,10 +8,34 @@ use std::rc::Rc;
 
 use gtk::accessible::Property;
 use gtk::{gio, glib, prelude::*};
+use iterum_system::privacy::{self, Log, What};
 use iterum_system::sound::{Sound, Way};
 use iterum_ui::tr;
 
 use crate::shell;
+
+thread_local! {
+    static LOG: RefCell<Option<Log>> = const { RefCell::new(None) };
+    /// Who sees the screen now: our own recording, and another PC.
+    static SCREEN: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Writes down who uses something now, for the page about privacy.
+fn log(what: What, who: &[String]) {
+    LOG.with_borrow_mut(|l| l.get_or_insert_with(|| Log::new(privacy::file())).update(what, who));
+}
+
+/// Somebody began or stopped to see the screen.
+pub fn screen(who: &str, on: bool) {
+    let all = SCREEN.with_borrow_mut(|s| {
+        s.retain(|w| w != who);
+        if on {
+            s.push(who.into());
+        }
+        s.clone()
+    });
+    log(What::Screen, &all);
+}
 
 type Listener = Box<dyn Fn(bool) -> bool>;
 
@@ -26,12 +50,14 @@ pub fn start() {
     std::thread::spawn(move || {
         // A PC without a folder for devices has no cameras either.
         let _ = iterum_system::camera::watch(Path::new("/dev"), |on| {
-            send(on);
+            send((on, if on { iterum_system::camera::who(Path::new("/dev")) } else { vec![] }));
             true
         });
     });
     glib::spawn_future_local(async move {
-        while let Some(on) = got.next().await {
+        while let Some((on, who)) = got.next().await {
+            // One that belongs to the system or to somebody else has no name here, but it was there.
+            log(What::Camera, &if on && who.is_empty() { vec![tr("A program")] } else { who });
             CAMERA.set(on);
             let all = LISTENERS.take();
             let still: Vec<Listener> = all.into_iter().filter(|l| l(on)).collect();
@@ -68,6 +94,7 @@ pub fn microphone() -> gtk::Widget {
             };
             who.sort();
             who.dedup();
+            log(What::Microphone, &who);
             b.set_visible(!who.is_empty());
             let text = format!("{} {}", tr("The microphone is used by"), who.join(", "));
             b.set_tooltip_text(Some(&text));

@@ -155,6 +155,12 @@ pub const STATES: &[(&str, &str)] = &[
     ("focused", "The window in use."),
     ("unfocused", "A window that isn't in use."),
     ("fullscreen", "A window that fills the whole screen."),
+    ("opening", "A window that opens. For its movement."),
+    ("closing", "A window that closes. For its movement."),
+    ("moving", "A window that changes place or size. For its movement."),
+    ("minimizing", "A window that is minimized or comes back. For its movement."),
+    ("fading", "Windows when another one gets the focus. For their movement."),
+    ("border", "The border when it changes its colour. For its movement."),
 ];
 
 /// What a style can take from the theme: `var(--surface)`. They follow the wallpaper, and light and dark.
@@ -206,6 +212,22 @@ pub fn find(name: &str, inside: Option<&str>) -> Option<&'static Name> {
 /// Whether it is a part of the desktop, and not something that is everywhere.
 pub fn is_part(n: &Name) -> bool {
     n.inside.is_empty() && PARTS.iter().any(|p| p.name == n.name)
+}
+
+/// The name of a panel for the compositor, which softens what is behind it.
+pub fn panel(selector: &str) -> Option<String> {
+    let name = match selector {
+        ".taskbar" => "taskbar",
+        ".dock" => "dock",
+        ".menu-bar" => "menubar",
+        ".notification" => "notifications",
+        ".overview" => "menu-overview",
+        ".level" => "level",
+        ".screen-keyboard" => "keyboard",
+        ".panel" => "*",
+        _ => PARTS.iter().find(|n| n.name == selector)?.gtk.strip_prefix("window.layer-")?.split(' ').next()?,
+    };
+    Some(format!("iterum-{name}"))
 }
 
 /// The part with these settings.

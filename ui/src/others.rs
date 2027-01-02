@@ -13,9 +13,15 @@ pub struct Shape {
     pub bar: TitleBar,
     /// Of whole windows.
     pub corners: u32,
+    /// The user's own CSS in the words of GTK: for light, for dark, and the same two for GTK 3.
+    pub css: [String; 4],
 }
 
 impl Shape {
+    fn own(&self, dark: bool, gtk3: bool) -> &str {
+        &self.css[usize::from(gtk3) * 2 + usize::from(dark)]
+    }
+
     pub(crate) fn mac(&self) -> bool {
         self.bar.buttons_side == Side::Left
     }
@@ -209,8 +215,17 @@ fn in_libadwaita(rules: &str) -> String {
     rules
         .lines()
         .map(|l| match l.split_once(" {") {
+            Some((names, _)) if names.starts_with('@') => format!("{l}\n"),
             Some((names, rest)) => {
-                let names: Vec<String> = names.split(", ").flat_map(|n| [format!("dialog-host {n}"), format!("toolbarview {n}")]).collect();
+                let window = "window.background:not(.bare):not(.lock)";
+                let names: Vec<String> = names
+                    .split(", ")
+                    .flat_map(|n| match n.strip_prefix(window) {
+                        // The window itself is filled by this part. What comes after the name is its state, or what is in it.
+                        Some(rest) => vec![format!("dialog-host{rest}")],
+                        None => vec![format!("dialog-host {n}"), format!("toolbarview {n}")],
+                    })
+                    .collect();
                 format!("{} {{{rest}\n", names.join(", "))
             }
             None => format!("{l}\n"),
@@ -242,7 +257,7 @@ pub fn libadwaita(dark: &Look, light: &Look, shape: &Shape) -> String {
         out.push_str(&format!(
             "@media (prefers-color-scheme: {scheme}) {{\n:root {{\n{vars}  --window-radius: {}px;\n}}\n{}}}\n",
             shape.corners,
-            in_libadwaita(&(parts(look, shape, false) + &rules(look, shape, false)))
+            in_libadwaita(&(parts(look, shape, false) + &rules(look, shape, false) + shape.own(look.dark, false)))
         ));
     }
     out
@@ -285,7 +300,8 @@ pub fn gtk4(look: &Look, shape: &Shape) -> String {
                 + &crate::program::css(look, &shape.bar)
                 + GREY
                 + &rules(look, shape, false)
-                + &crate::parts::css(&look.parts))
+                + &crate::parts::css(&look.parts)
+                + shape.own(look.dark, false))
         ),
         shape.corners,
     )
@@ -302,7 +318,7 @@ pub fn gtk3(look: &Look, shape: &Shape, base: &str) -> String {
     format!(
         "@import url(\"file://{base}/gtk-3.0/gtk.css\");\n{}{}decoration, window.csd {{ border-radius: {}px; }}\n",
         defined(look, shape),
-        stronger(&(parts(look, shape, true) + &rules(look, shape, true) + TITLE_ROW_3)),
+        stronger(&(parts(look, shape, true) + &rules(look, shape, true) + TITLE_ROW_3 + shape.own(look.dark, true))),
         shape.corners,
     )
 }
@@ -422,7 +438,11 @@ mod tests {
     }
 
     fn shape(mac: bool) -> Shape {
-        Shape { bar: TitleBar { buttons_side: if mac { Side::Left } else { Side::Right }, ..TitleBar::default() }, corners: 14 }
+        Shape {
+            bar: TitleBar { buttons_side: if mac { Side::Left } else { Side::Right }, ..TitleBar::default() },
+            corners: 14,
+            css: Default::default(),
+        }
     }
 
     #[test]

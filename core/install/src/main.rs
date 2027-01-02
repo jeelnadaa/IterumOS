@@ -20,7 +20,7 @@ iterum-install: puts IterumOS on this PC
   iterum-install plan [ANSWERS]       shows what would happen. Nothing is changed.
   iterum-install run [ANSWERS] --yes  installs without asking
   iterum-install repair               helps an installed IterumOS that doesn't start any more
-  iterum-install repair start|states|back [NUMBER]|console
+  iterum-install repair start|states|back [NUMBER]|start-over|console
                                       the same without questions; the password of the disk is read from the input
   iterum-install help                 every answer that can be given
 
@@ -104,7 +104,7 @@ fn repair(words: &[&str]) -> Done {
     let what = match words {
         [] => {
             println!(
-                "\n  1  Make it start again: new start files and a new start menu\n  2  Go back to an earlier state\n  3  A console inside, for those who know what to do\n\nThe files of the people on it stay as they are."
+                "\n  1  Make it start again: new start files and a new start menu\n  2  Go back to an earlier state\n  3  Start over: as on the first day, without the programs installed since then\n  4  A console inside, for those who know what to do\n\nThe files of the people on it stay as they are."
             );
             match ask("What", "1")?.as_str() {
                 "1" => vec!["start".to_string()],
@@ -112,7 +112,8 @@ fn repair(words: &[&str]) -> Done {
                     println!("{}", o.states()?);
                     vec!["back".into(), ask("Which number", "the newest")?.replace("the newest", "")]
                 }
-                "3" => vec!["console".into()],
+                "3" => vec!["start-over".into()],
+                "4" => vec!["console".into()],
                 _ => return Err("That isn't one of the numbers. Nothing was changed.".into()),
             }
         }
@@ -125,6 +126,7 @@ fn repair(words: &[&str]) -> Done {
         }
         ["states"] => println!("{}", o.states()?),
         ["back", to @ ..] if to.len() < 2 => println!("{}", o.go_back(to.first().copied().unwrap_or_default())?),
+        ["start-over"] => println!("{}", o.start_over()?),
         ["console"] => o.console()?,
         _ => return Err(format!("There is no such repair.\n\n{HELP}")),
     }

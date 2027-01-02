@@ -18,12 +18,14 @@ mod dock;
 mod dress;
 mod drives;
 mod edit;
+mod inside;
 mod keys;
 mod memory;
 mod menubar;
 mod notify;
 mod panel;
 mod permit;
+mod pull;
 mod quick;
 mod reader;
 mod receive;
@@ -46,7 +48,7 @@ mod typing;
 mod using;
 mod weather;
 
-use std::cell::{OnceCell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
 
 use gtk::{gdk, gio, glib, prelude::*};
@@ -131,6 +133,24 @@ fn main() -> glib::ExitCode {
 
 impl Shell {
     fn begin(self: &Rc<Self>) {
+        // What a program only tried out and left behind when it ended isn't wanted by anybody.
+        self.live.end_left_preview();
+        let (me, looks) = (self.clone(), Rc::new(Cell::new(false)));
+        std::mem::forget(self.live.on_change(move |_| {
+            // Only while something is tried out. Otherwise nothing here may wake the PC.
+            if !me.live.with(iterum_config::Config::is_preview) || looks.replace(true) {
+                return;
+            }
+            let (me, looks) = (me.clone(), looks.clone());
+            glib::timeout_add_seconds_local(3, move || {
+                me.live.end_left_preview();
+                if me.live.with(iterum_config::Config::is_preview) {
+                    return glib::ControlFlow::Continue;
+                }
+                looks.set(false);
+                glib::ControlFlow::Break
+            });
+        }));
         self.make_bars();
         let me = self.clone();
         std::mem::forget(self.live.on_change(move |changed| {

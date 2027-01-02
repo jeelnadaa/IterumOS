@@ -1,0 +1,16 @@
+[Unit]
+Description=New USB device %i
+# Right after starting too, so that keyboard and mouse work at the login.
+DefaultDependencies=no
+After=systemd-udevd.service
+CollectMode=inactive-or-failed
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/iter usb arrived %i
+# If it fails for any reason, the device is used. A keyboard that does nothing would be worse.
+ExecStopPost=-/bin/sh -c '[ "$SERVICE_RESULT" = success ] || echo 1 > /sys/bus/usb/devices/%i/authorized'
+ProtectHome=yes
+ProtectSystem=full
+PrivateNetwork=yes
+NoNewPrivileges=yes

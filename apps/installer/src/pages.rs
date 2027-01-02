@@ -800,7 +800,7 @@ fn hardware() -> Vec<String> {
         .filter_map(|d| {
             let words = match d.advice {
                 Advice::Fine => return None,
-                Advice::Better => tr("works, but slowly in games. Afterwards, Drivers in Settings offers the fast driver."),
+                Advice::Better | Advice::Older => tr("works, but slowly in games. Afterwards, Drivers in Settings offers the fast driver."),
                 Advice::Old => tr("works for the desktop. NVIDIA doesn't make fast drivers for it any more."),
                 Advice::Missing => tr("has no driver, so it won't work."),
             };

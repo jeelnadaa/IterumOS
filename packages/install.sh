@@ -48,8 +48,8 @@ mkdir -p "$to/usr/share/icons" && cp -r --no-preserve=mode,ownership "$repo"/bra
 install -Dm644 -t "$to/usr/share/icons/hicolor/scalable/apps" "$repo"/brand/icons/Iterum/apps/scalable/org.iterum.*.svg "$files"/icons/*.svg
 install -Dm644 -t "$to/usr/share/xdg-desktop-portal" "$files"/portal/*.conf
 install -Dm644 "$files/flatpak/global" "$to/usr/share/iterum/flatpak/global"
-install -Dm644 -t "$to/usr/lib/udev/rules.d" "$files/udev/70-iterum-controllers.rules"
-install -Dm644 -t "$to/usr/lib/tmpfiles.d" "$files/flatpak/iterum-flatpak.conf"
+install -Dm644 -t "$to/usr/lib/udev/rules.d" "$files"/udev/*.rules
+install -Dm644 -t "$to/usr/lib/tmpfiles.d" "$files/flatpak/iterum-flatpak.conf" "$files/udev/iterum-usb.conf"
 for t in "$repo"/po/*.po; do
   folder=$to/usr/share/locale/$(basename "$t" .po)/LC_MESSAGES
   mkdir -p "$folder" && msgfmt -o "$folder/iterum.mo" "$t"

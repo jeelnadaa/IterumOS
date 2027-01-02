@@ -23,6 +23,26 @@ fn measure() -> Load {
 pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
     let s = load::size;
     Some(match (command, args) {
+        ("privacy", []) => {
+            let all = iterum_system::privacy::read(&iterum_system::privacy::file());
+            if as_json {
+                println!("{}", serde_json::json!(all));
+                return Some(Ok(()));
+            }
+            if all.is_empty() {
+                println!("No program used the camera, the microphone or the screen.");
+            }
+            for u in all {
+                let date = |t: u64| {
+                    let out = std::process::Command::new("date").args(["-d", &format!("@{t}"), "+%Y-%m-%d %H:%M"]).output();
+                    out.map_or_else(|_| t.to_string(), |o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+                };
+                let end = u.until.map_or_else(|| "now".to_string(), |t| format!("{} min", t.saturating_sub(u.from).div_ceil(60)));
+                println!("{}  {:<11} {end:<8} {}", date(u.from), format!("{:?}", u.what).to_lowercase(), u.who);
+            }
+            Ok(())
+        }
+        ("privacy", ["forget"]) => iterum_system::privacy::forget(&iterum_system::privacy::file()).map_err(|e| e.to_string()),
         ("load", []) => {
             let l = measure();
             if as_json {

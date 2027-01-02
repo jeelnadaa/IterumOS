@@ -141,14 +141,25 @@ fn dress() {
     let (set, windows, bar, pointer) = (live.get::<Theme>(), live.get::<Windows>(), live.get::<TitleBar>(), live.get::<Pointer>());
     let look = theme::look(live);
     let own = live.with(|c| c.apps().iter().map(|a| own_text(c.paths(), a)).collect::<String>());
-    let key = format!("{look:?} {} {bar:?} {pointer:?} {} {own}", windows.corner_radius, set.other_programs);
+    let css = live.with(|c| own_css(c, &look, None));
+    // What is only for one program is in none of the above.
+    let sheets = live.with(|c| format!("{:?}", c.sheets()));
+    let key = format!("{look:?} {} {bar:?} {pointer:?} {} {own} {sheets}", windows.corner_radius, set.other_programs);
     if LAST.with(|l| l.replace(key.clone()) == key) {
         return;
     }
-    if let Err(e) = if set.other_programs { put_on(&look, &windows, bar, &pointer) } else { take_off() } {
+    if let Err(e) = if set.other_programs { put_on(&look, &windows, bar, &pointer, css) } else { take_off() } {
         eprintln!("Other programs didn't get the design: {e}");
     }
-    let apps = if set.other_programs { live.with(iterum_config::Config::apps) } else { vec![] };
+    // In CSS a program is called `firefox`, and its window `org.mozilla.firefox`.
+    let ids = |a: String| {
+        let all = iterum_ui::controls::programs();
+        let fits = all.iter().filter_map(|p| Some(p.id()?.trim_end_matches(".desktop").to_string()));
+        let found: Vec<String> = fits.filter(|id| iterum_css::settings::is_program(&a, id)).collect();
+        if found.is_empty() { vec![a] } else { found }
+    };
+    let apps: Vec<String> =
+        if set.other_programs { live.with(iterum_config::Config::apps).into_iter().flat_map(ids).collect() } else { vec![] };
     forget_others(&apps);
     for a in apps.iter().filter(|a| !a.starts_with("org.iterum.")) {
         if let Err(e) = put_on_one(a) {
@@ -158,6 +169,17 @@ fn dress() {
 }
 
 // -- one program with a look of its own (SPEC section 6.2)
+
+/// The user's CSS for light and dark, for GTK 4 and GTK 3.
+fn own_css(c: &iterum_config::Config, look: &theme::Look, app: Option<&str>) -> [String; 4] {
+    // Most people have none, and a program that is started right after a change shouldn't find the old look.
+    if c.sheets().is_empty() {
+        return Default::default();
+    }
+    let as_if = |dark| if look.dark == dark { look.clone() } else { theme::look_of(c, dark) };
+    let (light, dark) = (as_if(false), as_if(true));
+    [(&light, false), (&dark, false), (&light, true), (&dark, true)].map(|(l, old)| iterum_ui::own_css::for_others(c, l, app, old))
+}
 
 fn own_text(paths: &iterum_config::Paths, app: &str) -> String {
     std::fs::read_to_string(paths.user.join("apps").join(format!("{app}.kdl"))).unwrap_or_default()
@@ -174,7 +196,7 @@ fn put_on_one(app: &str) -> std::io::Result<()> {
     let set: Theme = c.get();
     let look = theme::look_of(&c, theme::is_dark(&set));
     let windows: Windows = c.get();
-    let shape = Shape { bar: c.get(), corners: windows.corner_radius };
+    let shape = Shape { bar: c.get(), corners: windows.corner_radius, css: own_css(&c, &look, Some(app)) };
     let folder = own_folder(app);
     let config = glib::user_config_dir();
     // Whatever the user has there stays, such as other files of qt6ct.
@@ -204,7 +226,8 @@ fn put_on_one(app: &str) -> std::io::Result<()> {
         write(&to.join("gtk-4.0").join(f), &four)?;
         write(&to.join("gtk-3.0").join(f), &three)?;
     }
-    qt(&look, &shape, &icons_of(&look), &folder)?;
+    let in_qt = theme::Look { parts: iterum_ui::own_css::for_qt(&c, &look, Some(app)), ..look.clone() };
+    qt(&in_qt, &shape, &icons_of(&look), &folder)?;
     // Last, because with this file the look counts.
     let scheme = if look.dark { "prefer-dark" } else { "prefer-light" };
     write(&folder.join(own_look::EXTRA), &format!("GTK_THEME={}\nADW_DEBUG_COLOR_SCHEME={scheme}\n", own_theme(app)))
@@ -242,11 +265,11 @@ fn themes() -> PathBuf {
     glib::user_data_dir().join("themes")
 }
 
-fn put_on(look: &theme::Look, windows: &Windows, bar: TitleBar, pointer: &Pointer) -> std::io::Result<()> {
+fn put_on(look: &theme::Look, windows: &Windows, bar: TitleBar, pointer: &Pointer, css: [String; 4]) -> std::io::Result<()> {
     let live = &shell().live;
     let (dark, light) = (theme::look_as(live, true), theme::look_as(live, false));
     let buttons = button_layout(&bar);
-    let shape = Shape { bar, corners: windows.corner_radius };
+    let shape = Shape { bar, corners: windows.corner_radius, css };
     let config = glib::user_config_dir();
 
     // libadwaita
@@ -295,7 +318,8 @@ fn put_on(look: &theme::Look, windows: &Windows, bar: TitleBar, pointer: &Pointe
     tell("org.gnome.desktop.a11y.interface", &[("high-contrast", t.high_contrast.to_variant())]);
     tell("org.gnome.desktop.wm.preferences", &[("button-layout", buttons.to_variant())]);
 
-    qt(look, &shape, &icons, &config)
+    let in_qt = theme::Look { parts: live.with(|c| iterum_ui::own_css::for_qt(c, look, None)), ..look.clone() };
+    qt(&in_qt, &shape, &icons, &config)
 }
 
 /// Qt 5 and Qt 6 use qt6ct for colours, icons and fonts, and Kvantum for the glass.

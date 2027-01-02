@@ -61,6 +61,8 @@ struct Ghost {
 /// Things kept between frames, so they aren't made again each time.
 #[derive(Default)]
 pub struct Drawing {
+    /// Until then everything is drawn anew each time, to measure what it costs.
+    pub measure_until: Option<Duration>,
     programs: Option<Programs>,
     shapes: HashMap<(u64, ShapeKind), Shape>,
     texts: text::Texts,
@@ -196,6 +198,11 @@ impl State {
         let mut out: Vec<Elem> = Vec::new();
         if !matches!(what, For::Capture { pointer: false } | For::Turn) {
             self.draw_pointer(renderer, view, area, &mut out);
+            if self.is_measuring(now) {
+                // Something over the whole screen that nobody can see, and that is different each time.
+                let a = if self.drawing.frame.is_multiple_of(2) { 0.001 } else { 0.002 };
+                self.solid(u64::MAX, ShapeKind::Ring(u8::MAX), view, area, [0.0, 0.0, 0.0, a], &mut out);
+            }
             self.draw_rings(view, area, now, &mut out);
         }
         if self.lock.active && !(what == For::Screen && self.shows_last_picture(screen)) {
@@ -1064,6 +1071,10 @@ impl State {
         }
     }
 
+    fn is_measuring(&self, now: Duration) -> bool {
+        self.drawing.measure_until.is_some_and(|t| now < t)
+    }
+
     pub fn redraw_all(&mut self) {
         let names: Vec<String> = self.screens.iter().map(|s| s.name.clone()).collect();
         for n in names {
@@ -1087,6 +1098,7 @@ impl State {
     pub fn step_animations(&mut self, screen: &str) -> bool {
         let now = self.now();
         let mut moving = std::mem::take(&mut self.drawing.cursors.moving);
+        moving |= self.is_measuring(now);
         for w in self.windows.iter_mut().filter(|w| w.screen == screen) {
             if w.opening.is_some_and(|t| t.done(now)) {
                 w.opening = None;

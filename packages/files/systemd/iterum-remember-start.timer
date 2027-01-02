@@ -1,0 +1,9 @@
+[Unit]
+Description=Remember which files the desktop needed, once after each start
+
+[Timer]
+OnBootSec=2min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use iterum_schema::{ComponentInfo, Gradient, Kind, Problem, Setting, TextKind, Value, closest};
 
 use crate::value::{self, split};
-use crate::{Mistake, Rule, Sheet, Situation, names, select, windows};
+use crate::{Mistake, Rule, Sheet, Situation, moves, names, select, windows};
 
 /// A setting that the CSS decides, and where.
 #[derive(Clone, Debug, PartialEq)]
@@ -119,9 +119,21 @@ fn known_as<'a>(info: &'a ComponentInfo, name: &str) -> Option<&'a Setting> {
         .or_else(|| info.settings.iter().find(|s| matches!(s.kind, Kind::List { .. }) && name.strip_suffix('s') == Some(s.key)))
 }
 
+/// What a rule such as `window[title*="Invoices"]` says about the frame of the windows it means. It becomes a rule for
+/// windows, with the same words.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Titled {
+    pub values: std::collections::BTreeMap<&'static str, Value>,
+}
+
 /// Everything the CSS says about settings now. For one program its own rules count, too.
+#[derive(Default)]
 pub struct Settings {
     pub found: Vec<Found>,
+    pub titled: Vec<Titled>,
+    /// Panels by the name the compositor knows, and whether what is behind them is softened.
+    pub panels: Vec<(String, bool)>,
+    pub moves: Vec<moves::Move>,
     pub mistakes: Vec<Mistake>,
 }
 
@@ -140,15 +152,42 @@ struct Named<'a> {
 pub fn collect(sheet: &Sheet, now: Situation, all: &[&'static ComponentInfo], app: Option<&str>) -> Settings {
     let mut mistakes = vec![];
     let mut named: Vec<Named> = vec![];
+    let mut out = Settings::default();
     let used = used_variables(sheet);
     let vars = sheet.variables(now);
     for rule in &sheet.rules {
         let counts = sheet.holds(rule, now);
         for selector in &rule.selectors {
+            if let Some(d) = rule.declarations.iter().rfind(|d| d.name == "backdrop-filter")
+                && let Some(panel) = names::panel(selector)
+            {
+                if d.value != "none" && !d.value.starts_with("blur") {
+                    mistakes.push(Mistake {
+                        file: rule.file.clone(),
+                        line: d.line,
+                        message: format!("\"{}\" isn't there for a panel.", d.value),
+                        hint: "There are blur() and none. How strong it is counts for everything: window { backdrop-filter: blur(20px); }"
+                            .into(),
+                    });
+                } else if counts {
+                    out.panels.push((panel, d.value != "none"));
+                }
+            }
+            for d in rule.declarations.iter().filter(|d| matches!(d.name.as_str(), "animation" | "transition")) {
+                let Some(moment) = moves::moment(selector).filter(|_| moves::is_ours(selector, &d.value)) else { continue };
+                let look = |n: &str| vars.iter().find(|(k, _)| k == n).map(|(_, v)| v.clone());
+                match value::resolve(&d.value, now.dark, &look).ok_or_else(|| no_variable(&d.value)).and_then(|t| moves::read(moment, &t)) {
+                    Ok(m) if counts => out.moves.push(m),
+                    Ok(_) => {}
+                    Err(p) => mistakes.push(Mistake { file: rule.file.clone(), line: d.line, message: p.message, hint: p.hint }),
+                }
+            }
             let whose = target(selector, all);
             let Some(whose) = whose else { continue };
             let other = whose.app.as_deref().is_some_and(|a| !app.is_some_and(|b| is_program(a, b)));
             let weight = select::weight(selector);
+            let mut single = Titled { values: titled(&whose) };
+            let conditions = single.values.len();
             for d in &rule.declarations {
                 let bad = |p: Problem| Mistake { file: rule.file.clone(), line: d.line, message: p.message, hint: p.hint };
                 let look = |n: &str| vars.iter().find(|(k, _)| k == n).map(|(_, v)| v.clone());
@@ -197,16 +236,31 @@ pub fn collect(sheet: &Sheet, now: Situation, all: &[&'static ComponentInfo], ap
                         mistakes.push(bad(p.clone()));
                         continue;
                     }
+                    if whose.title.is_some() {
+                        match for_one(info.name, setting.key) {
+                            Some(k) => {
+                                single.values.extend(value.ok().map(|v| (k, v)));
+                            }
+                            None => mistakes.push(bad(Problem::new(
+                                format!("\"{}\" can't be different for one window.", d.name),
+                                "It can for all windows of a program: window.firefox { … }",
+                            ))),
+                        }
+                        continue;
+                    }
                     if counts && !other {
                         named.push(Named { component: info.name, setting, weight, important: d.important, value, rule, line: d.line });
                     }
                 }
             }
+            if counts && single.values.len() > conditions {
+                out.titled.push(single);
+            }
         }
     }
     // The same order as everywhere in CSS: `!important`, then how exact it is, then what comes last.
     named.sort_by_key(|n| (n.important, n.weight));
-    let mut found: Vec<Found> = vec![];
+    let found = &mut out.found;
     for n in named {
         let Ok(value) = n.value else { continue };
         found.retain(|f| (f.component, f.key) != (n.component, n.setting.key));
@@ -214,7 +268,58 @@ pub fn collect(sheet: &Sheet, now: Situation, all: &[&'static ComponentInfo], ap
     }
     let mut seen = std::collections::BTreeSet::new();
     mistakes.retain(|m: &Mistake| seen.insert((m.file.clone(), m.line, m.message.clone())));
-    Settings { found, mistakes }
+    out.mistakes = mistakes;
+    out
+}
+
+/// The conditions of a rule for windows with a title, in the words of `rules.kdl`.
+fn titled(t: &Target) -> std::collections::BTreeMap<&'static str, Value> {
+    let mut all = std::collections::BTreeMap::new();
+    let Some(title) = &t.title else { return all };
+    all.insert("title", Value::Text(title.clone()));
+    if let Some(a) = &t.app {
+        let name = a.strip_prefix("iterum-").map_or_else(|| format!("*{a}"), |n| format!("org.iterum.{n}"));
+        all.insert("app", Value::Text(name));
+    }
+    if let Some(f) = t.focused {
+        all.insert("focused", Value::Bool(f));
+    }
+    all
+}
+
+/// What a setting is called in a rule for single windows.
+fn for_one(component: &str, key: &str) -> Option<&'static str> {
+    Some(match (component, key) {
+        ("windows", "border-width") => "border-width",
+        ("windows", "border-active") => "border-active",
+        ("windows", "border-inactive") => "border-inactive",
+        ("windows", "corner-radius") => "corner-radius",
+        ("windows", "corner-shape") => "corner-shape",
+        ("windows", "opacity-active") => "opacity",
+        ("windows", "opacity-inactive") => "opacity-inactive",
+        ("windows", "shadow") => "shadow",
+        ("windows", "blur") => "blur",
+        ("title-bar", "enabled") => "title-bar",
+        _ => return None,
+    })
+}
+
+/// `[title*="Invoices"]` as a pattern with stars, as rules for windows have it.
+pub fn title_pattern(state: &str) -> Option<String> {
+    let inside = state.strip_prefix('[')?.strip_suffix(']')?;
+    let (name, text) = inside.split_once('=')?;
+    let text = text.trim().trim_matches(['"', '\'']);
+    let (name, how) = name.trim().split_at(name.trim().trim_end_matches(['*', '^', '$', '~', '|']).len());
+    if name != "title" || text.is_empty() {
+        return None;
+    }
+    Some(match how {
+        "" => text.into(),
+        "^" => format!("{text}*"),
+        "$" => format!("*{text}"),
+        "*" | "~" => format!("*{text}*"),
+        _ => return None,
+    })
 }
 
 fn no_variable(value: &str) -> Problem {
@@ -246,6 +351,8 @@ pub struct Target {
     /// `true` for the window in use, `false` for the others, `None` for both.
     pub focused: Option<bool>,
     pub fullscreen: bool,
+    /// Only windows with such a title.
+    pub title: Option<String>,
 }
 
 impl Target {
@@ -300,6 +407,7 @@ pub fn target(selector: &str, all: &[&'static ComponentInfo]) -> Option<Target> 
         [(_, c)] => c.clone(),
         [(_, w), (_, c)] if w.kind == "window" => {
             let mut c = c.clone();
+            c.states.extend(w.states.iter().cloned());
             c.classes.extend(w.classes.iter().cloned());
             c
         }
@@ -309,7 +417,7 @@ pub fn target(selector: &str, all: &[&'static ComponentInfo]) -> Option<Target> 
         match s {
             ":focus" | ":focus-within" | ":active" => t.focused = Some(true),
             ":not(.focused)" | ":not(:focus)" | ":not(:focus-within)" | ":backdrop" => t.focused = Some(false),
-            _ => return None,
+            s => t.title = Some(title_pattern(s)?),
         }
     }
     let mut names = last.classes.clone();
@@ -360,7 +468,8 @@ pub fn take_program(parts: &mut Vec<(char, select::Compound)>) -> (Option<String
             (name, false)
         }
         "window" => {
-            let own = |c: &String| !names::STATES.iter().any(|(s, _)| s == c) && !GTK_WINDOWS.contains(&c.as_str());
+            let own =
+                |c: &String| !names::STATES.iter().any(|(s, _)| s == c) && !GTK_WINDOWS.contains(&c.as_str()) && !c.starts_with("it-");
             let name = first.classes.iter().position(own).map(|i| first.classes.remove(i));
             (name, true)
         }
@@ -602,6 +711,28 @@ mod tests {
             None,
         );
         assert_eq!(found, ["taskbar.height=40@1"]);
+    }
+
+    #[test]
+    fn one_window_by_its_title_and_glass_of_one_panel() {
+        let all = [Bar::info(), Look::info(), Frames::info()];
+        let run = |t: &str| collect(&crate::parse(std::path::Path::new("s.css"), t), Situation::default(), &all, None);
+        let s =
+            run("window.iterum-files[title*=\"In voices\"].focused { border: 3px solid red } window[title^=A] titlebar { height: 20px }");
+        assert!(s.found.is_empty());
+        let show: Vec<String> = s.titled.iter().map(|t| serde_json::to_string(&t.values).unwrap()).collect();
+        assert_eq!(
+            show,
+            [
+                r##"{"app":"org.iterum.files","border-active":{"colors":["#FF0000"],"angle":0},"border-width":3,"focused":true,"title":"*In voices*"}"##
+            ]
+        );
+        for (t, want) in [("[title=a]", Some("a")), ("[title$='a b']", Some("*a b")), ("[name=a]", None), ("[title]", None)] {
+            assert_eq!(title_pattern(t).as_deref(), want);
+        }
+        let s = run(".taskbar { backdrop-filter: none } .start-menu { backdrop-filter: blur(4px) } .dock { backdrop-filter: sepia(1) }");
+        assert_eq!(s.panels, [("iterum-taskbar".to_string(), false), ("iterum-menu-start".to_string(), true)]);
+        assert_eq!(s.mistakes.len(), 1);
     }
 
     #[test]

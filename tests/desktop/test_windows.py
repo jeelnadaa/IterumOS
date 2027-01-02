@@ -587,6 +587,22 @@ def edges(check):
         check(red[1] < 200 < red[0], "light around the other windows", red)
 
 
+def titled(check):
+    """SPEC 5.12: one window by its title, in CSS."""
+    with Desktop("") as d:
+        bills, other = d.terminal(title="Bills of May", size=(300, 200)), d.terminal(title="Letters", size=(300, 200))
+        d.do("move", window=bills["id"], to="60,120")
+        d.do("move", window=other["id"], to="600,120")
+        d.settle()
+        (d.user / "style.css").write_text('window[title*="bills"] { border: 6px solid #FF0000 }\nwindow[title*="bills"] titlebar { height: 50px }\n')
+        edge = lambda id: (lambda w: d.picture().getpixel((w["x"] + 2, w["y"] + w["height"] // 2)))(d.window(id))  # noqa: E731
+        red = lambda p: p[0] > 230 and p[1] < 30  # noqa: E731
+        check(wait(lambda: red(edge(bills["id"])), 5), "the window with this title has its own border", edge(bills["id"]))
+        check(not red(edge(other["id"])), "and the other one hasn't", edge(other["id"]))
+        r = subprocess.run([str(BIN / "iterumctl"), "css", "check"], env=d.env, capture_output=True, text=True)
+        check("height" in r.stdout and "one window" in r.stdout and r.stdout.count("style.css") == 1, "what can't be different for one window is said", r.stdout)
+
+
 def programs(check):
     """Real programs: GTK, Firefox, menus, clipboard, screenshots."""
     with Desktop() as d:
@@ -662,7 +678,7 @@ def firefox(check):
         check(wait(lambda: d.window(w["id"]) is None, 10), "and closes")
 
 
-GROUPS = [promises, swallowing, glass, edges, snapping, slow_program, overlapping, focus, desktops, tiling, rules, programs, firefox]
+GROUPS = [promises, swallowing, glass, edges, titled, snapping, slow_program, overlapping, focus, desktops, tiling, rules, programs, firefox]
 
 
 if __name__ == "__main__":

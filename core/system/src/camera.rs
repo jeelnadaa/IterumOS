@@ -31,6 +31,21 @@ fn in_use(folder: &Path) -> BTreeSet<String> {
     out
 }
 
+/// The programs that have a camera open now. Those of other people can't be named.
+pub fn who(folder: &Path) -> Vec<String> {
+    let mut out = BTreeSet::new();
+    for p in std::fs::read_dir("/proc").into_iter().flatten().flatten() {
+        let open = std::fs::read_dir(p.path().join("fd")).into_iter().flatten().flatten().any(|f| {
+            std::fs::read_link(f.path())
+                .is_ok_and(|to| to.parent() == Some(folder) && to.file_name().is_some_and(|n| is_camera(&n.to_string_lossy())))
+        });
+        if open && let Ok(name) = std::fs::read_to_string(p.path().join("comm")) {
+            out.insert(name.trim().to_string());
+        }
+    }
+    out.into_iter().collect()
+}
+
 /// Calls `tell` with whether a camera is in use, each time that changes, until it returns `false`. It blocks,
 /// so it belongs in a thread of its own.
 pub fn watch(folder: &Path, mut tell: impl FnMut(bool) -> bool) -> std::io::Result<()> {

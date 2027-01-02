@@ -13,6 +13,8 @@ use crate::boot;
 use crate::system::{Done, Root, run};
 
 const FOLDER: &str = "/.snapshots";
+/// The state the installer left. It is only deleted when somebody asks for exactly that.
+pub const FIRST: u32 = 0;
 /// More than the start menu shows, for going back further by command.
 const KEEP: usize = 12;
 
@@ -54,13 +56,32 @@ fn is_btrfs(root: &Root) -> bool {
         && root.at(FOLDER).is_dir()
 }
 
+/// Keeps the system as the installer made it, for starting over one day.
+pub fn keep_first_day(root: &Root) -> Done {
+    if list(root).iter().any(|s| s.number == FIRST) {
+        return Err("The state of the first day is kept already.".into());
+    }
+    keep(root, FIRST, "as it was installed")
+}
+
 /// Keeps the system as it is now.
 pub fn create(root: &Root, why: &str) -> Done<u32> {
+    let all = list(root);
+    let number = all.last().map_or(1, |s| s.number + 1);
+    keep(root, number, why)?;
+    // The one that runs now is never deleted.
+    let busy = boot::started(&root.read("/proc/cmdline").unwrap_or_default());
+    let extra = (all.iter().filter(|s| s.number != FIRST).count() + 1).saturating_sub(KEEP);
+    for old in all.iter().filter(|s| s.number != FIRST && busy != boot::Started::Snapshot(s.number)).take(extra) {
+        let _ = delete(root, old.number);
+    }
+    Ok(number)
+}
+
+fn keep(root: &Root, number: u32, why: &str) -> Done {
     if !is_btrfs(root) {
         return Err("This system has no snapshots, because its disk isn't set up for them.".into());
     }
-    let all = list(root);
-    let number = all.last().map_or(1, |s| s.number + 1);
     let to = root.at(&format!("{FOLDER}/{number}"));
     // It can be started, and a system needs to write a little, so it isn't read-only.
     run("btrfs", &["subvolume", "snapshot", &root.at("/").to_string_lossy(), &to.to_string_lossy()])?;
@@ -68,13 +89,7 @@ pub fn create(root: &Root, why: &str) -> Done<u32> {
     let why: String = why.chars().filter(|c| !c.is_control()).take(80).collect();
     let s = Snapshot { number, time, why };
     root.write(&format!("{FOLDER}/{number}.json"), &serde_json::to_string(&s).map_err(|e| e.to_string())?)?;
-    // The one that runs now is never deleted.
-    let busy = boot::started(&root.read("/proc/cmdline").unwrap_or_default());
-    let extra = (all.len() + 1).saturating_sub(KEEP);
-    for old in all.iter().filter(|s| busy != boot::Started::Snapshot(s.number)).take(extra) {
-        let _ = delete(root, old.number);
-    }
-    Ok(number)
+    Ok(())
 }
 
 pub fn delete(root: &Root, number: u32) -> Done {
@@ -92,6 +107,11 @@ pub fn delete(root: &Root, number: u32) -> Done {
 
 /// Makes a snapshot the system from the next start on. The current state is kept as a snapshot too.
 pub fn go_back(root: &Root, number: u32) -> Done {
+    go_back_with(root, number, &format!("before going back to {number}"), &|_| Ok(()))
+}
+
+/// The same. `prepare` changes something in the new system before it takes the place of the old one.
+pub fn go_back_with(root: &Root, number: u32, why: &str, prepare: &dyn Fn(&Path) -> Done) -> Done {
     let all = list(root);
     let Some(s) = all.iter().find(|s| s.number == number) else {
         return Err(format!("There is no snapshot {number}. See: iter snapshots"));
@@ -101,20 +121,24 @@ pub fn go_back(root: &Root, number: u32) -> Done {
     std::fs::create_dir_all(&top).map_err(|e| e.to_string())?;
     let t = top.to_string_lossy().into_owned();
     run("mount", &["-o", "subvolid=5", &device, &t])?;
-    let result = switch(root, &top, &all, s);
+    let result = switch(root, &top, &all, s, why, prepare);
     let _ = run("umount", &[&t]);
     result
 }
 
-fn switch(root: &Root, top: &Path, all: &[Snapshot], s: &Snapshot) -> Done {
+fn switch(root: &Root, top: &Path, all: &[Snapshot], s: &Snapshot, why: &str, prepare: &dyn Fn(&Path) -> Done) -> Done {
     let p = |n: &str| top.join(n).to_string_lossy().into_owned();
     // The new one is made first. If that fails, nothing has changed.
     let _ = run("btrfs", &["subvolume", "delete", &p("@new")]);
     run("btrfs", &["subvolume", "snapshot", &p(&format!("@snapshots/{}", s.number)), &p("@new")])?;
+    if let Err(e) = prepare(&top.join("@new")) {
+        let _ = run("btrfs", &["subvolume", "delete", &p("@new")]);
+        return Err(e);
+    }
     let number = all.last().map_or(1, |s| s.number + 1);
     let old = format!("@snapshots/{number}");
     let time = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
-    let kept = Snapshot { number, time, why: format!("before going back to {}", s.number) };
+    let kept = Snapshot { number, time, why: why.into() };
     // The kernel in use belongs to the state that is put aside.
     let _ = boot::keep_kernel(root, number);
     // Two renames. Between them there is no "@", so nothing else happens there.

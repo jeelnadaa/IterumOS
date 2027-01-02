@@ -1,0 +1,17 @@
+[Unit]
+Description=Read the files of the desktop while the system still starts
+Documentation=https://github.com/jeelnadaa/IterumOS
+# As early as the disk is there. Nobody waits for it.
+DefaultDependencies=no
+After=systemd-remount-fs.service
+ConditionPathExists=/var/lib/iterum/start-files
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/iter start-files read
+# Whoever needs the disk right now comes first.
+IOSchedulingClass=idle
+Nice=10
+
+[Install]
+WantedBy=sysinit.target

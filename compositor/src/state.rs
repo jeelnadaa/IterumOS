@@ -153,6 +153,12 @@ impl Settings {
             palette::palette(&wallpaper, dark, |file| PICTURE.lock().ok()?.as_ref().filter(|(f, _)| f == file).map(|(_, p)| p.clone()));
         let theme = theme.with(&palette);
         let mut rules: Rules = c.get();
+        rules.windows.extend(
+            c.css_window_rules().iter().map(|t| <iterum_components::WindowRule as iterum_schema::Component>::from_values(&t.values)),
+        );
+        for (name, blur) in c.css_panels() {
+            rules.panels.push(iterum_components::PanelRule { name: name.clone(), blur: Some(*blur), ..Default::default() });
+        }
         let borders = rules.windows.iter_mut().flat_map(|r| [&mut r.border_active, &mut r.border_inactive]).flatten();
         for g in borders.chain([&mut windows.border_active, &mut windows.border_inactive]) {
             for c in g.colors.iter_mut().filter(|c| *c == palette::ACCENT) {
@@ -811,9 +817,10 @@ impl State {
         }
         let new = Settings::read(&self.config);
         if changed.is_empty() {
-            // The files of single programs count for no part of the desktop itself.
-            if new.apps != self.set.apps {
+            // The files of single programs count for no part of the desktop itself, and neither do rules in the CSS.
+            if new.apps != self.set.apps || new.rules != self.set.rules {
                 self.set.apps = new.apps;
+                self.set.rules = new.rules;
                 self.refresh_rules();
                 self.arrange_all();
                 self.redraw_all();

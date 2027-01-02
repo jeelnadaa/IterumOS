@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use iterum_schema::parse_color;
 
-use crate::{Theme, Wallpaper};
+use crate::{Theme, Wallpaper, tr_later};
 
 /// The word that stands for "take it from the picture" in `theme.accent`.
 pub const FROM_WALLPAPER: &str = "wallpaper";
@@ -163,6 +163,41 @@ pub fn palette(set: &Wallpaper, dark: bool, read: impl FnOnce(&Path) -> Option<V
     from_pixels(pixels.into_iter(), dark)
 }
 
+/// What a look is made of: settings by part and name.
+type Settings = Vec<(&'static str, &'static str, iterum_schema::Value)>;
+
+/// Six looks that go with a picture: their names, the colours to show for them, and their settings. Text stays readable in
+/// all of them, because the theme works out what lies on a colour.
+pub fn six(p: &Palette) -> Vec<(&'static str, Vec<String>, Settings)> {
+    use iterum_schema::{Gradient, Value};
+    let c = parse_color(&p.accent).unwrap_or([0.95, 0.69, 0.12, 1.0]);
+    let (h, s, l) = hsl([c[0], c[1], c[2]]);
+    let text = |t: &str| Value::Text(t.into());
+    let border = |colors: &[&str]| Value::Gradient(Gradient { colors: colors.iter().map(ToString::to_string).collect(), angle: 45 });
+    let (calm, strong) = (rgb(h, s * 0.35, l.clamp(0.55, 0.72)), rgb(h, 1.0, 0.6));
+    // Across the circle of colours, but not as loud as the first one.
+    let second = rgb((h + 180.0) % 360.0, (s * 0.85).max(0.5), 0.66);
+    let base = |scheme: &str, material: &str, accent: &str, corners: i64| -> Settings {
+        vec![
+            ("theme", "scheme", text(scheme)),
+            ("theme", "material", text(material)),
+            ("theme", "accent", text(accent)),
+            ("theme", "corners", Value::Int(corners)),
+            ("windows", "border-active", border(&[accent])),
+        ]
+    };
+    let mut two = base("dark", "glass", &p.accent, 14);
+    two[4].2 = border(&[&p.accent, &second]);
+    vec![
+        (tr_later("Calm"), vec![calm.clone()], base("dark", "glass", &calm, 16)),
+        (tr_later("Strong"), vec![strong.clone()], base("dark", "flat", &strong, 6)),
+        (tr_later("Light"), vec!["#FAFBFD".into(), p.accent.clone()], base("light", "glass", &p.accent, 14)),
+        (tr_later("Dark"), vec!["#12161C".into(), p.accent.clone()], base("dark", "plain", &p.accent, 8)),
+        (tr_later("One colour"), vec![p.surface.clone()], base("dark", "flat", &p.accent, 10)),
+        (tr_later("Two colours"), vec![p.accent.clone(), second], two),
+    ]
+}
+
 /// The icon theme whose flat icons have these colours. `brand/build_icons.py` makes one for each.
 pub fn icon_theme(p: &Palette) -> &'static str {
     let is = |set: &[&str; 4]| p.icons.iter().zip(set).all(|(a, b)| a.eq_ignore_ascii_case(b));
@@ -194,6 +229,22 @@ mod tests {
     fn hue(c: &str) -> f32 {
         let c = parse_color(c).unwrap();
         hsl([c[0], c[1], c[2]]).0
+    }
+
+    #[test]
+    fn six_looks_that_differ_from_each_other_and_are_allowed() {
+        use iterum_config::{Config, Paths};
+        let c = Config::load(Paths { themes: vec![], user: "/none".into(), state: "/none".into() }, crate::all());
+        for p in [Palette { accent: "#74B8FF".into(), ..Palette::default() }, Palette { accent: "#F2B01E".into(), ..Palette::default() }] {
+            let all = six(&p);
+            assert_eq!(all.len(), 6);
+            for (i, (name, dots, set)) in all.iter().enumerate() {
+                assert!(!dots.is_empty() && !all[i + 1..].iter().any(|o| o.2 == *set), "{name}");
+                for (part, key, v) in set {
+                    assert_eq!(c.find(part, key).unwrap().1.check(v.clone()).as_ref(), Ok(v), "{name}: {part}.{key}");
+                }
+            }
+        }
     }
 
     #[test]

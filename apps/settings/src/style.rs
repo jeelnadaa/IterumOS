@@ -481,6 +481,7 @@ impl Editor {
         frame.append(&scroll);
         all.append(&frame);
         all.append(&self.problems);
+        all.append(&iterum_ui::readable::note(&self.live));
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         let home = glib::home_dir();
         let shown = self.file.strip_prefix(&home).map_or_else(|_| self.file.display().to_string(), |f| format!("~/{}", f.display()));

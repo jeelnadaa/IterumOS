@@ -28,7 +28,7 @@ fn color_name(variable: &str) -> String {
 }
 
 /// A variable of the theme, as CSS text.
-fn variable(look: &Look, colors: &[(&'static str, String)], name: &str) -> Option<String> {
+pub(crate) fn variable(look: &Look, colors: &[(&'static str, String)], name: &str) -> Option<String> {
     if !names::VARIABLES.iter().any(|(v, _)| *v == name) {
         return None;
     }
@@ -81,6 +81,81 @@ pub fn written(c: &Config, look: &Look, origin: Origin, app: Option<&str>) -> Wr
     write(&l.sheet, c.situation(), app, &|n| variable(look, &colors, n))
 }
 
+/// What the CSS says for a program that isn't ours, in the words of GTK. `old` for GTK 3.
+pub fn for_others(c: &Config, look: &Look, app: Option<&str>, old: bool) -> String {
+    let colors = theme::colors(look);
+    let now = iterum_css::Situation { dark: look.dark, ..c.situation() };
+    let all: String = c.sheets().iter().map(|l| write(&l.sheet, now, app, &|n| variable(look, &colors, n)).css).collect();
+    if old { iterum_css::gtk::old(&all) } else { all }
+}
+
+/// The same for Qt, which has kinds of parts and no rules: what is said about `button` becomes the look of all buttons.
+pub fn for_qt(c: &Config, look: &Look, app: Option<&str>) -> iterum_components::Parts {
+    use iterum_components::{PartKind, PartLook};
+    let colors = theme::colors(look);
+    let now = iterum_css::Situation { dark: look.dark, ..c.situation() };
+    let mut out = look.parts.clone();
+    for (name, kind) in [
+        ("button", PartKind::Button),
+        ("input", PartKind::Field),
+        ("switch", PartKind::Switch),
+        ("checkbox", PartKind::Check),
+        ("slider", PartKind::Slider),
+        ("progress", PartKind::Progress),
+        ("li", PartKind::List),
+        ("menu", PartKind::Menu),
+        ("tab", PartKind::Tab),
+        (".card", PartKind::Card),
+        ("tooltip", PartKind::Tooltip),
+        ("scrollbar", PartKind::ScrollBar),
+        ("titlebar", PartKind::TitleRow),
+        ("h1", PartKind::Heading),
+    ] {
+        let said: Vec<(String, String)> =
+            c.sheets().iter().flat_map(|l| iterum_css::gtk::plain(&l.sheet, now, app, name, &|n| variable(look, &colors, n))).collect();
+        if said.is_empty() {
+            continue;
+        }
+        let before = out.of(kind).cloned();
+        let mut p = before.clone().unwrap_or(PartLook { part: kind, ..PartLook::default() });
+        let px = |v: &str| value::split(v, ' ').first().and_then(|w| value::length(w)).map(|n| n.max(0.0).round() as u32);
+        for (property, v) in &said {
+            let own = value::split(v, ' ').iter().find_map(|w| value::color(w));
+            match property.as_str() {
+                "background" | "background-color" => {
+                    p.color = own.or_else(|| value::gradient(v).and_then(|(c, _)| c.first().cloned())).or(p.color)
+                }
+                "color" => p.text = own.or(p.text),
+                "border-radius" => p.corners = px(v).or(p.corners),
+                "padding" => p.space = px(v).or(p.space),
+                "border-width" => p.border = px(v).or(p.border),
+                "border-color" => p.border_color = own.or(p.border_color),
+                "border" => {
+                    p.border = Some(if v == "none" { 0 } else { px(v).unwrap_or(1) });
+                    p.border_color = own.or(p.border_color);
+                }
+                "font-family" => p.font = value::split(v, ',').first().map(|f| f.trim_matches(['"', '\'']).to_string()).or(p.font),
+                "font-size" => p.text_size = value::length(v).map(|n| (n * 0.75).round() as u32).or(p.text_size),
+                _ => {}
+            }
+        }
+        match out.parts.iter_mut().find(|q| q.part == kind) {
+            Some(q) => *q = p,
+            None => out.parts.push(p),
+        }
+    }
+    out
+}
+
+thread_local! {
+    static PLACED: RefCell<Vec<iterum_css::gtk::Placed>> = const { RefCell::new(vec![]) };
+}
+
+/// Every property in use with its place, for "Look inside".
+pub(crate) fn placed<T>(f: impl FnOnce(&[iterum_css::gtk::Placed]) -> T) -> T {
+    PLACED.with_borrow(|p| f(p))
+}
+
 /// Shows the CSS now and whenever it changes.
 pub fn install(live: &Live) {
     let Some(display) = gdk::Display::default() else { return };
@@ -113,6 +188,10 @@ pub fn install(live: &Live) {
             for ((_, p), w) in layers.iter().zip(&now) {
                 p.load_from_string(&w.css);
             }
+            PLACED.set(now.iter().flat_map(|w| w.placed.clone()).collect());
+            widgets.titles.replace(now.iter().flat_map(|w| w.titles.clone()).collect());
+            // Each layer counts for itself, and the same number may have different classes there. Only the user's is taken.
+            widgets.counted.replace(now.last().map(|w| w.counted.clone()).unwrap_or_default());
             widgets.set(now.iter().flat_map(|w| w.extra.clone()).collect());
             last.replace(now);
         }
@@ -160,6 +239,10 @@ struct Before {
 
 #[derive(Default)]
 struct Widgets {
+    /// Numbers of children that a rule asks for, and the class for each.
+    counted: RefCell<Vec<(String, String)>>,
+    /// Patterns for titles of windows, and the class a window gets when its title fits.
+    titles: RefCell<Vec<(String, String)>>,
     places: RefCell<Vec<Place>>,
     /// Widgets that were changed. They are looked at again when the rules change.
     changed: RefCell<Vec<(glib::WeakRef<gtk::Widget>, Rc<Before>)>>,
@@ -176,8 +259,35 @@ impl Widgets {
         }
         self.places.replace(all.into_iter().map(|e| Place { path: select::parts(&e.selector), name: e.name, value: e.value }).collect());
         for w in gtk::Window::list_toplevels() {
+            if let Some(w) = w.downcast_ref::<gtk::Window>() {
+                self.title(w);
+            }
             self.look_at(&w);
             w.queue_resize();
+        }
+    }
+
+    /// Which child of its parent it is, with those that the CSS hides: they only aren't there to be seen.
+    fn number(&self, w: &gtk::Widget) {
+        let counted = self.counted.borrow();
+        let at = if counted.is_empty() { 0 } else { child_number(w) };
+        for c in w.css_classes().iter().filter(|c| c.starts_with("it-nth-")) {
+            if !counted.iter().any(|(t, k)| k == c && nth(t, at)) {
+                w.remove_css_class(c);
+            }
+        }
+        for (_, class) in counted.iter().filter(|(t, k)| nth(t, at) && !w.has_css_class(k)) {
+            w.add_css_class(class);
+        }
+    }
+
+    fn title(&self, w: &gtk::Window) {
+        let title = w.title().unwrap_or_default();
+        for c in w.css_classes().iter().filter(|c| c.starts_with("it-title-")) {
+            w.remove_css_class(c);
+        }
+        for (_, class) in self.titles.borrow().iter().filter(|(p, _)| iterum_components::matches(p, &title)) {
+            w.add_css_class(class);
         }
     }
 
@@ -186,12 +296,15 @@ impl Widgets {
     fn watch(self: Rc<Self>) {
         let me = self.clone();
         let follow = move |w: &gtk::Window| {
+            let titles = me.clone();
+            titles.title(w);
+            w.connect_title_notify(move |w| titles.title(w));
             let me = me.clone();
             w.connect_realize(move |w| {
                 let Some(clock) = w.frame_clock() else { return };
                 let (me, w) = (me.clone(), w.downgrade());
                 clock.connect_update(move |_| {
-                    if let Some(w) = w.upgrade().filter(|_| !me.places.borrow().is_empty()) {
+                    if let Some(w) = w.upgrade().filter(|_| me.is_needed()) {
                         me.look_at(w.upcast_ref());
                     }
                 });
@@ -214,11 +327,9 @@ impl Widgets {
 
     fn look_at(&self, top: &gtk::Widget) {
         let places = self.places.borrow();
-        if places.is_empty() {
-            return;
-        }
         let mut stack = vec![top.clone()];
         while let Some(w) = stack.pop() {
+            self.number(&w);
             let mine: Vec<&Place> = places.iter().filter(|p| fits(&w, &p.path)).collect();
             self.apply(&w, &mine);
             let mut child = w.first_child();
@@ -227,6 +338,10 @@ impl Widgets {
                 stack.push(c);
             }
         }
+    }
+
+    fn is_needed(&self) -> bool {
+        !self.places.borrow().is_empty() || !self.counted.borrow().is_empty()
     }
 
     fn apply(&self, w: &gtk::Widget, rules: &[&Place]) {
@@ -252,6 +367,15 @@ impl Widgets {
             }
         }
     }
+}
+
+/// The sign of a piece that the user's CSS hides.
+const HIDDEN: &str = "it-hidden";
+
+/// The how many-eth child of its parent something is, among those that can be seen and those that the CSS hides.
+pub(crate) fn child_number(w: &gtk::Widget) -> i32 {
+    let counts = |w: &gtk::Widget| w.is_visible() || w.has_css_class(HIDDEN);
+    std::iter::successors(w.prev_sibling(), WidgetExt::prev_sibling).filter(counts).count() as i32 + 1
 }
 
 /// Keeps what was there once, and then sets something else if it isn't that already.
@@ -282,7 +406,10 @@ fn one(w: &gtk::Widget, b: &Before, name: &str, text: &str) {
     let label = || w.downcast_ref::<gtk::Label>();
     match name {
         // Anything but `none` is as it is: a box is always in one line, and which way is `flex-direction`.
-        "display" if text == "none" => put!(b.visible, w.is_visible(), false, |v| w.set_visible(v)),
+        "display" if text == "none" => put!(b.visible, w.is_visible(), false, |v| {
+            w.add_css_class(HIDDEN);
+            w.set_visible(v);
+        }),
         "visibility" if text == "hidden" => put!(b.opacity, w.opacity(), 0.0, |v| w.set_opacity(v)),
         "justify-self" => put!(b.halign, w.halign(), align(text).unwrap_or(w.halign()), |v| w.set_halign(v)),
         "align-self" => put!(b.valign, w.valign(), align(text).unwrap_or(w.valign()), |v| w.set_valign(v)),
@@ -417,7 +544,10 @@ fn back(w: &gtk::Widget, b: &Before, still: &[&str]) {
             }
         };
     }
-    give!(&["display"], b.visible, |v| w.set_visible(v));
+    give!(&["display"], b.visible, |v| {
+        w.remove_css_class(HIDDEN);
+        w.set_visible(v);
+    });
     give!(&["visibility"], b.opacity, |v| w.set_opacity(v));
     give!(&["justify-self", "justify-content", "align-content"], b.halign, |v| w.set_halign(v));
     give!(&["align-self"], b.valign, |v| w.set_valign(v));
@@ -494,7 +624,7 @@ fn state(w: &gtk::Widget, s: &str) -> bool {
         "first-child" => place(false) == 1,
         "last-child" => place(true) == 1,
         "only-child" => place(false) == 1 && place(true) == 1,
-        "nth-child" => nth(inside, place(false)),
+        "nth-child" => nth(inside, child_number(w)),
         "nth-last-child" => nth(inside, place(true)),
         "not" => !value::split(inside, ',').iter().any(|t| fits(w, &select::parts(t))),
         _ => false,

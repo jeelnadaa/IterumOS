@@ -1,0 +1,267 @@
+# Everyday sentences, as people say them, and what has to come out. `tests/sentences.rs` reads them.
+Open Firefox.|open firefox
+Please open the text editor|open text editor
+Kuroko, can you open my files?|open files
+start the terminal|open terminal
+Launch Spotify please|open spotify
+Close this window|close
+Close it please|close
+Could you close this?|close
+shut the window|close
+Minimize this|minimize
+Hide the window|minimize
+Maximize the window|maximize
+Make this window bigger|maximize
+Full screen|fullscreen
+Leave full screen|fullscreen
+Move this window to the left|snap left
+Put it on the right side|snap right
+Snap it to the right|snap right
+Put the window in the middle|center
+Keep this window on top|always-on-top
+Next window|focus next
+Switch to the other window|focus next
+Go back to the last window|focus last
+Show me the desktop|show-desktop
+Hide everything|show-desktop
+Show all windows|overview
+Show me everything that is open|overview
+Go to the next desktop|desktop next
+Previous desktop|desktop previous
+Go to desktop three|desktop 3
+Desktop 2|desktop 2
+Make a new desktop|new-desktop
+Send this window to desktop two|move-to-desktop 2
+Open the start menu|start-menu
+Open quick settings|quick-settings
+Show me my notifications|notification-center
+What did I miss?|notification-center
+What did I copy?|clipboard-history
+Open the emojis|emoji-picker
+Take a screenshot|screenshot screen
+Take a screenshot of this window|screenshot window
+Take a picture of an area|screenshot area
+Lock the screen|lock
+I'm leaving|lock
+Good night|sleep
+Go to sleep|sleep
+Shut down the computer|power-menu
+Restart|power-menu
+Volume 30 percent|volume 30
+Set the volume to fifty|volume 50
+Louder|volume-up
+Turn the music up|volume-up
+I can't hear anything|volume-up
+Make it quieter|volume-down
+That's too loud|volume-down
+Mute|volume-mute
+Be quiet|volume-mute
+Mute my microphone|microphone-mute
+Turn off the microphone|microphone-mute
+Brightness to 70 percent|brightness 70
+Make the screen brighter|brightness-up
+It's too dark|brightness-up
+The screen is too bright|brightness-down
+Next song|media-next
+Skip this song|media-next
+Play the next track|media-next
+Previous song|media-previous
+Play that again|media-previous
+Pause the music|media-play
+Play|media-play
+Dark mode please|set theme.scheme dark
+Make everything dark|set theme.scheme dark
+Switch to the light theme|set theme.scheme light
+Make the text bigger|change theme.font-size 1
+I can't read this|change theme.font-size 1
+Smaller text|change theme.font-size -1
+Make the taskbar thicker|change taskbar.height 8
+Move the taskbar to the left|set taskbar.position left
+Put the bar at the top|set taskbar.position top
+Put the bar back to the bottom|set taskbar.position bottom
+Do not disturb|set notifications.do-not-disturb on
+Turn off do not disturb|set notifications.do-not-disturb off
+Zoom in|zoom in
+Normal size|zoom reset
+Show me all shortcuts|shortcuts
+Copy that|send-keys Ctrl+C
+Paste it here|send-keys Ctrl+V
+Undo that|send-keys Ctrl+Z
+Save the file|send-keys Ctrl+S
+Select everything|send-keys Ctrl+A
+Open a new tab|send-keys Ctrl+T
+Print this|send-keys Ctrl+P
+That was wrong|undo
+Press enter|press Enter
+Open the settings|settings
+Open the settings for sound|settings sound
+Search the web for apple pie recipes|web https://duckduckgo.com/?q=apple pie recipes
+Write see you tomorrow|type-text see you tomorrow
+Click on save|click save
+Set a timer for ten minutes|timer 600
+Remind me in half an hour|timer 1800
+Open Files and go to desktop two|open files; desktop 2
+Mute the microphone and lock the screen|microphone-mute; lock
+Öffne Firefox|open firefox
+Bitte öffne die Einstellungen|settings
+Kannst du bitte die Dateien öffnen|open dateien
+Starte das Terminal|open terminal
+Zeig mir meine Dateien|open dateien
+Mach Spotify auf|open spotify
+Schließe das Fenster|close
+Mach das Fenster zu|close
+Fenster schließen|close
+Minimiere das Fenster|minimize
+Maximiere das|maximize
+Mach das Fenster größer|maximize
+Vollbild|fullscreen
+Vollbild aus|fullscreen
+Schieb das Fenster nach links|snap left
+Fenster nach rechts|snap right
+Schieb es in die Mitte|center
+Lass das Fenster im Vordergrund|always-on-top
+Nächstes Fenster|focus next
+Wechsle zum anderen Fenster|focus next
+Zeig mir den Desktop|show-desktop
+Alles minimieren|show-desktop
+Zeig alle Fenster|overview
+Nächster Desktop|desktop next
+Geh auf den vorherigen Desktop|desktop previous
+Geh zu Desktop drei|desktop 3
+Neuer Desktop|new-desktop
+Schick das Fenster auf Desktop zwei|move-to-desktop 2
+Öffne das Startmenü|start-menu
+Zeig die Schnelleinstellungen|quick-settings
+Zeig mir meine Benachrichtigungen|notification-center
+Was habe ich verpasst?|notification-center
+Was habe ich kopiert?|clipboard-history
+Mach ein Bildschirmfoto|screenshot screen
+Mach ein Foto von diesem Fenster|screenshot window
+Sperre den Computer|lock
+Bildschirm sperren|lock
+Gute Nacht|sleep
+Fahr den PC herunter|power-menu
+Neu starten|power-menu
+Lautstärke auf dreißig Prozent|volume 30
+Stell die Lautstärke auf 50|volume 50
+Lauter|volume-up
+Mach die Musik lauter|volume-up
+Ich höre nichts|volume-up
+Leiser bitte|volume-down
+Das ist zu laut|volume-down
+Ton aus|volume-mute
+Stumm|volume-mute
+Mein Mikrofon stumm|microphone-mute
+Mach das Mikrofon aus|microphone-mute
+Helligkeit auf achtzig Prozent|brightness 80
+Mach den Bildschirm heller|brightness-up
+Es ist zu dunkel|brightness-up
+Der Bildschirm ist zu hell|brightness-down
+Nächstes Lied|media-next
+Überspringe das Lied|media-next
+Spiel das nochmal|media-previous
+Pause|media-play
+Spiele die Musik|media-play
+Mach alles dunkel|set theme.scheme dark
+Schalte das dunkle Design ein|set theme.scheme dark
+Helles Design|set theme.scheme light
+Mach die Schrift größer|change theme.font-size 1
+Ich kann das nicht lesen|change theme.font-size 1
+Kleinere Schrift|change theme.font-size -1
+Setz die Leiste nach links|set taskbar.position left
+Schieb die Taskleiste nach oben|set taskbar.position top
+Bitte nicht stören|set notifications.do-not-disturb on
+Zoome rein|zoom in
+Zeig mir alle Tastenkürzel|shortcuts
+Kopiere das|send-keys Ctrl+C
+Einfügen|send-keys Ctrl+V
+Mach das rückgängig|send-keys Ctrl+Z
+Speichern|send-keys Ctrl+S
+Alles markieren|send-keys Ctrl+A
+Öffne einen neuen Tab|send-keys Ctrl+T
+Das war falsch|undo
+Drück Enter|press Enter
+Öffne die Einstellungen für Bluetooth|settings bluetooth
+Suche im Internet nach Apfelkuchen|web https://duckduckgo.com/?q=apfelkuchen
+Schreib bis morgen|type-text bis morgen
+Klick auf Speichern|click speichern
+Stell einen Timer auf zehn Minuten|timer 600
+Erinnere mich in zwei Stunden|timer 7200
+Öffne Dateien und dann geh zu Desktop zwei|open dateien; desktop 2
+Abre Firefox|open firefox
+Por favor abre los archivos|open archivos
+¿Puedes abrir la terminal?|open terminal
+Inicia Spotify|open spotify
+Cierra la ventana|close
+Cierra esto|close
+Minimiza la ventana|minimize
+Maximizar|maximize
+Pantalla completa|fullscreen
+Mueve la ventana a la izquierda|snap left
+Pon la ventana a la derecha|snap right
+Centra la ventana|center
+Siguiente ventana|focus next
+Cambia a la otra ventana|focus next
+Muéstrame el escritorio|show-desktop
+Minimiza todo|show-desktop
+Muestra todas las ventanas|overview
+Ve al siguiente escritorio|desktop next
+Escritorio tres|desktop 3
+Crea un nuevo escritorio|new-desktop
+Manda esta ventana al escritorio dos|move-to-desktop 2
+Abre el menú de inicio|start-menu
+Muéstrame mis notificaciones|notification-center
+¿Qué me he perdido?|notification-center
+Haz una captura de pantalla|screenshot screen
+Haz una captura de esta ventana|screenshot window
+Bloquea la pantalla|lock
+Buenas noches|sleep
+Apaga el ordenador|power-menu
+Reinicia|power-menu
+Pon el volumen al treinta por ciento|volume 30
+Más alto|volume-up
+Sube la música|volume-up
+No oigo nada|volume-up
+Baja el volumen|volume-down
+Está demasiado alto|volume-down
+Silencio|volume-mute
+Apaga el micrófono|microphone-mute
+Brillo al ochenta por ciento|brightness 80
+Sube el brillo|brightness-up
+Está muy oscuro|brightness-up
+Baja el brillo|brightness-down
+Siguiente canción|media-next
+Canción anterior|media-previous
+Pausa la música|media-play
+Modo oscuro|set theme.scheme dark
+Activa el modo claro|set theme.scheme light
+Haz el texto más grande|change theme.font-size 1
+No puedo leer esto|change theme.font-size 1
+Letra más pequeña|change theme.font-size -1
+Pon la barra a la izquierda|set taskbar.position left
+Mueve la barra de tareas arriba|set taskbar.position top
+No molestar|set notifications.do-not-disturb on
+Muestra los atajos|shortcuts
+Copia esto|send-keys Ctrl+C
+Pega eso aquí|send-keys Ctrl+V
+Deshaz eso|send-keys Ctrl+Z
+Guardar|send-keys Ctrl+S
+Selecciona todo|send-keys Ctrl+A
+Abre una pestaña nueva|send-keys Ctrl+T
+Pulsa intro|press Enter
+Abre los ajustes|settings
+Abre los ajustes de sonido|settings sonido
+Busca en internet tarta de manzana|web https://duckduckgo.com/?q=tarta de manzana
+Escribe hasta mañana|type-text hasta mañana
+Haz clic en guardar|click guardar
+Pon un temporizador de diez minutos|timer 600
+Avísame en una hora|timer 3600
+Abre Firefox y cierra la ventana|open firefox; close
+Erinnere mich in einer halben Stunde|timer 1800
+Avísame en media hora|timer 1800
+How do I bake a cake?|?
+What is the capital of France|?
+Don't close this window|?
+Mach bloß nichts kaputt|?
+Was ist der Sinn des Lebens?|?
+¿Qué tiempo hace mañana?|?

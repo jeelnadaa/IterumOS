@@ -12,6 +12,7 @@ pub mod controls;
 mod fit;
 pub mod fold;
 pub mod head;
+pub mod inside;
 pub mod keys;
 pub mod kvantum;
 pub mod live;
@@ -21,10 +22,14 @@ pub mod own_css;
 pub mod parts;
 mod pictures;
 mod program;
+pub mod readable;
 pub mod records;
 pub mod send;
 pub mod theme;
+pub mod touch_keys;
+pub mod try_on;
 
+pub use iterum_components::tr_later;
 pub use iterum_schema::Value;
 pub use live::Live;
 

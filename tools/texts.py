@@ -5,7 +5,7 @@
   python tools/texts.py --check            only says whether po/iterum.pot is up to date
   python tools/texts.py --schema FILE      also takes in the titles and help of all settings, from `iterumctl list --json`
 
-A text is found by `tr("...")` or `tr_n("one", "many", ...)` in the code. Titles and help of settings come from their
+A text is found by `tr("...")`, `tr_later("...")` or `tr_n("one", "many", ...)` in the code. Titles and help of settings come from their
 descriptions, so they need the program that knows them. Without --schema those already in the file stay.
 """
 import argparse
@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PO = ROOT / "po"
 TEXT = r'"((?:[^"\\]|\\.)*)"'
-ONE = re.compile(r"\btr\(\s*&?" + TEXT)
+ONE = re.compile(r"\b(?:tr|tr_later)\(\s*&?" + TEXT)
 MANY = re.compile(r"\btr_n\(\s*" + TEXT + r",\s*" + TEXT)
 # The names of pages in Settings are in a list.
 # `name="..."` of a shortcut, and what an action needs.

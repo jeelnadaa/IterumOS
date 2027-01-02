@@ -1,0 +1,4 @@
+# A new USB device waits while the screen is locked (`iter usb`). It isn't used before this has said yes.
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", KERNEL!="usb*", TAG+="systemd", ENV{SYSTEMD_WANTS}+="iterum-usb@%k.service"
+# The kernel itself lets in only what is built into the PC.
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", KERNEL=="usb*", TEST!="/etc/iterum/usb-always", ATTR{authorized_default}="2"

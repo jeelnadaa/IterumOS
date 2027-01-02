@@ -1,0 +1,485 @@
+# What Kuroko understands without a model. Each "=" line is a step, and the lines below it are sentences for it.
+# (a|b) is one of them, [a] can be left out, {n} is a number and {app} or {text} is what stands there.
+# Words such as "please" and the name are taken out before. The first one that fits counts.
+
+= {"step":"do","action":"close"}
+en (close|shut) [this|that|the|it] [window|program|one]
+de (schließ|schließe|mach) [das|dieses|es] [fenster|programm] [zu]
+de fenster (schließen|zu)
+es (cierra|cerrar) [esta|la|esto|el|este] [ventana|programa]
+
+= {"step":"do","action":"quit-app"}
+en (close|quit) (everything|all windows) of this [program]
+de (beende|schließe) das [ganze] programm [ganz]
+es (cierra|termina) todo el programa
+
+= {"step":"do","action":"minimize"}
+en (minimize|minimise|hide) [this|the|it] [window]
+de (minimiere|verstecke|verkleinere) [das|dieses|es] [fenster]
+de fenster minimieren
+es (minimiza|minimizar|oculta|esconde) [esta|la|esto] [ventana]
+
+= {"step":"do","action":"maximize"}
+en (maximize|maximise) [this|the|it] [window]
+en make [this|the|it] [window] (big|bigger|as big as possible)
+de (maximiere|vergrößere) [das|dieses|es] [fenster]
+de mach [das|dieses|es] [fenster] (groß|größer)
+es (maximiza|maximizar|agranda) [esta|la|esto] [ventana]
+es haz [esta|la] ventana (grande|más grande)
+
+= {"step":"do","action":"fullscreen"}
+en [go|make it|make this] (full screen|fullscreen)
+en (leave|end|exit) (full screen|fullscreen)
+de [mach|geh in|in den] [den] vollbild
+de (vollbild|vollbildmodus) [an|aus|beenden]
+es [pon|en] [a] pantalla completa
+es (sal|salir) de pantalla completa
+
+= {"step":"do","action":"snap","to":"left"}
+en (snap|move|put) [this|the|it] [window] [to|on] [the] left [side|half]
+de (schieb|setz|leg|stell) [das|dieses|es] [fenster] nach links
+de fenster [nach] links
+es (mueve|pon|ajusta) [esta|la|esto] [ventana] a la izquierda
+
+= {"step":"do","action":"snap","to":"right"}
+en (snap|move|put) [this|the|it] [window] [to|on] [the] right [side|half]
+de (schieb|setz|leg|stell) [das|dieses|es] [fenster] nach rechts
+de fenster [nach] rechts
+es (mueve|pon|ajusta) [esta|la|esto] [ventana] a la derecha
+
+= {"step":"do","action":"center"}
+en (center|centre) [this|the|it] [window]
+en (put|move) [this|the|it] [window] [in|to] the (middle|center|centre)
+de (zentriere) [das|dieses|es] [fenster]
+de (schieb|setz|stell) [das|dieses|es] [fenster] in die mitte
+es (centra|centrar) [esta|la|esto] [ventana]
+
+= {"step":"do","action":"always-on-top"}
+en keep [this|the|it] [window] (on top|in front)
+de (halte|lass) [das|dieses|es] [fenster] (oben|im vordergrund)
+es (mantén|deja) [esta|la] [ventana] (encima|delante)
+
+= {"step":"do","action":"focus","to":"next"}
+en (next|other|another) window
+en (switch|change|go) to the (next|other) window
+de (nächstes|anderes) fenster
+de wechsle [zum] (nächsten|anderen) fenster
+es (siguiente|otra) ventana
+es (cambia|ve|pasa) a la (siguiente|otra) ventana
+
+= {"step":"do","action":"focus","to":"last"}
+en (previous|last) window
+en go back to the (previous|last) window
+de (vorheriges|letztes) fenster
+es ventana anterior
+
+= {"step":"do","action":"show-desktop"}
+en show [me] [the] desktop
+en (hide|minimize|minimise) (everything|all windows|all)
+de zeig [mir] [den] desktop
+de (alles|alle fenster) (minimieren|verstecken)
+de (minimiere|verstecke) (alles|alle fenster)
+es (muestra|muéstrame) el escritorio
+es (minimiza|oculta) (todo|todas las ventanas)
+
+= {"step":"do","action":"overview"}
+en show [me] (all windows|everything that is open|all my windows)
+en [open] [the] overview
+de zeig [mir] (alle fenster|alles was offen ist)
+de [öffne] [die] übersicht
+es (muestra|muéstrame) todas las ventanas
+es [abre] [la] vista general
+
+= {"step":"do","action":"desktop","to":"next"}
+en (next|other) desktop
+en go to the (next|other) desktop
+de (nächster|anderer) desktop
+de (geh|wechsle) (zum|auf den) nächsten desktop
+es (siguiente|otro) escritorio
+es (ve|cambia|pasa) al (siguiente|otro) escritorio
+
+= {"step":"do","action":"desktop","to":"previous"}
+en (previous|last) desktop
+en go (back to the previous|to the previous) desktop
+de (vorheriger|letzter) desktop
+de (geh|wechsle) (zum|auf den) vorherigen desktop
+es escritorio anterior
+es (ve|vuelve) al escritorio anterior
+
+= {"step":"do","action":"new-desktop"}
+en [make|open|create] [a] new desktop
+de [mach|öffne|erstelle] [einen|ein] neuen desktop
+de neuer desktop
+es [crea|abre] [un] (nuevo escritorio|escritorio nuevo)
+
+= {"step":"do","action":"desktop","to":"{n}"}
+en [go to|switch to|show me|show] desktop [number] {n}
+de [geh zu|wechsle zu|zeig] desktop [nummer] {n}
+es [ve al|cambia al|muestra el] escritorio [número] {n}
+
+= {"step":"do","action":"move-to-desktop","to":"{n}"}
+en (move|send|put) [this|the|it] [window] (to|on) desktop [number] {n}
+de (schieb|schick|verschieb) [das|dieses|es] [fenster] (auf|zu) desktop [nummer] {n}
+es (mueve|manda|envía) [esta|la|esto] [ventana] al escritorio [número] {n}
+
+= {"step":"do","action":"start-menu"}
+en [open|show] [the] start menu
+de [öffne|zeig] [das] startmenü
+es [abre|muestra] [el] menú [de] inicio
+
+= {"step":"do","action":"quick-settings"}
+en [open|show] [the] (quick settings|control center|control centre)
+de [öffne|zeig] [die|das] (schnelleinstellungen|kontrollzentrum)
+es [abre|muestra] [los|el] (ajustes rápidos|centro de control)
+
+= {"step":"do","action":"notification-center"}
+en [open|show] [me] [the|my] notifications
+en (what did i miss|what's new|what is new)
+de [öffne|zeig] [mir] [die|meine] (benachrichtigungen|mitteilungen)
+de was habe ich verpasst
+es [abre|muestra|muéstrame] [las|mis] notificaciones
+es qué me he perdido
+
+= {"step":"do","action":"clipboard-history"}
+en [open|show] [me] [the] (clipboard|clipboard history|things i copied)
+en what did i copy
+de [öffne|zeig] [mir] [die|den] (zwischenablage|verlauf der zwischenablage)
+de was habe ich kopiert
+es [abre|muestra] [el] (portapapeles|historial del portapapeles)
+
+= {"step":"do","action":"emoji-picker"}
+en [open|show] [the] (emojis|emoji|emoji picker)
+de [öffne|zeig] [die] emojis
+es [abre|muestra] [los] emojis
+
+= {"step":"do","action":"screenshot","to":"window"}
+en take a (screenshot|picture) of (this|the) window
+de mach ein (bildschirmfoto|foto|bild) (von diesem|vom) fenster
+es (haz|toma) una captura de (esta|la) ventana
+
+= {"step":"do","action":"screenshot","to":"area"}
+en take a (screenshot|picture) of (a part|an area)
+de mach ein (bildschirmfoto|foto|bild) (von einem teil|von einem bereich)
+es (haz|toma) una captura de una (parte|zona)
+
+= {"step":"do","action":"screenshot","to":"screen"}
+en [take|make] [a] (screenshot|picture of the screen)
+de [mach|mache] [ein|einen] (bildschirmfoto|screenshot|foto vom bildschirm)
+es [haz|toma] [una] captura [de pantalla]
+
+= {"step":"do","action":"lock"}
+en lock [the|my] [pc|computer|screen|it]
+en i'm (going|leaving|away)
+de (sperre|sperr) [den|meinen] [pc|computer|rechner|bildschirm]
+de (pc|computer|bildschirm) sperren
+es (bloquea|bloquear) [el|la|mi] [pc|ordenador|computadora|pantalla]
+
+= {"step":"do","action":"sleep"}
+en [go to|put it to|put the pc to] sleep
+en (good night|sleep now)
+de [geh] (schlafen|in den ruhezustand)
+de gute nacht
+es (duerme|suspende) [el] [pc|ordenador]
+es buenas noches
+
+= {"step":"do","action":"power-menu"}
+en (shut down|turn off|switch off|restart|reboot) [the|my] [pc|computer]
+en (turn|switch) [the|my] (pc|computer) off
+de (fahr|schalte) [den] (pc|computer|rechner) (herunter|aus)
+de (herunterfahren|neu starten|neustarten|ausschalten)
+de starte [den] (pc|computer|rechner) neu
+es (apaga|reinicia) [el|mi] [pc|ordenador|equipo]
+
+= {"step":"volume","percent":{n}}
+en [set|turn|put] [the] (volume|sound) [to|at] {n} [percent|%]
+de [stell|setz|mach] [die] lautstärke [auf] {n} [prozent|%]
+es [pon|ajusta] [el] (volumen|sonido) [al|a] {n} [por ciento|%]
+
+= {"step":"do","action":"volume-up"}
+en [turn|make] [it|the] [volume|sound|music] (louder|up)
+en (volume|sound) up
+en i can't hear (it|anything|this)
+de [mach|mache] [es|die musik|den ton] lauter
+de lauter [machen]
+de ich höre nichts
+es [más] (alto|fuerte)
+es sube [el] (volumen|sonido|la música)
+es no oigo nada
+
+= {"step":"do","action":"volume-down"}
+en [turn|make] [it|the] [volume|sound|music] (quieter|down|softer)
+en (volume|sound) down
+en (it's|that's|this is) too loud
+de [mach|mache] [es|die musik|den ton] leiser
+de leiser [machen]
+de [das|es] ist (zu laut|mir zu laut)
+es [más] bajo
+es baja [el] (volumen|sonido|la música)
+es está (muy|demasiado) alto
+
+= {"step":"do","action":"volume-mute"}
+en (mute|unmute) [the|it] [sound|pc]
+en [turn|switch] [the] sound (off|on)
+en (turn|switch) (off|on) the sound
+en (be quiet|silence|quiet)
+de [schalte|mach] [den] ton (aus|an)
+de (stumm|stummschalten|ruhe)
+es (silencia|silencio|silenciar) [el] [sonido]
+es (quita|activa) el sonido
+
+= {"step":"do","action":"microphone-mute"}
+en (mute|unmute) [the|my] (microphone|mic)
+en [turn|switch] [the|my] (microphone|mic) (off|on)
+en (turn|switch) (off|on) [the|my] (microphone|mic)
+de [schalte|mach] [das|mein] mikrofon (aus|an|stumm)
+es (silencia|activa|apaga) [el|mi] micrófono
+
+= {"step":"brightness","percent":{n}}
+en [set|turn|put] [the] [screen] brightness [to|at] {n} [percent|%]
+de [stell|setz|mach] [die] helligkeit [auf] {n} [prozent|%]
+es [pon|ajusta] [el] brillo [al|a] {n} [por ciento|%]
+
+= {"step":"do","action":"brightness-up"}
+en [make|turn] [it|the screen|the brightness] (brighter|up)
+en brightness up
+en (it's|the screen is) too dark
+de [mach|mache] [es|den bildschirm] heller
+de [der bildschirm|es] ist zu dunkel
+es [más] brillo
+es (sube el brillo|pon más brillo)
+es está (muy|demasiado) oscuro
+
+= {"step":"do","action":"brightness-down"}
+en [make|turn] [it|the screen|the brightness] (darker|dimmer|down)
+en brightness down
+en (it's|the screen is) too bright
+de [mach|mache] [es|den bildschirm] dunkler
+de [der bildschirm|es] ist zu hell
+es (baja el brillo|menos brillo)
+es está (muy|demasiado) brillante
+
+= {"step":"do","action":"media-next"}
+en (next|skip this|skip|skip the) [song|track|one|video]
+en (play|go to) the next (song|track)
+de (nächstes|nächster) (lied|titel|song|video)
+de überspringe [das|dieses] [lied]
+es (siguiente|salta la|salta esta|la siguiente) (canción|pista)
+
+= {"step":"do","action":"media-previous"}
+en (previous|last) (song|track|video)
+en play (that|the last one|it) again
+de (vorheriges|letztes) (lied|titel|video)
+de spiel das nochmal
+es [la] canción anterior
+es (ponla|otra vez) otra vez
+
+= {"step":"do","action":"media-play"}
+en (play|pause|stop|resume|continue) [the|my] [music|song|video|it]
+de (spiele|spiel|pausiere|stopp|stoppe) [die|das] [musik|video|lied]
+de (musik|video|pause) [an|aus|weiter]
+es (reproduce|pausa|para|continúa|pon) [la|el] [música|vídeo|canción]
+
+= {"step":"set","setting":"theme.scheme","value":"dark"}
+en [turn on|switch to|use|make it] [the] dark [mode|design|theme|colours|colors]
+en make everything dark
+de [schalte|mach|nimm] [das|den] (dunkles|dunkle|dunklen|dunkel) [design|modus|farben] [an|ein]
+de mach alles dunkel
+es [activa|pon|usa] [el] (modo oscuro|tema oscuro)
+
+= {"step":"set","setting":"theme.scheme","value":"light"}
+en [turn on|switch to|use|make it] [the] light [mode|design|theme|colours|colors]
+en make everything light
+de [schalte|mach|nimm] [das|den] (helles|helle|hellen|hell) [design|modus|farben] [an|ein]
+de mach alles hell
+es [activa|pon|usa] [el] (modo claro|tema claro)
+
+= {"step":"change","setting":"theme.font-size","by":1}
+en (make|set) [the|all] (text|letters|font|writing) (bigger|larger)
+en i can't read (this|that|it|anything)
+en bigger text
+de (mach|mache) [die|den] (schrift|text|buchstaben) größer
+de größere schrift
+de ich kann das nicht lesen
+es (haz|pon) [el|la] (texto|letra) (más grande|mayor)
+es (texto|letra) más grande
+es no puedo leer esto
+
+= {"step":"change","setting":"theme.font-size","by":-1}
+en (make|set) [the|all] (text|letters|font|writing) smaller
+en smaller text
+de (mach|mache) [die|den] (schrift|text|buchstaben) kleiner
+de kleinere schrift
+es (haz|pon) [el|la] (texto|letra) más (pequeño|pequeña)
+es (texto|letra) más (pequeño|pequeña)
+
+= {"step":"change","setting":"taskbar.height","by":8}
+en make the (taskbar|bar) (bigger|larger|thicker|higher)
+de mach die [task] (taskleiste|leiste) (größer|dicker|höher)
+es haz la barra [de tareas] más (grande|gruesa|alta)
+
+= {"step":"change","setting":"taskbar.height","by":-8}
+en make the (taskbar|bar) (smaller|thinner|lower)
+de mach die (taskleiste|leiste) (kleiner|dünner|niedriger)
+es haz la barra [de tareas] más (pequeña|fina|baja)
+
+= {"step":"set","setting":"taskbar.position","value":"left"}
+en (put|move) the (taskbar|bar) (to|on) the left [side]
+de (setz|schieb|stell) die (taskleiste|leiste) nach links
+es (pon|mueve) la barra [de tareas] a la izquierda
+
+= {"step":"set","setting":"taskbar.position","value":"right"}
+en (put|move) the (taskbar|bar) (to|on) the right [side]
+de (setz|schieb|stell) die (taskleiste|leiste) nach rechts
+es (pon|mueve) la barra [de tareas] a la derecha
+
+= {"step":"set","setting":"taskbar.position","value":"top"}
+en (put|move) the (taskbar|bar) (to|on|at) the top
+de (setz|schieb|stell) die (taskleiste|leiste) nach oben
+es (pon|mueve) la barra [de tareas] arriba
+
+= {"step":"set","setting":"taskbar.position","value":"bottom"}
+en (put|move) the (taskbar|bar) (to|on|at|back to) the bottom
+de (setz|schieb|stell) die (taskleiste|leiste) nach unten
+es (pon|mueve) la barra [de tareas] abajo
+
+= {"step":"set","setting":"notifications.do-not-disturb","value":"on"}
+en (do not disturb|don't disturb me|no notifications)
+en turn on do not disturb
+de (bitte nicht stören|nicht stören|keine benachrichtigungen)
+es (no molestar|no me molestes|sin notificaciones)
+
+= {"step":"set","setting":"notifications.do-not-disturb","value":"off"}
+en (turn off do not disturb|notifications on|you can disturb me)
+de (nicht stören aus|benachrichtigungen an)
+es (desactiva no molestar|activa las notificaciones)
+
+= {"step":"do","action":"next-look"}
+en [show me|use] (another look|the next look|my next look)
+de [zeig|nimm] (ein anderes aussehen|das nächste aussehen|das nächste design)
+es [usa|muestra] (otro aspecto|el siguiente aspecto)
+
+= {"step":"do","action":"zoom","to":"in"}
+en zoom in
+en (magnify|enlarge) [this|everything|the screen]
+de (zoome|zoom) (rein|hinein)
+de vergrößere (alles|den bildschirm)
+es (acerca|amplía) [la] [pantalla]
+
+= {"step":"do","action":"zoom","to":"reset"}
+en (zoom out|normal size|stop zooming)
+de (zoom|zoome) (raus|heraus)
+de normale größe
+es (aleja|tamaño normal)
+
+= {"step":"do","action":"screen-reader"}
+en (turn|switch) (on|off) the screen reader
+en read [aloud] what is on the screen
+de (schalte|mach) den (bildschirmleser|screenreader) (an|aus)
+de lies [vor] was auf dem bildschirm steht
+es (activa|desactiva) el lector de pantalla
+
+= {"step":"do","action":"screen-keyboard"}
+en [show|open|hide|close] [the] (on-screen keyboard|screen keyboard|keyboard on the screen)
+de [zeig|öffne|schließe] [die] bildschirmtastatur
+es [muestra|abre|cierra] [el] teclado en pantalla
+
+= {"step":"do","action":"shortcuts"}
+en [show|what are] [me] [the|all] shortcuts
+de [zeig] [mir] [die|alle] (tastenkürzel|tastenkombinationen)
+es [muestra] [los|todos los] atajos
+
+= {"step":"do","action":"send-keys","to":"Ctrl+C"}
+en copy [this|that|it]
+de (kopiere|kopier|kopieren) [das|dies|es]
+es (copia|copiar) [esto|eso]
+
+= {"step":"do","action":"send-keys","to":"Ctrl+V"}
+en paste [this|that|it] [here]
+de (einfügen|füge [es|das] ein)
+de füg [es|das] [hier] ein
+es (pega|pegar) [esto|eso] [aquí]
+
+= {"step":"do","action":"send-keys","to":"Ctrl+X"}
+en cut [this|that|it] [out]
+de (ausschneiden|schneide das aus)
+es (corta|cortar) [esto|eso]
+
+= {"step":"do","action":"send-keys","to":"Ctrl+Z"}
+en undo [that|this|it]
+de (rückgängig|mach das rückgängig)
+es (deshacer|deshaz eso|deshaz)
+
+= {"step":"do","action":"send-keys","to":"Ctrl+S"}
+en save [this|that|it|the file]
+de (speichern|speichere|speicher) [das|die datei]
+es (guarda|guardar) [esto|el archivo]
+
+= {"step":"do","action":"send-keys","to":"Ctrl+A"}
+en select (all|everything)
+de (alles auswählen|wähle alles aus|alles markieren)
+es (selecciona|seleccionar) todo
+
+= {"step":"do","action":"send-keys","to":"Ctrl+F"}
+en find (something|in this page|on this page)
+de (suche auf der seite|auf der seite suchen)
+es buscar en [esta|la] página
+
+= {"step":"do","action":"send-keys","to":"Ctrl+T"}
+en [open] [a] new tab
+de [öffne] [einen|ein] (neuen tab|neuer tab)
+es [abre] [una] (pestaña nueva|nueva pestaña)
+
+= {"step":"do","action":"send-keys","to":"Ctrl+P"}
+en print [this|that|it|the page]
+de (drucke|drucken) [das|die seite]
+es (imprime|imprimir) [esto|la página]
+
+= {"step":"undo"}
+en (undo the last setting|take back the last change|put it back)
+en (that was wrong|no not that)
+de (nimm die letzte änderung zurück|mach die letzte änderung rückgängig)
+de das war falsch
+es (deshaz el último cambio|eso estaba mal)
+
+= {"step":"press","keys":"Enter"}
+en [press] (enter|return)
+de [drücke|drück] (enter|eingabe)
+es [pulsa|presiona] (intro|enter)
+
+= {"step":"press","keys":"Esc"}
+en [press] (escape|cancel)
+de [drücke|drück] (escape|abbrechen)
+es [pulsa|presiona] (escape|cancelar)
+
+= {"step":"do","action":"settings","to":"{text}"}
+en [open] [the] settings (for|of) {text}
+de [öffne] [die] einstellungen (für|von) {text}
+es [abre] [los] ajustes de {text}
+
+= {"step":"do","action":"settings"}
+en [open|show] [the] settings
+de [öffne|zeig] [die] einstellungen
+es [abre|muestra] [los] ajustes
+
+
+= {"step":"web","address":"https://duckduckgo.com/?q={text}"}
+en (search the web for|search online for|google|look up) {text}
+de (suche im internet nach|such im netz nach|google) {text}
+es (busca en internet|busca en la web|busca en línea) {text}
+
+= {"step":"do","action":"type-text","to":"{text}"}
+en (type|write) {text}
+de (schreib|schreibe|tippe) {text}
+es escribe {text}
+
+= {"step":"click","name":"{text}"}
+en (click on|click|press on|press|push|tap on|tap) [the] {text}
+de (klick auf|klicke auf|klick|klicke|drück auf|drücke auf) [den|die|das] {text}
+es (haz clic en|pulsa|pulsa en|presiona) [el|la|en] {text}
+
+= {"step":"do","action":"open","app":"{app}"}
+en (open|start|launch|run|show me|bring up) [the|my|a] {app}
+de (öffne|starte|start|zeig mir|zeige) [die|das|den|mein|meine] {app}
+de mach {app} auf
+de [die|das|den|mein|meine] {app} (öffnen|starten|aufmachen)
+es (abre|abrir|inicia|iniciar|ejecuta|lanza) [el|la|los|las|mi|mis] {app}

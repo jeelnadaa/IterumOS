@@ -12,6 +12,8 @@ mod css;
 mod edit;
 mod history;
 mod load;
+mod looks;
+mod preview;
 mod read;
 #[cfg(target_os = "linux")]
 mod watch;
@@ -23,6 +25,7 @@ pub use css::{Layer, set_evening};
 pub use edit::snippet;
 pub use history::Entry;
 pub use load::{Change, Config, Origin, Paths, Scope, is_safe};
+pub use looks::PICTURE;
 pub use read::parse_value;
 #[cfg(target_os = "linux")]
 pub use watch::Watcher;

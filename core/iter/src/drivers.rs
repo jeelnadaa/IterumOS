@@ -16,6 +16,13 @@ const NVIDIA: &str = "0x10de";
 /// `nvidia-utils` comes with the first.
 const PACKAGES: [&str; 2] = ["nvidia-open", "libva-nvidia-driver"];
 
+/// NVIDIA's last driver for the GTX 900 and 10 series. Arch has it only as a recipe, so it is built here, from exactly this
+/// state of it. Whoever moves it on has to build and start it first.
+const OLDER: (&str, &str) = ("https://aur.archlinux.org/nvidia-580xx-utils.git", "444a1747c95f22195d5932f9a7515cfbe3e84671");
+/// What the recipe makes and is wanted. Its part for the kernel is made on this PC, and again with each new kernel.
+const OLDER_PACKAGES: [&str; 2] = ["nvidia-580xx-utils", "nvidia-580xx-dkms"];
+const OLDER_NEEDS: [&str; 4] = ["base-devel", "dkms", "linux-headers", "libva-nvidia-driver"];
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Kind {
@@ -31,6 +38,8 @@ pub enum Advice {
     Fine,
     /// NVIDIA's own driver is faster.
     Better,
+    /// NVIDIA's own driver is faster, and it is the last one for this card. It is built on this PC.
+    Older,
     /// NVIDIA doesn't make drivers for this card any more.
     Old,
     /// Nothing drives it.
@@ -80,7 +89,12 @@ fn advice(kind: Kind, maker: &str, model: &str, driver: &str) -> Advice {
         let number = u32::from_str_radix(model.trim_start_matches("0x"), 16).unwrap_or(0);
         // The numbers rise with each generation. Those from the GTX 16 and RTX 20 on have the small processor
         // that NVIDIA's open kernel driver needs, and everything older was dropped from the current driver.
-        return if number >= 0x1e00 { Advice::Better } else { Advice::Old };
+        // The 580 driver still has those from the GTX 750 and 900 on, up to the GTX 10 and the Titan V.
+        return match number {
+            0x1e00.. => Advice::Better,
+            0x1340.. => Advice::Older,
+            _ => Advice::Old,
+        };
     }
     if driver.is_empty() { Advice::Missing } else { Advice::Fine }
 }
@@ -103,7 +117,7 @@ fn name(list: &str, maker: &str, model: &str) -> String {
 
 /// Whether there is something to install.
 pub fn wanted(all: &[Device]) -> bool {
-    all.iter().any(|d| d.advice == Advice::Better)
+    all.iter().any(|d| matches!(d.advice, Advice::Better | Advice::Older))
 }
 
 /// The settings that belong to the driver, as a file and its text.
@@ -133,30 +147,70 @@ pub fn install(root: &Root, ask: bool) -> Done {
         });
     }
     crate::system::package_lists()?;
-    let mut args = vec!["--sync", "--needed"];
-    if !ask {
-        args.push("--noconfirm");
+    // With one of each, the newer one decides. Both drivers can't be there at once.
+    if all.iter().any(|d| d.advice == Advice::Better) {
+        pacman("--sync", &PACKAGES, ask)?;
+    } else {
+        install_older(ask)?;
     }
-    args.extend(PACKAGES);
-    show("pacman", &args)?;
     for (file, text) in settings(&all) {
         root.write(file, &text)?;
     }
     start_files()
 }
 
-/// Back to the driver of the kernel.
-pub fn remove(root: &Root, ask: bool) -> Done {
-    crate::system::stay_on();
-    if run("pacman", &["--query", PACKAGES[0]]).is_err() {
-        return Err("NVIDIA's driver isn't installed.".into());
+fn pacman(what: &str, names: &[&str], ask: bool) -> Done {
+    let mut args = vec![what];
+    if what == "--sync" {
+        args.push("--needed");
     }
-    let mut args = vec!["--remove", "--recursive"];
     if !ask {
         args.push("--noconfirm");
     }
-    args.extend(PACKAGES);
-    show("pacman", &args)?;
+    args.extend(names);
+    show("pacman", &args)
+}
+
+fn install_older(ask: bool) -> Done {
+    pacman("--sync", &OLDER_NEEDS, ask)?;
+    let files = older_packages()?;
+    let files: Vec<&str> = files.iter().filter_map(|f| f.to_str()).collect();
+    pacman("--upgrade", &files, ask)?;
+    // The part for the kernel is made while it is installed, and a mistake there is only a line among many.
+    let made = run("dkms", &["status"]).unwrap_or_default();
+    if !made.lines().any(|l| l.starts_with("nvidia/580") && l.contains("installed")) {
+        let _ = pacman("--remove", &OLDER_PACKAGES, false);
+        return Err(
+            "The driver doesn't fit the kernel of this PC, so it was taken out again. An update of IterumOS brings one that does.".into()
+        );
+    }
+    Ok(())
+}
+
+/// Builds the packages of the older driver. Also by itself, for a test.
+pub fn older_packages() -> Done<Vec<std::path::PathBuf>> {
+    let all = crate::custom::build_fixed(OLDER.0, OLDER.1)?;
+    let wanted: Vec<_> = all
+        .into_iter()
+        .filter(|f| f.file_name().is_some_and(|n| OLDER_PACKAGES.iter().any(|p| n.to_string_lossy().starts_with(&format!("{p}-580")))))
+        .collect();
+    if wanted.len() == OLDER_PACKAGES.len() { Ok(wanted) } else { Err("The build didn't give both packages.".into()) }
+}
+
+/// Back to the driver of the kernel.
+pub fn remove(root: &Root, ask: bool) -> Done {
+    crate::system::stay_on();
+    let there = |n: &str| run("pacman", &["--query", n]).is_ok();
+    let names: Vec<&str> = if there(PACKAGES[0]) {
+        PACKAGES.to_vec()
+    } else if there(OLDER_PACKAGES[1]) {
+        [OLDER_PACKAGES[1], OLDER_PACKAGES[0], PACKAGES[1]].into_iter().filter(|n| there(n)).collect()
+    } else {
+        return Err("NVIDIA's driver isn't installed.".into());
+    };
+    let mut args = vec!["--recursive"];
+    args.extend(names);
+    pacman("--remove", &args, ask)?;
     for file in [OPTIONS, SLEEPS] {
         let _ = std::fs::remove_file(root.at(file));
     }
@@ -240,7 +294,9 @@ mod tests {
     fn only_cards_nvidia_still_cares_for() {
         let a = |model| advice(Kind::Graphics, NVIDIA, model, "nouveau");
         // GTX 980, GTX 1080, Titan V, then RTX 2080, GTX 1660 and RTX 5090.
-        assert!(["0x13c0", "0x1b80", "0x1d81"].map(a).iter().all(|x| *x == Advice::Old));
+        assert!(["0x13c0", "0x1380", "0x1b80", "0x1d81"].map(a).iter().all(|x| *x == Advice::Older));
+        // GTX 780 and GT 710.
+        assert!(["0x1004", "0x128b"].map(a).iter().all(|x| *x == Advice::Old));
         assert!(["0x1e87", "0x2184", "0x2b85"].map(a).iter().all(|x| *x == Advice::Better));
         assert_eq!(advice(Kind::Graphics, "0x1002", "0x73df", "amdgpu"), Advice::Fine);
         assert_eq!(advice(Kind::Sound, NVIDIA, "0x228b", "snd_hda_intel"), Advice::Fine, "its sound part is no graphics card");

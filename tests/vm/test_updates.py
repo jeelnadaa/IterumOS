@@ -138,6 +138,23 @@ def main(iso, out):
             check(seen, "it is there when the PC starts")
             vm.wait_started()
             check(vm.wait("pgrep -u ada -x iterum-shell", 60), "and the PC starts as before")
+            # Starting over: as on the first day, with everybody's files.
+            check("as it was installed" in vm.run("iter snapshots"), "the state of the first day is kept", vm.run("iter snapshots"))
+            vm.run("useradd -m bob && echo bob:builder | chpasswd")
+            vm.run("echo changed > /etc/somebody-changed-this; hostnamectl hostname workbench; mkdir -p /home/ada/.config/iterum; echo 'taskbar { height 60; }' > /home/ada/.config/iterum/mine.kdl; chown -R ada: /home/ada/.config")
+            had = vm.run("tree --version >/dev/null 2>&1 || iter install --yes tree > /dev/null; tree --version", timeout=300)
+            code, said = vm.run("echo no | iter start-over 2>&1", check=False)
+            check(code != 0 and "Nothing was changed" in said, "starting over asks first", said)
+            vm.run("iter start-over --yes --settings", timeout=200)
+            off(vm)
+        with b.start(False) as vm:
+            vm.wait_started()
+            check(had and vm.run("tree --version", check=False)[0] != 0 and vm.run("ls /etc/somebody-changed-this", check=False)[0] != 0, "programs and changes to the system are gone")
+            check(vm.run("cat /home/ada/letter.txt") == "mine", "own files are still there")
+            check(vm.run("hostname") == "workbench" and vm.run("id -u bob", check=False)[0] == 0, "so are the people and the name of the PC")
+            check(vm.run("ls -d /home/ada/.config/iterum-before-*/mine.kdl", check=False)[0] == 0, "the old settings are put aside, and not lost")
+            check(vm.wait("pgrep -u ada -x iterum-shell", 60), "the desktop starts as on the first day")
+            check("before starting over" in vm.run("iter snapshots"), "and what was before can come back", vm.run("iter snapshots"))
     except (Exception, subprocess.TimeoutExpired):
         traceback.print_exc()
         check(False, "ran to the end")

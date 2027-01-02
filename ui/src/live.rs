@@ -110,6 +110,25 @@ impl Live {
         self.act(f)
     }
 
+    /// Shows some values without choosing them. See `try_on`.
+    pub fn preview(&self, changes: &[Change]) -> Result<(), Error> {
+        self.act(|c| c.preview(changes))
+    }
+
+    pub fn end_preview(&self) {
+        if self.with(Config::is_preview) {
+            self.0.config.borrow_mut().end_preview();
+            self.tell();
+        }
+    }
+
+    /// When the program that showed something has ended without taking it back.
+    pub fn end_left_preview(&self) {
+        if self.with(|c| c.is_preview() && c.preview_is_left()) {
+            self.end_preview();
+        }
+    }
+
     pub fn undo(&self) -> Result<String, Error> {
         self.act(Config::undo)
     }

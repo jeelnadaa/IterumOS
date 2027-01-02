@@ -24,6 +24,8 @@ impl Watcher {
     pub fn new(paths: &Paths) -> io::Result<Self> {
         let fd = inotify::init(inotify::CreateFlags::CLOEXEC | inotify::CreateFlags::NONBLOCK)?;
         fs::create_dir_all(&paths.user)?;
+        // What is only tried out comes and goes there. Without it, nothing can be tried out, and the rest works.
+        let _ = fs::create_dir_all(paths.state.join(crate::preview::FOLDER));
         let watcher = Self { fd, paths: paths.clone() };
         watcher.refresh();
         Ok(watcher)
@@ -34,6 +36,7 @@ impl Watcher {
         let mut folders = vec![self.paths.user.clone()];
         // `designs`, `apps`, and folders with files that a style imports.
         below(&self.paths.user, 3, &mut folders);
+        folders.push(self.paths.state.join(crate::preview::FOLDER));
         for themes in &self.paths.themes {
             folders.push(themes.clone());
             folders.extend(entries(themes).into_iter().filter(|p| p.is_dir()));

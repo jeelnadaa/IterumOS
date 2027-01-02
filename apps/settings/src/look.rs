@@ -7,15 +7,38 @@ use iterum_components::{Theme, palette};
 use iterum_schema::Value;
 use iterum_ui::controls::fact;
 use iterum_ui::mini::{self, DESIGNS};
-use iterum_ui::{Live, theme, tr};
+use iterum_ui::{Live, theme, tr, tr_later, try_on};
 
-const ACCENTS: [(&str, &str); 6] =
-    [("#F2B01E", "Amber"), ("#FF6B4A", "Coral"), ("#FF4F8B", "Pink"), ("#A970FF", "Purple"), ("#4A8DFF", "Blue"), ("#18B7A6", "Teal")];
+const ACCENTS: [(&str, &str); 6] = [
+    ("#F2B01E", tr_later("Amber")),
+    ("#FF6B4A", tr_later("Coral")),
+    ("#FF4F8B", tr_later("Pink")),
+    ("#A970FF", tr_later("Purple")),
+    ("#4A8DFF", tr_later("Blue")),
+    ("#18B7A6", tr_later("Teal")),
+];
 
 fn set(live: &Live, part: &str, key: &str, v: Value) {
     if let Err(e) = live.set(part, key, Some(v)) {
         eprintln!("{e}");
     }
+}
+
+/// A setting of the theme without what is only tried out at the moment.
+fn chosen(live: &Live, key: &str) -> String {
+    thread_local!(static LAST: std::cell::RefCell<std::collections::HashMap<String, String>> = std::cell::RefCell::default());
+    // While something is tried out, it stays what it was before.
+    if live.with(iterum_config::Config::is_preview)
+        && let Some(v) = LAST.with_borrow(|l| l.get(key).cloned())
+    {
+        return v;
+    }
+    let now = match live.value("theme", key) {
+        Value::Text(t) => t,
+        _ => String::new(),
+    };
+    LAST.with_borrow_mut(|l| l.insert(key.into(), now.clone()));
+    now
 }
 
 pub fn card(rows: impl IntoIterator<Item = gtk::ListBoxRow>) -> gtk::ListBox {
@@ -91,15 +114,18 @@ fn designs(live: &Live) -> gtk::Box {
     let mark = {
         let live = live.clone();
         move || {
-            let base = live.get::<Theme>().base;
+            let base = chosen(&live, "base");
             all.iter().find(|(id, _)| *id == base).map_or(&other, |(_, b)| b).set_active(true);
         }
     };
     mark();
     for (id, b) in buttons {
+        try_on::on(live, &b, move || vec![try_on::change("theme", "base", Value::Text(id.into()))]);
         let live = live.clone();
         b.connect_toggled(move |b| {
-            if b.is_active() && live.get::<Theme>().base != id {
+            // What is only looked at marks nothing as chosen.
+            if b.is_active() && chosen(&live, "base") != id {
+                live.end_preview();
                 set(&live, "theme", "base", Value::Text(id.into()));
             }
         });
@@ -133,9 +159,10 @@ fn accents(live: &Live) -> gtk::Box {
     let buttons = all.clone();
     let (l, picker) = (live.clone(), own.clone());
     let mark = move || {
-        let now = l.get::<Theme>().accent;
+        let now = chosen(&l, "accent");
         buttons.iter().find(|(c, _)| c.eq_ignore_ascii_case(&now)).map_or(&none, |(_, b)| b).set_active(true);
-        if let Ok(c) = gdk::RGBA::parse(theme::look(&l).theme.accent)
+        if !l.with(iterum_config::Config::is_preview)
+            && let Ok(c) = gdk::RGBA::parse(theme::look(&l).theme.accent)
             && picker.rgba() != c
         {
             picker.set_rgba(&c);
@@ -143,9 +170,11 @@ fn accents(live: &Live) -> gtk::Box {
     };
     mark();
     for (color, b) in all {
+        try_on::on(live, &b, move || vec![try_on::change("theme", "accent", Value::Text(color.into()))]);
         let live = live.clone();
         b.connect_toggled(move |b| {
-            if b.is_active() && !live.get::<Theme>().accent.eq_ignore_ascii_case(color) {
+            if b.is_active() && !chosen(&live, "accent").eq_ignore_ascii_case(color) {
+                live.end_preview();
                 set(&live, "theme", "accent", Value::Text(color.into()));
             }
         });
@@ -240,10 +269,19 @@ pub fn top(live: &Live) -> Vec<gtk::Widget> {
         fact(&tr("Shortcuts"), &tr("Any set works with any design"), &mini::shortcuts(live)),
         fact(&tr("Colours from the wallpaper"), &tr("They follow the picture"), &from_picture),
         fact(&tr("Arrange windows by themselves"), &tr("Tiles instead of overlapping"), &tiles),
+        crate::cost::row(live),
     ]);
     let css = iterum_ui::controls::css_note(
         live,
         vec![("theme", "accent"), ("theme", "scheme"), ("theme", "opacity"), ("windows", "corner-radius"), ("tiling", "layout")],
     );
-    vec![designs(live).upcast(), iterum_ui::keys::offer(live).upcast(), css.upcast(), first.upcast(), second.upcast()]
+    vec![
+        designs(live).upcast(),
+        iterum_ui::keys::offer(live).upcast(),
+        css.upcast(),
+        iterum_ui::readable::note(live).upcast(),
+        first.upcast(),
+        second.upcast(),
+        crate::my_looks::page(live),
+    ]
 }

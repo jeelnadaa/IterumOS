@@ -1224,6 +1224,14 @@ def in_use(check):
             d.picture(Path("out") / "in-use.png")
             p.terminate()
             check(wait(lambda: not sign(), 6), "and the sign goes when it ends", sign())
+            said = lambda: d.run("iterumctl", "privacy").stdout  # noqa: E731
+            check(wait(lambda: "microphone" in said() and "Eavesdropper" in said() and " now " not in said(), 5), "it stands in the list of what was used", said())
+            d.start("iterum-settings", "privacy")
+            e = Eyes(d, "iterum-settings")
+            check(wait(lambda: "Eavesdropper" in e.names("label"), 8), "which Settings shows", e.names("label"))
+            d.picture(Path("out") / "privacy.png")
+            e.press("button", "Forget what was used")
+            check(wait(lambda: "Eavesdropper" not in said() and "Eavesdropper" not in e.names("label"), 4), "and can be forgotten", said())
 
 
 def sound_kept(check):
@@ -1576,6 +1584,28 @@ def visual_editor(check):
         check(wait(lambda: "iterum-edit" not in panels(), 3), "Done closes it")
 
 
+def pulling(check):
+    """SPEC 5.11: a part is pulled into shape in the visual editor."""
+    with Shell("taskbar { margin 0; }\n") as d:
+        e = d.eyes
+        value = lambda k: int(d.run("iterumctl", "get", k).stdout.split()[-1])  # noqa: E731
+        d.do("customize", "taskbar")
+        d.opens("edit")
+        before, bar = value("taskbar.height"), d.panels()["taskbar"]
+        # The handle is in the middle of the edge that looks to the screen.
+        time.sleep(0.8)
+        top = bar["y"]
+        d.picture(Path("out") / "pull-before.png")
+        d.drag((W / 2, top), (W / 2, top - 30), steps=10)
+        check(wait(lambda: before + 20 <= value("taskbar.height") <= before + 34, 4), "pulling the edge makes the bar thicker", (before, value("taskbar.height")))
+        check(wait(lambda: d.panels().get("taskbar", bar)["height"] > bar["height"] + 15, 4), "on the screen, too", (bar, d.panels()))
+        d.picture(Path("out") / "pull-after.png")
+        r = d.run("iterumctl", "history").stdout
+        check(len(r.splitlines()) <= 2, "it is one step, not one for each pixel", r)
+        d.keys("Escape", "Escape")
+        d.closes("edit")
+
+
 def tour(check):
     """SPEC 7: a tour that waits until each thing was really done, and ends with a real change."""
     with Desktop(shell=True) as d:
@@ -1638,7 +1668,9 @@ def from_hyprland(check):
 
 def locking(check):
     """The right password needs a real account, so tests/vm/test_desktop.py covers it."""
-    with Shell() as d:
+    root = Path(tempfile.mkdtemp(prefix="iterum-locking-"))
+    (root / "run/iterum/usb-waiting").mkdir(parents=True)
+    with Shell(env={"ITERUM_ROOT": str(root)}) as d:
         t = d.terminal()["id"]
         locked = lambda: d.state()["locked"]  # noqa: E731
         # Nobody may use anything from that moment on, however long the lock screen takes to start.
@@ -1660,6 +1692,19 @@ def locking(check):
         d.keys("Return")
         check(wait(lambda: [x for x in eyes.names() if "isn't right" in x or "can't be checked" in x or "locked" in x], 12), "a wrong password is refused with a reason", eyes.names())
         check(locked(), "and the PC stays locked")
+        # Somebody who can't use a real keyboard has to get in, too.
+        eyes.press("toggle button", "Keyboard on the screen")
+        check(wait(lambda: eyes.all("button", "Backspace"), 4), "there is a keyboard on the screen", eyes.names("button"))
+        d.picture(Path("out") / "locked-keys.png")
+        for k in ("a", "b"):
+            eyes.press("button", k)
+            time.sleep(0.2)
+        typed = lambda: len(eyes.one("password text", "Password")["text"])  # noqa: E731
+        check(wait(lambda: typed() == 2, 3), "what is pressed on it is in the field", typed())
+        eyes.press("button", "Close the keyboard")
+        # `iter usb` puts a file there for each device that has to wait.
+        (root / "run/iterum/usb-waiting/1-2").write_text("")
+        check(wait(lambda: any("plugged in" in x for x in eyes.names()), 5), "it says that something was plugged in", eyes.names())
         try:
             d.ask({"capture": {"target": {"screen": "window"}, "max_width": 0, "max_height": 0, "path": str(d.home / "x")}})
             check(False, "programs can't take a picture of what is behind it")
@@ -1718,7 +1763,8 @@ def css(check):
         clock = lambda: e.one("button", "open the calendar", "Taskbar")["x"]  # noqa: E731
         first = clock()
         write(".taskbar {\n  background: #FF0000;\n  --height: 64px;\n  .search { display: none }\n  .clock { order: -1 }\n}\n")
-        check(wait(lambda: d.panels()["taskbar"]["height"] == 64, 5), "a setting of the bar counts at once", d.panels()["taskbar"])
+        # It is made anew with another height, so for a moment there is none.
+        check(wait(lambda: d.panels().get("taskbar", {}).get("height") == 64, 5), "a setting of the bar counts at once", d.panels())
         check(wait(lambda: red(seen(4, H - 30)), 5), "and so does its colour", seen(4, H - 30))
         check(wait(lambda: "Search" not in names(), 5), "a button is gone", names())
         check(wait(lambda: clock() < first - 60, 5), "the clock stands before its neighbours", (first, clock()))
@@ -1768,5 +1814,76 @@ def css(check):
         check(not problems, "GTK understands everything that was made of it", problems[:5])
 
 
+def look_inside(check):
+    """SPEC 5.11, 5.12: point at a piece, learn its name, change only this one, and go back."""
+    with Shell("taskbar { margin 0; }\n") as d:
+        e = d.eyes
+        style = d.user / "style.css"
+        css = lambda: style.read_text() if style.exists() else ""  # noqa: E731
+        # The pointer is in the picture, too.
+        d.move(W / 2, H / 3)
+        time.sleep(0.3)
+        before = d.picture()
+        d.keys("super+shift+i")
+        check(d.opens("inside"), "the keys open it")
+        hit = e.one("button", "open the calendar", "Taskbar")
+        bar = d.panels()["taskbar"]
+        at = (bar["x"] + hit["x"] + hit["width"] / 2, bar["y"] + hit["y"] + hit["height"] / 2)
+        d.move(*at)
+        time.sleep(0.4)
+        d.picture(Path("out") / "inside-point.png")
+        d.click(*at)
+        said = lambda: e.names("label", "Look inside")  # noqa: E731
+        check(wait(lambda: any(".taskbar .clock" in n for n in said()), 5), "what was clicked on has its name", said())
+        check("menu-center" not in d.panels(), "and isn't pressed", d.panels().keys())
+        # The label in it was under the pointer. The button around it is one step out.
+        check(any(n == "Time and date." for n in said()) or any("clock" in n for n in e.names("toggle button", "Look inside")), "and what it is", said())
+        e.press("toggle button", ".clock", "Look inside")
+        wait(lambda: any(n == ".taskbar .clock" for n in said()), 3)
+        d.picture(Path("out") / "inside.png")
+        spin = e.one("spin button", "Corners", "Look inside")
+        check(spin is not None, "there are dials for it")
+        field = e.one("text", "Any line of CSS", "Look inside")
+        p = d.panels()["inside"]
+        # GTK leaves out the space between the frame of a panel and its content.
+        d.click(p["x"] + 17 + field["x"] + field["width"] / 2, p["y"] + 17 + field["y"] + field["height"] / 2)
+        d.xdo("type", "--delay", "25", "background: #ff0000")
+        d.keys("Return")
+        check(wait(lambda: ".taskbar .clock {" in css() and "background: #ff0000;" in css(), 4), "a change is written as CSS", css())
+        red = lambda: (lambda c: c[0] > 200 and c[1] < 90)(d.picture().getpixel((int(at[0] - hit["width"] / 2 + 8), int(at[1]))))  # noqa: E731
+        check(wait(red, 4), "and is there at once", css())
+        e.press("button", "Back to the theme", "Look inside")
+        check(wait(lambda: ".taskbar .clock" not in css(), 4), "one click takes it back", css())
+
+        # One of several that are alike.
+        apps = [b for b in e.all("button", None, "Taskbar") if b["name"].startswith(("Files", "Terminal", "Settings"))]
+        b = apps[0]
+        d.click(bar["x"] + b["x"] + b["width"] / 2, bar["y"] + b["y"] + b["height"] / 2)
+        check(wait(lambda: e.all("toggle button", "Only this one", "Look inside"), 5), "one of several can be chosen alone", said())
+        e.press("toggle button", ".app", "Look inside")
+        time.sleep(0.3)
+        e.press("toggle button", "Only this one", "Look inside")
+        time.sleep(0.3)
+        names = lambda: [n["name"] for n in e.all("button", None, "Taskbar")]  # noqa: E731
+        had = names()
+        e.press("switch", "Hide it", "Look inside")
+        check(wait(lambda: len(names()) == len(had) - 1 and b["name"] not in names(), 5), "only this one is hidden", (b["name"], names(), css()))
+        d.keys("Escape")
+        check(d.closes("inside"), "Esc ends it")
+        d.keys("super+shift+i")
+        d.opens("inside")
+        shown = wait(lambda: next((n for n in e.names("button", "Look inside") if n.startswith("Show it again")), None), 4)
+        check(shown, "what is hidden is in a list", e.names("button", "Look inside"))
+        e.press("button", shown, "Look inside")
+        check(wait(lambda: names() == had, 5), "and comes back from there", names())
+        d.keys("Escape")
+        d.closes("inside")
+        d.move(W / 2, H / 3)
+        time.sleep(0.8)
+        from PIL import ImageChops
+        box = ImageChops.difference(before.convert("RGB").crop((0, 0, W - 150, H)), d.picture().convert("RGB").crop((0, 0, W - 150, H))).getbbox()
+        check(box is None or (box[2] - box[0]) * (box[3] - box[1]) < 2500, "everything is as before, to the picture", box)
+
+
 if __name__ == "__main__":
-    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, in_use, clocks, scripts, screen_keyboard, screen_colors, screen_reader, addons, adding, addon_press, stuck_services, turning_off, shortcut_menu, safe_mode, sound_kept, small_menus, screenshots, tray, mac, first_start, recording, visual_editor, tour, from_hyprland, locking, resting, css])
+    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, in_use, clocks, scripts, screen_keyboard, screen_colors, screen_reader, addons, adding, addon_press, stuck_services, turning_off, shortcut_menu, safe_mode, sound_kept, small_menus, screenshots, tray, mac, first_start, recording, visual_editor, pulling, tour, from_hyprland, locking, resting, css, look_inside])

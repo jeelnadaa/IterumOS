@@ -23,6 +23,11 @@ const CSS: &str = "
 .lock .pass { background: alpha(white, 0.15); border-radius: 23px; padding: 0 6px 0 14px; min-height: 46px; box-shadow: 0 0 0 2px transparent; transition: box-shadow 160ms; }
 .lock .pass:focus-within { box-shadow: 0 0 0 2px @it_accent; }
 .lock .pass entry { min-height: 40px; background: none; border: none; box-shadow: none; outline: none; color: inherit; font-size: 14px; padding: 0 4px; }
+.lock .keys { background: alpha(#15181C, 0.82); border-radius: 18px; padding: 10px; }
+.lock .keys .key { padding: 0; min-width: 0; min-height: 0; font-size: 17px; background: alpha(white, 0.1); color: white; border-radius: 8px; }
+.lock .keys .key:hover { background: alpha(white, 0.2); }
+.lock .keys .key.other { font-size: 14px; }
+.lock .keys .key.held { background: @it_accent; color: @it_on_accent; }
 .lock .pass placeholder { color: alpha(white, 0.71); }
 .lock .pass .go { min-width: 34px; min-height: 34px; padding: 0; border-radius: 99px; background: alpha(white, 0.2); border: none; }
 .lock .pass .go:hover { background: alpha(white, 0.32); }
@@ -187,6 +192,7 @@ impl Faces {
         self.arrange(&w, &over, [&clock, date.upcast_ref(), form.upcast_ref(), more.upcast_ref()]);
         self.fields.borrow_mut().push((entry.downgrade(), say.downgrade()));
         self.show_name();
+        self.watch_usb(&w);
 
         let me = Rc::downgrade(self);
         entry.connect_activate(move |e| {
@@ -299,6 +305,26 @@ impl Faces {
         over.add_overlay(more);
     }
 
+    /// Says when something was plugged in that isn't used before somebody unlocks. `iter usb` keeps the list.
+    fn watch_usb(self: &Rc<Self>, w: &gtk::Window) {
+        if self.mode == Mode::Login {
+            return;
+        }
+        let root = std::env::var_os("ITERUM_ROOT").map_or_else(|| "/".into(), std::path::PathBuf::from);
+        let folder = gio::File::for_path(root.join("run/iterum/usb-waiting"));
+        let Ok(m) = folder.monitor_directory(gio::FileMonitorFlags::NONE, gio::Cancellable::NONE) else { return };
+        let me = Rc::downgrade(self);
+        m.connect_changed(move |_, _, _, what| {
+            if let (Some(me), gio::FileMonitorEvent::Created) = (me.upgrade(), what) {
+                me.tell(&tr("Something was plugged in. It waits until you unlock."), false);
+            }
+        });
+        // As long as this window is there.
+        w.connect_destroy(move |_| {
+            m.cancel();
+        });
+    }
+
     fn show_name(&self) {
         let name = self.people.get(self.chosen.get()).map_or_else(String::new, |(_, f)| f.clone());
         self.names.borrow().iter().filter_map(glib::WeakRef::upgrade).for_each(|l| l.set_label(&name));
@@ -325,6 +351,7 @@ impl Faces {
             });
             row.append(&list);
         }
+        row.append(&self.keys_button(entry));
         let mut buttons = vec![("weather-clear-night-symbolic", tr("Sleep"), "sleep")];
         // While someone is logged in, only they should end their programs.
         if self.mode == Mode::Login {
@@ -348,6 +375,60 @@ impl Faces {
             row.append(&b);
         }
         row.upcast()
+    }
+
+    /// Who can't use a real keyboard has to get in, too.
+    fn keys_button(self: &Rc<Self>, entry: &gtk::PasswordEntry) -> gtk::Widget {
+        let b = gtk::ToggleButton::builder().icon_name("input-keyboard-symbolic").tooltip_text(tr("Keyboard on the screen")).build();
+        b.add_css_class("quiet");
+        b.update_property(&[Property::Label(&tr("Keyboard on the screen"))]);
+        let field = entry.downgrade();
+        let shown: RefCell<Option<Rc<iterum_ui::touch_keys::TouchKeys>>> = RefCell::new(None);
+        b.connect_toggled(move |b| {
+            if let Some(old) = shown.take() {
+                if let Some(p) = old.widget.parent().and_downcast::<gtk::Overlay>() {
+                    p.remove_overlay(&old.widget);
+                }
+                return;
+            }
+            let Some(over) = b.ancestor(gtk::Overlay::static_type()).and_downcast::<gtk::Overlay>() else { return };
+            let weak = b.downgrade();
+            let close = move || {
+                if let Some(b) = weak.upgrade() {
+                    b.set_active(false);
+                }
+            };
+            let to = field.clone();
+            // Written right into the field: the compositor takes no keys from programs while the PC is locked.
+            let press = move |keys: Vec<u32>, text: Option<String>| {
+                use iterum_ui::touch_keys::{BACKSPACE, ENTER};
+                let Some(e) = to.upgrade() else { return };
+                let mut at = e.position();
+                match (keys.last(), text) {
+                    (_, Some(t)) => {
+                        e.insert_text(&t, &mut at);
+                        e.set_position(at);
+                    }
+                    (Some(&BACKSPACE), _) if at > 0 => e.delete_text(at - 1, at),
+                    (Some(&ENTER), _) => e.emit_activate(),
+                    _ => {}
+                }
+            };
+            let keys = iterum_ui::touch_keys::TouchKeys::new(over.width(), press, close);
+            let k = &keys.widget;
+            k.set_halign(gtk::Align::Center);
+            // Where the password isn't.
+            let low = field.upgrade().and_then(|e| e.compute_bounds(&over)).is_some_and(|b| b.y() > over.height() as f32 / 2.0);
+            k.set_valign(if low { gtk::Align::Start } else { gtk::Align::End });
+            k.set_margin_top(60);
+            k.set_margin_bottom(84);
+            over.add_overlay(k);
+            if let Some(e) = field.upgrade() {
+                e.grab_focus();
+            }
+            shown.replace(Some(keys));
+        });
+        b.upcast()
     }
 
     fn tell(&self, text: &str, bad: bool) {

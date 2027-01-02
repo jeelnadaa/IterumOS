@@ -132,6 +132,7 @@ fn throw_out() {
 
 fn people(n: u32) {
     THERE.set(n);
+    crate::using::screen(&tr("Another PC"), n > 0);
     SIGNS.with_borrow_mut(|s| {
         s.retain(|b| b.upgrade().is_some());
         s.iter().filter_map(glib::WeakRef::upgrade).for_each(|b| b.set_visible(n > 0));

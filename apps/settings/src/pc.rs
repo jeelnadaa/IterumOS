@@ -107,12 +107,20 @@ pub fn drivers() -> gtk::Widget {
             };
             let help = match d.advice {
                 Advice::Fine => kind,
-                Advice::Better if there => format!("{kind} · {}", tr("The new driver is used after the next start")),
+                Advice::Better | Advice::Older if there => format!("{kind} · {}", tr("The new driver is used after the next start")),
                 Advice::Better => format!("{kind} · {}", tr("NVIDIA's own driver is faster, and games need it. It is about 350 MB.")),
+                Advice::Older => {
+                    format!(
+                        "{kind} · {}",
+                        tr(
+                            "NVIDIA's last driver for this card is faster, and games need it. It is built on this PC, which takes some minutes and about 1 GB."
+                        )
+                    )
+                }
                 Advice::Old => format!("{kind} · {}", tr("NVIDIA doesn't make drivers for this card any more. This is the best there is.")),
                 Advice::Missing => format!("{kind} · {}", tr("Nothing drives it. An update may help.")),
             };
-            if d.advice == Advice::Better && !there {
+            if matches!(d.advice, Advice::Better | Advice::Older) && !there {
                 let b = named_button(&tr("Install"), &format!("{}: {}", tr("Install the driver"), d.name));
                 b.connect_clicked(|b| {
                     b.set_sensitive(false);
@@ -317,6 +325,18 @@ pub fn language() -> gtk::Widget {
 }
 
 // -- cameras
+
+/// Switches every camera on or off for all programs.
+pub fn camera_switch() -> gtk::Widget {
+    later(
+        || iter::camera::is_off(&iter::system::Root::to_read()),
+        |to, off| {
+            let s = switch(&tr("Cameras"), !off, |on| words(&["pkexec", "/usr/bin/iter", "camera", if on { "on" } else { "off" }]));
+            let help = tr("Switched off, no program at all can use a camera. While one does, a sign stands on the bar.");
+            to.append(&card([fact(&tr("Cameras"), &help, &s)]));
+        },
+    )
+}
 
 pub fn camera() -> gtk::Widget {
     later(
@@ -706,9 +726,10 @@ pub fn security() -> gtk::Widget {
                 iter::firewall::open(&iter::system::Root::to_read()),
                 Path::new("/usr/bin/flatpak").exists(),
                 iter::secure::state(&iter::system::Root::to_read()),
+                iter::usb::is_on(&iter::system::Root::to_read()),
             )
         },
-        move |to, (disk, wall, open, flatpak, start)| {
+        move |to, (disk, wall, open, flatpak, start, usb)| {
             let mut rows = vec![fact(
                 &tr("Disk encryption"),
                 &tr("Your files can't be read without the password. Chosen when installing."),
@@ -728,6 +749,12 @@ pub fn security() -> gtk::Widget {
                     rows.push(fact(&tr("Secure Boot"), &help, &b));
                 }
             }
+            let name = tr("New USB devices wait while the screen is locked");
+            rows.push(fact(
+                &name,
+                &tr("What somebody plugs in while you are away is used only after you unlock"),
+                &switch(&name, usb, |on| words(&["pkexec", "/usr/bin/iter", "usb", if on { "on" } else { "off" }])),
+            ));
             if flatpak {
                 rows.push(fact(&tr("Programs from the store"), &tr("Those from Flathub run in a sandbox"), &says(&tr("On"))));
             }
@@ -815,9 +842,41 @@ pub fn about() -> gtk::Widget {
                 act(b, words(&["iterum-terminal", "--", "bash", "-c", line]), |_| {});
             });
             rows.push(fact(&tr("Go back"), &tr("To how it was before the last update"), &b));
+            let b = named_button(&tr("Start over"), &tr("Start over"));
+            b.connect_clicked(start_over);
+            let help = tr("The system as it was on the first day. Everybody's files stay, programs you installed go");
+            rows.push(fact(&tr("Start over"), &help, &b));
         }
         to.append(&card(rows));
     })
+}
+
+/// Asks first, because programs go away.
+fn start_over(b: &gtk::Button) {
+    let d = gtk::AlertDialog::builder()
+        .modal(true)
+        .message(tr("Start over?"))
+        .detail(tr("The system becomes as it was on the first day. Everybody's files stay. Programs that were installed since then, and changes to the system, go. It can be taken back from the start menu."))
+        .buttons([tr("Cancel"), tr("Keep how the desktop looks"), tr("Settings of the desktop, too")])
+        .cancel_button(0)
+        .default_button(0)
+        .build();
+    let (b, window) = (b.clone(), b.root().and_downcast::<gtk::Window>());
+    d.choose(window.as_ref(), gio::Cancellable::NONE, move |r| {
+        let mut line = words(&["pkexec", "/usr/bin/iter", "start-over", "--yes"]);
+        match r {
+            Ok(1) => {}
+            Ok(2) => line.push("--settings".into()),
+            _ => return,
+        }
+        let window = b.root().and_downcast::<gtk::Window>();
+        act(&b, line, move |fine| {
+            if fine {
+                let d = gtk::AlertDialog::builder().modal(true).message(tr("Ready")).detail(tr("Restart the PC to begin again.")).build();
+                d.show(window.as_ref());
+            }
+        });
+    });
 }
 
 #[cfg(test)]

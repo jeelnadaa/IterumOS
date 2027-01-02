@@ -49,12 +49,13 @@ def main():
     state.mkdir()
     own = "".join(f"{k} = {state}\n" for k in ("private dir", "lock directory", "state directory", "cache directory", "pid directory", "ncalrpc dir"))
     conf = folder / "smb.conf"
-    conf.write_text(text.replace("smb ports = 445\n", f"smb ports = {PORT}\ninterfaces = lo\nbind interfaces only = yes\n{own}").replace("logging = systemd", f"log file = {folder}/log"))
+    conf.write_text(text.replace("smb ports = 445\n", f"smb ports = {PORT}\ninterfaces = lo\nbind interfaces only = yes\nlog level = 3\n{own}").replace("logging = systemd", f"log file = {folder}/log"))
     r = subprocess.run(["testparm", "-s", str(conf)], capture_output=True, text=True)
     check(r.returncode == 0 and "Unknown parameter" not in r.stderr and "Invalid" not in r.stderr, "Samba understands the whole file", r.stderr)
     subprocess.run(["smbpasswd", "-c", str(conf), "-s", "-a", who], input="for others\nfor others\n", text=True, check=True, capture_output=True)
     # When it ends, it ends everything that was started together with it. That would be this test, too.
-    server = subprocess.Popen(["smbd", "--foreground", "--no-process-group", f"--configfile={conf}"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+    # It also ends when its input is a pipe that somebody closed.
+    server = subprocess.Popen(["smbd", "--foreground", "--no-process-group", f"--configfile={conf}"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
 
     def go(share, command, password="for others", *more):
         args = ["smbclient", f"//127.0.0.1/{share}", "-p", PORT, "-U", f"{who}%{password}", *more, "-c", command]

@@ -491,7 +491,11 @@ mod tests {
     }
 
     fn shape(left: bool) -> Shape {
-        Shape { bar: TitleBar { buttons_side: if left { Side::Left } else { Side::Right }, ..TitleBar::default() }, corners: 14 }
+        Shape {
+            bar: TitleBar { buttons_side: if left { Side::Left } else { Side::Right }, ..TitleBar::default() },
+            corners: 14,
+            css: Default::default(),
+        }
     }
 
     #[test]

@@ -7,16 +7,19 @@ mod addons;
 mod backup;
 mod bluetooth;
 mod boot;
+mod cost;
 mod devices;
 mod gallery;
 mod keys;
 mod limits;
 mod look;
 mod move_in;
+mod my_looks;
 mod pages;
 mod pc;
 mod people;
 mod printers;
+mod privacy;
 mod scope;
 mod screens;
 mod sharing;
@@ -115,6 +118,7 @@ const CSS: &str = "
 .section .card { background: none; }
 .coded { margin: 10px 14px 14px; padding: 18px; background: #0D1116; color: #CFD8DF; border-radius: 13px; }
 .coded .code-text { font-size: 12.5px; }
+.looks { padding: 12px 16px; }
 .css-editor textview, .css-editor textview text { background: none; }
 .css-editor { border-radius: 13px; }
 .css-offers row { padding: 5px 10px; border-radius: 8px; }
@@ -413,6 +417,7 @@ impl Window {
         }
         match page.id {
             "look" => look::top(&self.live).iter().for_each(|w| column.append(w)),
+            "wallpaper" => column.append(&my_looks::six(&self.live)),
             "css" => column.append(&style::page(&self.live)),
             "shortcuts" => column.append(&keys::page(&self.live)),
             "screens" => column.append(&screens::page(&self.live)),
@@ -439,6 +444,7 @@ impl Window {
             "language" => column.append(&pc::language()),
             "input" => column.append(&devices::page(&self.live)),
             "power" => column.append(&pc::power()),
+            "privacy" => column.append(&privacy::page()),
             "security" => column.append(&pc::security()),
             "move-in" => column.append(&move_in::page(&self.live)),
             "drivers" => {

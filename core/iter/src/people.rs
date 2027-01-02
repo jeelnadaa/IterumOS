@@ -37,6 +37,13 @@ pub fn all(root: &Root) -> Vec<Person> {
         .collect()
 }
 
+/// The folders of everyone who can log in.
+pub fn homes(root: &Root) -> Vec<std::path::PathBuf> {
+    let passwd = root.read("/etc/passwd").unwrap_or_default();
+    let home = |id: &str| passwd.lines().find(|l| l.split(':').next() == Some(id)).and_then(|l| l.split(':').nth(5).map(String::from));
+    all(root).iter().filter_map(|p| home(&p.id)).filter(|h| h.len() > 1).map(|h| root.at(&h)).collect()
+}
+
 /// Makes a login name from a full name: "Ada Löf" is `ada`.
 pub fn suggest(name: &str) -> String {
     let first = name.split_whitespace().next().unwrap_or("").to_lowercase();

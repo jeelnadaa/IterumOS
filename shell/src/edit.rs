@@ -55,6 +55,8 @@ pub struct Editor {
     /// How many changes there were when it opened.
     before: usize,
     open: Cell<bool>,
+    /// One of the handles is being pulled.
+    pulling: Rc<Cell<bool>>,
 }
 
 thread_local! {
@@ -100,6 +102,7 @@ pub fn toggle(part: &str) {
         chosen: Cell::new(None),
         before: s.live.with(|c| c.history().len()),
         open: Cell::new(true),
+        pulling: Rc::default(),
     });
     over.add_overlay(&me.row_of_parts());
     over.add_overlay(&me.card);
@@ -171,6 +174,10 @@ impl Editor {
 
     /// Puts a frame around everything that can be clicked.
     fn look(self: &Rc<Self>) {
+        // What is held in the hand must not be made anew.
+        if self.pulling.get() {
+            return;
+        }
         let new = self.parts();
         if *self.shown.borrow() == new {
             return;
@@ -209,6 +216,25 @@ impl Editor {
         }
         self.shown.replace(new);
         self.place_card();
+        self.place_handles();
+    }
+
+    fn place_handles(&self) {
+        let old: Vec<gtk::Widget> =
+            std::iter::successors(self.fixed.first_child(), WidgetExt::next_sibling).filter(|w| w.has_css_class("pull")).collect();
+        old.iter().for_each(|w| self.fixed.remove(w));
+        let Some(name) = self.chosen.get() else { return };
+        let Some(m) = panel::monitor(&self.screen) else { return };
+        let screen = (m.geometry().width(), m.geometry().height());
+        // Of several windows the one in front.
+        let at = self.shown.borrow().iter().rev().find(|p| p.component == name).map(|p| p.at);
+        for h in at.map(|at| crate::pull::handles(name, at, screen)).unwrap_or_default() {
+            let (x, y) = (f64::from(h.x), f64::from(h.y));
+            // In the middle of the edge, and never outside of the screen.
+            let half = f64::from(crate::pull::SIZE) / 2.0;
+            let (w, far) = (crate::pull::make(h, self.pulling.clone()), |all: i32| f64::from(all) - half * 2.0);
+            self.fixed.put(&w, (x - half).clamp(0.0, far(screen.0)), (y - half).clamp(0.0, far(screen.1)));
+        }
     }
 
     /// Something from the row, or an add-on that stands on the desktop, is let go over the screen.
@@ -321,7 +347,7 @@ impl Editor {
         if let Some(all) = self.fixed.parent() {
             if name.is_some() { all.add_css_class("busy") } else { all.remove_css_class("busy") }
         }
-        let Some(i) = name.and_then(info) else { return };
+        let Some(i) = name.and_then(info) else { return self.place_handles() };
         let s = shell();
         let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         let title =
@@ -359,6 +385,7 @@ impl Editor {
         });
         self.card.append(&all);
         self.place_card();
+        self.place_handles();
         let first = list.clone();
         glib::idle_add_local_once(move || {
             first.child_focus(gtk::DirectionType::TabForward);

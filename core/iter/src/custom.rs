@@ -148,28 +148,16 @@ fn set_number(recipe: &str, number: u32) -> String {
 /// The command that builds inside the sandbox. `online` only while sources are fetched.
 fn sandbox(folder: &Path, out: &Path, keys: Option<&Path>, online: bool, args: &[&str]) -> Command {
     let mut c = Command::new("bwrap");
-    c.args([
-        "--ro-bind",
-        "/",
-        "/",
-        "--dev",
-        "/dev",
-        "--proc",
-        "/proc",
-        "--tmpfs",
-        "/tmp",
-        "--tmpfs",
-        "/run",
-        "--tmpfs",
-        "/home",
-        "--tmpfs",
-        "/root",
-        "--tmpfs",
-        "/mnt",
-        "--tmpfs",
-        "/media",
-    ]);
+    c.args(["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--tmpfs", "/run"]);
+    // An empty folder over each that has something of people. One that isn't there can't be covered.
+    for f in ["/home", "/root", "/mnt", "/media", "/srv"].iter().filter(|f| Path::new(f).is_dir()) {
+        c.args(["--tmpfs", f]);
+    }
     c.args(["--unshare-all", "--die-with-parent", "--new-session", "--clearenv"]);
+    if is_root() {
+        // `makepkg` builds for nobody who may do everything. Inside it is a user without any rights.
+        c.args(["--unshare-user", "--uid", "1000", "--gid", "1000"]);
+    }
     if online {
         c.args(["--share-net", "--ro-bind-try", "/run/systemd/resolve", "/run/systemd/resolve"]);
     }
@@ -219,8 +207,29 @@ fn keep_changes(folder: &Path) -> Done {
     Ok(())
 }
 
+/// Builds a recipe from elsewhere exactly as it was at one point. Its name is made from all that is in it, so nobody can
+/// change it afterwards, and the recipe has a checksum for everything it downloads.
+pub fn build_fixed(url: &str, commit: &str) -> Done<Vec<PathBuf>> {
+    let folder = std::env::temp_dir().join(format!("iter-recipe-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    let f = folder.to_string_lossy().into_owned();
+    run("git", &["clone", "--quiet", "--no-checkout", url, &f]).map_err(|e| format!("The recipe can't be downloaded. {e}"))?;
+    git(&folder, &["checkout", "--quiet", "--detach", commit])?;
+    if git(&folder, &["rev-parse", "HEAD"])?.trim() != commit {
+        return Err("The recipe isn't the one that was tested.".into());
+    }
+    let made = make_as(&folder, None);
+    let _ = std::fs::remove_dir_all(&folder);
+    made
+}
+
 /// Builds in the sandbox and returns the packages.
 fn make(folder: &Path) -> Done<Vec<PathBuf>> {
+    let changes = git(folder, &["rev-list", "--count", "iter-original..HEAD"]).ok().and_then(|n| n.trim().parse().ok()).unwrap_or(1);
+    make_as(folder, Some(changes))
+}
+
+fn make_as(folder: &Path, number: Option<u32>) -> Done<Vec<PathBuf>> {
     for (tool, package) in [("bwrap", "bubblewrap"), ("makepkg", "pacman"), ("gcc", "base-devel"), ("git", "git")] {
         if !Path::new("/usr/bin").join(tool).exists() {
             return Err(format!("Building needs {package}. Add it with: iter install {package}"));
@@ -232,18 +241,23 @@ fn make(folder: &Path) -> Done<Vec<PathBuf>> {
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
     // A copy, so a build never leaves anything in the recipe.
     run("cp", &["-a", &folder.to_string_lossy(), &build.to_string_lossy()])?;
-    let recipe = std::fs::read_to_string(build.join("PKGBUILD")).map_err(|e| e.to_string())?;
-    let changes = git(folder, &["rev-list", "--count", "iter-original..HEAD"]).ok().and_then(|n| n.trim().parse().ok()).unwrap_or(1);
-    std::fs::write(build.join("PKGBUILD"), set_number(&recipe, changes)).map_err(|e| e.to_string())?;
+    if let Some(n) = number {
+        let recipe = std::fs::read_to_string(build.join("PKGBUILD")).map_err(|e| e.to_string())?;
+        std::fs::write(build.join("PKGBUILD"), set_number(&recipe, n)).map_err(|e| e.to_string())?;
+    }
     let go = |online: bool, args: &[&str]| -> Done {
         let s = sandbox(&build, &out, None, online, args).status().map_err(|e| format!("The sandbox didn't start: {e}"))?;
         if s.success() { Ok(()) } else { Err("The build failed. What it said is above. Your installed version is untouched.".into()) }
     };
-    let needs = missing(&build)?;
+    // For packages that are only made here, and not built against, what they need later doesn't count.
+    let needs = missing(&build, number.is_none())?;
     if !needs.is_empty() {
         println!("Needed for building: {}", needs.join(" "));
         crate::system::package_lists()?;
         let mut args = vec!["--sync", "--needed", "--asdeps"];
+        if number.is_none() {
+            args.push("--noconfirm");
+        }
         args.extend(needs.iter().map(String::as_str));
         as_root("pacman", &args)?;
     }
@@ -259,21 +273,30 @@ fn make(folder: &Path) -> Done<Vec<PathBuf>> {
 }
 
 /// What the recipe needs and isn't installed.
-fn missing(build: &Path) -> Done<Vec<String>> {
+fn missing(build: &Path, only_to_build: bool) -> Done<Vec<String>> {
     let text = sandbox(build, build, None, false, &["--printsrcinfo"]).output().map_err(|e| e.to_string())?;
     let text = String::from_utf8_lossy(&text.stdout).into_owned();
-    let needs = needs(&text);
+    let needs = needs(&text, only_to_build);
+    if needs.is_empty() {
+        return Ok(vec![]);
+    }
     let mut args = vec!["--deptest"];
     args.extend(needs.iter().map(String::as_str));
     let out = Command::new("pacman").args(&args).output().map_err(|e| e.to_string())?;
     Ok(String::from_utf8_lossy(&out.stdout).lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect())
 }
 
-fn needs(srcinfo: &str) -> Vec<String> {
+fn needs(srcinfo: &str, only_to_build: bool) -> Vec<String> {
+    // A recipe can make several packages that need each other. Those don't exist yet.
+    let own: Vec<&str> = srcinfo.lines().filter_map(|l| l.trim().strip_prefix("pkgname = ")).collect();
     let mut all: Vec<String> = srcinfo
         .lines()
         .filter_map(|l| l.trim().split_once(" = "))
-        .filter(|(k, _)| matches!(*k, "depends" | "makedepends" | "checkdepends" | "depends_x86_64" | "makedepends_x86_64"))
+        .filter(|(k, _)| {
+            matches!(*k, "makedepends" | "checkdepends" | "makedepends_x86_64")
+                || (!only_to_build && matches!(*k, "depends" | "depends_x86_64"))
+        })
+        .filter(|(_, v)| !own.contains(&v.split(['=', '<', '>']).next().unwrap_or_default()))
         .map(|(_, v)| v.to_string())
         .collect();
     all.sort();
@@ -445,7 +468,13 @@ mod tests {
         for bad in ["../x", "-S", "", "a b", "a/b"] {
             assert!(check(bad).is_err(), "{bad}");
         }
-        assert_eq!(needs("pkgbase = x\n\tmakedepends = meson\n\tdepends = glibc\n\tdepends = glibc\n\tsource = y\n"), ["glibc", "meson"]);
+        assert_eq!(
+            needs("pkgbase = x\n\tmakedepends = meson\n\tdepends = glibc\n\tdepends = glibc\n\tsource = y\n", false),
+            ["glibc", "meson"]
+        );
+        let two = "pkgbase = x\n\tmakedepends = meson\npkgname = x-utils\n\tdepends = glibc\npkgname = x-dkms\n\tdepends = x-utils=5\n\tdepends = dkms\n";
+        assert_eq!(needs(two, false), ["dkms", "glibc", "meson"], "what the recipe makes itself isn't asked for");
+        assert_eq!(needs(two, true), ["meson"]);
     }
 
     /// Plays Arch's recipe server with a local repository.

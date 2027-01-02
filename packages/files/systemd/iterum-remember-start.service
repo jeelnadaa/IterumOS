@@ -1,0 +1,9 @@
+[Unit]
+Description=Remember which files the desktop needed, for the next start
+Documentation=https://github.com/jeelnadaa/IterumOS
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/iter start-files remember
+# Nobody is logged in and no login is shown, such as in a console. There is nothing to remember then.
+SuccessExitStatus=1

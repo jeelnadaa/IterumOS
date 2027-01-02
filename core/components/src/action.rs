@@ -170,6 +170,10 @@ actions! {
     Screenshot Shell "screen, area, window, tools",
     /// Opens the menu with system tools.
     SystemMenu Shell "",
+    /// Goes to the next one of the looks you kept.
+    NextLook Shell "",
+    /// Lets you point at anything to see what it is called, why it looks like that, and to change it.
+    LookInside Shell "",
     /// Switches off your own CSS at once. For when it made the desktop unusable.
     PlainLook Shell "",
     /// Opens Settings.

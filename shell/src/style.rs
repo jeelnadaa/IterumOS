@@ -159,6 +159,8 @@ window .edit .sheet { background: mix(@it_tint, @it_surface, 0.4); opacity: 1; }
 .edit button.edit-part:hover, .edit button.edit-part:focus-visible { background: alpha(@it_accent, 0.2); outline: 2px solid @it_accent_shape; }
 .edit button.edit-part.ground:hover { background: alpha(@it_accent, 0.07); outline: none; }
 .edit button.edit-part.chosen { outline: 3px solid @it_accent_shape; }
+.pull { background: white; border-radius: 99px; border: 4px solid @it_accent_shape; box-shadow: 0 1px 6px alpha(black, 0.5); transition: transform 150ms; }
+.pull:hover { transform: scale(1.25); }
 .note.critical { border-color: @it_bad; }
 .level { padding: 12px 18px; }
 .level progressbar > trough { min-height: 5px; min-width: 180px; }

@@ -55,12 +55,14 @@ pub fn wallpapers(live: &Live, get: Get, set: Set, own: Editor) -> Editor {
         b.update_property(&[Property::Label(&words)]);
         b.set_group(lead.as_ref());
         lead.get_or_insert_with(|| b.clone());
-        let (set, quiet) = (set.clone(), quiet.clone());
+        let (set, quiet, l) = (set.clone(), quiet.clone(), live.clone());
         b.connect_toggled(move |b| {
             if b.is_active() && !quiet.get() {
+                l.end_preview();
                 set(Some(Value::Text(name.into())));
             }
         });
+        crate::try_on::on(live, &b, move || vec![crate::try_on::change("wallpaper", "picture", Value::Text(name.into()))]);
         flow.insert(&b, -1);
         buttons.push((name, b, picture));
     }

@@ -31,6 +31,7 @@ fn origin(o: Origin) -> &'static str {
         Origin::Design => "set by you for this design",
         Origin::App => "set by you for this program",
         Origin::Css => "set in your CSS",
+        Origin::Preview => "only tried out",
     }
 }
 
@@ -120,12 +121,22 @@ pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
             Ok(())
         }
         ("theme", [name]) => theme(&mut config, name),
+        ("looks", []) => looks(&config, as_json),
+        ("looks", ["keep", name]) => {
+            config.keep_look(name).map(|_| println!("Kept. Come back to it with: iterumctl looks use \"{name}\"")).map_err(text)
+        }
+        ("looks", ["use", name]) => config.use_look(name).map_err(text),
+        ("looks", ["next"]) => match config.next_look() {
+            Some(n) => config.use_look(&n).map(|()| println!("{n}")).map_err(text),
+            None => Err("You have kept no look yet. Keep this one with: iterumctl looks keep NAME".into()),
+        },
+        ("looks", ["forget", name]) => config.forget_look(name).map_err(text),
         ("undo", []) => config.undo().map(|t| println!("Undone: {t}")).map_err(text),
         ("redo", []) => config.redo().map(|t| println!("Done again: {t}")).map_err(text),
         ("history", []) => history(&config, as_json),
         ("check", []) => check(&config, as_json),
         ("help", [target]) => help(&config, target),
-        ("list" | "get" | "set" | "add" | "remove" | "reset" | "theme" | "undo" | "redo" | "history" | "check" | "help", _) => {
+        ("looks" | "list" | "get" | "set" | "add" | "remove" | "reset" | "theme" | "undo" | "redo" | "history" | "check" | "help", _) => {
             Err(format!("\"{command}\" needs something else after it. See: iterumctl help"))
         }
         _ => return None,
@@ -280,6 +291,21 @@ fn theme(config: &mut Config, name: &str) -> Result {
     let set = iterum_components::keys::set_in_use(&config.get::<iterum_components::Theme>()).to_string();
     if set != name {
         println!("Your shortcuts stay those of \"{set}\". Those of this style: iterumctl shortcuts preset {name}");
+    }
+    Ok(())
+}
+
+fn looks(config: &Config, as_json: bool) -> Result {
+    let all = config.looks();
+    if as_json {
+        println!("{}", json!(all.iter().map(|(n, p)| json!({ "name": n, "picture": p })).collect::<Vec<_>>()));
+        return Ok(());
+    }
+    if all.is_empty() {
+        println!("You have kept no look yet. Keep this one with: iterumctl looks keep NAME");
+    }
+    for (n, _) in all {
+        println!("{n}");
     }
     Ok(())
 }
