@@ -508,5 +508,163 @@ def page(check):
         check(not everywhere(d, KEY), "and the key is nowhere", everywhere(d, KEY))
 
 
+BOARD = """
+import sys, gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gtk
+def start(app):
+    # A drawing board, as games are: one picture, and nothing in it has a name.
+    w = Gtk.ApplicationWindow(application=app, title="Board", default_width=500, default_height=400)
+    a = Gtk.DrawingArea(accessible_role=Gtk.AccessibleRole.PRESENTATION)
+    def draw(_, c, w, h):
+        c.set_source_rgb(1, 1, 1); c.paint()
+        c.set_source_rgb(1, 0, 0); c.rectangle(300, 200, 60, 40); c.fill()
+    a.set_draw_func(draw)
+    note = lambda *t: open(sys.argv[1], "a").write(" ".join(map(str, t)) + "\\n")
+    click = Gtk.GestureClick(button=0)
+    click.connect("pressed", lambda g, n, x, y: note("click", g.get_current_button(), n, round(x), round(y)))
+    drag = Gtk.GestureDrag()
+    drag.connect("drag-end", lambda g, x, y: note("drag", round(x), round(y)))
+    wheel = Gtk.EventControllerScroll(flags=Gtk.EventControllerScrollFlags.VERTICAL)
+    wheel.connect("scroll", lambda c, x, y: note("scroll", y))
+    for c in (click, drag, wheel):
+        a.add_controller(c)
+    w.set_child(a)
+    w.present()
+a = Gtk.Application(application_id="org.example.board")
+a.connect("activate", start)
+a.run([])
+"""
+
+
+def different(a, b, box):
+    """How many points in a part of the screen aren't what they were."""
+    from PIL import ImageChops
+    d = ImageChops.difference(a.crop(box), b.crop(box)).convert("L")
+    return sum(d.histogram()[24:])
+
+
+def drawing(check):
+    """What it draws on top of the screen: exact places, moving along, numbers, and nothing in the way of the mouse."""
+    with Shell("kuroko { enabled #true; }\n") as d:
+        wait(lambda: (d.home / "run/iterum.kuroko.sock").exists(), 5)
+        please = lambda t: ctl(d, "kuroko", "do", *t.split())  # noqa: E731
+        d.open(str(BIN / "iterum-settings"), "look")
+        e = Eyes(d, "iterum-settings")
+        wait(lambda: e.names("toggle button"), 8)
+        time.sleep(0.5)
+        id = d.focused()
+        w = d.window(id)
+        sun = e.one("toggle button", "Sun")
+        head = w["height"] - max(f["height"] for f in e.all("frame"))
+        # GTK tells a place that is too far to the left and above (see `Eyes::areas`). What a click reaches is the truth:
+        # the button is where it can be switched on.
+        def hit(dx, dy):
+            d.click(w["x"] + sun["x"] + sun["width"] / 2 + dx, w["y"] + head + sun["y"] + sun["height"] / 2 + dy)
+            return wait(lambda: e.one("toggle button", "Sun")["checked"], 0.5)
+        off = next((o for o in ((0, 0), (16, 12), (19, 15), (24, 20), (32, 24)) if hit(*o)), None)
+        check(off, "the test itself finds the button")
+        ctl(d, "undo")
+        wait(lambda: not e.one("toggle button", "Sun")["checked"], 3)
+        d.move(w["x"] + 40, w["y"] + 20)
+        time.sleep(0.4)
+        where = lambda w, pad: (int(w["x"] + sun["x"] + off[0] - pad), int(w["y"] + head + sun["y"] + off[1] - pad), int(w["x"] + sun["x"] + off[0] + sun["width"] + pad), int(w["y"] + head + sun["y"] + off[1] + sun["height"] + pad))  # noqa: E731
+        before = d.picture()
+        r = please("where is the sun button")
+        check(r.returncode == 0 and d.opens("drawing", 3), "it points at something that is asked for", r.stderr)
+        time.sleep(1.6)
+        after = d.picture(OUT / "kuroko-circle.png")
+        ring, inside = different(before, after, where(w, 24)), different(before, after, where(w, -2))
+        far = different(before, after, (w["x"] + 20, w["y"] + w["height"] - 60, w["x"] + w["width"] - 20, w["y"] + w["height"] - 10))
+        check(ring > 300 and inside < 20 and far < ring / 10, "the circle is around it, touches it nowhere, and is nowhere else", (ring, inside, far))
+
+        check(hit(*off) and "drawing" in d.panels(), "the mouse goes through it, and doesn't end it", e.one("toggle button", "Sun"))
+        d.do("snap", to="right")
+        wait(lambda: d.window(id)["snapped"], 3)
+        time.sleep(1)
+        now = d.window(id)
+        sun = e.one("toggle button", "Sun")
+        moved = d.picture(OUT / "kuroko-moved.png")
+        d.keys("Escape")
+        check(d.closes("drawing", 3), "Esc takes it away")
+        time.sleep(0.2)
+        clean = d.picture()
+        ring = different(clean, moved, where(now, 30))
+        check(ring > 300, "it had moved along with its window", ring)
+
+        r = please("show numbers")
+        check(r.returncode == 0 and d.opens("drawing", 3), "numbers stand on everything", r.stderr)
+        time.sleep(0.8)
+        d.picture(OUT / "kuroko-numbers.png")
+        names = [t["name"] for t in e.all("toggle button")]
+        on = lambda: [t["name"] for t in e.all("toggle button") if t["checked"]]  # noqa: E731
+        was = on()
+        r = please("twelve")
+        check(r.returncode == 0 and d.closes("drawing", 3), "a number presses what it stands on", (r.stdout, r.stderr, was, on(), names[:12]))
+        r = please("number seven hundred")
+        check(r.returncode != 0 and "no such number" in r.stderr, "one that isn't there can't be", r.stderr)
+
+        ctl(d, "set", "kuroko.color", "#ff2020")
+        please("how do i bake a cake")
+        d.opens("kuroko", 3)
+        time.sleep(0.4)
+        im, p = d.picture(OUT / "kuroko-red.png"), d.panels()["kuroko"]
+        part = im.crop((p["x"], p["y"], p["x"] + p["width"], p["y"] + p["height"]))
+        check(sum(1 for r, g, b in part.getdata() if r > 200 and g < 90 and b < 90) > 100, "its words have the colour somebody wants")
+        ctl(d, "set", "kuroko.does", "show")
+        r = please("close this window")
+        check(r.returncode != 0 and "shown how" in r.stderr and d.window(id), "who only wants to be shown gets nothing done", r.stderr)
+        r = please("where is the windows button")
+        check(r.returncode == 0, "but shown", r.stderr)
+
+
+def seeing(check):
+    """A program that says nothing about itself, such as a game: looked at as a picture, and used by places in it."""
+    got = {}
+
+    def player(ask):
+        if ask["tools"] == ["needs"]:
+            return needs(programs=["org.example.board"])
+        results = [t for who, t in ask["read"] if who == "result"]
+        if not results:
+            return [call("see")]
+        if len(results) == 1:
+            got["picture"] = ask["pictures"][-1]
+            x, y = red(ask["pictures"][-1])
+            return [call("press_at", x=x, y=y), call("press_at", x=x, y=y, button="right"), call("press_at", x=x, y=y, times=2), call("drag", x=x, y=y, to_x=x - 100, to_y=y - 50), call("scroll", down=3), call("show", shape="arrow", x=x - 30, y=y - 20, width=60, height=40, text="Here it is")]
+        return ["Done: " + " / ".join(results[1:])]
+
+    def red(png):
+        import base64
+        import io
+        from PIL import Image
+        im = Image.open(io.BytesIO(base64.b64decode(png))).convert("RGB")
+        at = [(x, y) for x in range(im.width) for y in range(im.height) if im.getpixel((x, y))[0] > 200 and im.getpixel((x, y))[1] < 60]
+        return sum(x for x, _ in at) / len(at), sum(y for _, y in at) / len(at)
+
+    with Helped() as d:
+        kept(d)
+        s = Service(player)
+        for way in ("openai", "anthropic"):
+            settings(d, ("here", s.address + "/v1", way), thinking='"here"')
+            ctl(d, "kuroko", "connect", "here", say=KEY + "\n")
+            board, notes = d.home / "board.py", d.home / f"notes-{way}"
+            board.write_text(BOARD)
+            p = d.start("python3", str(board), str(notes))
+            wait(lambda: d.window(app="org.example.board"), 8)
+            time.sleep(0.6)
+            ok, said = d.please("play with the red thing for me", say="y\n")
+            lines = notes.read_text().split("\n") if notes.exists() else []
+            clicks = [x.split() for x in lines if x.startswith("click")]
+            check(ok and len(clicks) >= 4 and all(abs(int(c[3]) - 330) < 4 and abs(int(c[4]) - 220) < 4 for c in clicks[:4]), f"{way}: it clicks where the picture shows it", (said, lines))
+            check([c[1] for c in clicks[:2]] == ["1", "3"] and "2" in [c[2] for c in clicks], f"{way}: left, right and double", clicks)
+            check(any(x.startswith("drag -9") or x.startswith("drag -10") for x in lines) and "scroll 3.0" in lines, f"{way}: it drags and scrolls", lines)
+            check(said.count("It can't be said what this does") == 1, f"{way}: a yes to places counts for the program until the task is done", said)
+            ok, said = d.please("play with the red thing for me", say="n\n")
+            check("You said no" in said and len([x for x in notes.read_text().split("\n") if x]) <= len(lines) + 1, f"{way}: and a no is a no, and asked again the next time", said)
+            p.terminate()
+            wait(lambda: not d.windows(), 5)
+
+
 if __name__ == "__main__":
-    main([words, pressing, fast, connecting, thinking, orders, panel, page])
+    main([words, pressing, fast, connecting, thinking, orders, panel, page, drawing, seeing])

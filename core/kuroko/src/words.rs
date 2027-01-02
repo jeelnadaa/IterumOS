@@ -106,12 +106,33 @@ fn fill(step: &str, found: &Found) -> Option<Step> {
     serde_json::from_str(&text).ok()
 }
 
+/// "One hundred and five" is one number, and no two things to do. The word in between would take it apart.
+fn with_digits(words: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = vec![];
+    let mut i = 0;
+    while i < words.len() {
+        let long = (3..=(words.len() - i).min(5)).rev().find_map(|k| {
+            let w = &words[i..i + k];
+            w.iter().any(|w| matches!(w.as_str(), "and" | "y")).then(|| number(w)).flatten().map(|n| (k, n))
+        });
+        if let Some((k, n)) = long {
+            out.push(n.to_string());
+            i += k;
+        } else {
+            out.push(words[i].clone());
+            i += 1;
+        }
+    }
+    out
+}
+
 /// The steps for a sentence. Nothing when it isn't known: then a model may have a look at it.
 pub fn understand(sentence: &str) -> Option<Vec<Step>> {
     let words = plain(sentence);
     if words.is_empty() {
         return None;
     }
+    let words = with_digits(words);
     // "Open Files and close this": several that are all known by themselves. Otherwise the word belongs to what is said, as
     // in "write bread and butter".
     let parts: Vec<&[String]> =

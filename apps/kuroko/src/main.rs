@@ -272,7 +272,10 @@ fn listen(mut c: UnixStream, news: &News, question: &Question, stop: &Stop, give
 fn work(take: &Receiver<Work>, news: &News, question: &Question, stop: &Stop) {
     let context = glib::MainContext::new();
     let _ = context.clone().with_thread_default(|| {
-        let mut hands = match hands::Desktop::connect(context.clone()) {
+        let mut hands = match hands::Desktop::connect(context.clone(), {
+            let news = news.clone();
+            Box::new(move |e| news.tell(&e))
+        }) {
             Ok(h) => h,
             Err(e) => {
                 eprintln!("{e}");
@@ -282,7 +285,29 @@ fn work(take: &Receiver<Work>, news: &News, question: &Question, stop: &Stop) {
         let hand = Hand::new(stop);
         question.1.set(hand.clone()).ok();
         // Waits without waking up once. An assistant that nobody needs now costs nothing.
-        while let Ok(w) = take.recv() {
+        loop {
+            let w = if hands.has_drawn() {
+                // What is drawn follows what it belongs to, and `Esc` takes it away.
+                match take.recv_timeout(Duration::from_millis(150)) {
+                    Ok(w) => w,
+                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                        if hand.took() {
+                            hands.wipe()
+                        } else {
+                            hands.follow()
+                        }
+                        if !hands.has_drawn() {
+                            hand.watch(false);
+                            hands.watch(false);
+                        }
+                        continue;
+                    }
+                    Err(_) => break,
+                }
+            } else {
+                let Ok(w) = take.recv() else { break };
+                w
+            };
             let mine = stop.begin();
             let set = hands.begin();
             hands.watch(true);
@@ -290,11 +315,14 @@ fn work(take: &Receiver<Work>, news: &News, question: &Question, stop: &Stop) {
                 Work::Steps(s) => (s, From::Person),
                 Work::Say(t) => {
                     news.tell(&Event::Heard { text: t.clone(), done: true });
-                    let Some(s) = words::understand(&t) else {
+                    let known = words::understand(&t).filter(|s| match &s[..] {
+                        [Step::Show { name, .. }] => set.thinking.is_empty() || hands.knows(name),
+                        _ => true,
+                    });
+                    let Some(s) = known else {
                         hand.watch(true);
                         think(&t, &set, &mut hands, &mine, news, question);
-                        hand.watch(false);
-                        hands.watch(false);
+                        rest(&hand, &hands);
                         news.tell(&Event::Mood(Mood::Idle));
                         continue;
                     };
@@ -307,7 +335,8 @@ fn work(take: &Receiver<Work>, news: &News, question: &Question, stop: &Stop) {
                 timer(&t, news);
             }
             hand.watch(true);
-            let mut ask = |s: &Step, why: Why, stop: &Stop| question.ask(s, why, stop, news);
+            let trusted = hands.trusted.clone();
+            let mut ask = |s: &Step, why: Why, stop: &Stop| question.ask(s, why, stop, news) && trust(&trusted, s, why);
             let mut tell = |e: Event| news.tell(&e);
             let end = engine::run(&steps, from, &mut hands, &mine, &mut ask, &mut tell);
             if end == End::Done
@@ -315,8 +344,7 @@ fn work(take: &Receiver<Work>, news: &News, question: &Question, stop: &Stop) {
             {
                 news.tell(&Event::Says(text.clone()));
             }
-            hand.watch(false);
-            hands.watch(false);
+            rest(&hand, &hands);
             news.tell(&Event::Mood(Mood::Idle));
         }
     });
@@ -326,9 +354,28 @@ fn today() -> String {
     glib::DateTime::now_local().and_then(|d| d.format("%Y-%m-%d")).map(String::from).unwrap_or_default()
 }
 
+/// In a game nobody wants to be asked about every click. Always says yes, which was said before.
+fn trust(t: &std::cell::RefCell<hands::Trust>, s: &Step, why: Why) -> bool {
+    if why == Why::Unclear && matches!(s, Step::ClickAt { .. } | Step::Drag { .. }) {
+        t.borrow_mut().give();
+    }
+    true
+}
+
+/// A task is over. The mouse is the person's again, and only `Esc` still means something while there is a drawing.
+fn rest(hand: &Hand, hands: &hands::Desktop) {
+    if hands.has_drawn() {
+        hand.only_esc();
+    } else {
+        hand.watch(false);
+        hands.watch(false);
+    }
+}
+
 /// Gives a sentence to the chosen model, and to the second one if the first doesn't answer.
 fn think(sentence: &str, k: &iterum_components::Kuroko, hands: &mut hands::Desktop, stop: &Stop, news: &News, question: &Question) {
-    let mut ask = |s: &Step, why: Why, stop: &Stop| question.ask(s, why, stop, news);
+    let trusted = hands.trusted.clone();
+    let mut ask = |s: &Step, why: Why, stop: &Stop| question.ask(s, why, stop, news) && trust(&trusted, s, why);
     let finish = |stopped: bool| news.tell(&Event::Finished { stopped });
     let names: Vec<&str> = [k.thinking.as_str(), k.instead.as_str()].into_iter().filter(|n| !n.is_empty()).collect();
     if names.is_empty() {
@@ -348,7 +395,7 @@ fn think(sentence: &str, k: &iterum_components::Kuroko, hands: &mut hands::Deskt
                 }
                 news.tell(&e);
             };
-            let mut budget = brain::Budget { most, ..brain::Budget::default() };
+            let mut budget = brain::Budget { most, sees: s.sees, ..brain::Budget::default() };
             let out = brain::task(sentence, &brain::Patient(&m, stop), hands, stop, &mut budget, &mut ask, &mut tell);
             // Also a task that failed has cost something.
             costs::Costs::note(&today(), &s, budget.used)?;
@@ -375,19 +422,21 @@ fn think(sentence: &str, k: &iterum_components::Kuroko, hands: &mut hands::Deskt
 
 /// Stops everything as soon as the person takes the mouse or presses `Esc`, while something is done.
 #[derive(Clone)]
-struct Hand(Arc<Mutex<Option<UnixStream>>>, Arc<AtomicBool>);
+struct Hand(Arc<Mutex<Option<UnixStream>>>, Arc<AtomicBool>, Arc<AtomicBool>);
 
 impl Hand {
     /// Also ends the service with the desktop, which would leave it behind otherwise.
     fn new(stop: &Stop) -> Self {
         let on = Arc::new(AtomicBool::new(false));
+        let took = Arc::new(AtomicBool::new(false));
         let c = std::env::var_os("ITERUM_SOCKET").and_then(|p| UnixStream::connect(p).ok());
         if let Some(read) = c.as_ref().and_then(|c| c.try_clone().ok()) {
-            let (stop, on) = (stop.clone(), on.clone());
+            let (stop, on, took) = (stop.clone(), on.clone(), took.clone());
             std::thread::spawn(move || {
                 for l in BufReader::new(read).lines().map_while(Result::ok) {
                     if on.load(Ordering::Acquire) && serde_json::from_str(&l).is_ok_and(|r: iterum_ipc::Reply| r == iterum_ipc::Reply::Hand)
                     {
+                        took.store(true, Ordering::Release);
                         stop.stop();
                     }
                 }
@@ -395,13 +444,28 @@ impl Hand {
                 std::process::exit(0);
             });
         }
-        Self(Arc::new(Mutex::new(c)), on)
+        Self(Arc::new(Mutex::new(c)), on, took)
     }
 
     fn watch(&self, on: bool) {
+        self.say(on, false);
+    }
+
+    /// After something was drawn: the mouse is needed for what it points at.
+    fn only_esc(&self) {
+        self.say(true, true);
+    }
+
+    /// Whether the person wanted to have it back since the last time somebody asked.
+    fn took(&self) -> bool {
+        self.2.swap(false, Ordering::AcqRel)
+    }
+
+    fn say(&self, on: bool, only_esc: bool) {
+        self.2.store(false, Ordering::Release);
         self.1.store(on, Ordering::Release);
         if let Some(c) = &mut *self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner) {
-            let r = serde_json::to_string(&iterum_ipc::Request::Hand { watch: on }).unwrap_or_default();
+            let r = serde_json::to_string(&iterum_ipc::Request::Hand { watch: on, only_esc }).unwrap_or_default();
             let _ = c.write_all(format!("{r}\n").as_bytes());
         }
     }

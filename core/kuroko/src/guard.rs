@@ -69,6 +69,10 @@ pub enum Verdict {
 /// What is known about where a step would land.
 #[derive(Clone, Debug, Default)]
 pub struct Place {
+    /// The person only wants to be shown how something is done.
+    pub only_show: bool,
+    /// The person said yes to clicking by places in this program, for this task.
+    pub trusted: bool,
     /// The person wants to be asked about every step.
     pub ask_all: bool,
     /// The person doesn't want it in this program.
@@ -374,14 +378,18 @@ pub fn judge(s: &Step, from: From, at: &Place) -> Verdict {
         return Never("The PC is locked.");
     }
     let types = matches!(s, Step::Type { .. } | Step::Press { .. } | Step::Click { .. })
+        || matches!(s, Step::ClickAt { .. } | Step::Drag { .. } | Step::Scroll { .. } | Step::Show { .. } | Step::Numbers)
         || matches!(s, Step::Do { action, .. } if matches!(action.as_str(), "type-text" | "send-keys"));
+    if at.only_show && !s.only_shows() {
+        return Never("You want to be shown how, so I don't do it myself.");
+    }
     if at.left_out && (types || matches!(s, Step::Do { window: Some(_), .. })) {
         return Never("This program is left out in the settings.");
     }
     if at.permission && !matches!(s, Step::Say { .. }) {
         return Never("The question for the administrator's password is answered only by you.");
     }
-    if at.password && types {
+    if at.password && types && !s.only_shows() && !matches!(s, Step::Scroll { .. }) {
         return Never("Passwords are typed only by you.");
     }
     let verdict = match s {
@@ -398,6 +406,8 @@ pub fn judge(s: &Step, from: From, at: &Place) -> Verdict {
         Step::Set { setting, .. } | Step::Change { setting, .. } => {
             let part = setting.split('.').next().unwrap_or_default();
             match part {
+                // How its words look is a matter of taste, and no right.
+                "kuroko" if matches!(setting.as_str(), "kuroko.color" | "kuroko.companion" | "kuroko.companion-speed") => Go,
                 "kuroko" => Never("My own rights are changed only by you."),
                 p if GUARDED.contains(&p) => Ask(Why::Protects),
                 _ => Go,
@@ -410,6 +420,14 @@ pub fn judge(s: &Step, from: From, at: &Place) -> Verdict {
             None if from != From::Person && !is_readable(name) => Ask(Why::Unclear),
             None => Go,
         },
+        Step::Show { .. } | Step::Wipe | Step::Numbers | Step::Scroll { .. } => Go,
+        // What lies under the place has a name, or nobody can tell what this does. In a game or on a drawing board that
+        // would be every click, so a yes counts there until the task is done.
+        Step::ClickAt { .. } | Step::Drag { .. } => match by_words(&at.words) {
+            Some(why) => Ask(why),
+            None if from != From::Person && !at.trusted && !is_readable(&at.words) => Ask(Why::Unclear),
+            None => Go,
+        },
         Step::Web { address } => {
             if address.starts_with("https://") || address.starts_with("http://") {
                 Go
@@ -420,8 +438,8 @@ pub fn judge(s: &Step, from: From, at: &Place) -> Verdict {
     };
     match (verdict, from) {
         // Somebody who wrote a mail or a page must not be able to work this PC.
-        (Go, _) if at.ask_all && !matches!(s, Step::Say { .. } | Step::Timer { .. }) => Ask(Why::Always),
-        (Go, From::Read) if !matches!(s, Step::Say { .. }) => Ask(Why::NotAsked),
+        (Go, _) if at.ask_all && !s.only_shows() => Ask(Why::Always),
+        (Go, From::Read) if !s.only_shows() => Ask(Why::NotAsked),
         (v, _) => v,
     }
 }
@@ -527,12 +545,51 @@ mod tests {
     }
 
     #[test]
+    fn places_are_looked_at_before_they_are_clicked() {
+        let click = Step::ClickAt { x: 1.0, y: 2.0, button: 1, times: 1 };
+        let at = |words: &str, trusted: bool| Place { words: words.into(), trusted, ..Place::default() };
+        assert_eq!(judge(&click, From::Model, &at("Send", true)), Verdict::Ask(Why::Sends), "a yes to places is no yes to sending");
+        assert_eq!(judge(&click, From::Model, &at("", false)), Verdict::Ask(Why::Unclear));
+        assert_eq!(judge(&click, From::Model, &at("", true)), Verdict::Go);
+        assert_eq!(judge(&click, From::Read, &at("", true)), Verdict::Ask(Why::NotAsked));
+        assert_eq!(judge(&click, From::Model, &at("Next", false)), Verdict::Go);
+    }
+
+    #[test]
+    fn who_only_wants_to_see_it_is_only_shown() {
+        let p = Place { only_show: true, ..Place::default() };
+        let show = Step::Show {
+            shape: crate::draw::Shape::Circle,
+            name: "Save".into(),
+            area: None,
+            points: vec![],
+            text: String::new(),
+            color: String::new(),
+        };
+        for f in [From::Person, From::Model, From::Read] {
+            assert_eq!(judge(&show, f, &p), Verdict::Go);
+            assert!(
+                matches!(judge(&click("Save"), f, &p), Verdict::Never(_))
+                    && matches!(judge(&Step::open("files"), f, &p), Verdict::Never(_))
+            );
+        }
+        assert!(
+            matches!(judge(&show, From::Person, &Place { password: true, ..Place::default() }), Verdict::Go),
+            "a field for passwords can be pointed at"
+        );
+        assert!(matches!(judge(&show, From::Person, &Place { locked: true, ..Place::default() }), Verdict::Never(_)));
+    }
+
+    #[test]
     fn it_never_does_these() {
         let never =
             |s: &Step, at: &Place| [From::Person, From::Model, From::Read].iter().all(|f| matches!(judge(s, *f, at), Verdict::Never(_)));
         let run = Step::Do { action: "run".into(), to: "rm -rf ~".into(), app: String::new(), window: None };
         assert!(never(&run, &Place::default()));
-        assert!(never(&Step::set("kuroko.ask", "nothing"), &Place::default()));
+        assert!(
+            never(&Step::set("kuroko.ask", "nothing"), &Place::default()) && never(&Step::set("kuroko.does", "work"), &Place::default())
+        );
+        assert_eq!(judge(&Step::set("kuroko.color", "yellow"), From::Model, &Place::default()), Verdict::Go);
         assert!(never(&Step::Web { address: "file:///etc/passwd".into() }, &Place::default()));
         let out = Place { left_out: true, ..Place::default() };
         assert!(never(&click("OK"), &out) && never(&Step::Type { text: "x".into() }, &out));

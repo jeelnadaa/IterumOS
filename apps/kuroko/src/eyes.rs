@@ -10,6 +10,7 @@ use std::rc::Rc;
 
 use futures_util::future::join_all;
 use glib::variant::{FromVariant, ToVariant};
+use iterum_kuroko::draw::Area;
 
 const ACCESSIBLE: &str = "org.a11y.atspi.Accessible";
 const COMPONENT: &str = "org.a11y.atspi.Component";
@@ -112,6 +113,9 @@ pub struct Eyes {
     /// What each program showed last.
     kept: Rc<RefCell<HashMap<String, Rc<Vec<Thing>>>>>,
 }
+
+/// How far a place is from what the program says.
+pub type Off = (f64, f64);
 
 type Reference = (String, glib::variant::ObjectPath);
 
@@ -242,25 +246,134 @@ impl Eyes {
         Some(all)
     }
 
-    /// Presses something, as a screen reader does. Gives the place for a click where the program can't be asked, counted
-    /// from the corner of its window: GTK 4 puts the keyboard into a field for nobody.
-    pub async fn press(&self, t: &Thing) -> Result<Option<(f64, f64)>, String> {
+    /// Where it is as the program says, counted from the corner of what it draws. See [`Self::areas`].
+    pub async fn said_area(&self, t: &Thing) -> Option<Area> {
+        // 1: counted from the window.
+        let v = self.call((&t.bus, &t.path), COMPONENT, "GetExtents", Some(&(1u32,).to_variant())).await?;
+        let ((x, y, w, h),) = <((i32, i32, i32, i32),)>::from_variant(&v)?;
+        (w > 0 && h > 0).then(|| Area(x.into(), y.into(), w.into(), h.into()))
+    }
+
+    /// Where some things really are, and how far that is from what the program says.
+    ///
+    /// GTK 4 forgets the inner spacing of everything a thing is in, which can be twenty points and more. What a box is wider
+    /// than what fills it is that spacing, half of it on each side.
+    pub async fn areas(&self, all: &[Thing], wanted: &[usize]) -> Vec<Option<(Area, Off)>> {
+        // What they are in, and everything that is in the same.
+        let mut up: Vec<usize> = vec![];
+        for w in wanted {
+            let mut at = all[*w].parent;
+            while let Some(p) = at.filter(|p| !up.contains(p)) {
+                up.push(p);
+                at = all[p].parent;
+            }
+        }
+        let mut ask: Vec<usize> =
+            (0..all.len()).filter(|i| wanted.contains(i) || up.contains(i) || all[*i].parent.is_some_and(|p| up.contains(&p))).collect();
+        ask.sort_unstable();
+        let said: HashMap<usize, Area> = join_all(ask.iter().map(|i| self.said_area(&all[*i])))
+            .await
+            .into_iter()
+            .zip(&ask)
+            .filter_map(|(a, i)| Some((*i, a?)))
+            .collect();
+        let spaces: HashMap<usize, (f64, f64)> = up
+            .iter()
+            .filter_map(|p| {
+                let inside: Vec<Area> = ask.iter().filter(|i| all[**i].parent == Some(*p)).filter_map(|i| said.get(i).copied()).collect();
+                Some((*p, space(*said.get(p)?, &inside)))
+            })
+            .collect();
+        wanted
+            .iter()
+            .map(|w| {
+                let a = said.get(w)?;
+                let (mut dx, mut dy) = (0.0, 0.0);
+                let mut at = all[*w].parent;
+                while let Some(p) = at {
+                    let s = spaces.get(&p).copied().unwrap_or_default();
+                    (dx, dy) = (dx + s.0, dy + s.1);
+                    at = all[p].parent;
+                }
+                Some((Area(a.0 + dx, a.1 + dy, a.2, a.3), (dx, dy)))
+            })
+            .collect()
+    }
+
+    /// The same for a single one.
+    pub async fn area(&self, all: &[Thing], t: &Thing) -> Option<(Area, Off)> {
+        let i = all.iter().position(|x| x.path == t.path)?;
+        self.areas(all, &[i]).await.into_iter().next()?
+    }
+
+    /// Presses something, as a screen reader does. Says whether it worked: GTK 4, for one, puts the keyboard into a field for
+    /// nobody, and then a click has to do it.
+    pub async fn press(&self, t: &Thing) -> bool {
         let at = (t.bus.as_str(), t.path.as_str());
         let done = if t.is_field() {
             self.call(at, COMPONENT, "GrabFocus", None).await
         } else {
             self.call(at, "org.a11y.atspi.Action", "DoAction", Some(&(0i32,).to_variant())).await
         };
-        if done.and_then(|v| <(bool,)>::from_variant(&v)) == Some((true,)) {
-            return Ok(None);
-        }
-        // 1: counted from the window.
-        let place = self.call(at, COMPONENT, "GetExtents", Some(&(1u32,).to_variant())).await;
-        match place.and_then(|v| <((i32, i32, i32, i32),)>::from_variant(&v)) {
-            Some(((x, y, w, h),)) if w > 0 && h > 0 => Ok(Some((f64::from(x) + f64::from(w) / 2.0, f64::from(y) + f64::from(h) / 2.0))),
-            _ => Err(format!("\"{}\" can't be pressed.", t.name)),
-        }
+        done.and_then(|v| <(bool,)>::from_variant(&v)) == Some((true,))
     }
+
+    /// Everything that can be pressed, with its place. Asked all at once.
+    pub async fn pressable(&self, all: &[Thing]) -> Vec<(Thing, Area)> {
+        let used = |t: &Thing| t.is_shown() && t.can_be_used() && (t.is_pressed() || t.is_field());
+        let wanted: Vec<usize> = (0..all.len()).filter(|i| used(&all[*i])).collect();
+        let areas = self.areas(all, &wanted).await;
+        let mut out: Vec<(Thing, Area)> = wanted.into_iter().zip(areas).filter_map(|(i, a)| Some((all[i].clone(), a?.0))).collect();
+        // A row and the button that fills it would get two numbers on top of each other.
+        out.dedup_by(|b, a| a.1 == b.1);
+        out
+    }
+
+    /// The words of what lies at a place: the innermost thing that has a name and can be pressed, or a field.
+    pub async fn at(&self, all: &[Thing], (x, y): (f64, f64)) -> String {
+        let inside = |a: &Area| x >= a.0 && y >= a.1 && x < a.0 + a.2 && y < a.1 + a.3;
+        let there = self.pressable(all).await;
+        let size = |a: &Area| a.2 * a.3;
+        there
+            .iter()
+            .filter(|(t, a)| inside(a) && !t.name.trim().is_empty())
+            .min_by(|a, b| size(&a.1).total_cmp(&size(&b.1)))
+            .map(|(t, _)| t.name.clone())
+            .unwrap_or_default()
+    }
+}
+
+/// Where a thing begins in one direction, and how long it is there.
+type Part<'a> = &'a dyn Fn(&Area) -> (f64, f64);
+
+/// The inner spacing of a box that GTK doesn't tell, from what is in it.
+fn space(a: Area, inside: &[Area]) -> (f64, f64) {
+    /// What is left at the end, if everything begins at the very edge. More than this is room that nobody uses.
+    const MOST: f64 = 48.0;
+    if inside.is_empty() {
+        return (0.0, 0.0);
+    }
+    let rest = |from: f64, long: f64, part: Part| {
+        let first = inside.iter().map(|i| part(i).0).fold(f64::MAX, f64::min);
+        let last = inside.iter().map(|i| part(i).0 + part(i).1).fold(f64::MIN, f64::max);
+        let rest = from + long - last;
+        if (first - from).abs() < 0.5 && (2.0..=MOST).contains(&rest) { rest } else { 0.0 }
+    };
+    // In the direction in which things follow each other there may just be room after the last one.
+    let in_row = |part: Part| inside.len() > 1 && inside.windows(2).all(|w| part(&w[0]).0 + part(&w[0]).1 <= part(&w[1]).0 + 0.5);
+    let (across, down): (Part, Part) = (&|i| (i.0, i.2), &|i| (i.1, i.3));
+    let (x, y) = (rest(a.0, a.2, across), rest(a.1, a.3, down));
+    let same = (x - y).abs() < 0.5;
+    let half = |v: f64, trusted: bool| if trusted { (v / 2.0).floor() } else { 0.0 };
+    (half(x, same || !in_row(across)), half(y, same || !in_row(down)))
+}
+
+/// The best thing with this name, also one that can't be pressed. For pointing at it.
+pub fn best_of_all<'a>(all: &'a [Thing], said: &str) -> Option<&'a Thing> {
+    best(all, said).or_else(|| {
+        let fits = all.iter().enumerate().skip(1).filter(|(_, t)| t.is_shown()).filter_map(|(i, t)| Some((fit(&t.name, said)?, i, t)));
+        fits.max_by_key(|(how, i, _)| (*how, *i)).map(|(_, _, t)| t)
+    })
 }
 
 /// What is there, in words and in the order it stands there. What a password field holds is never read.
@@ -341,6 +454,23 @@ mod tests {
         all[2].states = SHOWING;
         assert_ne!(b(&all, "save").as_deref(), Some("Save"), "one that is switched off can't be pressed");
         assert_eq!((fit("Save", "ave"), fit("", "x"), fit("x", "")), (None, None, None));
+    }
+
+    #[test]
+    fn spacing_that_gtk_forgets_is_found() {
+        // The column of a page in Settings, one of its rows, and the switch in it, as GTK tells them.
+        assert_eq!(
+            space(Area(200.0, 54.0, 700.0, 1226.0), &[Area(200.0, 54.0, 668.0, 64.0), Area(200.0, 130.0, 668.0, 220.0)]),
+            (16.0, 0.0)
+        );
+        assert_eq!(space(Area(216.0, 421.0, 636.0, 61.0), &[Area(216.0, 421.0, 636.0, 36.0)]), (0.0, 12.0));
+        assert_eq!(space(Area(677.0, 421.0, 175.0, 36.0), &[Area(677.0, 421.0, 59.0, 30.0), Area(794.0, 421.0, 52.0, 30.0)]), (3.0, 3.0));
+        // A column with a little room after its last part.
+        assert_eq!(space(Area(0.0, 0.0, 700.0, 100.0), &[Area(0.0, 0.0, 668.0, 30.0), Area(0.0, 40.0, 668.0, 40.0)]), (16.0, 0.0));
+        // One that is told rightly, and one with much room.
+        assert_eq!(space(Area(0.0, 0.0, 900.0, 540.0), &[Area(0.0, 0.0, 200.0, 540.0), Area(200.0, 0.0, 700.0, 540.0)]), (0.0, 0.0));
+        assert_eq!(space(Area(0.0, 0.0, 900.0, 540.0), &[Area(0.0, 0.0, 300.0, 40.0)]), (0.0, 0.0));
+        assert_eq!(space(Area(0.0, 0.0, 9.0, 9.0), &[]), (0.0, 0.0));
     }
 
     #[test]

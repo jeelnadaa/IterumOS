@@ -1109,7 +1109,26 @@ People change their OS when staying becomes painful and moving feels safe. Most 
 
 **The idea.** You say or type what you want, and the PC does it while you watch: "Put these three photos into a mail to Ada", "Why is the fan so loud?", "Make the clock bigger". You can talk over it, change your mind in the middle and take the mouse at any moment.
 
-**The measure is OpenAI's Skydive,** which came out on 14 December 2026. What is known of it comes from the press, not from tests of ours: it controls the computer by voice and by what it sees, is said to be 17 times faster than OpenAI's voice feature before it, and to click up to 300 times a minute in its fastest mode. It needs a paid plan, runs only with OpenAI's models, and works from the outside on systems that weren't made for it. We want to be at least as good at the same tasks, and faster in everything that isn't the model. "Skydive" is OpenAI's name, and ours has its own.
+**The measure is OpenAI's Skydive,** which came out on 14 December 2026. By [OpenAI's own page](https://openai.com/index/meet-skydive/) it sees the whole desktop as a live film, hears and reads, clicks and types in programs, and draws on top of them. It answers what it sees 17 times faster than OpenAI's computer control before it, and 26 times in its dearest plan. A task of OSWorld 2.1 takes it about 2 minutes. It needs a paid plan, runs only with OpenAI's models, and works from the outside on systems that weren't made for it. We want everything it can do, to be at least as good at the same tasks, and faster in everything that isn't the model. "Skydive" is OpenAI's name, and ours has its own.
+
+**Everything it can do, and where it is here.** Nothing may be missing at the end:
+
+| What Skydive can do | Here |
+|---|---|
+| Write or speak, and change between both at any time | One talk for both (B) |
+| Begins while you are still speaking | Words are understood as they come, and the first step begins (B, C) |
+| Interrupt it and change direction at any moment | Talking over it stops it, and it knows what it was doing (B, C) |
+| Sees the whole desktop as a live film, also while it acts | Names and places of everything as they change, a picture of a window where names are missing, and a film of the screen for models that take one (C) |
+| Clicks, types and moves through all programs | By command and by name, and by place for the rest: click, double click, right click, drag, scroll, keys (A, C) |
+| Draws on top of programs: shows what it does, circles what you should click | [What it draws on the screen](#what-it-draws-on-the-screen) (A) |
+| Answers with words on the screen, in colours you can ask for | The line of words is a part of the design like any other, so "make your words yellow" works (A) |
+| The pointer's speed can be chosen | The companion's speed (A) |
+| Stops with a button, a key pressed twice, or its own key; the mouse always has priority | One press of `Esc`, the button, its key, or the mouse (A) |
+| Asks before it sends or deletes for good | And before paying, installing, rights, and everything that wasn't asked for (A, D) |
+| Keeps no pictures, film or sound | The same, and nobody gets a transcript either (D) |
+| Speaks its answers | Not on OpenAI's page. Here on this PC or by a service (B) |
+
+And what it doesn't say it can do, which the free ones or we have: a word to wake it, working in the background on a hidden desktop, only showing and never touching, numbers on everything, steps that are recorded and done again, tools over MCP, any model including one on this PC, all without an account.
 
 **What we can do better, because the whole system is ours:**
 
@@ -1138,7 +1157,26 @@ Always the first way that works. Each is slower and less certain than the one be
 2. **Commands of the system.** Everything a window can do here can also be done by command (section 5.1). The model gets these as tools with fixed fields, made from the same schema as Settings, so they can't drift apart and a wrong value is refused.
 3. **What a program offers:** its actions, its menus and its parts as screen readers see them (AT-SPI), D-Bus, and connectors (MCP) the user added.
 4. **Mouse and keyboard,** aimed by what is known about the parts on the screen.
-5. **Looking at the picture,** only for programs that say nothing about themselves, such as games, and only the window in question.
+5. **Looking at the picture,** only for programs that say nothing about themselves, such as games, and only the window in question. Then it clicks, drags and scrolls at places in that picture.
+
+#### What it draws on the screen
+
+Words alone are a poor way to say where something is. So Kuroko draws on top of everything, and the mouse goes through what it draws:
+
+| What | For |
+|---|---|
+| **A companion,** small and in the colour of the design | It flies to each thing just before that is used, so that eyes can follow. No step waits for it |
+| **A frame** around the window it works in | One sees at a glance that it isn't oneself |
+| **Circle, box, arrow, highlight, line, and words beside them** | "Where is the button for mute?", "explain this window to me" |
+| **Numbers** on everything that can be pressed | For people who can't use their hands, and where names are missing: "twelve" presses number 12 |
+| **A line of words** at the edge of the screen | What it says, and what it does now |
+
+- **Exact, not guessed.** The place comes from the program itself, by the name of the thing. Only programs that say nothing about themselves are looked at as a picture, and then places are counted in that picture.
+- It moves along with its window, and is gone when the window is gone, when the next task begins, with `Esc`, or after a while.
+- **Two ways to work:** it does things, or it only shows how. "Where is …" and "show me how …" are always shown and not done, and a setting makes that the only way. Then the service refuses every step that changes something.
+- What is drawn is in the style of the design, follows "reduce movement", is read out by screen readers, and is never in the pictures a model gets.
+
+The ideas are those of Skydive and of three free programs that were made after it: [Freefall](https://github.com/walidboulanouar/freefall) and [opensky](https://github.com/saadkamal/opensky) (both MIT) and [DeskDive](https://github.com/lymvista/DeskDive) (Apache-2.0). The code is our own.
 
 #### Why it is fast
 
@@ -1253,7 +1291,7 @@ Steps A and B are task 3.9, C and D are 3.10, E and F are 5.10. Nothing of it is
 | B. Known words | 200 everyday sentences work by voice without the internet, in English, German and Spanish |
 | C. Models | One on this PC and two services do the same 100 tasks on this desktop. All four ways to connect are tested with a server of our own |
 | D. Safe | 200 pages and files that try to give it orders don't get a step through that wasn't asked for. Everything in "It always asks" and "It never" has a test |
-| E. Compared | The same public tasks (OSWorld, in its version at that time) and the same 30 everyday tasks as Skydive, filmed on both, with the numbers published whatever they are |
+| E. Compared | Everything in the table of what Skydive can do has a test here. The same public tasks (OSWorld 2.1) and the same 30 everyday tasks as Skydive, filmed on both, with the numbers published whatever they are |
 | F. People | Somebody who can't use their hands does a day's work with it |
 
 **Comes before it:** everything by command (5.1), names for every control (5.2), hidden desktops, the microphone sign, the password store and add-on rights. So it is built after these.

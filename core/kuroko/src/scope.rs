@@ -46,7 +46,7 @@ impl Scope {
     pub fn allows(&self, s: &Step, at: &Place) -> bool {
         let program = |app: &str| self.programs.iter().any(|p| is_program(p, app));
         match s {
-            Step::Say { .. } | Step::Timer { .. } => true,
+            s if s.only_shows() => true,
             // Louder and darker harm nobody, but a page shall not do it either.
             Step::Volume { .. } | Step::Brightness { .. } | Step::Undo => {
                 self.settings.iter().any(|x| matches!(x.as_str(), "sound" | "volume" | "brightness" | "undo"))
@@ -58,7 +58,14 @@ impl Scope {
             Step::Do { action, app, .. } if action == "open" => program(app),
             Step::Do { action, .. } if matches!(action.as_str(), "type-text" | "send-keys") => program(&at.app),
             Step::Do { .. } => self.windows,
-            Step::Type { .. } | Step::Press { .. } | Step::Click { .. } => program(&at.app),
+            Step::Type { .. }
+            | Step::Press { .. }
+            | Step::Click { .. }
+            | Step::ClickAt { .. }
+            | Step::Drag { .. }
+            | Step::Scroll { .. } => program(&at.app),
+            // Said above.
+            Step::Say { .. } | Step::Timer { .. } | Step::Show { .. } | Step::Wipe | Step::Numbers => true,
             Step::Web { address } => {
                 let Some(host) = server(address) else { return false };
                 self.sites.iter().any(|x| {

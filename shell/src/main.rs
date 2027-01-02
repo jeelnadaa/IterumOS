@@ -15,6 +15,7 @@ mod cheat;
 mod clip;
 mod desk;
 mod dock;
+mod drawing;
 mod dress;
 mod drives;
 mod edit;

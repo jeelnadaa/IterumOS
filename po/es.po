@@ -3802,6 +3802,10 @@ msgid "Passwords are typed only by you."
 msgstr "Las contraseñas solo las escribes tú."
 
 #: core/components/src/kuroko.rs
+msgid "You want to be shown how, so I don't do it myself."
+msgstr "Quieres que te lo enseñe, así que no lo hago yo."
+
+#: core/components/src/kuroko.rs
 msgid "There is no such action."
 msgstr "Esa acción no existe."
 
@@ -3856,6 +3860,18 @@ msgstr "Hay otra cosa delante."
 #: core/components/src/kuroko.rs
 msgid "There is no speaker."
 msgstr "No hay ningún altavoz."
+
+#: core/components/src/kuroko.rs
+msgid "There is no such number on the screen."
+msgstr "Ese número no está en la pantalla."
+
+#: core/components/src/kuroko.rs
+msgid "You may not look into this window."
+msgstr "No puedes mirar en esta ventana."
+
+#: core/components/src/kuroko.rs
+msgid "No window is in use."
+msgstr "No hay ninguna ventana en uso."
 
 #: core/components/src/kuroko.rs
 msgid "This screen has no brightness to set."
@@ -5558,6 +5574,26 @@ msgstr "Pulsa"
 #: shell/src/kuroko.rs
 msgid "Take back the last change"
 msgstr "Deshacer el último cambio"
+
+#: shell/src/kuroko.rs
+msgid "Wipe the screen clean"
+msgstr "Limpiar la pantalla"
+
+#: shell/src/kuroko.rs
+msgid "Number everything that can be pressed"
+msgstr "Numerar todo lo que se puede pulsar"
+
+#: shell/src/kuroko.rs
+msgid "Click at a place in this window"
+msgstr "Hacer clic en un punto de esta ventana"
+
+#: shell/src/kuroko.rs
+msgid "Drag something in this window"
+msgstr "Arrastrar algo en esta ventana"
+
+#: shell/src/kuroko.rs
+msgid "Scroll"
+msgstr "Desplazamiento"
 
 #: shell/src/memory.rs
 msgid "was ended, because the memory was full"
@@ -11358,6 +11394,22 @@ msgid "Nothing leaves this PC, whatever else is chosen."
 msgstr "Nada sale de este PC, se elija lo que se elija."
 
 #: setting kuroko
+msgid "Whether it does things, or only shows you how."
+msgstr "Si hace las cosas o solo te enseña cómo."
+
+#: setting kuroko
+msgid "Work"
+msgstr "Trabajar"
+
+#: setting kuroko
+msgid "Does what you ask for. Where something is, it shows."
+msgstr "Hace lo que pides. Dónde está algo, te lo señala."
+
+#: setting kuroko
+msgid "Points at things and explains, and never touches anything."
+msgstr "Señala y explica, y nunca toca nada."
+
+#: setting kuroko
 msgid "Asks before"
 msgstr "Pregunta antes de"
 
@@ -11376,6 +11428,26 @@ msgstr "Lo que envía, paga, borra, instala o protege, y todo lo que no has pedi
 #: setting kuroko
 msgid "Every single step."
 msgstr "Cada paso."
+
+#: setting kuroko
+msgid "Companion"
+msgstr "Acompañante"
+
+#: setting kuroko
+msgid "A small companion flies to each thing that is used, so that you can follow."
+msgstr "Un pequeño acompañante vuela a cada cosa que se usa, para que puedas seguirlo."
+
+#: setting kuroko
+msgid "Companion speed"
+msgstr "Velocidad del acompañante"
+
+#: setting kuroko
+msgid "How fast the companion flies. 1 is normal, and 2 twice as fast."
+msgstr "Lo rápido que vuela el acompañante. 1 es lo normal y 2 el doble."
+
+#: setting kuroko
+msgid "The colour of everything it draws and of its words. `accent` is the accent colour."
+msgstr "El color de todo lo que dibuja y de sus palabras. `accent` es el color de acento."
 
 #: setting kuroko
 msgid "Programs it never looks into and never works in, by their ID."
@@ -11492,6 +11564,14 @@ msgstr "Permisos"
 #: setting kuroko
 msgid "For signing in: the rights that are asked for."
 msgstr "Para iniciar sesión: los permisos que se piden."
+
+#: setting kuroko
+msgid "Sees"
+msgstr "Ve"
+
+#: setting kuroko
+msgid "Whether the model can look at pictures. Then it also sees programs that say nothing about themselves, such as games."
+msgstr "Si el modelo puede ver imágenes. Entonces también ve programas que no dicen nada de sí mismos, como los juegos."
 
 #: setting kuroko
 msgid "Price for what is sent"
@@ -11860,10 +11940,6 @@ msgstr "El desplazamiento mueve la página como si fuera papel."
 #: setting touchpad
 msgid "How far scrolling goes. 1 is normal."
 msgstr "Hasta dónde llega el desplazamiento. 1 es lo normal."
-
-#: setting touchpad
-msgid "Scroll"
-msgstr "Desplazamiento"
 
 #: setting touchpad
 msgid "How to scroll."

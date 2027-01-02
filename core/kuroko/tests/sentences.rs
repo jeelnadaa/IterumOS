@@ -18,7 +18,7 @@ fn short(s: &Step) -> String {
         Step::Click { name, .. } => format!("click {name}"),
         Step::Timer { seconds, name } => format!("timer {seconds} {name}"),
         Step::Web { address } => format!("web {address}"),
-        Step::Say { text } => format!("say {text}"),
+        s => s.in_short(),
     };
     text.trim().to_string()
 }

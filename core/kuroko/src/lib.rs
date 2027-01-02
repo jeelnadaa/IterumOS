@@ -5,6 +5,7 @@
 //! * [`words`] understands everyday sentences without any model, in English, German and Spanish.
 //! * [`brain`] lets a model work on a task, step by step, within what the person asked for.
 //! * [`costs`] and [`log`] are what it used and what it did, for looking back.
+//! * [`draw`] is what it draws on top of the screen.
 //! * [`engine`] carries steps out, asks where it has to, and stops at once.
 //! * [`talk`] is what it says to the desktop, to commands and to scripts.
 //! * [`scope`] is what a task may touch, decided before a model has read anything.
@@ -15,6 +16,7 @@
 #[cfg(feature = "models")]
 pub mod brain;
 pub mod costs;
+pub mod draw;
 pub mod engine;
 pub mod guard;
 pub mod log;

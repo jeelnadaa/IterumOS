@@ -52,19 +52,7 @@ install=(pacman -Syyuu --noconfirm --needed "${build[@]}" "${machines[@]}")
 # The fast mirror drops old versions. If one is missing, take all from the archive.
 # The archive is one server for everybody and sometimes stands still for minutes. What arrived is kept, so each
 # try goes on where the last one stopped. Nothing is installed before every file is there and its signature is right.
-# A file that arrived damaged is taken away first, or every further try would find it again. Its signature is what tells.
-try() {
-  local said damaged
-  said=$(mktemp)
-  LC_ALL=C "$@" 2>&1 | tee "$said"
-  local code=${PIPESTATUS[0]}
-  for damaged in $(sed -n 's/^error: \([^ :]*\): signature from .* is invalid$/\1/p' "$said" | sort -u); do
-    echo "$damaged arrived damaged and is fetched again." >&2
-    rm -f /var/cache/pacman/pkg/"$damaged"-[0-9]*
-  done
-  rm -f "$said"
-  return "$code"
-}
+. tools/fetch.sh
 patiently() {
   try "$@" && return
   sed -i '/^CacheServer/d' "$mirrors"

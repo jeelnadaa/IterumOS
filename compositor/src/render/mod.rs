@@ -367,7 +367,8 @@ impl State {
             let ours = l.namespace().starts_with("iterum-");
             // The overview is only what can be pressed. The windows behind it are what it is about.
             // The same goes for the editor, where one clicks on what is behind it.
-            if matches!(l.namespace(), "iterum-menu-overview" | "iterum-edit") {
+            // And for what the assistant draws on top of everything.
+            if matches!(l.namespace(), "iterum-menu-overview" | "iterum-edit" | "iterum-drawing") {
                 return;
             }
             if !crate::handlers::has_picture(l.wl_surface()) || g.size.w < 2 || g.size.h < 2 {

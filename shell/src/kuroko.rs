@@ -20,7 +20,7 @@ use iterum_schema::Choice;
 use iterum_ui::{tr, tr_told};
 
 use crate::panel::{self, Menu, Place, heading};
-use crate::shell;
+use crate::{drawing, shell};
 
 /// The line at the edge of the screen that says what it does.
 struct Line {
@@ -250,6 +250,17 @@ fn line() -> Rc<Line> {
 impl Line {
     fn show(&self, text: &str, works: bool) {
         self.words.set_label(text);
+        let color = iterum_kuroko::draw::color(&shell().live.get::<Kuroko>().color);
+        self.words.set_attributes(
+            color
+                .map(|(r, g, b)| {
+                    let part = |v: f32| (v * 65535.0) as u16;
+                    let all = pango::AttrList::new();
+                    all.insert(pango::AttrColor::new_foreground(part(r), part(g), part(b)));
+                    all
+                })
+                .as_ref(),
+        );
         self.wheel.set_visible(works);
         self.wheel.set_spinning(works);
         self.stop.set_visible(works);
@@ -279,8 +290,16 @@ fn reading(text: &str) -> Duration {
 
 fn hear(e: Event) {
     match e {
-        Event::Mood(Mood::Thinking) => line().show(&tr("Thinking…"), true),
+        Event::Mood(Mood::Thinking) => {
+            line().show(&tr("Thinking…"), true);
+            drawing::frame(shell().desk.state().focused);
+        }
+        Event::Goes { window, x, y } => drawing::go(window, x, y),
+        Event::Draws(d) => drawing::show(d),
+        Event::Numbers { window, areas } => drawing::numbers(window, areas),
+        Event::Wiped => drawing::wipe(),
         Event::Mood(Mood::Idle) => {
+            drawing::rest();
             // What was said last stays for a moment, and a line about a step goes at once.
             if let Some(l) = NOW.with_borrow(|n| n.line.clone()).filter(|l| l.stop.is_visible()) {
                 l.leave(Duration::from_millis(350));
@@ -391,5 +410,11 @@ fn in_words(s: &Step) -> String {
         Step::Timer { name, .. } => with(tr("Timer"), name),
         Step::Web { address } => with(tr("Open"), address),
         Step::Say { text } => text.clone(),
+        Step::Show { name, text, .. } => with(tr("Show"), if name.is_empty() { text } else { name }),
+        Step::Wipe => tr("Wipe the screen clean"),
+        Step::Numbers => tr("Number everything that can be pressed"),
+        Step::ClickAt { .. } => tr("Click at a place in this window"),
+        Step::Drag { .. } => tr("Drag something in this window"),
+        Step::Scroll { .. } => tr("Scroll"),
     }
 }

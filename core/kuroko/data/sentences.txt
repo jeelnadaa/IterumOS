@@ -262,6 +262,26 @@ Avísame en una hora|timer 3600
 Abre Firefox y cierra la ventana|open firefox; close
 Erinnere mich in einer halben Stunde|timer 1800
 Avísame en media hora|timer 1800
+Where is the mute button?|show mute
+Point at the search field|show search field
+Show me where the clock is|show clock
+Show numbers|numbers
+Twelve|click #12
+Press number seven|click #7
+Number one hundred and five|click #105
+Number seven hundred|click #700
+Clear the screen|wipe
+Scroll down|scroll 5
+Scroll up a bit|scroll -5
+Wo ist der Papierkorb?|show papierkorb
+Zeig mir die Nummern|numbers
+Nummer drei|click #3
+Nummer hundertfünfundzwanzig|click #125
+Scroll nach unten|scroll 5
+¿Dónde está el volumen?|show volumen
+Muestra los números|numbers
+Número cuatro|click #4
+Número ciento treinta y dos|click #132
 How do I bake a cake?|?
 What is the capital of France|?
 Don't close this window|?

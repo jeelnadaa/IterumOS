@@ -14,6 +14,14 @@ pub enum AsksFor {
 }
 
 #[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KurokoDoes {
+    /// Does what you ask for. Where something is, it shows.
+    Work,
+    /// Points at things and explains, and never touches anything.
+    Show,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Speaks {
     /// The way OpenAI's service is spoken to. Most others understand it too, and so do programs for models on this PC.
     #[choice(title = "OpenAI")]
@@ -55,6 +63,9 @@ pub struct ModelService {
     /// For signing in: the rights that are asked for.
     #[setting(child, default = "")]
     pub rights: String,
+    /// Whether the model can look at pictures. Then it also sees programs that say nothing about themselves, such as games.
+    #[setting(child, default = true)]
+    pub sees: bool,
     /// What a million words (tokens) cost that are sent, in your money. It is needed for the limits.
     #[setting(child, default = 0.0, range = 0.0..=10_000.0, title = "Price for what is sent")]
     pub price_sent: f64,
@@ -79,9 +90,21 @@ pub struct Kuroko {
     /// Nothing leaves this PC, whatever else is chosen.
     #[setting(default = false)]
     pub only_here: bool,
+    /// Whether it does things, or only shows you how.
+    #[setting(default = KurokoDoes::Work, title = "What it does")]
+    pub does: KurokoDoes,
     /// What you are asked about before it is done.
     #[setting(default = AsksFor::Usual, title = "Asks before")]
     pub ask: AsksFor,
+    /// A small companion flies to each thing that is used, so that you can follow.
+    #[setting(default = true)]
+    pub companion: bool,
+    /// How fast the companion flies. 1 is normal, and 2 twice as fast.
+    #[setting(default = 1.0, range = 0.2..=5.0)]
+    pub companion_speed: f64,
+    /// The colour of everything it draws and of its words. `accent` is the accent colour.
+    #[setting(default = "accent", kind = "Color", suggest = "accent")]
+    pub color: String,
     /// Programs it never looks into and never works in, by their ID.
     #[setting(node = "leave-out", default = Vec::new())]
     pub leave_out: Vec<String>,
@@ -112,6 +135,7 @@ pub const KUROKO_SAYS: &[&str] = &[
     tr_later("This program is left out in the settings."),
     tr_later("The question for the administrator's password is answered only by you."),
     tr_later("Passwords are typed only by you."),
+    tr_later("You want to be shown how, so I don't do it myself."),
     tr_later("There is no such action."),
     tr_later("Commands are started only by you."),
     tr_later("My own rights are changed only by you."),
@@ -126,6 +150,9 @@ pub const KUROKO_SAYS: &[&str] = &[
     tr_later("This window doesn't say what is in it."),
     tr_later("Something else is in front of it."),
     tr_later("There is no speaker."),
+    tr_later("There is no such number on the screen."),
+    tr_later("You may not look into this window."),
+    tr_later("No window is in use."),
     tr_later("This screen has no brightness to set."),
     tr_later("Your time is up."),
     tr_later("There is no service called \"{}\" in the settings."),

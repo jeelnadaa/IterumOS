@@ -68,7 +68,7 @@ fn fits(pieces: &[Piece], words: &[String], found: &mut Found) -> bool {
         Piece::Maybe(all) => one_of(all, found) || fits(rest, words, found),
         Piece::Slot(name) if name == "n" => {
             // "twenty five" is one number of two words.
-            (1..=words.len().min(3)).rev().any(|k| {
+            (1..=words.len().min(5)).rev().any(|k| {
                 let Some(n) = number(&words[..k]) else { return false };
                 let good = fits(rest, &words[k..], found);
                 if good {
@@ -96,7 +96,9 @@ pub fn number(words: &[String]) -> Option<u32> {
     }
     // "fünfundzwanzig" is one word, and "twenty five" and "treinta y cinco" are several.
     let text = words.join(" ").replace('-', " ");
-    (0..=999).find(|n| spelled(*n).contains(&text))
+    static ALL: std::sync::OnceLock<std::collections::HashMap<String, u32>> = std::sync::OnceLock::new();
+    let all = ALL.get_or_init(|| (0..=999).rev().flat_map(|n| spelled(n).into_iter().map(move |t| (t, n))).collect());
+    all.get(&text).copied()
 }
 
 fn spelled(n: u32) -> Vec<String> {
@@ -199,6 +201,32 @@ fn spelled(n: u32) -> Vec<String> {
     }
     if i == 100 {
         out.extend(["a hundred", "one hundred", "hundert", "einhundert", "cien"].map(String::from));
+    } else if i > 100 {
+        const HUNDREDS: [&str; 10] = [
+            "",
+            "ciento",
+            "doscientos",
+            "trescientos",
+            "cuatrocientos",
+            "quinientos",
+            "seiscientos",
+            "setecientos",
+            "ochocientos",
+            "novecientos",
+        ];
+        let (h, rest) = (i / 100, i % 100);
+        let (en, de) = (format!("{} hundred", EN[h]), format!("{}hundert", if h == 1 { "ein" } else { DE[h] }));
+        if rest == 0 {
+            out.extend([en, de, HUNDREDS[h].into()]);
+        } else {
+            for r in spelled(rest as u32) {
+                // Words of other languages get in as well, and nobody says them.
+                out.extend([format!("{en} {r}"), format!("{en} and {r}"), format!("{de}{r}"), format!("{} {r}", HUNDREDS[h])]);
+                if h == 1 {
+                    out.extend([format!("hundert{r}"), format!("a hundred {r}"), format!("a hundred and {r}")]);
+                }
+            }
+        }
     }
     out
 }

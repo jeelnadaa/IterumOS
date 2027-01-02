@@ -3802,6 +3802,10 @@ msgid "Passwords are typed only by you."
 msgstr ""
 
 #: core/components/src/kuroko.rs
+msgid "You want to be shown how, so I don't do it myself."
+msgstr ""
+
+#: core/components/src/kuroko.rs
 msgid "There is no such action."
 msgstr ""
 
@@ -3855,6 +3859,18 @@ msgstr ""
 
 #: core/components/src/kuroko.rs
 msgid "There is no speaker."
+msgstr ""
+
+#: core/components/src/kuroko.rs
+msgid "There is no such number on the screen."
+msgstr ""
+
+#: core/components/src/kuroko.rs
+msgid "You may not look into this window."
+msgstr ""
+
+#: core/components/src/kuroko.rs
+msgid "No window is in use."
 msgstr ""
 
 #: core/components/src/kuroko.rs
@@ -5557,6 +5573,26 @@ msgstr ""
 
 #: shell/src/kuroko.rs
 msgid "Take back the last change"
+msgstr ""
+
+#: shell/src/kuroko.rs
+msgid "Wipe the screen clean"
+msgstr ""
+
+#: shell/src/kuroko.rs
+msgid "Number everything that can be pressed"
+msgstr ""
+
+#: shell/src/kuroko.rs
+msgid "Click at a place in this window"
+msgstr ""
+
+#: shell/src/kuroko.rs
+msgid "Drag something in this window"
+msgstr ""
+
+#: shell/src/kuroko.rs
+msgid "Scroll"
 msgstr ""
 
 #: shell/src/memory.rs
@@ -11358,6 +11394,22 @@ msgid "Nothing leaves this PC, whatever else is chosen."
 msgstr ""
 
 #: setting kuroko
+msgid "Whether it does things, or only shows you how."
+msgstr ""
+
+#: setting kuroko
+msgid "Work"
+msgstr ""
+
+#: setting kuroko
+msgid "Does what you ask for. Where something is, it shows."
+msgstr ""
+
+#: setting kuroko
+msgid "Points at things and explains, and never touches anything."
+msgstr ""
+
+#: setting kuroko
 msgid "Asks before"
 msgstr ""
 
@@ -11375,6 +11427,26 @@ msgstr ""
 
 #: setting kuroko
 msgid "Every single step."
+msgstr ""
+
+#: setting kuroko
+msgid "Companion"
+msgstr ""
+
+#: setting kuroko
+msgid "A small companion flies to each thing that is used, so that you can follow."
+msgstr ""
+
+#: setting kuroko
+msgid "Companion speed"
+msgstr ""
+
+#: setting kuroko
+msgid "How fast the companion flies. 1 is normal, and 2 twice as fast."
+msgstr ""
+
+#: setting kuroko
+msgid "The colour of everything it draws and of its words. `accent` is the accent colour."
 msgstr ""
 
 #: setting kuroko
@@ -11491,6 +11563,14 @@ msgstr ""
 
 #: setting kuroko
 msgid "For signing in: the rights that are asked for."
+msgstr ""
+
+#: setting kuroko
+msgid "Sees"
+msgstr ""
+
+#: setting kuroko
+msgid "Whether the model can look at pictures. Then it also sees programs that say nothing about themselves, such as games."
 msgstr ""
 
 #: setting kuroko
@@ -11859,10 +11939,6 @@ msgstr ""
 
 #: setting touchpad
 msgid "How far scrolling goes. 1 is normal."
-msgstr ""
-
-#: setting touchpad
-msgid "Scroll"
 msgstr ""
 
 #: setting touchpad

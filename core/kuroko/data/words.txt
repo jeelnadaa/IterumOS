@@ -2,6 +2,47 @@
 # (a|b) is one of them, [a] can be left out, {n} is a number and {app} or {text} is what stands there.
 # Words such as "please" and the name are taken out before. The first one that fits counts.
 
+= {"step":"wipe"}
+en (wipe|clear|clean) [the] (screen|drawing|drawings|numbers)
+en hide [the] (numbers|drawing|drawings)
+de (wisch|lösch|mach) [den] bildschirm (sauber|leer|frei)
+de (nummern|zahlen|zeichnung) (weg|aus|ausblenden)
+es (limpia|borra) [la] (pantalla|dibujos)
+es (oculta|quita) [los] (números|dibujos)
+
+= {"step":"numbers"}
+en (show|display) [me] [the] numbers
+en number everything
+de (zeig|zeige) [mir] [die] (nummern|zahlen)
+es (muestra|enseña) [me] [los] números
+es muéstrame los números
+
+= {"step":"click","name":"#{n}"}
+en [press|click|click on|take] [number] {n}
+de [drück|drücke|klick|klick auf|nimm] [nummer|die] {n}
+es [pulsa|haz clic en] [número|el número|el] {n}
+
+= {"step":"scroll","down":5}
+en scroll [down] [a bit]
+de (scroll|blätter) [nach unten|runter] [weiter]
+es (baja|desplaza) [hacia abajo] [la página]
+
+= {"step":"scroll","down":-5}
+en scroll [back] up [a bit]
+de (scroll|blätter) (nach oben|hoch|zurück)
+es (sube|desplaza hacia arriba) [la página]
+
+= {"step":"show","shape":"circle","name":"{text}"}
+en where (is|are) [the] {text} button
+en where (is|are) [the] {text}
+en (show me|point at|point to|circle) where [the] {text} is
+en (point at|point to|circle) [the] {text}
+de wo (ist|sind|finde ich) [der|die|das] {text}
+de (zeig|zeige) [mir] wo [der|die|das] {text} ist
+de (zeig|zeige) auf [den|die|das] {text}
+es dónde (está|están) [el|la|los|las] {text}
+es (señala|enséñame dónde está) [el|la|los|las] {text}
+
 = {"step":"do","action":"close"}
 en (close|shut) [this|that|the|it] [window|program|one]
 de (schließ|schließe|mach) [das|dieses|es] [fenster|programm] [zu]

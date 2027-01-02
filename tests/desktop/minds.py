@@ -118,15 +118,19 @@ class Service:
     @staticmethod
     def plain(ask, anthropic):
         """What was asked, in the same form for both ways."""
-        read = []
+        read, pictures = [], []
         for m in ask["messages"]:
             c = m["content"]
             for p in [{"type": "text", "text": c}] if isinstance(c, str) else c:
+                if p["type"] == "image_url":
+                    pictures.append(p["image_url"]["url"].removeprefix("data:image/png;base64,"))
+                if p["type"] == "image":
+                    pictures.append(p["source"]["data"])
                 text = p.get("text") or p.get("content")
                 if text:
                     read.append(("result" if m["role"] == "tool" or p["type"] == "tool_result" else m["role"], text))
         names = [t["name"] if anthropic else t["function"]["name"] for t in ask.get("tools", [])]
-        return {"tools": names, "read": [r for r in read if r[0] != "system"]}
+        return {"tools": names, "read": [r for r in read if r[0] != "system"], "pictures": pictures}
 
     @staticmethod
     def in_openai(parts):

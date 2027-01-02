@@ -155,9 +155,9 @@ impl State {
                         peer.borrow_mut().subscribed = true;
                         Reply::State(state.snapshot_state())
                     }
-                    Ok(Request::Hand { watch }) => {
+                    Ok(Request::Hand { watch, only_esc }) => {
                         peer.borrow_mut().hand = watch;
-                        state.input.hand = watch.then_some(0.0);
+                        state.input.hand = watch.then_some(if only_esc { f64::NEG_INFINITY } else { 0.0 });
                         Reply::Ok
                     }
                     Ok(r) => state.answer(r),
@@ -180,7 +180,7 @@ impl State {
         match request {
             Request::State => {
                 let p = self.pointer.current_location().to_i32_round::<i32>();
-                Reply::State(Snapshot { pointer: Some((p.x, p.y)), ..self.snapshot_state() })
+                Reply::State(Snapshot { pointer: Some((p.x, p.y)), held: !self.input.buttons.is_empty(), ..self.snapshot_state() })
             }
             Request::Subscribe => Reply::State(self.snapshot_state()),
             Request::Do(d) => match Doing::parse(&d) {
@@ -278,7 +278,7 @@ impl State {
                 self.press_keys(&keys);
                 Reply::Ok
             }
-            Request::Click { window, x, y } => match self.click_in(window, (x, y).into()) {
+            Request::Pointer { window, x, y, what } => match self.point_in(window, (x, y).into(), what) {
                 Ok(()) => Reply::Ok,
                 Err(e) => Reply::Error(e.into()),
             },
@@ -337,6 +337,7 @@ impl State {
                     y: o.loc.y,
                     width: o.size.w,
                     height: o.size.h,
+                    content: (w.rect.loc.x - o.loc.x, w.rect.loc.y - o.loc.y),
                     visible: self.is_visible(w),
                     minimized: w.minimized,
                     maximized: w.place == Place::Maximized,
@@ -412,6 +413,7 @@ impl State {
             keyboard_layouts,
             keyboard_layout,
             pointer: None,
+            held: false,
         }
     }
 }

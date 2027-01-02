@@ -351,7 +351,7 @@ impl State {
             }
             _ => (0.0, false),
         };
-        let far = self.input.hand.unwrap_or(0.0) + moved;
+        let far = if esc { FAR } else { self.input.hand.unwrap_or(0.0) + moved };
         self.input.hand = (far < FAR).then_some(far);
         if far >= FAR {
             self.ipc.tell_hand();
@@ -359,14 +359,16 @@ impl State {
         esc
     }
 
-    /// A click into a window, by somebody who can't hold a mouse.
-    pub fn click_in(&mut self, id: u64, at: Point<f64, Logical>) -> Result<(), &'static str> {
+    /// A pointer in a window, for somebody who can't hold a mouse.
+    pub fn point_in(&mut self, id: u64, at: Point<f64, Logical>, what: iterum_ipc::Hit) -> Result<(), &'static str> {
+        use iterum_ipc::Hit;
         use smithay::backend::input::InputTime;
         if self.lock.active {
             return Err("The PC is locked.");
         }
         let w = self.win(id).ok_or("This window isn't there any more.")?;
-        let p = w.rect.loc.to_f64() + at;
+        let corner = w.rect.loc.to_f64();
+        let p = corner + at;
         let mine = |s: &Self| s.win(id).and_then(|w| w.under(p)).map(|(s, _)| s);
         // What was seen there has to be what is hit. Another window or a question may have come in front.
         let same = |s: &Self| mine(s).is_some_and(|m| s.surface_under(p).is_some_and(|(u, _)| u == m));
@@ -374,9 +376,50 @@ impl State {
             return Err("Something else is in front of it.");
         }
         self.point_at(p, InputTime::now());
-        self.pointer_button(0x110, ButtonState::Pressed, InputTime::now());
-        self.pointer_button(0x110, ButtonState::Released, InputTime::now());
+        match what {
+            Hit::Click { button, times } => {
+                let button = [0x110, 0x112, 0x111][usize::from(button.clamp(1, 3)) - 1];
+                for _ in 0..times.clamp(1, 3) {
+                    self.pointer_button(button, ButtonState::Pressed, InputTime::now());
+                    self.pointer_button(button, ButtonState::Released, InputTime::now());
+                }
+            }
+            Hit::Drag { x, y } => {
+                self.pointer_button(0x110, ButtonState::Pressed, InputTime::now());
+                self.drag_on(p, corner + Point::from((x, y)), 1);
+            }
+            Hit::Scroll { down, across } => {
+                let mut frame = AxisFrame::new(InputTime::now()).source(AxisSource::Wheel);
+                for (a, v) in [(Axis::Horizontal, across.clamp(-50.0, 50.0)), (Axis::Vertical, down.clamp(-50.0, 50.0))] {
+                    if v != 0.0 {
+                        frame = frame.value(a, v * 15.0).v120(a, (v * 120.0) as i32);
+                    }
+                }
+                let pointer = self.pointer.clone();
+                pointer.axis(self, frame);
+                pointer.frame(self);
+            }
+        }
         Ok(())
+    }
+
+    /// A program notices a drag only if the mouse really moves, so it goes there in small steps.
+    fn drag_on(&mut self, from: Point<f64, Logical>, to: Point<f64, Logical>, step: u32) {
+        use smithay::backend::input::InputTime;
+        const STEPS: u32 = 12;
+        let part = f64::from(step) / f64::from(STEPS);
+        self.point_at((from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part).into(), InputTime::now());
+        self.after(Duration::from_millis(12), move |s| {
+            // The screen was locked, or the person let go with a button of their own.
+            if !s.input.buttons.contains(&0x110) {
+                return;
+            }
+            if step < STEPS && !s.lock.active {
+                s.drag_on(from, to, step + 1);
+            } else {
+                s.pointer_button(0x110, ButtonState::Released, InputTime::now());
+            }
+        });
     }
 
     // -- keys

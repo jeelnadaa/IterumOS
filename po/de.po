@@ -3802,6 +3802,10 @@ msgid "Passwords are typed only by you."
 msgstr "Passwörter tippst nur du."
 
 #: core/components/src/kuroko.rs
+msgid "You want to be shown how, so I don't do it myself."
+msgstr "Du willst es gezeigt bekommen, also tue ich es nicht selbst."
+
+#: core/components/src/kuroko.rs
 msgid "There is no such action."
 msgstr "Diese Aktion gibt es nicht."
 
@@ -3856,6 +3860,18 @@ msgstr "Davor liegt etwas anderes."
 #: core/components/src/kuroko.rs
 msgid "There is no speaker."
 msgstr "Es gibt keinen Lautsprecher."
+
+#: core/components/src/kuroko.rs
+msgid "There is no such number on the screen."
+msgstr "Diese Nummer gibt es auf dem Bildschirm nicht."
+
+#: core/components/src/kuroko.rs
+msgid "You may not look into this window."
+msgstr "In dieses Fenster darfst du nicht sehen."
+
+#: core/components/src/kuroko.rs
+msgid "No window is in use."
+msgstr "Es ist kein Fenster in Gebrauch."
 
 #: core/components/src/kuroko.rs
 msgid "This screen has no brightness to set."
@@ -5558,6 +5574,26 @@ msgstr "Drück"
 #: shell/src/kuroko.rs
 msgid "Take back the last change"
 msgstr "Die letzte Änderung zurücknehmen"
+
+#: shell/src/kuroko.rs
+msgid "Wipe the screen clean"
+msgstr "Den Bildschirm sauber wischen"
+
+#: shell/src/kuroko.rs
+msgid "Number everything that can be pressed"
+msgstr "Alles nummerieren, was sich drücken lässt"
+
+#: shell/src/kuroko.rs
+msgid "Click at a place in this window"
+msgstr "In diesem Fenster auf eine Stelle klicken"
+
+#: shell/src/kuroko.rs
+msgid "Drag something in this window"
+msgstr "In diesem Fenster etwas ziehen"
+
+#: shell/src/kuroko.rs
+msgid "Scroll"
+msgstr "Rollen"
 
 #: shell/src/memory.rs
 msgid "was ended, because the memory was full"
@@ -11358,6 +11394,22 @@ msgid "Nothing leaves this PC, whatever else is chosen."
 msgstr "Nichts verlässt diesen PC, was auch sonst gewählt ist."
 
 #: setting kuroko
+msgid "Whether it does things, or only shows you how."
+msgstr "Ob er Dinge tut oder dir nur zeigt, wie es geht."
+
+#: setting kuroko
+msgid "Work"
+msgstr "Arbeiten"
+
+#: setting kuroko
+msgid "Does what you ask for. Where something is, it shows."
+msgstr "Tut, worum du bittest. Wo etwas ist, zeigt er."
+
+#: setting kuroko
+msgid "Points at things and explains, and never touches anything."
+msgstr "Zeigt auf Dinge und erklärt, und fasst nie etwas an."
+
+#: setting kuroko
 msgid "Asks before"
 msgstr "Fragt vorher"
 
@@ -11376,6 +11428,26 @@ msgstr "Was sendet, bezahlt, löscht, installiert oder schützt, und alles, woru
 #: setting kuroko
 msgid "Every single step."
 msgstr "Jeder einzelne Schritt."
+
+#: setting kuroko
+msgid "Companion"
+msgstr "Begleiter"
+
+#: setting kuroko
+msgid "A small companion flies to each thing that is used, so that you can follow."
+msgstr "Ein kleiner Begleiter fliegt zu allem, was benutzt wird, damit du folgen kannst."
+
+#: setting kuroko
+msgid "Companion speed"
+msgstr "Tempo des Begleiters"
+
+#: setting kuroko
+msgid "How fast the companion flies. 1 is normal, and 2 twice as fast."
+msgstr "Wie schnell der Begleiter fliegt. 1 ist normal, 2 doppelt so schnell."
+
+#: setting kuroko
+msgid "The colour of everything it draws and of its words. `accent` is the accent colour."
+msgstr "Die Farbe von allem, was er zeichnet, und seiner Worte. `accent` ist die Akzentfarbe."
 
 #: setting kuroko
 msgid "Programs it never looks into and never works in, by their ID."
@@ -11492,6 +11564,14 @@ msgstr "Rechte"
 #: setting kuroko
 msgid "For signing in: the rights that are asked for."
 msgstr "Zum Anmelden: die Rechte, um die gebeten wird."
+
+#: setting kuroko
+msgid "Sees"
+msgstr "Sieht"
+
+#: setting kuroko
+msgid "Whether the model can look at pictures. Then it also sees programs that say nothing about themselves, such as games."
+msgstr "Ob das Modell Bilder ansehen kann. Dann sieht es auch Programme, die nichts über sich sagen, etwa Spiele."
 
 #: setting kuroko
 msgid "Price for what is sent"
@@ -11860,10 +11940,6 @@ msgstr "Rollen bewegt die Seite wie Papier."
 #: setting touchpad
 msgid "How far scrolling goes. 1 is normal."
 msgstr "Wie weit das Rollen reicht. 1 ist normal."
-
-#: setting touchpad
-msgid "Scroll"
-msgstr "Rollen"
 
 #: setting touchpad
 msgid "How to scroll."

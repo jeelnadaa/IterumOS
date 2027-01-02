@@ -53,7 +53,8 @@ bash "$repo/packages/build.sh" /var/cache/iterum/repo
 # Download everything first, so a slow server can't break the build halfway.
 mapfile -t packages < <(sed 's/#.*//; /^[[:space:]]*$/d' "$profile/packages.x86_64")
 mkdir -p "$work/db"
-fetch() { pacman --config "$1" --dbpath "$work/db" -Syw --noconfirm "${packages[@]}"; }
+. "$repo/tools/fetch.sh"
+fetch() { try pacman --config "$1" --dbpath "$work/db" -Syw --noconfirm "${packages[@]}"; }
 fetch "$profile/pacman.conf" || fetch "$work/archive.conf" || fetch "$work/archive.conf"
 
 # Without this, nothing could be installed until the first look for updates: in the list of Arch every server is

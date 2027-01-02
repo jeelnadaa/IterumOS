@@ -6,6 +6,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use crate::draw::{Area, Drawing};
 use crate::guard::Why;
 use crate::step::Step;
 
@@ -77,6 +78,21 @@ pub enum Event {
     },
     /// Words for the person.
     Says(String),
+    /// It is about to use something there. Only for the eyes.
+    Goes {
+        window: u64,
+        x: f64,
+        y: f64,
+    },
+    /// Draws something, or moves what has this number already.
+    Draws(Drawing),
+    /// Numbers on everything that can be pressed, from 1 on.
+    Numbers {
+        window: u64,
+        areas: Vec<Area>,
+    },
+    /// Everything that was drawn goes away.
+    Wiped,
     /// The time of a timer is up. What it was for.
     Rings(String),
     /// Everything of what was asked for is done, or stopped.

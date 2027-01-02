@@ -1471,6 +1471,7 @@ dependencies = [
  "iterum-kuroko",
  "iterum-schema",
  "iterum-system",
+ "png",
  "serde",
  "serde_json",
 ]

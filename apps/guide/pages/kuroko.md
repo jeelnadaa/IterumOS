@@ -16,6 +16,16 @@ These and many more work at once, without the internet and without a model, also
 
 "and then" puts two of them after each other. `iterumctl kuroko understand …` tells what a sentence means without doing it.
 
+## It shows you where things are
+
+- "where is the search field" draws a circle around it, and nothing is pressed.
+- "show numbers" puts a number on everything that can be pressed, and "twelve" presses number 12. That also helps where things have no name.
+- "clear the screen" takes the drawings away. So does `Esc`, and after a while they go by themselves.
+
+The mouse goes through everything it draws, so you can press what it points at. A small companion flies to each thing that Kuroko uses, and with a model it also draws arrows, boxes and words: "explain this window to me".
+
+With **What it does** set to **Show**, it only ever points and explains, and touches nothing. Colour and speed of the companion are settings too, or just say "make your colour yellow" once a model is connected.
+
 ## Stopping it
 
 Take the mouse, or press `Esc`. It stops at once.

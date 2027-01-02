@@ -3,6 +3,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::draw::{Area, Shape};
+
 /// Written the same way for a model, for scripts and in the list of what was done.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "step", rename_all = "kebab-case")]
@@ -60,13 +62,64 @@ pub enum Step {
     Web {
         address: String,
     },
+    /// Draws on top of a window. What it is about is named, or told by its place.
+    Show {
+        #[serde(default)]
+        shape: Shape,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        name: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        area: Option<Area>,
+        /// Where an arrow comes from, or the points of a line.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        points: Vec<(f64, f64)>,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        text: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        color: String,
+    },
+    /// Takes away everything that was drawn.
+    Wipe,
+    /// Puts a number on everything that can be pressed.
+    Numbers,
+    /// Clicks at a place, in a program that says nothing about itself. 1 is the left button, 2 the middle and 3 the right one.
+    ClickAt {
+        x: f64,
+        y: f64,
+        #[serde(default = "first")]
+        button: u8,
+        #[serde(default = "first")]
+        times: u8,
+    },
+    /// Holds the button down from one place to another.
+    Drag {
+        x: f64,
+        y: f64,
+        to_x: f64,
+        to_y: f64,
+    },
+    /// Turns the wheel over a thing, or in the middle of the window. Down is positive.
+    Scroll {
+        down: f64,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        name: String,
+    },
     /// An answer, in words.
     Say {
         text: String,
     },
 }
 
+fn first() -> u8 {
+    1
+}
+
 impl Step {
+    /// Whether it only shows or says something, and changes nothing.
+    pub fn only_shows(&self) -> bool {
+        matches!(self, Self::Show { .. } | Self::Wipe | Self::Numbers | Self::Say { .. } | Self::Timer { .. })
+    }
+
     /// In one line, for a list. The words are those of the command, as they stand in the files.
     pub fn in_short(&self) -> String {
         let with = |a: &str, b: &str| if b.is_empty() { a.to_string() } else { format!("{a} {b}") };
@@ -84,6 +137,12 @@ impl Step {
             Self::Timer { seconds, name } => with(&format!("timer {seconds} s"), name),
             Self::Web { address } => with("open", address),
             Self::Say { text } => with("say", text),
+            Self::Show { name, text, .. } => with("show", if name.is_empty() { text } else { name }),
+            Self::Wipe => "wipe".into(),
+            Self::Numbers => "numbers".into(),
+            Self::ClickAt { x, y, .. } => format!("click at {x:.0}, {y:.0}"),
+            Self::Drag { x, y, to_x, to_y } => format!("drag {x:.0}, {y:.0} to {to_x:.0}, {to_y:.0}"),
+            Self::Scroll { down, name } => with(&format!("scroll {down}"), name),
         }
     }
 

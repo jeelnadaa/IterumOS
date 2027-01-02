@@ -70,6 +70,15 @@ pub fn base64url(b: &[u8]) -> String {
     out
 }
 
+/// The usual base64, for pictures.
+pub fn base64(b: &[u8]) -> String {
+    let mut t = base64url(b).replace('-', "+").replace('_', "/");
+    while !t.len().is_multiple_of(4) {
+        t.push('=');
+    }
+    t
+}
+
 /// Something nobody can guess.
 fn random() -> Result<String, String> {
     let mut b = [0u8; 32];
@@ -330,6 +339,7 @@ mod tests {
         );
         assert_eq!(unescape(&escape("a b&c=ü/%")), "a b&c=ü/%");
         assert_eq!(unescape("%zz%4"), "%zz%4");
+        assert_eq!((base64(b"f"), base64(b"fo"), base64(&[251, 255, 254])), ("Zg==".into(), "Zm8=".into(), "+//+".into()));
     }
 
     #[test]

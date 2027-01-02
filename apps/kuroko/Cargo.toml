@@ -21,6 +21,7 @@ iterum-ipc.workspace = true
 iterum-kuroko = { workspace = true, features = ["models"] }
 iterum-schema.workspace = true
 iterum-system.workspace = true
+png = "0.18"
 serde.workspace = true
 serde_json.workspace = true
 

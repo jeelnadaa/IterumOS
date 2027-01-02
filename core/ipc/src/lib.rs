@@ -39,11 +39,28 @@ pub enum Request {
     /// Presses keys one after the other and lets go of them in the opposite order, as a keyboard would. For the
     /// keyboard on the screen. The numbers are those of X: 38 is the A of a US keyboard.
     Press { keys: Vec<u32> },
-    /// Moves the pointer into a window and clicks there. The place is counted from the corner of what the program draws,
-    /// without the title bar. Refused if something else is in front of it. For programs that can't be asked to press.
-    Click { window: u64, x: f64, y: f64 },
+    /// Moves the pointer into a window and does something there. The place is counted from the corner of what the program
+    /// draws, without the title bar. Refused if something else is in front of it. For programs that can't be asked.
+    Pointer { window: u64, x: f64, y: f64, what: Hit },
     /// Answers once more, with [`Reply::Hand`], as soon as the person takes the mouse or presses `Esc`.
-    Hand { watch: bool },
+    /// With `only_esc` the mouse doesn't count.
+    Hand {
+        watch: bool,
+        #[serde(default)]
+        only_esc: bool,
+    },
+}
+
+/// What a pointer does at a place.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Hit {
+    /// 1 is the left button, 2 the middle one, 3 the right one.
+    Click { button: u8, times: u8 },
+    /// Holds the left button down until it is there.
+    Drag { x: f64, y: f64 },
+    /// Notches of a wheel. Down and to the right are positive.
+    Scroll { down: f64, across: f64 },
 }
 
 /// Where a window is shown in the overview.
@@ -161,6 +178,9 @@ pub struct State {
     /// Where the pointer is, across and down. Only when somebody asks: it isn't told to who follows changes.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pointer: Option<(i32, i32)>,
+    /// A button of the mouse is held down, such as while something is dragged. Also only for who asks.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub held: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -177,6 +197,8 @@ pub struct Window {
     pub y: i32,
     pub width: i32,
     pub height: i32,
+    /// Where the program's own picture begins in it: right of the border, and below the title bar.
+    pub content: (i32, i32),
     pub visible: bool,
     pub minimized: bool,
     pub maximized: bool,
