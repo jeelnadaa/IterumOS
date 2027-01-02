@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+from PIL import Image, ImageStat  # noqa: E402
 from desktop import BIN, Desktop, DesktopError, main, near, wait  # noqa: E402
 
 W, H = 1280, 800
@@ -413,6 +414,179 @@ bind "Super+WheelDown" action="new-desktop"
             check("Did you mean \"snap\"?" in str(e), "a wrong action is refused with a suggestion", e)
 
 
+def darkness(im, box):
+    return ImageStat.Stat(im.crop(box).convert("L")).mean[0]
+
+
+def promises(check):
+    """SPEC 5: settings that did nothing until January 2027. Each does what its help says."""
+    with Desktop() as d:
+        a = d.terminal(size=(300, 200))["id"]
+        b = d.terminal(size=(300, 200))["id"]
+        d.do("move", window=a, to="20,20")
+        d.do("move", window=b, to="900,500")
+        d.do("focus", window=b)
+        d.move(1000, 600)
+        d.configure("pointer { follow-focus #true; hide-after 1; }\n")
+        d.settle()
+        d.do("focus", to="left")
+        place = d.window(a)
+        check(d.focused() == a, "the focus goes left", (d.focused(), a))
+        check(wait(lambda: d.pointer_in(a), 3), "the pointer goes along with the focus")
+        shown = lambda: any(near(p, (255, 255, 255), 60) for p in d.picture().crop((place["x"] + 120, place["y"] + 90, place["x"] + 190, place["y"] + 150)).get_flattened_data())  # noqa: E731
+        before = shown()
+        time.sleep(1.6)
+        check(before and not shown(), "the pointer hides when it rests", (before, shown()))
+        d.move(place["x"] + 151, place["y"] + 101)
+        check(wait(shown, 2), "and is there again when it moves")
+
+        # Middle button: nothing that is only selected, unless the user wants it.
+        has = lambda: "zwp_primary_selection_device_manager_v1" in subprocess.run(["wayland-info"], env=d.env, capture_output=True, text=True).stdout  # noqa: E731
+        check(not has(), "programs don't hear of text that is only selected")
+        d.configure("mouse { middle-click-paste #true; }\n")
+        d.settle()
+        check(wait(has, 3), "until the user wants it")
+        d.configure("")
+
+        # A hidden desktop.
+        d.configure("tiling { hidden-desktop-size 0.5; }\n")
+        d.settle()
+        d.do("focus", window=b)
+        d.do("move-to-hidden-desktop", window=b)
+        d.do("hidden-desktop")
+        d.settle()
+        w = d.window(b)
+        check(near((w["width"], w["height"]), (W * 0.5, H * 0.5), 40), "a hidden desktop is as large as the settings say", box(w))
+        d.do("hidden-desktop")
+        d.settle()
+
+
+def swallowing(check):
+    """A program takes the place of the terminal it was started from, and gives it back."""
+    with Desktop("windows { swallow-terminals #true; }\n") as d:
+        t = d.open("foot", "--app-id=foot", "-o", "colors-dark.background=0000ff", "--window-size-pixels=420x300", "sh", "-c", "sleep 1; foot --app-id=inside -o colors-dark.background=00ff00 sleep 4; exec sleep 60")
+        place = d.window(t["id"])
+        inside = lambda: next((w for w in d.windows() if w["app"] == "inside"), None)  # noqa: E731
+        check(wait(inside, 8), "the program opens")
+        d.settle()
+        time.sleep(0.4)
+        w = inside()
+        check(near((w["x"], w["y"]), (place["x"], place["y"]), 4), "where the terminal was", (box(place), box(w)))
+        im = d.picture()
+        middle = (w["x"] + w["width"] // 2, w["y"] + w["height"] // 2)
+        green = im.getpixel(middle)
+        check(green[1] > 150 > green[2], "and the terminal can't be seen", green)
+        check(not [x for x in range(0, W, 8) for y in range(0, H, 8) if near(im.getpixel((x, y)), (0, 0, 255), 40)], "nowhere on the screen")
+        check(wait(lambda: not inside(), 8), "the program ends")
+        d.settle()
+        time.sleep(0.4)
+        back = d.window(t["id"])
+        check(near(box(back), box(place), 20) and d.picture().getpixel(middle)[2] > 150, "and the terminal is there again", (box(place), box(back)))
+
+
+def glass(check):
+    """SPEC 5.12: how glass is drawn. Stripes lie behind a see-through window, and each option changes the picture."""
+    with Desktop("theme { effects \"full\"; material \"glass\"; }\n") as d:
+        stripes = d.home / "stripes.png"
+        im = Image.new("RGB", (W, H))
+        for x in range(0, W, 80):
+            im.paste((255, 255, 255), (x, 0, x + 40, H))
+        im.save(stripes)
+        usual = f'wallpaper {{ picture "{stripes}"; }}\ntheme {{ effects "full"; material "glass"; }}\n'
+        d.configure(usual)
+        t = d.open("foot", "--app-id=foot", "-o", "colors-dark.alpha=0.0", "-o", "colors-dark.background=000000", "--window-size-pixels=600x400", "sleep", "60")
+        time.sleep(1)
+        r = d.window(t["id"])
+        area = (r["x"] + 60, r["y"] + 80, r["x"] + r["width"] - 60, r["y"] + r["height"] - 60)
+
+        def seen(more=""):
+            """The middle of the glass with other settings: how bright it is, how much light and dark differ, its colour."""
+            d.configure(usual + more)
+            d.settle()
+            time.sleep(0.5)
+            p = d.picture()
+            s = ImageStat.Stat(p.crop(area))
+            return p, s.mean, sum(s.stddev) / 3
+
+        normal, mean, rough = seen()
+        check(rough < 70, "stripes are soft behind glass", rough)
+        _, _, sharp = seen("windows { blur-size 0.5; }\n")
+        _, _, soft = seen("windows { blur-size 12.0; }\n")
+        check(sharp > rough + 8 and soft < rough * 0.7, "blur-size counts behind windows too", (sharp, rough, soft))
+        _, _, more = seen("windows { blur-passes 8; }\n")
+        check(more < rough - 3, "and so do more passes", (rough, more))
+        _, dark, _ = seen("glass { brightness 0.5; }\n")
+        check(dark[0] < mean[0] * 0.7, "brightness", (mean, dark))
+        _, _, flat = seen("glass { contrast 0.2; }\n")
+        check(flat < rough * 0.5, "contrast", (rough, flat))
+        _, red, _ = seen('glass { tint "#FF0000AA"; }\n')
+        check(red[0] > red[1] + 60 and red[0] > red[2] + 60, "a colour in the glass", red)
+        p, _, _ = seen("windows { blur-noise 0.4; }\n")
+        grain = lambda im: sum(abs(im.getpixel((x, area[1] + 90))[1] - im.getpixel((x + 1, area[1] + 90))[1]) for x in range(area[0], area[0] + 200))  # noqa: E731
+        check(grain(p) > grain(normal) + 400, "grain", (grain(normal), grain(p)))
+        edge = (r["x"] + 2, r["y"] + 120, r["x"] + 30, r["y"] + 320)
+        p, _, _ = seen("glass { refraction 1.0; }\n")
+        moved = sum(abs(a - b) for x, y in zip(p.crop(edge).get_flattened_data(), normal.crop(edge).get_flattened_data()) for a, b in zip(x, y)) / (28 * 200 * 3)
+        still = sum(abs(a - b) for x, y in zip(p.crop(area).get_flattened_data(), normal.crop(area).get_flattened_data()) for a, b in zip(x, y)) / ((area[2] - area[0]) * (area[3] - area[1]) * 3)
+        check(moved > 4 and still < 2, "the edge bends what is behind it, and the middle doesn't", (moved, still))
+        p.save(OUT / "glass-bent.png")
+        p, _, _ = seen("glass { refraction 1.0; fringes 1.0; }\n")
+        apart = max(max(c) - min(c) for c in p.crop(edge).get_flattened_data())
+        check(apart > 12, "and parts the colours, if wanted", apart)
+        p, _, _ = seen("glass { edge-light 1.0; }\n")
+        line = (r["x"] + 100, r["y"], r["x"] + r["width"] - 100, r["y"] + 3)
+        check(darkness(p, line) > darkness(normal, line) + 6, "light on the upper edge", (darkness(normal, line), darkness(p, line)))
+        p.save(OUT / "glass-light.png")
+        # Only one program.
+        (d.user / "apps").mkdir(exist_ok=True)
+        (d.user / "apps/foot.kdl").write_text('glass { tint "#0000FFAA"; }\n')
+        _, blue, _ = seen()
+        check(blue[2] > blue[0] + 60, "one program can have glass of its own", blue)
+
+
+def edges(check):
+    """SPEC 5.12: corners, shadows and light around a window, on a white desktop so that they can be measured."""
+    usual = 'wallpaper { picture ""; color "#FFFFFF"; }\ntheme { effects "full"; }\n'
+    with Desktop(usual) as d:
+        t = d.open("foot", "--app-id=foot", "-o", "colors-dark.background=000000", "--window-size-pixels=500x300", "sleep", "60")
+        d.do("move", window=t["id"], to="300,200")
+
+        def seen(more):
+            d.configure(usual + more)
+            d.settle()
+            time.sleep(0.3)
+            return d.picture().convert("L")
+
+        base = "shadow #false; border-width 0; corner-radius 40;"
+        # Without a border it is a little smaller, so its place is asked for afterwards.
+        seen(f"windows {{ {base} }}\n")
+        r = d.window(t["id"])
+        x, y, right, bottom = r["x"], r["y"], r["x"] + r["width"], r["y"] + r["height"]
+        corner = (right - 40, bottom - 40, right, bottom)
+        plain = ImageStat.Stat(seen(f"windows {{ {base} }}\n").crop(corner)).mean[0]
+        full = ImageStat.Stat(seen(f"windows {{ {base} corner-shape 5.0; }}\n").crop(corner)).mean[0]
+        cut = ImageStat.Stat(seen(f"windows {{ {base} corner-shape 1.0; }}\n").crop(corner)).mean[0]
+        # A quarter of a circle leaves 21 % of the square free, a straight cut half of it.
+        check(abs(plain - 255 * 0.215) < 8 and abs(cut - 127) < 10 and full < plain * 0.45, "the shape of corners", (plain, full, cut))
+        low = (x + 200, bottom + 2, x + 260, bottom + 60)
+        dark = lambda im: 255 - ImageStat.Stat(im.crop(low)).mean[0]  # noqa: E731
+        shadow = 'border-width 0; shadow #true; shadow-size 40; shadow-color "#000000FF"; shadow-y 0;'
+        normal, quick = dark(seen(f"windows {{ {shadow} }}\n")), dark(seen(f"windows {{ {shadow} shadow-falloff 4.0; }}\n"))
+        check(quick < normal * 0.6, "a shadow that fades quickly", (normal, quick))
+        small, large = dark(seen(f"windows {{ {shadow} shadow-scale 0.6; }}\n")), dark(seen(f"windows {{ {shadow} shadow-scale 1.3; }}\n"))
+        check(small < 2 < normal < large, "a smaller and a larger one", (small, normal, large))
+        im = seen('windows { border-width 0; shadow #true; shadow-size 40; shadow-color "#000000FF"; shadow-y 20; shadow-hard #true; }\n')
+        check(im.getpixel((x + 220, bottom + 12)) < 30 and im.getpixel((x + 220, bottom + 28)) > 225, "one with a hard edge", [im.getpixel((x + 220, bottom + i)) for i in (4, 12, 18, 22, 28)])
+        other = d.terminal(size=(200, 120))["id"]
+        d.do("move", window=other, to="20,20")
+        d.do("focus", window=other)
+        d.configure(usual + 'windows { border-width 0; shadow #true; shadow-size 30; shadow-color "#00000000"; shadow-color-inactive "#00000000"; glow #true; glow-color "#00000000"; glow-color-inactive "#FF0000FF"; }\n')
+        d.settle()
+        time.sleep(0.3)
+        red = d.picture().getpixel((x + 220, bottom + 4))
+        check(red[1] < 200 < red[0], "light around the other windows", red)
+
+
 def programs(check):
     """Real programs: GTK, Firefox, menus, clipboard, screenshots."""
     with Desktop() as d:
@@ -488,7 +662,7 @@ def firefox(check):
         check(wait(lambda: d.window(w["id"]) is None, 10), "and closes")
 
 
-GROUPS = [snapping, slow_program, overlapping, focus, desktops, tiling, rules, programs, firefox]
+GROUPS = [promises, swallowing, glass, edges, snapping, slow_program, overlapping, focus, desktops, tiling, rules, programs, firefox]
 
 
 if __name__ == "__main__":

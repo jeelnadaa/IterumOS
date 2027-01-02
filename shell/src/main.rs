@@ -28,6 +28,7 @@ mod quick;
 mod reader;
 mod receive;
 mod record;
+mod remote;
 mod safe;
 mod search;
 mod shot;
@@ -41,6 +42,7 @@ mod switcher;
 mod time_left;
 mod tour;
 mod tray;
+mod typing;
 mod using;
 mod weather;
 
@@ -145,6 +147,8 @@ impl Shell {
         sound::follow_settings();
         drives::start();
         receive::start();
+        typing::start();
+        remote::start();
         time_left::start();
         using::start();
         reader::start();

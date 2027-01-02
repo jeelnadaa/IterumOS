@@ -31,6 +31,21 @@ pub struct Proxy {
     pub except: Vec<String>,
 }
 
+/// Seeing and using this PC from another one, with any program for VNC. Off until you switch it on.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "System", title = "This PC from another one")]
+pub struct Remote {
+    /// Lets others in who know the password. Settings or `iterumctl remote password` sets it.
+    #[setting(default = false)]
+    pub enabled: bool,
+    /// The others see the screen, but can't click or type.
+    #[setting(default = false)]
+    pub only_look: bool,
+    /// Where it listens. `0.0.0.0` is every network, `127.0.0.1` only this PC, such as for a tunnel through SSH.
+    #[setting(default = "0.0.0.0", suggest = "0.0.0.0|127.0.0.1", advanced)]
+    pub address: String,
+}
+
 /// The parts of an address.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Server {

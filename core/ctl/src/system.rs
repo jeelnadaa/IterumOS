@@ -82,6 +82,24 @@ pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
         ("turn", args) => turn(args, as_json)?,
         ("gallery", args) => gallery(args, as_json)?,
         ("shortcuts", args) => shortcuts(args, as_json)?,
+        #[cfg(target_os = "linux")]
+        ("remote", []) => {
+            use iterum_system::remote;
+            let on = iterum_components::load().get::<iterum_components::Remote>().enabled;
+            println!("{}, {}", if on { "on" } else { "off" }, if remote::has_password() { "with a password" } else { "no password yet" });
+            remote::addresses().iter().for_each(|a| println!("  {a}:{}", remote::PORT));
+            println!("Switch it with: iterumctl set remote.enabled true, and open the door with: iter firewall allow screen");
+            Ok(())
+        }
+        #[cfg(target_os = "linux")]
+        ("remote", ["password"]) => {
+            eprintln!("A password. Who knows it can use this PC as you do:");
+            let mut line = String::new();
+            std::io::stdin()
+                .read_line(&mut line)
+                .map_err(|e| e.to_string())
+                .and_then(|_| iterum_system::remote::set_password(line.trim_end_matches(['\n', '\r'])))
+        }
         ("drives", args) => drives(args, as_json)?,
         ("move-in", args) => move_in(args, as_json)?,
         ("printers", args) => printers(args, as_json)?,

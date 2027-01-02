@@ -28,7 +28,7 @@ const fn page(
     Page { id, title, icon, group, top, parts, per_app: matches!(id.as_bytes(), b"look" | b"windows") }
 }
 
-pub const PAGES: [Page; 29] = [
+pub const PAGES: [Page; 30] = [
     page("", "look", "Look", "applications-graphics-symbolic", &[], &["theme", "parts", "pointer", "animations"]),
     page(
         "",
@@ -47,7 +47,7 @@ pub const PAGES: [Page; 29] = [
             &["title-bar.buttons-side", "snapping.enabled", "snapping.gap", "windows.border-width"],
             &["windows.focus", "windows.dim-inactive"],
         ],
-        &["windows", "title-bar", "snapping", "switcher", "overview", "rules"],
+        &["windows", "glass", "title-bar", "snapping", "switcher", "overview", "rules"],
     ),
     page(
         "",
@@ -72,6 +72,7 @@ pub const PAGES: [Page; 29] = [
     page("PC", "network", "Network", "network-wireless-symbolic", &[], &["proxy"]),
     page("PC", "bluetooth", "Bluetooth", "bluetooth-active-symbolic", &[], &["bluetooth"]),
     page("PC", "printers", "Printers", "printer-symbolic", &[], &[]),
+    page("PC", "sharing", "Sharing", "network-workgroup-symbolic", &[], &["remote"]),
     page("PC", "storage", "Storage", "drive-harddisk-symbolic", &[], &["drives"]),
     page("PC", "backup", "Backup", "folder-download-symbolic", &[], &["backup"]),
     page("PC", "power", "Power", "battery-symbolic", &[&["power.screen-off-after", "power.lid", "power.sleep-after"]], &["power"]),
@@ -93,7 +94,7 @@ pub const PAGES: [Page; 29] = [
         ]],
         &["screen-reader"],
     ),
-    page("PC", "language", "Language", "preferences-desktop-locale-symbolic", &[], &[]),
+    page("PC", "language", "Language", "preferences-desktop-locale-symbolic", &[], &["typing"]),
     page("PC", "drivers", "Drivers", "applications-system-symbolic", &[], &[]),
     page("PC", "about", "About", "utilities-system-monitor-symbolic", &[], &[]),
     page(

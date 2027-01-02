@@ -192,9 +192,40 @@ pub struct Mouse {
     /// Swaps the left and right button.
     #[setting(default = false)]
     pub left_handed: bool,
-    /// The middle button pastes selected text.
+    /// The middle button pastes selected text. Programs that are open already follow after they start again.
     #[setting(default = false, advanced)]
     pub middle_click_paste: bool,
+    /// While this button is held, moving the mouse scrolls.
+    #[setting(default = ScrollButton::None, advanced)]
+    pub scroll_button: ScrollButton,
+    /// One click on that button starts scrolling, and the next one ends it, so nobody has to hold it.
+    #[setting(default = false, advanced)]
+    pub scroll_button_lock: bool,
+    /// For a mouse that is held turned, such as a ball beside the keyboard. In degrees to the right.
+    #[setting(default = 0u32, range = 0..=359, unit = "°", advanced)]
+    pub rotation: u32,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScrollButton {
+    /// No button. The wheel scrolls.
+    None,
+    /// The middle button, as on notebooks with a stick between the keys.
+    Middle,
+    /// The right button.
+    Right,
+    /// The first button at the side.
+    Back,
+    /// The second button at the side.
+    Forward,
+}
+
+#[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TapButtons {
+    /// Two fingers for the right button, three for the middle one.
+    RightThenMiddle,
+    /// Two fingers for the middle button, three for the right one.
+    MiddleThenRight,
 }
 
 #[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]
@@ -231,6 +262,18 @@ pub struct Touchpad {
     /// Tap, then move to drag.
     #[setting(default = true)]
     pub tap_and_drag: bool,
+    /// A finger may leave the touchpad for a moment while it drags something.
+    #[setting(default = false, advanced)]
+    pub drag_lock: bool,
+    /// What a tap with two or three fingers is.
+    #[setting(default = TapButtons::RightThenMiddle, advanced)]
+    pub tap_buttons: TapButtons,
+    /// Left and right change places, for a touchpad that is built in turned.
+    #[setting(default = false, advanced, title = "Mirror left and right")]
+    pub flip_x: bool,
+    /// Up and down change places.
+    #[setting(default = false, advanced, title = "Mirror up and down")]
+    pub flip_y: bool,
     /// Scrolling moves the page like paper.
     #[setting(default = true)]
     pub natural_scroll: bool,

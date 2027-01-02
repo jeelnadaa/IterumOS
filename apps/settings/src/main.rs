@@ -19,6 +19,7 @@ mod people;
 mod printers;
 mod scope;
 mod screens;
+mod sharing;
 mod sound;
 mod storage;
 
@@ -420,6 +421,7 @@ impl Window {
             "addons" => column.append(&addons::page(&self.live)),
             "gallery" => column.append(&gallery::page(&self.live)),
             "backup" => column.append(&backup::page(&self.live)),
+            "sharing" => column.append(&sharing::page(&self.live)),
             "storage" => column.append(&storage::page()),
             "printers" => column.append(&printers::page()),
             "bluetooth" => column.append(&bluetooth::page()),
@@ -458,7 +460,7 @@ impl Window {
             column.append(&l);
         }
         // A page with one part and nothing above it shows it at once.
-        let single = all.len() == 1 && page.top.is_empty() && page.id != "network";
+        let single = all.len() == 1 && page.top.is_empty() && !["network", "sharing"].contains(&page.id);
         for info in &all {
             self.problems(&column, info);
             // The page above has all of it already.

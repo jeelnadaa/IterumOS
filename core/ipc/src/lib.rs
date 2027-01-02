@@ -149,6 +149,9 @@ pub struct State {
     pub mode: String,
     pub keyboard_layouts: Vec<String>,
     pub keyboard_layout: usize,
+    /// Where the pointer is, across and down. Only when somebody asks: it isn't told to who follows changes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pointer: Option<(i32, i32)>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

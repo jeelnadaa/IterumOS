@@ -29,7 +29,6 @@ mod screens;
 mod speed;
 mod state;
 mod sticky;
-mod virtual_pointer;
 mod windows;
 mod x11;
 

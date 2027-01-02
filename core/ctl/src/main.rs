@@ -104,6 +104,7 @@ Printers. NAME is a part of the name.
   backup to FOLDER            begins one; asks for a password
   backup restore ID|latest FOLDER [FILE]
                               gets files back, into a new folder
+  remote [password]           seeing and using this PC from another one
   drives                      drives and sticks, and how full they are
   drives connect|remove NAME  opens one, or lets go of it so that it can be pulled out
   drives space                what takes space; also: clean previews

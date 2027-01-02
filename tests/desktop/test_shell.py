@@ -1132,6 +1132,37 @@ def clocks(check):
         check(wait(lambda: weekdays() == list("SMTWTFS"), 5), "and on Sunday where that is usual", weekdays())
 
 
+def scripts(check):
+    """SPEC 13: Korean with the real fcitx, in a program for Wayland, and the look of its suggestions."""
+    with Shell() as d:
+        typed = d.home / "typed.txt"
+        typed.write_text("")
+        t = d.open("foot", "--app-id=foot", "sh", "-c", f"cat > {typed}")
+        subprocess.run([BIN / "iterumctl", "set", "typing.use", "korean"], env=d.env, check=True)
+        profile = d.home / ".config/fcitx5/profile"
+        check(wait(lambda: profile.exists() and "Name=hangul" in profile.read_text(), 5), "its list is written", profile.read_text() if profile.exists() else "")
+        runs = lambda: subprocess.run(["pgrep", "-x", "fcitx5"], capture_output=True, text=True).stdout.split()  # noqa: E731
+        check(wait(runs, 8), "and it runs")
+        time.sleep(2)
+        d.do("focus", window=t["id"])
+        d.keys("g", "k", "s", "Return")
+        check(wait(lambda: typed.read_text() == "gks\n", 4), "the keyboard is as it was before", repr(typed.read_text()))
+        d.keys("ctrl+space")
+        time.sleep(0.6)
+        d.keys("g", "k", "s", "r", "m", "f", "Return")
+        d.picture(Path("out") / "korean.png")
+        check(wait(lambda: typed.read_text().endswith("한글\n"), 5), "after Ctrl+Space letters become syllables", repr(typed.read_text()))
+        d.keys("ctrl+space")
+        time.sleep(0.4)
+        d.keys("a", "Return")
+        check(wait(lambda: typed.read_text().endswith("\na\n"), 4), "and back again", repr(typed.read_text()))
+        look = (d.home / ".local/share/fcitx5/themes/iterum/theme.conf").read_text()
+        subprocess.run([BIN / "iterumctl", "set", "theme.accent", "#00C853"], env=d.env, check=True)
+        check(wait(lambda: "#00C853" in (d.home / ".local/share/fcitx5/themes/iterum/theme.conf").read_text().upper(), 5), "its window has the colours of the desktop", look[:300])
+        subprocess.run([BIN / "iterumctl", "reset", "typing.use"], env=d.env, check=True)
+        check(wait(lambda: not runs(), 5), "without a language it ends", runs())
+
+
 def screen_keyboard(check):
     """SPEC 13: a keyboard on the screen types into any program, with the letters of the user's layout."""
     with Shell() as d:
@@ -1666,4 +1697,4 @@ def resting(check):
 
 
 if __name__ == "__main__":
-    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, in_use, clocks, screen_keyboard, screen_colors, screen_reader, addons, adding, addon_press, stuck_services, turning_off, shortcut_menu, safe_mode, sound_kept, small_menus, screenshots, tray, mac, first_start, recording, visual_editor, tour, from_hyprland, locking, resting])
+    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, in_use, clocks, scripts, screen_keyboard, screen_colors, screen_reader, addons, adding, addon_press, stuck_services, turning_off, shortcut_menu, safe_mode, sound_kept, small_menus, screenshots, tray, mac, first_start, recording, visual_editor, tour, from_hyprland, locking, resting])

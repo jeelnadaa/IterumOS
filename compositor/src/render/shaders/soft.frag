@@ -9,6 +9,7 @@ varying vec2 v_coords;
 uniform vec2 step_by;
 // 0 for the first pass. Then 1 with dark colours and 2 with light ones.
 uniform float finish;
+uniform float saturation;
 
 void main() {
     vec4 sum = vec4(0.0);
@@ -22,7 +23,7 @@ void main() {
     vec3 c = (sum / all).rgb;
     if (finish > 0.5) {
         float grey = dot(c, vec3(0.2126, 0.7152, 0.0722));
-        c = clamp(mix(vec3(grey), c, 1.9) * 1.06, 0.0, 1.0);
+        c = clamp(mix(vec3(grey), c, saturation) * 1.06, 0.0, 1.0);
         // Only what would make text hard to read is held back: very bright behind light text, very dark behind dark text.
         float now = dot(c, vec3(0.2126, 0.7152, 0.0722));
         if (finish < 1.5)

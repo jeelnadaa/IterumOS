@@ -34,10 +34,13 @@ pub struct Door {
 pub type Ports = (Kind, u16, u16);
 
 /// What people know by name.
-pub const KNOWN: [(&str, &str, &[Ports]); 6] = [
+pub const KNOWN: [(&str, &str, &[Ports]); 9] = [
     ("ssh", "Log in from another PC", &[(Kind::Tcp, 22, 22)]),
     ("web", "A web server on this PC", &[(Kind::Tcp, 80, 80), (Kind::Tcp, 443, 443)]),
     ("files", "Shared folders for other PCs", &[(Kind::Tcp, 445, 445)]),
+    ("find-me", "Windows finds the shared folders", &[(Kind::Udp, 3702, 3702), (Kind::Tcp, 5357, 5357)]),
+    ("printers", "Shared printers for other PCs", &[(Kind::Tcp, 631, 631)]),
+    ("screen", "Seeing and using this PC from another one", &[(Kind::Tcp, 5900, 5900)]),
     ("phone", "KDE Connect: files and messages with a phone", &[(Kind::Tcp, 1714, 1764), (Kind::Udp, 1714, 1764)]),
     ("send", "LocalSend: files to devices nearby", &[(Kind::Tcp, 53317, 53317), (Kind::Udp, 53317, 53317)]),
     ("steam", "Steam: games between PCs at home", &[(Kind::Tcp, 27036, 27037), (Kind::Udp, 27031, 27036)]),

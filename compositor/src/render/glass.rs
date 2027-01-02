@@ -25,6 +25,26 @@ const SMALL: i32 = 4;
 /// Space around the glass that the blur reaches into.
 const PAD: i32 = 64;
 
+/// How it is blurred, as the settings of windows say.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct How {
+    pub size: f32,
+    pub passes: u32,
+    pub saturation: f32,
+    pub dark: bool,
+}
+
+impl How {
+    /// How often it goes over the picture, and how far each time. With the usual settings it is once, and 30 px on the
+    /// screen: 7.5 here. The kernel has a width of 4 steps.
+    fn rounds(self) -> (u32, f32) {
+        let wide = 7.5 * (self.size / 4.0) * (self.passes as f32 / 3.0).sqrt();
+        // One round with steps that are too far apart would show a pattern instead of a blur.
+        let rounds = (wide / 9.0).powi(2).ceil().clamp(1.0, 6.0);
+        (rounds as u32, wide / rounds.sqrt() / 4.0)
+    }
+}
+
 /// The blurred picture for one piece of glass. Its element looks here when it is drawn.
 #[derive(Debug, Default)]
 pub struct Behind {
@@ -70,7 +90,7 @@ impl Glass {
 
     /// Makes the pictures for all glass in a scene, from the lowest to the one in front, because
     /// glass can lie behind glass.
-    pub fn fill(&mut self, r: &mut GlesRenderer, program: &GlesTexProgram, scene: &[Elem], back: Color32F, dark: bool) {
+    pub fn fill(&mut self, r: &mut GlesRenderer, program: &GlesTexProgram, scene: &[Elem], back: Color32F, how: How) {
         self.round += 1;
         for i in (0..scene.len()).rev() {
             let Some((key, slot)) = self.slots.iter().find(|(_, (id, _))| id == scene[i].id()).map(|(k, (_, s))| (*k, s.clone())) else {
@@ -80,7 +100,7 @@ impl Glass {
             if area.size.w < 1 || area.size.h < 1 {
                 continue;
             }
-            if let Err(e) = self.fill_one(r, program, key, slot, area, &scene[i + 1..], back, dark, scene[i].id()) {
+            if let Err(e) = self.fill_one(r, program, key, slot, area, &scene[i + 1..], back, how, scene[i].id()) {
                 warn!("Glass can't be drawn: {e}");
             }
         }
@@ -100,7 +120,7 @@ impl Glass {
         area: Rectangle<i32, Physical>,
         below: &[Elem],
         back: Color32F,
-        dark: bool,
+        how: How,
         id: &Id,
     ) -> Result<(), super::RenderError> {
         let size: Size<i32, Physical> = ((area.size.w + 2 * PAD) / SMALL + 1, (area.size.h + 2 * PAD) / SMALL + 1).into();
@@ -151,14 +171,24 @@ impl Glass {
         }
         let whole = Rectangle::<i32, Physical>::from_size(size);
         let src = Rectangle::from_size((f64::from(size.w), f64::from(size.h)).into());
-        // 30 px on the screen: 7.5 here. The kernel has a width of 4 steps.
-        let reach = 7.5 / 4.0;
-        let steps = [(reach / size.w as f32, 0.0, 0.0), (0.0, reach / size.h as f32, if dark { 1.0 } else { 2.0 })];
-        for (n, (x, y, finish)) in steps.into_iter().enumerate() {
-            let (from, to) = if n == 0 { (p.below.clone(), &mut p.half) } else { (p.half.clone(), &mut p.done) };
+        let (rounds, reach) = how.rounds();
+        for n in 0..rounds * 2 {
+            let last = n + 1 == rounds * 2;
+            let across = n % 2 == 0;
+            let (from, to) = match (n, across) {
+                (0, _) => (p.below.clone(), &mut p.half),
+                (_, true) => (p.done.clone(), &mut p.half),
+                (_, false) => (p.half.clone(), &mut p.done),
+            };
+            let by = if across { [reach / size.w as f32, 0.0] } else { [0.0, reach / size.h as f32] };
+            let finish = match (last, how.dark) {
+                (false, _) => 0.0,
+                (true, true) => 1.0,
+                (true, false) => 2.0,
+            };
             let mut target = r.bind(to)?;
             let mut frame = r.render(&mut target, size, Transform::Normal)?;
-            let uniforms = [Uniform::new("step_by", [x, y]), Uniform::new("finish", finish)];
+            let uniforms = [Uniform::new("step_by", by), Uniform::new("finish", finish), Uniform::new("saturation", how.saturation)];
             frame.render_texture_from_to(&from, src, whole, &[whole], &[], Transform::Normal, 1.0, Some(program), &uniforms)?;
             let _ = frame.finish()?;
         }
@@ -172,5 +202,20 @@ impl Glass {
     pub fn part(size: Size<i32, Physical>) -> Rectangle<f64, Buffer> {
         let k = f64::from(SMALL);
         Rectangle::new((f64::from(PAD) / k, f64::from(PAD) / k).into(), (f64::from(size.w) / k, f64::from(size.h) / k).into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_usual_blur_costs_one_round_and_more_goes_further() {
+        let how = |size, passes| How { size, passes, saturation: 1.9, dark: true }.rounds();
+        assert_eq!(how(4.0, 3), (1, 7.5 / 4.0));
+        let wide = |(n, r): (u32, f32)| (n as f32).sqrt() * r;
+        assert!(wide(how(8.0, 3)) > 1.9 * wide(how(4.0, 3)) && wide(how(4.0, 8)) > wide(how(4.0, 3)));
+        assert_eq!(how(20.0, 8).0, 6, "never more than six");
+        assert!(how(0.5, 1).1 > 0.0);
     }
 }

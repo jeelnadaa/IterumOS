@@ -8,6 +8,7 @@ step() { printf '\n== %s\n' "$1"; shift; "$@"; }
 step "Documents" python3 tools/check_docs.py
 step "Tools" python3 -m unittest discover tests
 step "Texts to translate" python3 tools/texts.py --check
+step "Numbers on the website" python3 tools/site_numbers.py --check
 step "Formatting" cargo fmt --all --check
 step "Lints" cargo clippy -q --workspace --all-targets --locked -- -D warnings
 step "Tests" cargo test -q --workspace --locked
@@ -25,6 +26,7 @@ if [ "${1:-}" != --quick ]; then
   step "Speakers and microphones" python3 tests/system/test_sound.py "${CARGO_TARGET_DIR:-target}/debug"
   step "The package" python3 tests/system/test_package.py "${CARGO_TARGET_DIR:-target}/debug"
   step "Whether a start was good" python3 tests/system/test_started_well.py
+  step "Shared folders" python3 tests/system/test_share.py "${CARGO_TARGET_DIR:-target}/debug"
   step "The firewall" python3 tests/system/test_firewall.py "${CARGO_TARGET_DIR:-target}/debug"
   step "Pictures of the approved designs" python3 tests/desktop/test_pictures.py
   step "Settings as a screen reader uses it" python3 tests/ui/test_settings.py "${CARGO_TARGET_DIR:-target}/debug"

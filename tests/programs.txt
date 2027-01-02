@@ -10,6 +10,7 @@ chown
 chpasswd
 cp
 cryptsetup
+cupsctl
 curl
 date
 dbus-update-activation-environment
@@ -22,8 +23,11 @@ fwupdmgr
 gio
 gst-launch-1.0
 gtk4-launch
+ip
 kill
 loginctl
+lpadmin
+lpstat
 lsblk
 mkfs.btrfs
 mkfs.fat
@@ -36,6 +40,7 @@ nmcli
 notify-send
 ntfsls
 ntfsresize
+openssl
 orca
 pacat
 pacman
@@ -47,6 +52,7 @@ pkexec
 plymouth
 resize2fs
 restic
+runuser
 setfacl
 sfdisk
 sh
@@ -58,6 +64,7 @@ systemctl
 systemd-analyze
 systemd-cryptenroll
 systemd-inhibit
+test
 timedatectl
 timeout
 udevadm
@@ -67,6 +74,8 @@ unsquashfs
 useradd
 userdel
 v4l2-ctl
+wayvnc
+wayvncctl
 wf-recorder
 wipefs
 wl-copy

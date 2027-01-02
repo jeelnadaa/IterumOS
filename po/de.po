@@ -1860,6 +1860,10 @@ msgid "Printers"
 msgstr "Drucker"
 
 #: apps/settings/src/pages.rs
+msgid "Sharing"
+msgstr "Freigaben"
+
+#: apps/settings/src/pages.rs
 msgid "Storage"
 msgstr "Speicher"
 
@@ -2594,6 +2598,106 @@ msgstr "Sekunden."
 #: apps/settings/src/screens.rs
 msgid "Keep it"
 msgstr "Behalten"
+
+#: apps/settings/src/sharing.rs
+msgid "Folders"
+msgstr "Ordner"
+
+#: apps/settings/src/sharing.rs
+msgid "Don't share any more"
+msgstr "Nicht mehr freigeben"
+
+#: apps/settings/src/sharing.rs
+msgid "others may change it"
+msgstr "andere dürfen ihn ändern"
+
+#: apps/settings/src/sharing.rs
+msgid "others may only read it"
+msgstr "andere dürfen nur lesen"
+
+#: apps/settings/src/sharing.rs
+msgid "Share a folder"
+msgstr "Einen Ordner freigeben"
+
+#: apps/settings/src/sharing.rs
+msgid "Other PCs in your network can open it. What is needed for it is installed first"
+msgstr "Andere PCs in deinem Netzwerk können ihn öffnen. Was dafür nötig ist, wird zuerst installiert"
+
+#: apps/settings/src/sharing.rs
+msgid "In the network it is called"
+msgstr "Im Netzwerk heißt er"
+
+#: apps/settings/src/sharing.rs
+msgid "For shared folders"
+msgstr "Für freigegebene Ordner"
+
+#: apps/settings/src/sharing.rs
+msgid "Password for shared folders"
+msgstr "Passwort für freigegebene Ordner"
+
+#: apps/settings/src/sharing.rs
+msgid "Others need it, together with the name"
+msgstr "Andere brauchen es, zusammen mit dem Namen"
+
+#: apps/settings/src/sharing.rs
+msgid "Share the printers"
+msgstr "Die Drucker freigeben"
+
+#: apps/settings/src/sharing.rs
+msgid "Other PCs and phones in your network find them by themselves"
+msgstr "Andere PCs und Telefone in deinem Netzwerk finden sie von selbst"
+
+#: apps/settings/src/sharing.rs
+msgid "This PC from another one"
+msgstr "Dieser PC von einem anderen aus"
+
+#: apps/settings/src/sharing.rs
+msgid "For this PC from another one"
+msgstr "Für diesen PC von einem anderen aus"
+
+#: apps/settings/src/sharing.rs
+msgid "Password for this PC from another one"
+msgstr "Passwort für diesen PC von einem anderen aus"
+
+#: apps/settings/src/sharing.rs
+msgid "Set one first. Without it nobody can come in"
+msgstr "Lege zuerst eins fest. Ohne es kommt niemand herein"
+
+#: apps/settings/src/sharing.rs
+msgid "No network"
+msgstr "Kein Netzwerk"
+
+#: apps/settings/src/sharing.rs
+msgid "Address"
+msgstr "Adresse"
+
+#: apps/settings/src/sharing.rs
+msgid "For a program for VNC on the other side, such as TigerVNC or Connections"
+msgstr "Für ein VNC-Programm auf der anderen Seite, etwa TigerVNC oder Verbindungen"
+
+#: apps/settings/src/sharing.rs
+msgid "Open the firewall for it"
+msgstr "Die Firewall dafür öffnen"
+
+#: apps/settings/src/sharing.rs
+msgid "Without this nobody in the network reaches it"
+msgstr "Ohne das erreicht es niemand im Netzwerk"
+
+#: apps/settings/src/sharing.rs
+msgid "Name for others"
+msgstr "Name für andere"
+
+#: apps/settings/src/sharing.rs
+msgid "Others may change what is in it"
+msgstr "Andere dürfen den Inhalt ändern"
+
+#: apps/settings/src/sharing.rs
+msgid "Also delete it"
+msgstr "Auch löschen"
+
+#: apps/settings/src/sharing.rs
+msgid "Letters it needs at least:"
+msgstr "So viele Zeichen braucht es mindestens:"
 
 #: apps/settings/src/sound.rs
 msgid "Speakers and headphones"
@@ -3527,6 +3631,34 @@ msgstr "Dieser PC startet auf die alte Art, ohne Secure Boot."
 msgid "Everything is signed, and Secure Boot is on."
 msgstr "Alles ist signiert, und Secure Boot ist an."
 
+#: core/iter/src/share.rs
+msgid "The name of a shared folder has only letters, numbers, spaces, - and _."
+msgstr "Der Name eines freigegebenen Ordners hat nur Buchstaben, Ziffern, Leerzeichen, - und _."
+
+#: core/iter/src/share.rs
+msgid "The name of this folder has a sign that can't be shared. Rename it first."
+msgstr "Der Name dieses Ordners hat ein Zeichen, mit dem er nicht freigegeben werden kann. Benenne ihn zuerst um."
+
+#: core/iter/src/share.rs
+msgid "A folder of the system can't be shared."
+msgstr "Ein Ordner des Systems kann nicht freigegeben werden."
+
+#: core/iter/src/share.rs
+msgid "Somebody else shares a folder with this name."
+msgstr "Jemand anderes gibt schon einen Ordner mit diesem Namen frei."
+
+#: core/iter/src/share.rs
+msgid "That folder can't be opened by who wants to share it."
+msgstr "Wer diesen Ordner freigeben will, kann ihn selbst nicht öffnen."
+
+#: core/iter/src/share.rs
+msgid "The password needs at least 6 letters."
+msgstr "Das Passwort braucht mindestens 6 Zeichen."
+
+#: core/iter/src/share.rs
+msgid "Share a folder first. Then it can have a password."
+msgstr "Gib zuerst einen Ordner frei. Dann kann er ein Passwort haben."
+
 #: core/iter/src/snapshots.rs
 msgid "This system has no snapshots, because its disk isn't set up for them."
 msgstr "Dieses System hat keine Schnappschüsse, weil seine Festplatte nicht dafür eingerichtet ist."
@@ -3802,6 +3934,14 @@ msgstr "Die Aufnahme kann nicht beendet werden."
 #: core/system/src/record.rs
 msgid "The recording doesn't end."
 msgstr "Die Aufnahme endet nicht."
+
+#: core/system/src/remote.rs
+msgid "The password needs at least 8 letters. With it somebody can use this PC as you do."
+msgstr "Das Passwort braucht mindestens 8 Zeichen. Damit kann jemand diesen PC so benutzen wie du."
+
+#: core/system/src/remote.rs
+msgid "Set a password first. Without one nobody can come in."
+msgstr "Lege zuerst ein Passwort fest. Ohne eins kommt niemand herein."
 
 #: core/system/src/sound.rs
 msgid "Only speakers and headphones can play together."
@@ -4353,6 +4493,18 @@ msgstr "Der Bildschirm wird aufgenommen. Klick zum Beenden."
 msgid "Recording. End it:"
 msgstr "Aufnahme läuft. Beenden:"
 
+#: shell/src/remote.rs
+msgid "Others can't see this PC"
+msgstr "Andere können diesen PC nicht sehen"
+
+#: shell/src/remote.rs
+msgid "Somebody sees this PC"
+msgstr "Jemand sieht diesen PC"
+
+#: shell/src/remote.rs
+msgid "Somebody sees this PC. Click to end."
+msgstr "Jemand sieht diesen PC. Klicke, um es zu beenden."
+
 #: shell/src/safe.rs
 msgid "Show my settings files"
 msgstr "Meine Einstellungsdateien zeigen"
@@ -4786,6 +4938,26 @@ msgstr "Programme im Hintergrund"
 #: shell/src/tray.rs
 msgid "Background program"
 msgstr "Programm im Hintergrund"
+
+#: shell/src/typing.rs
+msgid "The parts for the languages you chose aren't on this PC yet."
+msgstr "Was die gewählten Sprachen brauchen, ist noch nicht auf diesem PC."
+
+#: shell/src/typing.rs
+msgid "Typing needs something more"
+msgstr "Zum Tippen fehlt noch etwas"
+
+#: shell/src/typing.rs
+msgid "You can type now"
+msgstr "Du kannst jetzt tippen"
+
+#: shell/src/typing.rs
+msgid "Ctrl+Space goes from one language to the next."
+msgstr "Strg+Leertaste wechselt von einer Sprache zur nächsten."
+
+#: shell/src/typing.rs
+msgid "It couldn't be installed"
+msgstr "Es konnte nicht installiert werden"
 
 #: shell/src/using.rs
 msgid "The microphone is used by"
@@ -6984,6 +7156,14 @@ msgid "How round window corners are."
 msgstr "Wie rund die Ecken der Fenster sind."
 
 #: setting windows
+msgid "Corner shape"
+msgstr "Form der Ecken"
+
+#: setting windows
+msgid "The shape of the corners. 2 is a part of a circle, 4 flows into the sides as on a phone."
+msgstr "Die Form der Ecken. 2 ist ein Stück Kreis, 4 fließt in die Seiten wie bei einem Telefon."
+
+#: setting windows
 msgid "Border width"
 msgstr "Rahmenbreite"
 
@@ -7120,6 +7300,30 @@ msgid "Moves the shadow down."
 msgstr "Verschiebt den Schatten nach unten."
 
 #: setting windows
+msgid "Shadow scale"
+msgstr "Größe des Schattens"
+
+#: setting windows
+msgid "How large the shadow is compared to the window. Below 1 it only looks out at the side it is moved to."
+msgstr "Wie groß der Schatten im Vergleich zum Fenster ist. Unter 1 schaut er nur auf der Seite hervor, zu der er verschoben ist."
+
+#: setting windows
+msgid "Shadow falloff"
+msgstr "Auslaufen des Schattens"
+
+#: setting windows
+msgid "How quickly the shadow fades. 1 is as usual, more keeps it close to the window."
+msgstr "Wie schnell der Schatten ausläuft. 1 ist wie üblich, mehr hält ihn nah am Fenster."
+
+#: setting windows
+msgid "Hard shadow"
+msgstr "Harter Schatten"
+
+#: setting windows
+msgid "A shadow with a hard edge, as in a drawing."
+msgstr "Ein Schatten mit harter Kante, wie in einer Zeichnung."
+
+#: setting windows
 msgid "Glow"
 msgstr "Leuchten"
 
@@ -7134,6 +7338,14 @@ msgstr "Farbe des Leuchtens"
 #: setting windows
 msgid "Colour of that light."
 msgstr "Farbe dieses Lichts."
+
+#: setting windows
+msgid "Glow colour, other windows"
+msgstr "Leuchtfarbe, andere Fenster"
+
+#: setting windows
+msgid "The light around the other windows. Nothing, unless a colour is chosen."
+msgstr "Das Licht um die anderen Fenster. Nichts, solange keine Farbe gewählt ist."
 
 #: setting windows
 msgid "Blurs what is behind see-through windows and panels."
@@ -7196,6 +7408,22 @@ msgid "A window gets the focus when the pointer enters it."
 msgstr "Ein Fenster bekommt den Fokus, wenn der Zeiger hineinkommt."
 
 #: setting windows
+msgid "Focus distance"
+msgstr "Abstand für den Fokus"
+
+#: setting windows
+msgid "How far the pointer has to move before the focus goes along. Keeps it where it is when the mouse only trembles."
+msgstr "Wie weit sich der Zeiger bewegen muss, bis der Fokus mitgeht. So bleibt er, wo er ist, wenn die Maus nur zittert."
+
+#: setting windows
+msgid "Click counts"
+msgstr "Klick zählt"
+
+#: setting windows
+msgid "A click that brings a window to the front also counts inside it. Otherwise it only brings it to the front."
+msgstr "Ein Klick, der ein Fenster nach vorn holt, zählt auch darin. Sonst holt er es nur nach vorn."
+
+#: setting windows
 msgid "Raise on focus"
 msgstr "Bei Fokus nach vorn"
 
@@ -7228,20 +7456,56 @@ msgid "How close to the border counts."
 msgstr "Wie nah am Rahmen das zählt."
 
 #: setting windows
-msgid "Allow tearing"
-msgstr "Zerreißen erlauben"
-
-#: setting windows
-msgid "Lets fullscreen games show frames at once. Less delay, but the picture can tear."
-msgstr "Lässt Spiele im Vollbild Bilder sofort zeigen. Weniger Verzögerung, aber das Bild kann zerreißen."
-
-#: setting windows
 msgid "Swallow terminals"
 msgstr "Terminals verschlucken"
 
 #: setting windows
 msgid "Hides a terminal while a program started from it is open."
 msgstr "Verbirgt ein Terminal, solange ein Programm offen ist, das darin gestartet wurde."
+
+#: setting glass
+msgid "How glass is drawn. Each option can be different for one program."
+msgstr "Wie Glas gezeichnet wird. Jede Option kann für ein Programm anders sein."
+
+#: setting glass
+msgid "Refraction"
+msgstr "Lichtbrechung"
+
+#: setting glass
+msgid "How much the edge of a pane bends what is behind it, like a thick piece of glass."
+msgstr "Wie stark der Rand einer Scheibe biegt, was dahinter liegt, wie ein dickes Stück Glas."
+
+#: setting glass
+msgid "Fringes"
+msgstr "Farbsäume"
+
+#: setting glass
+msgid "Parts the colours where the glass bends, as a prism does."
+msgstr "Trennt die Farben dort, wo das Glas biegt, wie ein Prisma."
+
+#: setting glass
+msgid "Edge light"
+msgstr "Licht am Rand"
+
+#: setting glass
+msgid "Light on the edge of a pane, from above."
+msgstr "Licht am Rand einer Scheibe, von oben."
+
+#: setting glass
+msgid "Tint"
+msgstr "Tönung"
+
+#: setting glass
+msgid "A colour in the glass. The last two digits say how much of it."
+msgstr "Eine Farbe im Glas. Die letzten beiden Ziffern sagen, wie viel davon."
+
+#: setting glass
+msgid "How bright what shines through is. 1 is as it is."
+msgstr "Wie hell das ist, was durchscheint. 1 ist unverändert."
+
+#: setting glass
+msgid "Difference between light and dark behind the glass. 1 is as it is."
+msgstr "Unterschied zwischen Hell und Dunkel hinter dem Glas. 1 ist unverändert."
 
 #: setting title-bar
 msgid "Title bar"
@@ -8468,6 +8732,10 @@ msgid "How round the corners are."
 msgstr "Wie rund die Ecken sind."
 
 #: setting rules
+msgid "The shape of the corners. 2 is a part of a circle, 4 flows into the sides."
+msgstr "Die Form der Ecken. 2 ist ein Stück Kreis, 4 fließt in die Seiten."
+
+#: setting rules
 msgid "Shows a title bar."
 msgstr "Zeigt eine Titelleiste."
 
@@ -8516,10 +8784,6 @@ msgid "Keeps the screen on while it is visible."
 msgstr "Lässt den Bildschirm an, solange es zu sehen ist."
 
 #: setting rules
-msgid "May show frames at once in fullscreen. Less delay, but the picture can tear."
-msgstr "Darf im Vollbild Bilder sofort zeigen. Weniger Verzögerung, aber das Bild kann zerreißen."
-
-#: setting rules
 msgid "Keep aspect"
 msgstr "Form behalten"
 
@@ -8562,14 +8826,6 @@ msgstr "Eine Regel für Flächen."
 #: setting rules
 msgid "The panel's name. `iterumctl panels` lists them. `*` stands for anything."
 msgstr "Der Name der Fläche. `iterumctl panels` listet sie auf. `*` steht für alles."
-
-#: setting rules
-msgid "Blur from opacity"
-msgstr "Weich ab Deckkraft"
-
-#: setting rules
-msgid "Leaves out the blur where the panel is less solid than this."
-msgstr "Lässt die Weichzeichnung weg, wo die Fläche weniger deckt."
 
 #: setting rules
 msgid "Dim behind"
@@ -9544,10 +9800,6 @@ msgid "Straight to the internet."
 msgstr "Direkt ins Internet."
 
 #: setting proxy
-msgid "Address"
-msgstr "Adresse"
-
-#: setting proxy
 msgid "Through the server named below."
 msgstr "Über den Server, der unten steht."
 
@@ -9574,6 +9826,26 @@ msgstr "Ausnahmen"
 #: setting proxy
 msgid "What is reached without it. `*.example.org` stands for everything there."
 msgstr "Was ohne ihn erreicht wird. `*.example.org` steht für alles dort."
+
+#: setting remote
+msgid "Seeing and using this PC from another one, with any program for VNC. Off until you switch it on."
+msgstr "Diesen PC von einem anderen aus sehen und benutzen, mit jedem VNC-Programm. Aus, bis du es einschaltest."
+
+#: setting remote
+msgid "Lets others in who know the password. Settings or `iterumctl remote password` sets it."
+msgstr "Lässt andere herein, die das Passwort kennen. Festgelegt wird es in den Einstellungen oder mit `iterumctl remote password`."
+
+#: setting remote
+msgid "Only look"
+msgstr "Nur zusehen"
+
+#: setting remote
+msgid "The others see the screen, but can't click or type."
+msgstr "Die anderen sehen den Bildschirm, können aber nicht klicken oder tippen."
+
+#: setting remote
+msgid "Where it listens. `0.0.0.0` is every network, `127.0.0.1` only this PC, such as for a tunnel through SSH."
+msgstr "Wo es lauscht. `0.0.0.0` ist jedes Netzwerk, `127.0.0.1` nur dieser PC, etwa für einen Tunnel durch SSH."
 
 #: setting backup
 msgid "Copies of your files on another drive."
@@ -9739,6 +10011,78 @@ msgstr "Einrastende Tasten"
 msgid "Ctrl, Alt and Shift stay pressed after a tap until the next key, so that nobody has to hold two at once."
 msgstr "Strg, Alt und Umschalt bleiben nach einem Druck bis zur nächsten Taste aktiv, damit niemand zwei zugleich halten muss."
 
+#: setting typing
+msgid "Typing other scripts"
+msgstr "Andere Schriften tippen"
+
+#: setting typing
+msgid "For languages with more letters than keys, such as Chinese. `Ctrl+Space` goes from one to the next and back."
+msgstr "Für Sprachen mit mehr Zeichen als Tasten, etwa Chinesisch. `Ctrl+Space` wechselt zur nächsten und zurück."
+
+#: setting typing
+msgid "Languages"
+msgstr "Sprachen"
+
+#: setting typing
+msgid "The languages you type, besides your keyboard as it is. What is needed for them is offered to be installed."
+msgstr "Die Sprachen, die du tippst, neben deiner Tastatur, wie sie ist. Was dafür nötig ist, wird zum Installieren angeboten."
+
+#: setting typing
+msgid "Chinese (Pinyin)"
+msgstr "Chinesisch (Pinyin)"
+
+#: setting typing
+msgid "Chinese by its sound, in Latin letters (Pinyin)."
+msgstr "Chinesisch nach dem Klang, in lateinischen Buchstaben (Pinyin)."
+
+#: setting typing
+msgid "Chinese (Wubi)"
+msgstr "Chinesisch (Wubi)"
+
+#: setting typing
+msgid "Chinese by the shape of the signs (Wubi)."
+msgstr "Chinesisch nach der Form der Zeichen (Wubi)."
+
+#: setting typing
+msgid "Chinese (Cangjie)"
+msgstr "Chinesisch (Cangjie)"
+
+#: setting typing
+msgid "Chinese by the shape of the signs, as in Hong Kong and Taiwan (Cangjie)."
+msgstr "Chinesisch nach der Form der Zeichen, wie in Hongkong und Taiwan (Cangjie)."
+
+#: setting typing
+msgid "Japanese"
+msgstr "Japanisch"
+
+#: setting typing
+msgid "Japanese, by its sound in Latin letters or kana."
+msgstr "Japanisch nach dem Klang, in lateinischen Buchstaben oder Kana."
+
+#: setting typing
+msgid "Korean"
+msgstr "Koreanisch"
+
+#: setting typing
+msgid "Korean letters become syllables while you type."
+msgstr "Koreanische Buchstaben werden beim Tippen zu Silben."
+
+#: setting typing
+msgid "Vietnamese"
+msgstr "Vietnamesisch"
+
+#: setting typing
+msgid "Vietnamese accents by letters or numbers."
+msgstr "Vietnamesische Akzente durch Buchstaben oder Zahlen."
+
+#: setting typing
+msgid "Thai"
+msgstr "Thai"
+
+#: setting typing
+msgid "Thai, which checks the order of its signs."
+msgstr "Thai, wobei die Reihenfolge der Zeichen geprüft wird."
+
 #: setting mouse
 msgid "Pointer speed, buttons and wheel."
 msgstr "Tempo des Zeigers, Knöpfe und Rad."
@@ -9792,8 +10136,52 @@ msgid "Middle click paste"
 msgstr "Mittlere Taste fügt ein"
 
 #: setting mouse
-msgid "The middle button pastes selected text."
-msgstr "Die mittlere Taste fügt markierten Text ein."
+msgid "The middle button pastes selected text. Programs that are open already follow after they start again."
+msgstr "Die mittlere Taste fügt markierten Text ein. Schon geöffnete Programme folgen nach einem Neustart."
+
+#: setting mouse
+msgid "Scroll button"
+msgstr "Taste zum Scrollen"
+
+#: setting mouse
+msgid "While this button is held, moving the mouse scrolls."
+msgstr "Solange diese Taste gehalten wird, scrollt die Bewegung der Maus."
+
+#: setting mouse
+msgid "No button. The wheel scrolls."
+msgstr "Keine Taste. Das Rad scrollt."
+
+#: setting mouse
+msgid "The middle button, as on notebooks with a stick between the keys."
+msgstr "Die mittlere Taste, wie bei Notebooks mit einem Stift zwischen den Tasten."
+
+#: setting mouse
+msgid "The right button."
+msgstr "Die rechte Taste."
+
+#: setting mouse
+msgid "The first button at the side."
+msgstr "Die erste Taste an der Seite."
+
+#: setting mouse
+msgid "The second button at the side."
+msgstr "Die zweite Taste an der Seite."
+
+#: setting mouse
+msgid "Scroll button lock"
+msgstr "Scrolltaste einrasten"
+
+#: setting mouse
+msgid "One click on that button starts scrolling, and the next one ends it, so nobody has to hold it."
+msgstr "Ein Klick auf diese Taste beginnt das Scrollen, der nächste beendet es. So muss niemand sie halten."
+
+#: setting mouse
+msgid "Rotation"
+msgstr "Drehung"
+
+#: setting mouse
+msgid "For a mouse that is held turned, such as a ball beside the keyboard. In degrees to the right."
+msgstr "Für eine Maus, die gedreht liegt, etwa eine Kugel neben der Tastatur. In Grad nach rechts."
 
 #: setting touchpad
 msgid "Tapping, scrolling and speed of the touchpad."
@@ -9826,6 +10214,54 @@ msgstr "Tippen und ziehen"
 #: setting touchpad
 msgid "Tap, then move to drag."
 msgstr "Tippen, dann bewegen zieht."
+
+#: setting touchpad
+msgid "Drag lock"
+msgstr "Ziehen festhalten"
+
+#: setting touchpad
+msgid "A finger may leave the touchpad for a moment while it drags something."
+msgstr "Ein Finger darf das Touchpad beim Ziehen kurz verlassen."
+
+#: setting touchpad
+msgid "Tap buttons"
+msgstr "Tippen mit mehreren Fingern"
+
+#: setting touchpad
+msgid "What a tap with two or three fingers is."
+msgstr "Was ein Tippen mit zwei oder drei Fingern bedeutet."
+
+#: setting touchpad
+msgid "Right then middle"
+msgstr "Rechts, dann Mitte"
+
+#: setting touchpad
+msgid "Two fingers for the right button, three for the middle one."
+msgstr "Zwei Finger für die rechte Taste, drei für die mittlere."
+
+#: setting touchpad
+msgid "Middle then right"
+msgstr "Mitte, dann rechts"
+
+#: setting touchpad
+msgid "Two fingers for the middle button, three for the right one."
+msgstr "Zwei Finger für die mittlere Taste, drei für die rechte."
+
+#: setting touchpad
+msgid "Mirror left and right"
+msgstr "Links und rechts spiegeln"
+
+#: setting touchpad
+msgid "Left and right change places, for a touchpad that is built in turned."
+msgstr "Links und rechts tauschen, für ein Touchpad, das gedreht eingebaut ist."
+
+#: setting touchpad
+msgid "Mirror up and down"
+msgstr "Oben und unten spiegeln"
+
+#: setting touchpad
+msgid "Up and down change places."
+msgstr "Oben und unten tauschen."
 
 #: setting touchpad
 msgid "Scrolling moves the page like paper."
@@ -10110,10 +10546,6 @@ msgstr "Größe von allem. 0 wählt für dich."
 #: setting screens
 msgid "Place, such as 1920,0. \"auto\" puts it to the right of the others."
 msgstr "Platz, etwa 1920,0. \"auto\" setzt ihn rechts neben die anderen."
-
-#: setting screens
-msgid "Rotation"
-msgstr "Drehung"
 
 #: setting screens
 msgid "Turns the picture."

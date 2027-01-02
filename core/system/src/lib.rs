@@ -14,6 +14,7 @@
 //! * [`power`] chooses speed or a longer battery.
 //! * [`printers`] lists printers and what waits for them.
 //! * [`record`] records the screen as a video.
+//! * [`remote`] lets another PC see and use this one.
 //! * [`standard`] chooses which program opens web pages, music and so on.
 //! * [`startup`] lists and switches what starts by itself.
 //! * [`turn`] switches the PC off, unless an update or the like is going on.
@@ -38,6 +39,8 @@ pub mod own_look;
 pub mod power;
 pub mod printers;
 pub mod record;
+#[cfg(target_os = "linux")]
+pub mod remote;
 pub mod sound;
 pub mod standard;
 pub mod startup;

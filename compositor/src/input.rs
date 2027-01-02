@@ -24,6 +24,7 @@ use smithay::input::touch::{DownEvent, MotionEvent as TouchMotion, UpEvent};
 use smithay::reexports::input as libinput;
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 use smithay::utils::{Logical, Point, SERIAL_COUNTER};
+use smithay::wayland::input_method::InputMethodSeat;
 use smithay::wayland::pointer_constraints::{PointerConstraint, with_pointer_constraint};
 use smithay::wayland::shell::wlr_layer::{KeyboardInteractivity, Layer};
 use smithay::wayland::virtual_keyboard::VirtualKeyboardBackend;
@@ -42,6 +43,8 @@ type Under = Option<(WlSurface, Point<f64, Logical>)>;
 pub struct Input {
     sticky: crate::sticky::Sticky,
     pub own: crate::devices::Devices,
+    /// Where the pointer was when it was last in the window with the focus.
+    focus_from: Option<Point<f64, Logical>>,
     /// Keys of the keyboard on the screen that are down.
     screen_keys: Vec<Keycode>,
     screen_keys_end: Option<smithay::reexports::calloop::RegistrationToken>,
@@ -119,7 +122,7 @@ pub fn title_buttons(set: &iterum_components::TitleBar, bar: Rect) -> Vec<(Windo
 }
 
 /// Programs where Ctrl+C means "stop", so copying needs Shift too.
-fn is_terminal(app: &str) -> bool {
+pub fn is_terminal(app: &str) -> bool {
     let a = app.to_lowercase();
     ["terminal", "foot", "alacritty", "kitty", "konsole", "wezterm", "ghostty", "xterm", "ptyxis", "console"].iter().any(|t| a.contains(t))
 }
@@ -328,18 +331,24 @@ impl State {
     // -- keys
 
     pub fn virtual_key(&mut self, event: InputEvent<VirtualKeyboardBackend>) {
-        if let InputEvent::Keyboard { event } = &event
-            && let Some(k) = self.seat.get_keyboard()
-            && let Some(map) = event.device().keymap()
+        let InputEvent::Keyboard { event } = event else { return };
+        let Some(k) = self.seat.get_keyboard() else { return };
+        self.activity();
+        let device = event.device();
+        // What helps with typing, such as fcitx, gets every key first and hands back those it has no use for. They go to the
+        // window, or they would go round and round. Its shortcuts were looked at when the real key came.
+        let helper = self.seat.input_method().keyboard_grab_client();
+        if helper.is_some() && helper == device.client() {
+            k.input_forward_bypassing_grab(self, event.key_code(), event.state(), SERIAL_COUNTER.next_serial(), event.time(), true);
+            return;
+        }
+        if let Some(map) = device.keymap()
             && let Err(e) = k.set_keymap_from_keymap_file(self, map)
         {
             warn!("A program sent a keyboard layout that doesn't work: {e:?}");
         }
-        self.activity();
-        if let InputEvent::Keyboard { event } = event {
-            self.layout_of_program();
-            self.key(event.key_code(), event.state(), event.time());
-        }
+        self.layout_of_program();
+        self.key(event.key_code(), event.state(), event.time());
     }
 
     /// A menu takes a moment to open. Someone who types quickly would lose the first
@@ -789,7 +798,7 @@ impl State {
 
     /// Each tab of a window's frame and where it is.
     pub fn tab_places(&self, w: &Win) -> Vec<(u64, Rect)> {
-        let Some(t) = w.tabs.and_then(|t| self.tab_sets.get(&t)).filter(|_| !w.fullscreen) else { return vec![] };
+        let Some(t) = w.tabs.and_then(|t| self.tab_sets.get(&t)).filter(|t| !w.fullscreen && !t.swallowed) else { return vec![] };
         let h = self.tab_height();
         let n = t.members.len() as i32;
         let y = w.rect.loc.y - w.head(h);
@@ -871,7 +880,11 @@ impl State {
             pointer.frame(self);
             return;
         }
-        let to = self.clamp(at, at + event.delta());
+        let (mut by, pad) = (event.delta(), &self.set.touchpad);
+        if (pad.flip_x || pad.flip_y) && event.device().has_capability(smithay::backend::input::DeviceCapability::Gesture) {
+            by = (if pad.flip_x { -by.x } else { by.x }, if pad.flip_y { -by.y } else { by.y }).into();
+        }
+        let to = self.clamp(at, at + by);
         if let Some(region) = region {
             // Kept inside the window, as games in a window ask for.
             let inside = under.as_ref().is_some_and(|(s, origin)| {
@@ -906,6 +919,7 @@ impl State {
         let p = self.clamp(pointer.current_location(), p);
         self.cursor_hidden = false;
         self.cursor_moved = self.now();
+        self.watch_pointer();
         let under = self.surface_under(p);
         let frame = if pointer.is_grabbed() { None } else { self.frame_under(p) };
         if self.input.hover != frame {
@@ -925,7 +939,13 @@ impl State {
             let id = frame
                 .map(|(id, _)| id)
                 .or_else(|| self.windows.iter().rev().find(|w| self.is_visible(w) && w.under(p).is_some()).map(|w| w.id));
-            if let Some(id) = id.filter(|id| Some(*id) != self.active && self.panel_focus.is_none()) {
+            let far = f64::from(self.set.windows.focus_distance);
+            let moved = self.input.focus_from.is_none_or(|f| (p.x - f.x).hypot(p.y - f.y) >= far);
+            if id == self.active || self.input.focus_from.is_none() {
+                self.input.focus_from = Some(p);
+            }
+            if let Some(id) = id.filter(|id| moved && Some(*id) != self.active && self.panel_focus.is_none()) {
+                self.input.focus_from = Some(p);
                 let raise = std::mem::replace(&mut self.set.windows.raise_on_focus, false);
                 self.focus(id);
                 self.set.windows.raise_on_focus = raise;
@@ -933,6 +953,29 @@ impl State {
         }
         self.touch_corner(p);
         self.redraw_pointer();
+    }
+
+    /// Hides the pointer when it rests for as long as the user wants.
+    pub fn watch_pointer(&mut self) {
+        let wait = Duration::from_secs(self.set.pointer.hide_after.into());
+        if wait.is_zero() || self.cursor_watched {
+            return;
+        }
+        self.cursor_watched = true;
+        let left = wait.saturating_sub(self.now().saturating_sub(self.cursor_moved)).max(Duration::from_millis(50));
+        self.after(left, |s| {
+            s.cursor_watched = false;
+            let wait = Duration::from_secs(s.set.pointer.hide_after.into());
+            if wait.is_zero() || s.cursor_hidden {
+                return;
+            }
+            if s.now().saturating_sub(s.cursor_moved) >= wait && s.input.buttons.is_empty() {
+                s.cursor_hidden = true;
+                s.redraw_all();
+            } else {
+                s.watch_pointer();
+            }
+        });
     }
 
     /// Looks again at what is under the pointer after windows moved.
@@ -948,6 +991,9 @@ impl State {
     }
 
     pub fn warp(&mut self, p: Point<f64, Logical>) {
+        self.cursor_hidden = false;
+        self.cursor_moved = self.now();
+        self.watch_pointer();
         self.pointer.set_location(p);
         self.point_again();
         self.redraw_all();
@@ -1089,8 +1135,10 @@ impl State {
             self.windows.iter().rev().find(|w| self.is_visible(w) && w.under(p).is_some_and(|(s, _)| s == surface)).map(|w| w.id)
         {
             self.panel_focus = None;
+            let only_focus = !self.set.windows.click_counts && self.active != Some(id) && !touch;
             self.focus(id);
-            return false;
+            // Its release isn't for the window either.
+            return only_focus;
         }
         // A panel. It gets the keyboard only if it asked for it.
         let wants = self.screens.iter().find_map(|s| {
@@ -1305,7 +1353,11 @@ impl State {
     }
 
     fn configure(&self, d: &mut libinput::Device) {
-        use libinput::{AccelProfile, ClickMethod as Click, DeviceCapability as C, ScrollMethod as Scroll, SendEventsMode};
+        use iterum_components::{ScrollButton, TapButtons};
+        use libinput::{
+            AccelProfile, ClickMethod as Click, DeviceCapability as C, DragLockState, ScrollButtonLockState, ScrollMethod as Scroll,
+            SendEventsMode, TapButtonMap,
+        };
         let own = self.set.devices.devices.iter().find(|x| crate::rules::matches(&x.name, &d.name())).cloned().unwrap_or_default();
         let pad = d.config_tap_finger_count() > 0;
         let is_mouse = |d: &libinput::Device| d.has_capability(C::Pointer) && d.config_tap_finger_count() == 0;
@@ -1319,12 +1371,42 @@ impl State {
             let _ = d.config_accel_set_speed(speed);
             let _ = d.config_scroll_set_natural_scroll_enabled(natural);
             let _ = d.config_left_handed_set(own.left_handed.unwrap_or(m.left_handed));
+            if !pad {
+                let _ = d.config_rotation_set_angle(m.rotation);
+                // The stick of a notebook comes with this method, and keeps it while the user doesn't choose another.
+                let button = match m.scroll_button {
+                    ScrollButton::None => None,
+                    ScrollButton::Middle => Some(0x112),
+                    ScrollButton::Right => Some(0x111),
+                    ScrollButton::Back => Some(0x113),
+                    ScrollButton::Forward => Some(0x114),
+                };
+                match button {
+                    Some(b) => {
+                        let _ = d.config_scroll_set_method(Scroll::OnButtonDown);
+                        let _ = d.config_scroll_set_button(b);
+                    }
+                    None => {
+                        if let Some(usual) = d.config_scroll_default_method() {
+                            let _ = d.config_scroll_set_method(usual);
+                        }
+                        let _ = d.config_scroll_set_button(d.config_scroll_default_button());
+                    }
+                }
+                let lock = if m.scroll_button_lock { ScrollButtonLockState::Enabled } else { ScrollButtonLockState::Disabled };
+                let _ = d.config_scroll_set_button_lock(lock);
+            }
         }
         let mut on = own.enabled.unwrap_or(true);
         if pad {
             let t = &self.set.touchpad;
             let _ = d.config_tap_set_enabled(own.tap_to_click.unwrap_or(t.tap_to_click));
             let _ = d.config_tap_set_drag_enabled(t.tap_and_drag);
+            let _ = d.config_tap_set_drag_lock_enabled(if t.drag_lock { DragLockState::EnabledTimeout } else { DragLockState::Disabled });
+            let _ = d.config_tap_set_button_map(match t.tap_buttons {
+                TapButtons::RightThenMiddle => TapButtonMap::LeftRightMiddle,
+                TapButtons::MiddleThenRight => TapButtonMap::LeftMiddleRight,
+            });
             let _ = d.config_dwt_set_enabled(t.off_while_typing);
             let _ = d.config_click_set_method(match t.click {
                 ClickMethod::Fingers => Click::Clickfinger,

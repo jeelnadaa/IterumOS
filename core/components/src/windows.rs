@@ -18,6 +18,9 @@ pub struct Windows {
     /// How round window corners are.
     #[setting(default = 8u32, range = 0..=64, unit = "px")]
     pub corner_radius: u32,
+    /// The shape of the corners. 2 is a part of a circle, 4 flows into the sides as on a phone.
+    #[setting(default = 2.0, range = 1.0..=10.0, step = 0.5, advanced)]
+    pub corner_shape: f64,
     /// Thickness of the border.
     #[setting(default = 1u32, range = 0..=20, unit = "px")]
     pub border_width: u32,
@@ -69,12 +72,24 @@ pub struct Windows {
     /// Moves the shadow down.
     #[setting(default = 6, range = -100..=100, unit = "px", advanced, title = "Shadow down")]
     pub shadow_y: i32,
+    /// How large the shadow is compared to the window. Below 1 it only looks out at the side it is moved to.
+    #[setting(default = 1.0, range = 0.0..=1.5, step = 0.05, advanced, title = "Shadow scale")]
+    pub shadow_scale: f64,
+    /// How quickly the shadow fades. 1 is as usual, more keeps it close to the window.
+    #[setting(default = 1.0, range = 0.3..=5.0, step = 0.1, advanced, title = "Shadow falloff")]
+    pub shadow_falloff: f64,
+    /// A shadow with a hard edge, as in a drawing.
+    #[setting(default = false, advanced, title = "Hard shadow")]
+    pub shadow_hard: bool,
     /// Lights up the edge of the current window.
     #[setting(default = false, advanced)]
     pub glow: bool,
     /// Colour of that light.
     #[setting(default = "#F2B01E66", kind = "Color", advanced, title = "Glow colour")]
     pub glow_color: String,
+    /// The light around the other windows. Nothing, unless a colour is chosen.
+    #[setting(default = "#00000000", kind = "Color", advanced, title = "Glow colour, other windows")]
+    pub glow_color_inactive: String,
     /// Blurs what is behind see-through windows and panels.
     #[setting(default = true)]
     pub blur: bool,
@@ -93,6 +108,12 @@ pub struct Windows {
     /// Whether windows need a click to get the focus.
     #[setting(default = FocusMouse::Click, title = "Focus follows")]
     pub focus: FocusMouse,
+    /// How far the pointer has to move before the focus goes along. Keeps it where it is when the mouse only trembles.
+    #[setting(default = 0u32, range = 0..=200, unit = "px", advanced)]
+    pub focus_distance: u32,
+    /// A click that brings a window to the front also counts inside it. Otherwise it only brings it to the front.
+    #[setting(default = true, advanced)]
+    pub click_counts: bool,
     /// Brings a window to the front when it gets the focus.
     #[setting(default = true, advanced)]
     pub raise_on_focus: bool,
@@ -105,12 +126,33 @@ pub struct Windows {
     /// How close to the border counts.
     #[setting(default = 8u32, range = 1..=50, unit = "px", advanced)]
     pub resize_area: u32,
-    /// Lets fullscreen games show frames at once. Less delay, but the picture can tear.
-    #[setting(default = false, advanced)]
-    pub allow_tearing: bool,
     /// Hides a terminal while a program started from it is open.
     #[setting(default = false, advanced)]
     pub swallow_terminals: bool,
+}
+
+/// How glass is drawn. Each option can be different for one program.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "Windows")]
+pub struct Glass {
+    /// How much the edge of a pane bends what is behind it, like a thick piece of glass.
+    #[setting(default = 0.0, range = 0.0..=1.0, step = 0.05)]
+    pub refraction: f64,
+    /// Parts the colours where the glass bends, as a prism does.
+    #[setting(default = 0.0, range = 0.0..=1.0, step = 0.05)]
+    pub fringes: f64,
+    /// Light on the edge of a pane, from above.
+    #[setting(default = 0.0, range = 0.0..=1.0, step = 0.05)]
+    pub edge_light: f64,
+    /// A colour in the glass. The last two digits say how much of it.
+    #[setting(default = "#00000000", kind = "Color")]
+    pub tint: String,
+    /// How bright what shines through is. 1 is as it is.
+    #[setting(default = 1.0, range = 0.2..=2.0, step = 0.05)]
+    pub brightness: f64,
+    /// Difference between light and dark behind the glass. 1 is as it is.
+    #[setting(default = 1.0, range = 0.0..=2.0, step = 0.05)]
+    pub contrast: f64,
 }
 
 #[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]

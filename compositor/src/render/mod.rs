@@ -28,7 +28,7 @@ use smithay::utils::{Buffer, Logical, Physical, Point, Rectangle, Scale, Size, T
 use smithay::wayland::shell::wlr_layer::Layer;
 use tracing::warn;
 
-use elements::{Clipped, Picture, Programs, Shape, ShapeKind};
+use elements::{Clipped, Corner, Pane, Picture, Programs, Shape, ShapeKind};
 pub use elements::{Elem, Part as WinElem};
 pub use text::{local_hour, local_minute};
 
@@ -85,6 +85,9 @@ impl Drawing {
             self.looks.clear();
             self.glass.clear();
         }
+        if old.windows != new.windows || old.glass_look != new.glass_look {
+            self.glass.clear();
+        }
         if old.pointer != new.pointer {
             self.cursors.clear();
         }
@@ -93,6 +96,7 @@ impl Drawing {
             || old.windows.blur != new.windows.blur
             || old.windows.blur_passes != new.windows.blur_passes
             || old.windows.blur_size != new.windows.blur_size
+            || (old.windows.blur_noise, old.windows.blur_saturation) != (new.windows.blur_noise, new.windows.blur_saturation)
         {
             self.wallpaper.clear();
         }
@@ -232,7 +236,10 @@ impl State {
             && let Some(p) = self.drawing.programs.as_ref().map(|p| p.soft.clone())
         {
             let mut glass = std::mem::take(&mut self.drawing.glass);
-            glass.fill(renderer, &p, &out, color(&self.set.wallpaper.color).into(), self.set.dark);
+            let w = &self.set.windows;
+            let how =
+                glass::How { size: w.blur_size as f32, passes: w.blur_passes, saturation: w.blur_saturation as f32, dark: self.set.dark };
+            glass.fill(renderer, &p, &out, color(&self.set.wallpaper.color).into(), how);
             self.drawing.glass = glass;
         }
         if self.zoom > 1.0 {
@@ -376,7 +383,8 @@ impl State {
                 self.draw_light(key, view, area, radius, alpha, out);
             }
             if ours && !attached && !flat && self.shadows() {
-                self.shadow(key, view, area, radius, color(&self.set.windows.shadow_color), alpha, None, out);
+                let corner = (radius, self.set.windows.corner_shape as f32);
+                self.shadow(key, view, area, corner, color(&self.set.windows.shadow_color), alpha, None, out);
             }
             if rule.blur.unwrap_or(ours && self.set.windows.blur && self.set.theme.opacity < 1.0) {
                 self.backdrop(renderer, key, view, area, whole, [radius; 4], alpha, out);
@@ -447,13 +455,21 @@ impl State {
         alpha: f32,
         out: &mut Vec<Elem>,
     ) {
-        let Some(p) = self.drawing.programs.as_ref().map(|p| p.clip.clone()) else { return };
+        let Some(p) = self.drawing.programs.as_ref().map(|p| p.pane.clone()) else { return };
+        let app = self.win(key).map(|w| w.app.clone());
+        let (g, w) = app.map_or((&self.set.glass_look, &self.set.windows), |a| (self.set.glass_of(&a), self.set.windows_of(&a)));
+        let pane = Pane {
+            glass: [g.refraction as f32, g.fringes as f32, g.edge_light as f32, w.blur_noise as f32],
+            tint: parse_color(&g.tint).unwrap_or([0.0; 4]),
+            tone: [g.brightness as f32, g.contrast as f32],
+            power: self.win(key).map_or(w.corner_shape as f32, |w| w.style.shape),
+        };
         let Some(texture) = self.drawing.wallpaper.blurred(renderer, &self.set.wallpaper) else { return };
         let r = radius.map(|r| view.length(r));
         let s = self.drawing.shapes.entry((key, ShapeKind::Backdrop)).or_default();
         s.used = self.drawing.frame;
         let id = s.id();
-        let mut picture = Picture::backdrop(id.clone(), texture, p, view.px(area), view.px(screen), r, alpha);
+        let mut picture = Picture::backdrop(id.clone(), texture, p, view.px(area), view.px(screen), r, alpha).with_pane(pane);
         if self.live_glass() {
             picture = picture.with_live(self.drawing.glass.slot(key, &id));
         }
@@ -466,7 +482,7 @@ impl State {
         key: u64,
         view: View,
         window: Rect,
-        radius: i32,
+        (radius, power): (i32, f32),
         c: [f32; 4],
         alpha: f32,
         glow: Option<[f32; 4]>,
@@ -477,20 +493,24 @@ impl State {
         let reach = set.shadow_size as i32;
         for (kind, c, (dx, dy)) in [(ShapeKind::Glow, glow, (0, 0)), (ShapeKind::Shadow, Some(c), (set.shadow_x, set.shadow_y))] {
             let Some(c) = c.filter(|c| c[3] > 0.0) else { continue };
-            let pad = reach + dx.abs().max(dy.abs());
+            let wider = f64::from(window.size.w.max(window.size.h)) * (set.shadow_scale - 1.0).max(0.0) / 2.0;
+            let pad = reach + dx.abs().max(dy.abs()) + wider.ceil() as i32;
             let full = rect(window.loc.x - pad, window.loc.y - pad, window.size.w + 2 * pad, window.size.h + 2 * pad);
             let (px, w) = (view.px(full), view.px(window));
             let hole = Rectangle::<i32, Physical>::new(w.loc - px.loc, w.size);
-            let shape =
-                Rectangle::<i32, Physical>::new(hole.loc + Point::from((view.length(dx) as i32, view.length(dy) as i32)), hole.size);
+            let at = hole.loc + Point::from((view.length(dx) as i32, view.length(dy) as i32));
+            // Larger or smaller around its own middle. The light around a window always goes all around.
+            let k = if kind == ShapeKind::Shadow { set.shadow_scale } else { 1.0 };
+            let size: Size<i32, Physical> = hole.size.to_f64().upscale(k).to_i32_round();
+            let shape = Rectangle::<i32, Physical>::new(at + Point::from(((hole.size.w - size.w) / 2, (hole.size.h - size.h) / 2)), size);
             let s = self.drawing.shapes.entry((key, kind)).or_default();
             s.used = self.drawing.frame;
             out.push(Elem::Plain(WinElem::Shape(s.shadow(
                 &p.shadow,
                 px,
                 c,
-                view.length(reach).max(1.0),
-                view.length(radius),
+                (view.length(reach).max(1.0), set.shadow_falloff as f32, set.shadow_hard && kind == ShapeKind::Shadow),
+                Corner { radius: view.length(radius), power },
                 shape,
                 hole,
                 alpha,
@@ -702,8 +722,10 @@ impl State {
         let has_frame = !own_title || style.border > 0;
         let (o, c) = (view.px(outer), view.px(content));
 
-        if style.dim > 0.0 {
-            self.solid(id, ShapeKind::Dim, view, outer, [0.0, 0.0, 0.0, (style.dim * alpha) as f32], out);
+        let asks = self.windows.iter().any(|w| w.parent == Some(id) && w.mapped && !w.minimized);
+        let dim = if asks { style.dim.max(self.set.windows.dim_behind_dialog) } else { style.dim };
+        if dim > 0.0 {
+            self.solid(id, ShapeKind::Dim, view, outer, [0.0, 0.0, 0.0, (dim * alpha) as f32], out);
         }
         self.draw_title(renderer, id, view, a, out);
 
@@ -718,7 +740,7 @@ impl State {
             out.push(Elem::Plain(match &clip {
                 Some(p) => {
                     let r = [top, top, inner, inner].map(|r| view.length(r));
-                    WinElem::Clipped(Clipped::new(e, p.clone(), c, r))
+                    WinElem::Clipped(Clipped::new(e, p.clone(), c, r, style.shape))
                 }
                 None => WinElem::Surface(e),
             }));
@@ -731,7 +753,7 @@ impl State {
                 let e = s.frame(
                     &p.frame,
                     o,
-                    view.length(style.radius),
+                    Corner { radius: view.length(style.radius), power: style.shape },
                     view.length(style.border),
                     view.length(head),
                     title_color,
@@ -752,7 +774,16 @@ impl State {
                 let s = self.drawing.shapes.entry((id, ShapeKind::Ground)).or_default();
                 s.used = self.drawing.frame;
                 let none = iterum_schema::Gradient::solid("#00000000");
-                let e = s.frame(&p.frame, o, view.length(style.radius), 0.0, o.size.h as f32, c, &none, alpha as f32);
+                let e = s.frame(
+                    &p.frame,
+                    o,
+                    Corner { radius: view.length(style.radius), power: style.shape },
+                    0.0,
+                    o.size.h as f32,
+                    c,
+                    &none,
+                    alpha as f32,
+                );
                 out.push(Elem::Plain(WinElem::Shape(e)));
             }
         }
@@ -760,7 +791,7 @@ impl State {
             self.backdrop(renderer, id, view, outer, screen, [style.radius; 4], alpha as f32, out);
         }
         if let Some(c) = style.shadow.map(premultiplied).filter(|_| has_frame && self.shadows()) {
-            self.shadow(id, view, outer, style.radius, c, alpha as f32, style.glow.map(premultiplied), out);
+            self.shadow(id, view, outer, (style.radius, style.shape), c, alpha as f32, style.glow.map(premultiplied), out);
         }
         if let Some(d) = rule_dim {
             self.solid(id, ShapeKind::Around, view, screen, [0.0, 0.0, 0.0, (d * alpha) as f32], out);
@@ -910,13 +941,14 @@ impl State {
         let area = zone.place(self.usable(screen), 8);
         let accent = parse_color(&self.set.theme.accent).unwrap_or([1.0; 4]);
         let radius = self.set.windows.corner_radius as i32;
+        let corner = Corner { radius: view.length(radius), power: self.set.windows.corner_shape as f32 };
         let Some(p) = &self.drawing.programs else { return };
         let s = self.drawing.shapes.entry((u64::MAX, ShapeKind::Frame)).or_default();
         s.used = self.drawing.frame;
         let fill = premultiplied([accent[0], accent[1], accent[2], 0.18]);
         let line = iterum_schema::Gradient::solid(&self.set.theme.accent);
         let px = view.px(area);
-        let e = s.frame(&p.frame, px, view.length(radius), view.length(2), px.size.h as f32, fill, &line, 1.0);
+        let e = s.frame(&p.frame, px, corner, view.length(2), px.size.h as f32, fill, &line, 1.0);
         out.push(Elem::Plain(WinElem::Shape(e)));
     }
 

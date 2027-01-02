@@ -77,10 +77,10 @@ debug:suppress_errors - For developers of Hyprland
 debug:vfr - Only what changes is drawn, always
 
 decoration:active_opacity = windows.opacity-active
-decoration:blur:acrylic:aberration ! Glass has no colour fringes
-decoration:blur:acrylic:bulb ! The light on the edge of glass is part of the design
+decoration:blur:acrylic:aberration = glass.fringes
+decoration:blur:acrylic:bulb = glass.edge-light
 decoration:blur:acrylic:clarity ~ theme.opacity
-decoration:blur:acrylic:refraction ! How much glass bends is part of the design
+decoration:blur:acrylic:refraction = glass.refraction
 decoration:blur:acrylic:tint - The tint comes from the design and the wallpaper
 decoration:blur:aurora:color1 ! No such effect
 decoration:blur:aurora:color2 ! No such effect
@@ -97,7 +97,7 @@ decoration:blur:fluid_jar:mass ! No such effect
 decoration:blur:fluid_jar:precision ! No such effect
 decoration:blur:fluid_jar:speed ! No such effect
 decoration:blur:fluid_jar:turbulence ! No such effect
-decoration:blur:glass:refraction ! How much glass bends is part of the design
+decoration:blur:glass:refraction = glass.refraction
 decoration:blur:glass:roughness ~ windows.blur-size
 decoration:blur:glass:size ! Part of the design
 decoration:blur:haze:intensity ! No such effect
@@ -135,15 +135,15 @@ decoration:dim_special = tiling.hidden-desktop-dim
 decoration:dim_strength ~ windows.dim-inactive is the strength
 decoration:fullscreen_opacity = windows.opacity-fullscreen
 decoration:glow:color = windows.glow-color
-decoration:glow:color_inactive ! Only the current window glows
+decoration:glow:color_inactive = windows.glow-color-inactive
 decoration:glow:enabled ~ windows.glow above 0
 decoration:glow:range = windows.glow
-decoration:glow:render_power ! Fixed
+decoration:glow:render_power ~ windows.shadow-falloff
 decoration:inactive_opacity = windows.opacity-inactive
 decoration:motion_blur:enabled ! No such effect
 decoration:motion_blur:samples ! No such effect
 decoration:rounding = windows.corner-radius
-decoration:rounding_power ! Corners are parts of a circle
+decoration:rounding_power = windows.corner-shape
 decoration:screen_shader ! Own shaders aren't possible: they could show something wrong on the lock screen
 decoration:shadow:color = windows.shadow-color
 decoration:shadow:color_inactive = windows.shadow-color-inactive
@@ -151,9 +151,9 @@ decoration:shadow:enabled = windows.shadow
 decoration:shadow:ignore_window - Nothing of the shadow is drawn below the window
 decoration:shadow:offset ~ windows.shadow-x and windows.shadow-y
 decoration:shadow:range = windows.shadow-size
-decoration:shadow:render_power ! Fixed
-decoration:shadow:scale ! Always as large as the window
-decoration:shadow:sharp ! Always soft
+decoration:shadow:render_power ~ windows.shadow-falloff
+decoration:shadow:scale = windows.shadow-scale
+decoration:shadow:sharp = windows.shadow-hard
 decoration:wobble:damping ! No such effect
 decoration:wobble:enabled ! No such effect
 decoration:wobble:intensity ! No such effect
@@ -182,7 +182,7 @@ ecosystem:no_update_news - There are none
 
 experimental:wp_cm_1_2 - For developers of Hyprland
 
-general:allow_tearing = windows.allow-tearing
+general:allow_tearing ! Every picture is shown whole. Our drawing library can't do it the other way yet
 general:border_size = windows.border-width
 general:col.active_border = windows.border-active
 general:col.inactive_border = windows.border-inactive
@@ -275,7 +275,7 @@ input:float_switch_override_focus - Decided by itself
 input:focus_on_close - The window used before gets the focus
 input:follow_mouse = windows.focus  0:click 1:hover 2:click 3:click
 input:follow_mouse_shrink ! No
-input:follow_mouse_threshold ! No
+input:follow_mouse_threshold = windows.focus-distance
 input:force_no_accel = mouse.acceleration  true:flat false:adaptive
 input:kb_file ~ keyboard.layout, with a layout of your own in ~/.config/xkb
 input:kb_layout = keyboard.layout
@@ -291,15 +291,15 @@ input:off_window_axis_events - Scrolling goes to the window below the pointer
 input:repeat_delay = keyboard.repeat-delay
 input:repeat_rate = keyboard.repeat-rate
 input:resolve_binds_by_sym - Shortcuts work by the letter on the key
-input:rotation ! A turned mouse
-input:scroll_button ! Scrolling while a button is held
-input:scroll_button_lock ! Scrolling while a button is held
+input:rotation = mouse.rotation
+input:scroll_button ~ mouse.scroll-button, by its name
+input:scroll_button_lock = mouse.scroll-button-lock
 input:scroll_factor = mouse.scroll-speed
 input:scroll_method ~ touchpad.scroll
 input:scroll_points ! An own curve for scrolling
 input:sensitivity = mouse.speed
 input:special_fallthrough - A hidden desktop has the focus while it is there
-input:swallow_focus_click ! The click that gives the focus always counts
+input:swallow_focus_click = windows.click-counts  true:false false:true
 input:tablet:absolute_region_position ~ device screen-area, in percent
 input:tablet:active_area_position ~ device tablet-area, in percent
 input:tablet:active_area_size ~ device tablet-area, in percent
@@ -320,15 +320,15 @@ input:touchdevice:transform - It turns with the screen
 input:touchpad:clickfinger_behavior = touchpad.click  true:fingers false:corners
 input:touchpad:disable_while_typing = touchpad.off-while-typing
 input:touchpad:drag_3fg ~ gesture
-input:touchpad:drag_lock ! No
-input:touchpad:flip_x ! No
-input:touchpad:flip_y ! No
+input:touchpad:drag_lock ~ touchpad.drag-lock #true
+input:touchpad:flip_x = touchpad.flip-x
+input:touchpad:flip_y = touchpad.flip-y
 input:touchpad:middle_button_emulation - Both buttons, or three fingers
 input:touchpad:natural_scroll = touchpad.natural-scroll
 input:touchpad:scroll_factor = touchpad.scroll-speed
 input:touchpad:tap-and-drag = touchpad.tap-and-drag
 input:touchpad:tap-to-click = touchpad.tap-to-click
-input:touchpad:tap_button_map ! One, two and three fingers: left, right, middle
+input:touchpad:tap_button_map = touchpad.tap-buttons  lrm:right-then-middle lmr:middle-then-right
 input:virtualkeyboard:release_pressed_on_close - Always
 input:virtualkeyboard:share_states - Decided by itself
 

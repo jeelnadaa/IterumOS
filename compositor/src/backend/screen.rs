@@ -79,6 +79,8 @@ struct Out {
     name: String,
     output: Output,
     surface: Surface,
+    /// The screen waits for programs instead of the other way round.
+    follows: bool,
     modes: Vec<smithay::reexports::drm::control::Mode>,
     copy: Option<Copy>,
 }
@@ -313,7 +315,7 @@ impl Card {
             &mut self.renderer,
             &only_background(state, crtc),
         )?;
-        self.outputs.insert(crtc, Out { name, output: output.clone(), surface, modes, copy: None });
+        self.outputs.insert(crtc, Out { name, output: output.clone(), surface, follows: false, modes, copy: None });
         Ok(output)
     }
 }
@@ -418,8 +420,16 @@ impl Cards {
         if state.waits_for_first_picture() {
             return (Drawn::Same, None);
         }
+        let follow = state.follows_programs(name);
         let toned = state.toned(&mut card.renderer, name, &elements, back);
         let Some(out) = card.outputs.get_mut(&crtc) else { return (Drawn::Failed, None) };
+        if out.follows != follow {
+            out.follows = follow;
+            // A screen that can't do it says so once, and goes on as before.
+            if let Err(e) = out.surface.with_compositor(|c| c.use_vrr(follow)) {
+                info!("{name} can't follow the speed of programs: {e}");
+            }
+        }
         let result = match toned {
             Some((e, states)) => out.surface.render_frame(&mut card.renderer, &e, back, FrameFlags::DEFAULT).map(|r| {
                 wait_until_drawn(&r);

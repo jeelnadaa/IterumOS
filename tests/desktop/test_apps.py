@@ -25,6 +25,7 @@ from phone import Phone  # noqa: E402
 from printer import PrintService  # noqa: E402
 from radio import Radio  # noqa: E402
 from test_shell import Shell, SoundServer  # noqa: E402
+from viewer import Viewer  # noqa: E402
 
 OUT = Path("out")
 
@@ -1175,6 +1176,90 @@ def bluetooth(check):
         check(wait(lambda: ["hci0", "StopDiscovery", []] in radio.asked()[-8:], 5), "on another page the looking ends, because it costs battery", radio.asked()[-8:])
 
 
+def sharing(check):
+    """SPEC 2.9: another PC sees and uses this one. Samba itself is in tests/system/test_share.py."""
+    folder = Path(tempfile.mkdtemp(prefix="iterum-sharing-"))
+    asked = folder / "asked"
+    asked.touch()
+    (folder / "pkexec").write_text(f"#!/bin/sh\necho \"$*\" >> {asked}\n[ -t 0 ] || cat >> {asked}\n")
+    (folder / "pkexec").chmod(0o755)
+    (folder / "root/etc/iterum").mkdir(parents=True)
+    (folder / "root/etc/iterum/shares.json").write_text(json.dumps({"folders": [{"name": "Pictures", "folder": "/home/ada/Pictures", "write": False, "who": "ada"}]}))
+    with Shell(env={"PATH": f"{folder}:{BIN}:{os.environ['PATH']}", "ITERUM_ROOT": str(folder / "root"), "USER": "ada"}) as d:
+        ctl = lambda *a, say=None: subprocess.run([BIN / "iterumctl", *a], env=d.env, input=say, capture_output=True, text=True, timeout=30)  # noqa: E731
+        signs = lambda: [n for n in d.eyes.names("button") if n.startswith("Somebody sees this PC")]  # noqa: E731
+        listens = lambda: subprocess.run(["ss", "-Hltn", "sport = :5900"], capture_output=True, text=True).stdout.strip()  # noqa: E731
+        check(not listens(), "nobody listens before it is switched on", listens())
+        ctl("set", "remote.address", "127.0.0.1")
+        ctl("set", "remote.enabled", "true")
+        check(wait(lambda: [n for n in d.eyes.names("label") if "Set a password first" in n], 5) and not listens(), "without a password it doesn't start, and says so", d.eyes.names("label"))
+        check(ctl("remote", "password", say="short\n").returncode != 0, "a short password is refused")
+        r = ctl("remote", "password", say="from over there\n")
+        secret = d.home / ".local/state/iterum/remote"
+        check(r.returncode == 0 and secret.stat().st_mode & 0o77 == 0 and all(f.stat().st_mode & 0o77 == 0 for f in secret.iterdir() if f.name != "tls.pem"), "it is kept where only the user can read it", r.stderr)
+        ctl("set", "remote.enabled", "false")
+        time.sleep(0.5)
+        ctl("set", "remote.enabled", "true")
+        check(wait(listens, 12), "with one it listens")
+        try:
+            Viewer(5900, "ada", "wrong password")
+            check(False, "a wrong password doesn't get in")
+        except (PermissionError, ConnectionError):
+            check(True, "a wrong password doesn't get in")
+        v = Viewer(5900, "ada", "from over there")
+        check(not v.open and (v.width, v.height) == (1280, 800), "the right one does, with encryption", (v.open, v.width, v.height))
+        check(wait(signs, 5), "the bar shows that somebody is there", d.eyes.names("button"))
+        im = v.picture()
+        here = d.picture().convert("RGB")
+        im.save(OUT / "remote.png")
+        differs = sum(abs(a - b) for p, q in zip(im.resize((64, 40)).get_flattened_data(), here.resize((64, 40)).get_flattened_data()) for a, b in zip(p, q)) / (64 * 40 * 3)
+        check(differs < 12, "the other PC sees this screen", differs)
+        written = d.home / "written"
+        t = d.open("foot", "--app-id=foot", "sh", "-c", f"cat > {written}")
+        other = d.open("foot", "--app-id=other", "sleep", "60")
+        # Side by side, or the click would be on the one in front.
+        d.do("move", window=t["id"], to="20,40")
+        d.do("move", window=other["id"], to="640,40")
+        d.do("focus", window=other["id"])
+        d.settle()
+        w = d.window(t["id"])
+        v.click(w["x"] + 30, w["y"] + w["height"] - 20)
+        check(wait(lambda: d.focused() == t["id"], 4), "a click from there counts here", (d.focused(), t["id"]))
+        for c in "Hi there":
+            v.key(ord(c))
+        v.key(0xFF0D)
+        check(wait(lambda: written.read_text() == "Hi there\n", 5), "and so does what is typed", repr(written.read_text()))
+        time.sleep(0.3)
+        d.picture(OUT / "remote-sign.png")
+        d.eyes.press("button", signs()[0])
+        check(wait(lambda: not listens() and not signs(), 6), "a click on the sign ends it", (listens(), signs()))
+        v.close()
+        ctl("set", "remote.only-look", "true")
+        ctl("set", "remote.enabled", "true")
+        wait(listens, 12)
+        time.sleep(0.5)
+        v = Viewer(5900, "ada", "from over there")
+        for c in "no":
+            v.key(ord(c))
+        v.key(0xFF0D)
+        v.picture()
+        time.sleep(0.5)
+        check(written.read_text() == "Hi there\n", "who may only look can't type", repr(written.read_text()))
+        v.close()
+        ctl("set", "remote.enabled", "false")
+
+        d.open(str(BIN / "iterum-settings"), "sharing")
+        e = Eyes(d, "iterum-settings")
+        check(wait(lambda: e.all("button", "Don't share any more: Pictures"), 8), "Settings lists the folders", e.names("button"))
+        d.picture(OUT / "sharing.png")
+        e.press("button", "Don't share any more: Pictures")
+        check(wait(lambda: "/usr/bin/iter share remove Pictures" in asked.read_text(), 5), "and ends sharing one", asked.read_text())
+        time.sleep(0.5)
+        e.press("switch", "Share the printers")
+        check(wait(lambda: "/usr/bin/iter share printers on" in asked.read_text(), 5), "printers have a switch", asked.read_text())
+    shutil.rmtree(folder, ignore_errors=True)
+
+
 def storage(check):
     """SPEC 2.9: how disks are doing, and formatting. UDisks and lsblk are stand-ins that change nothing."""
     folder = Path(tempfile.mkdtemp(prefix="iterum-disks-"))
@@ -1626,4 +1711,4 @@ def file_manager(check):
 
 
 if __name__ == "__main__":
-    main([terminal, task_manager, network, proxy, devices, controllers, camera, windows_program, store, guide, standard, clock, boot, people, limits, screens_page, what_is_this, sound_page, moving_in, backup, power, drivers, printers, bluetooth, bluetooth_files, storage, gallery, shortcuts_page, shortcuts_own, file_manager])
+    main([terminal, task_manager, network, proxy, devices, controllers, camera, windows_program, store, guide, standard, clock, boot, people, limits, screens_page, what_is_this, sound_page, moving_in, backup, power, drivers, printers, bluetooth, bluetooth_files, sharing, storage, gallery, shortcuts_page, shortcuts_own, file_manager])

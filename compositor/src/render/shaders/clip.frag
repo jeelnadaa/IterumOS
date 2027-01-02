@@ -23,11 +23,15 @@ uniform vec2 shown;
 uniform vec4 clip;
 // Top left, top right, bottom right, bottom left.
 uniform vec4 radius;
+uniform float power;
 
 float distance_to(vec2 p, vec2 half_size, vec4 r) {
     float side = p.x < 0.0 ? (p.y < 0.0 ? r.x : r.w) : (p.y < 0.0 ? r.y : r.z);
     vec2 q = abs(p) - half_size + side;
-    return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - side;
+    vec2 o = max(q, 0.0);
+    // 2 is a part of a circle, more flows into the sides.
+    float far = power < 2.05 && power > 1.95 ? length(o) : pow(pow(o.x, power) + pow(o.y, power), 1.0 / power);
+    return min(max(q.x, q.y), 0.0) + far - side;
 }
 
 void main() {

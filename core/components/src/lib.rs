@@ -22,6 +22,7 @@ pub mod rules;
 pub mod screens;
 pub mod shell;
 pub mod tone;
+mod typing;
 mod windows;
 
 pub use access::*;
@@ -38,6 +39,7 @@ pub use parts::*;
 pub use rules::*;
 pub use shell::*;
 pub use tone::*;
+pub use typing::*;
 pub use windows::*;
 
 /// In the order Settings shows them.
@@ -63,6 +65,7 @@ pub fn all() -> Vec<&'static ComponentInfo> {
         LockScreen::info(),
         BootAnimation::info(),
         Windows::info(),
+        Glass::info(),
         TitleBar::info(),
         Snapping::info(),
         Desktops::info(),
@@ -81,10 +84,12 @@ pub fn all() -> Vec<&'static ComponentInfo> {
         Drives::info(),
         Bluetooth::info(),
         Proxy::info(),
+        Remote::info(),
         Backup::info(),
         Addons::info(),
         ScreenReader::info(),
         Keyboard::info(),
+        Typing::info(),
         Mouse::info(),
         Touchpad::info(),
         Devices::info(),

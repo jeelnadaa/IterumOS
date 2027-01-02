@@ -123,6 +123,9 @@ pub struct WindowRule {
     /// How round the corners are.
     #[setting(child, range = 0..=64, unit = "px")]
     pub corner_radius: Option<u32>,
+    /// The shape of the corners. 2 is a part of a circle, 4 flows into the sides.
+    #[setting(child, range = 1.0..=10.0)]
+    pub corner_shape: Option<f64>,
     /// Shows a title bar.
     #[setting(child)]
     pub title_bar: Option<bool>,
@@ -147,9 +150,6 @@ pub struct WindowRule {
     /// Keeps the screen on while it is visible.
     #[setting(child)]
     pub keep_awake: Option<bool>,
-    /// May show frames at once in fullscreen. Less delay, but the picture can tear.
-    #[setting(child)]
-    pub allow_tearing: Option<bool>,
     /// Keeps its shape when you resize it.
     #[setting(child)]
     pub keep_aspect: Option<bool>,
@@ -173,9 +173,6 @@ pub struct PanelRule {
     /// Blurs what is behind it.
     #[setting(child)]
     pub blur: Option<bool>,
-    /// Leaves out the blur where the panel is less solid than this.
-    #[setting(child, range = 0.0..=1.0)]
-    pub blur_from_opacity: Option<f64>,
     /// Moves when it opens and closes.
     #[setting(child)]
     pub animate: Option<bool>,

@@ -67,7 +67,7 @@ fn with_import(text: &str, on: bool) -> String {
 }
 
 /// Writes one of the files for Qt, unless the user has their own.
-fn write_mine(path: &Path, text: &str) -> std::io::Result<bool> {
+pub fn write_mine(path: &Path, text: &str) -> std::io::Result<bool> {
     let now = std::fs::read_to_string(path).unwrap_or_default();
     if !now.is_empty() && !now.starts_with(MINE) {
         return Ok(false);
@@ -110,9 +110,12 @@ fn tell(schema: &str, changes: &[(&str, glib::Variant)]) {
     }
 }
 
-/// Browsers and other programs with a window ask GNOME's settings for the way to the internet.
+/// Browsers and other programs with a window ask GNOME's settings for the way to the internet. Whether the middle button
+/// pastes stands there, too.
 fn proxy() {
     use iterum_components::{Proxy, ProxyHow};
+    let paste = shell().live.get::<iterum_components::Mouse>().middle_click_paste;
+    tell("org.gnome.desktop.interface", &[("gtk-enable-primary-paste", paste.to_variant())]);
     let p: Proxy = shell().live.get();
     let server = p.server();
     let mode = match p.how {

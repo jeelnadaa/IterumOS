@@ -76,7 +76,16 @@ impl State {
             let fade = (1.0 - t.share(now)) as f32;
             let radius = view.length(if flat { size / 5 } else { size / 2 });
             let none = iterum_schema::Gradient::solid("#00000000");
-            out.push(Elem::Plain(WinElem::Shape(s.frame(&p, view.px(place), radius, 0.0, view.length(size) + 1.0, color, &none, fade))));
+            out.push(Elem::Plain(WinElem::Shape(s.frame(
+                &p,
+                view.px(place),
+                super::elements::Corner { radius, power: 2.0 },
+                0.0,
+                view.length(size) + 1.0,
+                color,
+                &none,
+                fade,
+            ))));
         }
     }
 

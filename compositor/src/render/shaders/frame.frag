@@ -6,6 +6,7 @@ uniform vec2 size;
 uniform float alpha;
 
 uniform float radius;
+uniform float power;
 uniform float border;
 uniform float head;
 uniform vec4 head_color;
@@ -18,7 +19,10 @@ uniform float angle;
 
 float distance_to(vec2 p, vec2 half_size, float r) {
     vec2 q = abs(p) - half_size + r;
-    return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+    vec2 o = max(q, 0.0);
+    // 2 is a part of a circle, more flows into the sides.
+    float far = power < 2.05 && power > 1.95 ? length(o) : pow(pow(o.x, power) + pow(o.y, power), 1.0 / power);
+    return min(max(q.x, q.y), 0.0) + far - r;
 }
 
 vec4 gradient(vec2 p) {

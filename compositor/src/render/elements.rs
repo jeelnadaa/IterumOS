@@ -62,6 +62,7 @@ impl Elem {
 
 pub struct Programs {
     pub clip: GlesTexProgram,
+    pub pane: GlesTexProgram,
     pub frame: GlesPixelProgram,
     pub shadow: GlesPixelProgram,
     pub turn: GlesTexProgram,
@@ -77,12 +78,26 @@ impl Programs {
         Ok(Self {
             clip: r.compile_custom_texture_shader(
                 include_str!("shaders/clip.frag"),
-                &[n("part", _4f), n("shown", _2f), n("clip", _4f), n("radius", _4f)],
+                &[n("part", _4f), n("shown", _2f), n("clip", _4f), n("radius", _4f), n("power", _1f)],
+            )?,
+            pane: r.compile_custom_texture_shader(
+                include_str!("shaders/pane.frag"),
+                &[
+                    n("part", _4f),
+                    n("shown", _2f),
+                    n("clip", _4f),
+                    n("radius", _4f),
+                    n("glass", _4f),
+                    n("tint", _4f),
+                    n("tone", _2f),
+                    n("power", _1f),
+                ],
             )?,
             frame: r.compile_custom_pixel_shader(
                 include_str!("shaders/frame.frag"),
                 &[
                     n("radius", _1f),
+                    n("power", _1f),
                     n("border", _1f),
                     n("head", _1f),
                     n("head_color", _4f),
@@ -95,7 +110,10 @@ impl Programs {
                 ],
             )?,
             light: r.compile_custom_pixel_shader(include_str!("shaders/light.frag"), &[n("at", _2f), n("reach", _1f), n("radius", _1f)])?,
-            soft: r.compile_custom_texture_shader(include_str!("shaders/soft.frag"), &[n("step_by", _2f), n("finish", _1f)])?,
+            soft: r.compile_custom_texture_shader(
+                include_str!("shaders/soft.frag"),
+                &[n("step_by", _2f), n("finish", _1f), n("saturation", _1f)],
+            )?,
             tone: r.compile_custom_texture_shader(
                 include_str!("shaders/tone.frag"),
                 &[n("red", _3f), n("green", _3f), n("blue", _3f), n("add", _1f)],
@@ -106,10 +124,30 @@ impl Programs {
             )?,
             shadow: r.compile_custom_pixel_shader(
                 include_str!("shaders/shadow.frag"),
-                &[n("color", _4f), n("blur", _1f), n("radius", _1f), n("shape", _4f), n("hole", _4f)],
+                &[
+                    n("color", _4f),
+                    n("blur", _1f),
+                    n("fall", _1f),
+                    n("hard", _1f),
+                    n("radius", _1f),
+                    n("power", _1f),
+                    n("shape", _4f),
+                    n("hole", _4f),
+                ],
             )?,
         })
     }
+}
+
+/// A corner: how large it is in pixels, and its shape. 2 is a part of a circle.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Corner {
+    pub radius: f32,
+    pub power: f32,
+}
+
+impl Corner {
+    pub const SQUARE: Self = Self { radius: 0.0, power: 2.0 };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -180,7 +218,7 @@ impl Shape {
         &mut self,
         p: &GlesPixelProgram,
         area: Px,
-        radius: f32,
+        corner: Corner,
         border: f32,
         head: f32,
         head_color: [f32; 4],
@@ -188,12 +226,13 @@ impl Shape {
         alpha: f32,
     ) -> ShapeElement {
         let c: Vec<[f32; 4]> = (0..4).map(|i| color(g.colors.get(i).or(g.colors.last()).map_or("#000000", String::as_str))).collect();
-        let radius = radius.min(area.size.w.min(area.size.h) as f32 / 2.0);
+        let radius = corner.radius.min(area.size.w.min(area.size.h) as f32 / 2.0);
         let (count, angle) = (g.colors.len() as f32, (g.angle as f32).to_radians());
-        let mut numbers = vec![radius, border, head, count, angle];
+        let mut numbers = vec![radius, corner.power, border, head, count, angle];
         numbers.extend(head_color.iter().chain(c.iter().flatten()));
         let values = vec![
             ("radius", radius.into()),
+            ("power", corner.power.into()),
             ("border", border.into()),
             ("head", head.into()),
             ("head_color", head_color.into()),
@@ -215,7 +254,7 @@ impl Shape {
 
     pub fn solid(&mut self, p: &GlesPixelProgram, area: Px, c: [f32; 4]) -> ShapeElement {
         // A frame that is all head.
-        self.frame(p, area, 0.0, 0.0, area.size.h as f32 + 1.0, c, &Gradient::solid("#00000000"), 1.0)
+        self.frame(p, area, Corner::SQUARE, 0.0, area.size.h as f32 + 1.0, c, &Gradient::solid("#00000000"), 1.0)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -224,18 +263,22 @@ impl Shape {
         p: &GlesPixelProgram,
         area: Px,
         c: [f32; 4],
-        blur: f32,
-        radius: f32,
+        (blur, fall, hard): (f32, f32, bool),
+        corner: Corner,
         shape: Px,
         hole: Px,
         alpha: f32,
     ) -> ShapeElement {
-        let mut numbers = vec![blur, radius];
+        let hard = if hard { 1.0f32 } else { 0.0 };
+        let mut numbers = vec![blur, fall, hard, corner.radius, corner.power];
         numbers.extend(c.iter().chain(&list(shape)).chain(&list(hole)));
         let values = vec![
             ("color", c.into()),
             ("blur", blur.into()),
-            ("radius", radius.into()),
+            ("fall", fall.into()),
+            ("hard", hard.into()),
+            ("radius", corner.radius.into()),
+            ("power", corner.power.into()),
             ("shape", list(shape).into()),
             ("hole", list(hole).into()),
         ];
@@ -310,11 +353,12 @@ pub struct Clipped {
     program: GlesTexProgram,
     clip: Px,
     radius: [f32; 4],
+    power: f32,
 }
 
 impl Clipped {
-    pub fn new(inner: WaylandSurfaceRenderElement<GlesRenderer>, program: GlesTexProgram, clip: Px, radius: [f32; 4]) -> Self {
-        Self { inner, program, clip, radius }
+    pub fn new(inner: WaylandSurfaceRenderElement<GlesRenderer>, program: GlesTexProgram, clip: Px, radius: [f32; 4], power: f32) -> Self {
+        Self { inner, program, clip, radius, power }
     }
 
     fn corners(&self, at: Point<i32, Physical>) -> Vec<Px> {
@@ -378,7 +422,8 @@ impl RenderElement<GlesRenderer> for Clipped {
             return self.inner.draw(frame, src, dst, damage, opaque, cache);
         }
         let shown = self.inner.geometry(1.0.into());
-        let uniforms = clip_uniforms(self.inner.src(), (size.w, size.h), shown, self.clip, self.radius);
+        let mut uniforms = clip_uniforms(self.inner.src(), (size.w, size.h), shown, self.clip, self.radius);
+        uniforms.push(Uniform::new("power", self.power));
         frame.override_default_tex_program(self.program.clone(), uniforms);
         let result = self.inner.draw(frame, src, dst, damage, opaque, cache);
         frame.clear_tex_program_override();
@@ -392,6 +437,27 @@ impl RenderElement<GlesRenderer> for Clipped {
     }
 }
 
+/// How a pane of glass is drawn, in the numbers of `pane.frag`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Pane {
+    pub glass: [f32; 4],
+    pub tint: [f32; 4],
+    pub tone: [f32; 2],
+    pub power: f32,
+}
+
+impl Pane {
+    /// A number that changes when anything of it does, so that it is drawn again.
+    fn mark(&self) -> usize {
+        self.glass
+            .iter()
+            .chain(&self.tint)
+            .chain(&self.tone)
+            .chain([&self.power])
+            .fold(7usize, |h, v| h.wrapping_mul(31).wrapping_add(v.to_bits() as usize))
+    }
+}
+
 /// A picture of our own: blurred wallpaper or a window that is closing.
 #[derive(Debug)]
 pub struct Picture {
@@ -402,6 +468,7 @@ pub struct Picture {
     area: Px,
     alpha: f32,
     clip: Option<(GlesTexProgram, [f32; 4])>,
+    pane: Option<Pane>,
     /// What really lies behind, once it has been drawn. Until then the wallpaper is shown.
     live: Option<super::glass::Slot>,
 }
@@ -411,7 +478,7 @@ impl Picture {
         let s = texture.size().to_f64();
         // Its transparency changes each frame, so it's always drawn again.
         let commit = CommitCounter::from((alpha * 10000.0) as usize);
-        Self { id, commit, texture, src: Rectangle::from_size(s), area, alpha, clip: None, live: None }
+        Self { id, commit, texture, src: Rectangle::from_size(s), area, alpha, clip: None, pane: None, live: None }
     }
 
     /// Some rows of a picture, given as shares of its height.
@@ -440,11 +507,17 @@ impl Picture {
             (f64::from(area.size.w) * kx, f64::from(area.size.h) * ky).into(),
         );
         let commit = CommitCounter::from((alpha * 10000.0) as usize + radius[0] as usize);
-        Self { id, commit, texture, src, area, alpha, clip: Some((program, radius)), live: None }
+        Self { id, commit, texture, src, area, alpha, clip: Some((program, radius)), pane: None, live: None }
     }
 }
 
 impl Picture {
+    pub fn with_pane(mut self, p: Pane) -> Self {
+        self.commit = CommitCounter::from(p.mark() ^ (self.alpha * 10_000.0) as usize);
+        self.pane = Some(p);
+        self
+    }
+
     pub fn with_live(mut self, slot: super::glass::Slot) -> Self {
         self.live = Some(slot);
         self
@@ -462,7 +535,10 @@ impl Element for Picture {
     }
     fn current_commit(&self) -> CommitCounter {
         match &self.live {
-            Some(s) => CommitCounter::from(s.borrow().count * 20_011 + (self.alpha * 10_000.0) as usize + 1),
+            Some(s) => {
+                let pane = self.pane.as_ref().map_or(0, Pane::mark);
+                CommitCounter::from((s.borrow().count * 20_011 + (self.alpha * 10_000.0) as usize + 1) ^ pane)
+            }
             None => self.commit,
         }
     }
@@ -490,7 +566,16 @@ impl RenderElement<GlesRenderer> for Picture {
         let (texture, part) = self.now();
         if let Some((program, radius)) = &self.clip {
             let s = texture.size().to_f64();
-            frame.override_default_tex_program(program.clone(), clip_uniforms(part, (s.w, s.h), self.area, self.area, *radius));
+            let mut all = clip_uniforms(part, (s.w, s.h), self.area, self.area, *radius);
+            if let Some(p) = &self.pane {
+                all.extend([
+                    Uniform::new("glass", p.glass),
+                    Uniform::new("tint", p.tint),
+                    Uniform::new("tone", p.tone),
+                    Uniform::new("power", p.power),
+                ]);
+            }
+            frame.override_default_tex_program(program.clone(), all);
         }
         let result = frame.render_texture_from_to(&texture, src, dst, damage, opaque, Transform::Normal, self.alpha, None, &[]);
         if self.clip.is_some() {

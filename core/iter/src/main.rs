@@ -7,7 +7,9 @@ use iter::boot::{self, Started};
 use iter::catalog::{self, Section};
 use iter::packages::{self, Package, Source};
 use iter::system::{Done, Root, as_root, is_root};
-use iter::{camera, clean, custom, drivers, firewall, firmware, guest, language, limits, people, proxy, secure, snapshots, splash, update};
+use iter::{
+    camera, clean, custom, drivers, firewall, firmware, guest, language, limits, people, proxy, secure, share, snapshots, splash, update,
+};
 
 const HELP: &str = "\
 iter: programs and updates for IterumOS
@@ -46,6 +48,11 @@ The system
   camera [on|off]           lets no program at all use a camera, or allows it again
   firmware [update]         new firmware for the PC and its devices, where the maker takes part
   clean                     removes packages that are installed already, and unused parts of Flathub programs
+  share                     folders and printers that other PCs can use
+  share add FOLDER [NAME] [--write]
+                            with --write others may also change what is in it; also: remove NAME
+  share password            what others need to get in, with your login
+  share printers on|off     the printers of this PC
   secure-boot [on | off]    the PC starts only what is signed; without a word, whether it does
   boot-animation apply      the one from your settings; instead of apply: default, for the usual one
   language [list | NAME]    the language for everyone, such as de_AT
@@ -400,6 +407,49 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
         ["people", "remove", id, files @ ..] if is_root() && matches!(files, [] | ["--files"]) => {
             people::remove(&root, id, !files.is_empty())
         }
+        ["share"] => {
+            let s = share::now(&root);
+            if json {
+                return show(&s);
+            }
+            for f in &s.folders {
+                println!("{:<20} {}  {}{}", f.name, f.folder.display(), f.who, if f.write { ", others may change it" } else { "" });
+            }
+            println!("printers {}", if s.printers { "on" } else { "off" });
+            Ok(())
+        }
+        // For tests and for the curious: what Samba gets.
+        ["share", "config"] => {
+            print!("{}", share::config(&share::now(&Root::to_read())));
+            Ok(())
+        }
+        ["share", "add", folder, rest @ ..] => {
+            let write = rest.contains(&"--write");
+            let mine = rest.iter().find_map(|w| w.strip_prefix("--for="));
+            let path = std::fs::canonicalize(folder).map_err(|e| format!("{folder}: {e}"))?;
+            if !path.is_dir() {
+                return Err("Only folders can be shared.".into());
+            }
+            let name = rest
+                .iter()
+                .find(|w| !w.starts_with("--"))
+                .map_or_else(|| path.file_name().unwrap_or_default().to_string_lossy().into_owned(), ToString::to_string);
+            if !is_root() {
+                // Who it is, before it becomes root.
+                let who = format!("--for={}", std::env::var("USER").unwrap_or_default());
+                let path = path.to_string_lossy();
+                let mut all = vec!["share", "add", &path, &name, &who];
+                all.extend(write.then_some("--write"));
+                return again(&all, ask);
+            }
+            let sudo = std::env::var("SUDO_USER").ok();
+            let who = mine.map(String::from).or(sudo).ok_or("Say whose folder it is: --for=LOGIN")?;
+            share::add(&root, share::Share { name, folder: path, write, who })
+        }
+        ["share", "remove", name @ ..] if is_root() && !name.is_empty() => share::remove(&root, &name.join(" ")),
+        ["share", "printers", on @ ("on" | "off")] if is_root() => share::printers(&root, *on == "on"),
+        ["share", "password"] if !is_root() => again(&["share", "password", &std::env::var("USER").unwrap_or_default()], ask),
+        ["share", "password", id] if is_root() => share::set_password(&root, id, &new_password()?),
         ["language"] => {
             let now = language::now(&root);
             if json {
@@ -534,7 +584,7 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
             Ok(())
         }
         [
-            "update" | "language" | "proxy" | "people" | "firewall" | "clean" | "drivers" | "camera" | "firmware" | "secure-boot"
+            "update" | "language" | "share" | "proxy" | "people" | "firewall" | "clean" | "drivers" | "camera" | "firmware" | "secure-boot"
             | "channel" | "snapshot" | "rollback" | "forget" | "add-own" | "drop-own" | "hook",
             ..,
         ] if !is_root() => again(words, ask),

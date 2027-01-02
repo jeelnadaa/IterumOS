@@ -759,6 +759,22 @@ impl InputMethodHandler for State {
     }
 }
 
+impl smithay::wayland::virtual_pointer::VirtualPointerHandler for State {
+    fn process_virtual_pointer_event(
+        &mut self,
+        event: smithay::backend::input::InputEvent<smithay::wayland::virtual_pointer::VirtualPointerBackend>,
+    ) {
+        use smithay::backend::input::{AbsolutePositionEvent, Event, InputEvent};
+        if let InputEvent::PointerMotionAbsolute { event } = &event
+            && let Some(r) = event.device().output().and_then(|o| self.screen_of(&o)).map(|s| s.rect)
+        {
+            self.activity();
+            return self.point_at(event.position_transformed(r.size) + r.loc.to_f64(), event.time());
+        }
+        self.input_event(event);
+    }
+}
+
 impl VirtualKeyboardHandler for State {
     fn process_virtual_keyboard_event(&mut self, event: smithay::backend::input::InputEvent<VirtualKeyboardBackend>) {
         self.virtual_key(event);

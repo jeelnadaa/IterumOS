@@ -89,7 +89,22 @@ impl State {
                 Action::SwitchWindows | Action::SwitchApps | Action::SwitchAppWindows => self.switch(d.action, d.to != "previous"),
                 _ => self.tell_shell(d),
             },
-            Target::Windows => self.act_on_windows(d),
+            Target::Windows => {
+                let before = self.active;
+                self.act_on_windows(d);
+                if self.set.pointer.follow_focus && self.active != before {
+                    self.pointer_to_window();
+                }
+            }
+        }
+    }
+
+    /// Puts the pointer into the middle of the window in use, unless it is in there already.
+    fn pointer_to_window(&mut self) {
+        let Some(r) = self.active.and_then(|id| self.win(id)).map(|w| w.rect) else { return };
+        let p = self.pointer.current_location();
+        if !r.to_f64().contains(p) {
+            self.warp((f64::from(r.loc.x) + f64::from(r.size.w) / 2.0, f64::from(r.loc.y) + f64::from(r.size.h) / 2.0).into());
         }
     }
 
@@ -391,6 +406,7 @@ impl State {
                 if let Some(w) = self.win_mut(id) {
                     w.hidden = Some(name.into());
                 }
+                self.size_hidden(id);
                 if self.active == Some(id) && !self.win(id).is_some_and(|w| self.is_visible(w)) {
                     self.active = None;
                     match self.recent(&screen) {

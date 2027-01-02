@@ -10,6 +10,7 @@
 //! * [`people`] adds and removes who can use this PC.
 //! * [`limits`] is what a child may use, and how long. [`guest`] is for who only comes once.
 //! * [`firewall`] keeps the PC closed to others, and opens single doors.
+//! * [`share`] lets other PCs use folders and printers of this one.
 //! * [`clean`] throws away what nobody needs any more.
 //! * [`drivers`] knows what is built into the PC, and installs a better driver.
 //! * [`secure`] signs what the PC starts from, for Secure Boot.
@@ -34,6 +35,7 @@ pub mod packages;
 pub mod people;
 pub mod proxy;
 pub mod secure;
+pub mod share;
 pub mod snapshots;
 pub mod splash;
 pub mod system;

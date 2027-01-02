@@ -40,7 +40,7 @@ build=(
   gtk4 gtk4-layer-shell vte4 libadwaita
   libinput seatd libxkbcommon libdisplay-info mesa wayland-protocols pixman systemd-libs
   xorg-server-xvfb xorg-xwayland xdotool xorg-xeyes weston foot wtype grim wl-clipboard pipewire pipewire-audio pipewire-pulse wireplumber
-  at-spi2-core bubblewrap nftables iproute2 cups ghostscript wf-recorder dnsmasq ffmpeg restic dbus ttf-dejavu inter-font papirus-icon-theme firefox xwayland-satellite
+  at-spi2-core bubblewrap nftables iproute2 cups ghostscript wf-recorder dnsmasq wayvnc samba smbclient fcitx5 fcitx5-hangul wayland-utils ffmpeg restic dbus ttf-dejavu inter-font papirus-icon-theme firefox xwayland-satellite
   adw-gtk-theme qt6ct qt6-wayland kvantum dconf gvfs gtk3-demos gtk4-demos libadwaita-demos
 )
 machines=(

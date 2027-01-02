@@ -39,6 +39,7 @@ for p in sudo sudoedit visudo; do ln -sfn "/usr/bin/$p-rs" "$to/usr/local/bin/$p
 # What AppArmor has to allow in addition to its own rules.
 install -Dm644 -t "$to/etc/apparmor.d/local" "$files"/apparmor/*
 install -Dm644 "$files/avahi/avahi-daemon.conf" "$to/usr/share/iterum/avahi-daemon.conf"
+install -Dm644 "$files/avahi/avahi-share.conf" "$to/usr/share/iterum/avahi-share.conf"
 install -Dm644 -t "$to/usr/lib/systemd/system-preset" "$files"/presets/*.preset
 install -Dm644 -t "$to/usr/share/polkit-1/actions" "$files"/polkit/*.policy
 install -Dm644 -t "$to/usr/share/dbus-1/services" "$files"/dbus/*.service

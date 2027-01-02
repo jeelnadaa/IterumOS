@@ -77,6 +77,7 @@ use crate::x11::X11;
 pub struct Settings {
     pub theme: Theme,
     pub windows: Windows,
+    pub glass_look: iterum_components::Glass,
     pub title: TitleBar,
     pub snapping: Snapping,
     pub desktops: Desktops,
@@ -96,6 +97,8 @@ pub struct Settings {
     pub power: Power,
     pub automation: Automation,
     pub proxy: iterum_components::Proxy,
+    /// Whether fcitx helps with typing.
+    pub typing: bool,
     pub switcher: Switcher,
     pub wallpaper: Wallpaper,
     pub frame: DesktopFrame,
@@ -116,9 +119,13 @@ pub struct Settings {
 #[derive(Clone, Debug, PartialEq)]
 pub struct AppFrame {
     pub windows: Windows,
+    pub glass: iterum_components::Glass,
     pub title: TitleBar,
     pub dark: bool,
 }
+
+/// Whether a program that starts now hears of text that is only selected, and can paste it with the middle button.
+pub static MIDDLE_PASTES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// What a small copy of the user's own picture looks like. Known once its file has been read.
 static PICTURE: std::sync::Mutex<Option<(std::path::PathBuf, Vec<[u8; 3]>)>> = std::sync::Mutex::new(None);
@@ -165,6 +172,7 @@ impl Settings {
             },
             theme,
             windows,
+            glass_look: c.get(),
             title: c.get(),
             tone: c.get::<iterum_components::ScreenColors>().tone(crate::render::local_minute()),
             snapping: c.get(),
@@ -184,6 +192,7 @@ impl Settings {
             power: c.get(),
             automation: c.get(),
             proxy: c.get(),
+            typing: !c.get::<iterum_components::Typing>().languages.is_empty(),
             switcher: c.get(),
             wallpaper,
             frame: c.get(),
@@ -209,7 +218,7 @@ impl Settings {
                 for g in [&mut windows.border_active, &mut windows.border_inactive] {
                     g.colors.iter_mut().filter(|c| *c == palette::ACCENT).for_each(|c| c.clone_from(&accent));
                 }
-                (a, AppFrame { windows, title: own.get(), dark })
+                (a, AppFrame { windows, glass: own.get(), title: own.get(), dark })
             })
             .collect()
     }
@@ -217,6 +226,10 @@ impl Settings {
     /// The frame of a program, when it isn't the usual one. Windows and menus don't always write a name the same.
     pub fn frame_of(&self, app: &str) -> Option<&AppFrame> {
         self.apps.iter().find(|(a, _)| a.eq_ignore_ascii_case(app)).map(|(_, f)| f)
+    }
+
+    pub fn glass_of(&self, app: &str) -> &iterum_components::Glass {
+        self.frame_of(app).map_or(&self.glass_look, |f| &f.glass)
     }
 
     pub fn windows_of(&self, app: &str) -> &Windows {
@@ -342,6 +355,8 @@ pub struct State {
     pub own_cursor: Option<CursorIcon>,
     pub cursor_hidden: bool,
     pub cursor_moved: Duration,
+    /// Somebody already looks whether the pointer rests.
+    pub cursor_watched: bool,
     pub dnd_icon: Option<(WlSurface, Point<i32, Logical>)>,
     pub repeat: KeyRepeat<State>,
     pub bind_repeat: Option<RegistrationToken>,
@@ -406,7 +421,7 @@ impl State {
             warn!("{p}");
         }
 
-        let primary = PrimarySelectionState::new::<Self>(&dh);
+        let primary = PrimarySelectionState::new_with_filter::<Self, _>(&dh, |_| MIDDLE_PASTES.load(std::sync::atomic::Ordering::Relaxed));
         // Clipboard managers see everything copied, so sandboxed programs can't be one.
         let trusted = |c: &smithay::reexports::wayland_server::Client| c.get_data::<Client>().is_none_or(|c| c.security.is_none());
         let server_side =
@@ -443,7 +458,9 @@ impl State {
         };
         CursorShapeManagerState::new::<Self>(&dh);
         crate::screencopy::offer(&dh, |c| c.get_data::<Client>().is_none_or(|c| c.security.is_none()));
-        crate::virtual_pointer::offer(&dh, |c| c.get_data::<Client>().is_none_or(|c| c.security.is_none()));
+        smithay::wayland::virtual_pointer::VirtualPointerManagerState::new::<Self, _>(&dh, |c| {
+            c.get_data::<Client>().is_none_or(|c| c.security.is_none())
+        });
         TextInputManagerState::new::<Self>(&dh);
         InputMethodManagerState::new::<Self, _>(&dh, trusted);
         VirtualKeyboardManagerState::new::<Self, _>(&dh, trusted);
@@ -519,6 +536,7 @@ impl State {
             own_cursor: None,
             cursor_hidden: false,
             cursor_moved: Duration::ZERO,
+            cursor_watched: false,
             dnd_icon: None,
             bind_repeat: None,
             input: Default::default(),
@@ -584,6 +602,7 @@ impl State {
         if let Err(e) = update.status() {
             warn!("Services may not find the desktop: {e}");
         }
+        MIDDLE_PASTES.store(self.set.mouse.middle_click_paste, std::sync::atomic::Ordering::Relaxed);
         self.follow_pads();
         if matches!(self.backend, Backend::Screen(_)) {
             self.follow_logind();
@@ -671,6 +690,10 @@ impl State {
             Some(x) => c.env("DISPLAY", x.name()),
             None => c.env_remove("DISPLAY"),
         };
+        if self.set.typing {
+            // Programs for Wayland find it by themselves. These are for X11, Qt, and games.
+            c.env("XMODIFIERS", "@im=fcitx").env("QT_IM_MODULES", "wayland;fcitx").env("SDL_IM_MODULE", "fcitx");
+        }
         for (name, value) in self.set.proxy.environment() {
             c.env(name, value);
         }
@@ -812,9 +835,13 @@ impl State {
         if old.screens != self.set.screens {
             self.apply_screens();
         }
+        if old.pointer.hide_after != self.set.pointer.hide_after {
+            self.watch_pointer();
+        }
         if old.proxy.environment() != self.set.proxy.environment() {
             self.tell_proxy();
         }
+        MIDDLE_PASTES.store(self.set.mouse.middle_click_paste, std::sync::atomic::Ordering::Relaxed);
         if old.desktops.count != self.set.desktops.count {
             self.desktop_count = self.set.desktops.count.max(self.last_used_desktop());
         }

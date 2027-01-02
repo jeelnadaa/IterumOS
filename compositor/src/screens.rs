@@ -162,6 +162,17 @@ impl State {
         own.or_else(|| all.iter().find(|c| c.name == "*")).cloned().unwrap_or_default()
     }
 
+    /// Whether a screen should follow the speed of games and videos now.
+    pub fn follows_programs(&self, name: &str) -> bool {
+        use iterum_components::VariableRefresh;
+        let Some(s) = self.screen(name) else { return false };
+        match self.screen_settings(s).variable_refresh {
+            VariableRefresh::Off => false,
+            VariableRefresh::On => true,
+            VariableRefresh::Fullscreen => self.fullscreen_on(name).is_some(),
+        }
+    }
+
     /// The part of a screen that panels leave free.
     pub fn usable(&self, name: &str) -> Rect {
         let Some(s) = self.screen(name) else { return rect(0, 0, 1280, 720) };

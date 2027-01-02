@@ -376,6 +376,7 @@ pub fn item(i: BarItem, set: &Taskbar, screen: &str, upright: bool, window: &gtk
             let both = gtk::Box::new(if upright { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal }, 0);
             both.append(&crate::addons::signs(upright));
             both.append(&crate::record::sign());
+            both.append(&crate::remote::sign());
             both.append(&crate::using::camera());
             both.append(&crate::using::microphone());
             both.append(&status(if upright { small } else { small.min(18) }, upright));
@@ -388,6 +389,7 @@ pub fn item(i: BarItem, set: &Taskbar, screen: &str, upright: bool, window: &gtk
             let both = gtk::Box::new(if upright { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal }, 0);
             both.append(&crate::addons::signs(upright));
             both.append(&crate::record::sign());
+            both.append(&crate::remote::sign());
             both.append(&crate::using::camera());
             both.append(&crate::using::microphone());
             both.append(&b);

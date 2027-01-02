@@ -48,8 +48,8 @@ pub fn combined(rules: &[WindowRule], window: &Facts<'_>) -> WindowRule {
     let mut out = WindowRule::default();
     for r in rules.iter().filter(|r| fits(r, window)) {
         overlay!(out, r: floating width height x y center min_width min_height max_width max_height desktop hidden_desktop screen maximized fullscreen
-            focus_on_open focusable allow_focus_stealing always_on_top all_desktops opacity opacity_inactive border_width border_active border_inactive corner_radius
-            title_bar shadow blur dim dim_around animate hide_from_sharing keep_awake allow_tearing keep_aspect allow_grabbing_keys scroll_speed tag);
+            focus_on_open focusable allow_focus_stealing always_on_top all_desktops opacity opacity_inactive border_width border_active border_inactive corner_shape corner_radius
+            title_bar shadow blur dim dim_around animate hide_from_sharing keep_awake keep_aspect allow_grabbing_keys scroll_speed tag);
     }
     out
 }
@@ -58,7 +58,7 @@ pub fn combined(rules: &[WindowRule], window: &Facts<'_>) -> WindowRule {
 pub fn panel(rules: &[PanelRule], name: &str) -> PanelRule {
     let mut out = PanelRule::default();
     for r in rules.iter().filter(|r| matches(&r.name, name)) {
-        overlay!(out, r: blur blur_from_opacity animate dim_behind hide_from_sharing order);
+        overlay!(out, r: blur animate dim_behind hide_from_sharing order);
     }
     out
 }
@@ -69,6 +69,8 @@ pub struct Style {
     pub border: i32,
     pub border_color: Gradient,
     pub radius: i32,
+    /// 2 is a part of a circle.
+    pub shape: f32,
     pub opacity: f64,
     pub dim: f64,
     pub shadow: Option<[f32; 4]>,
@@ -115,10 +117,11 @@ pub fn style(w: &Windows, t: &TitleBar, desktop: &iterum_components::DesktopRule
         border,
         border_color,
         radius: if square { 0 } else { r.corner_radius.or(desktop.corner_radius).unwrap_or(w.corner_radius) as i32 },
+        shape: r.corner_shape.unwrap_or(w.corner_shape) as f32,
         opacity,
         dim: if s.focused || r.dim == Some(false) || s.fullscreen { 0.0 } else { w.dim_inactive },
         shadow: if shadow { color(if s.focused { &w.shadow_color } else { &w.shadow_color_inactive }) } else { None },
-        glow: if w.glow && s.focused && !square { color(&w.glow_color) } else { None },
+        glow: if w.glow && !square { color(if s.focused { &w.glow_color } else { &w.glow_color_inactive }) } else { None },
         blur: w.blur && opacity < 1.0 && r.blur != Some(false) || r.blur == Some(true),
         title: if title && !merged { t.height as i32 } else { 0 },
         over: if title && merged { t.merged_height() as i32 } else { 0 },

@@ -189,6 +189,12 @@ class Desktop:
     def move(self, x, y):
         self.xdo("mousemove", int(x), int(y))
 
+    def pointer_in(self, id):
+        """Whether the pointer is in this window, as the desktop itself says."""
+        x, y = self.state()["pointer"]
+        w = self.window(id)
+        return w["x"] <= x < w["x"] + w["width"] and w["y"] <= y < w["y"] + w["height"]
+
     def click(self, x, y, button=1, times=1):
         self.move(x, y)
         self.xdo("click", "--repeat", times, "--delay", 60, button)

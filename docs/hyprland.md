@@ -9,7 +9,7 @@ iterumctl import-hyprland --try     # only look
 iterumctl import-hyprland           # from ~/.config/hypr
 ```
 
-This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **91 are the same here, 48 work in another way, 129 aren't needed, and 142 are missing**. Most of those missing are effects. Shortcuts, rules, screens, devices, animations and layouts are converted too.
+This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **105 are the same here, 52 work in another way, 129 aren't needed, and 124 are missing**. Most of those missing are effects. Shortcuts, rules, screens, devices, animations and layouts are converted too.
 
 ## animations
 
@@ -100,10 +100,10 @@ This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **91
 | Hyprland | Here | |
 |---|---|---|
 | `active_opacity` | `windows.opacity-active` (Windows: Opacity, current window) | the same |
-| `blur:acrylic:aberration` | Glass has no colour fringes | **missing** |
-| `blur:acrylic:bulb` | The light on the edge of glass is part of the design | **missing** |
+| `blur:acrylic:aberration` | `glass.fringes` (Glass: Fringes) | the same |
+| `blur:acrylic:bulb` | `glass.edge-light` (Glass: Edge light) | the same |
 | `blur:acrylic:clarity` | theme.opacity | another way |
-| `blur:acrylic:refraction` | How much glass bends is part of the design | **missing** |
+| `blur:acrylic:refraction` | `glass.refraction` (Glass: Refraction) | the same |
 | `blur:acrylic:tint` | The tint comes from the design and the wallpaper | not needed |
 | `blur:aurora:color1` | No such effect | **missing** |
 | `blur:aurora:color2` | No such effect | **missing** |
@@ -120,7 +120,7 @@ This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **91
 | `blur:fluid_jar:precision` | No such effect | **missing** |
 | `blur:fluid_jar:speed` | No such effect | **missing** |
 | `blur:fluid_jar:turbulence` | No such effect | **missing** |
-| `blur:glass:refraction` | How much glass bends is part of the design | **missing** |
+| `blur:glass:refraction` | `glass.refraction` (Glass: Refraction) | the same |
 | `blur:glass:roughness` | windows.blur-size | another way |
 | `blur:glass:size` | Part of the design | **missing** |
 | `blur:haze:intensity` | No such effect | **missing** |
@@ -158,15 +158,15 @@ This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **91
 | `dim_strength` | windows.dim-inactive is the strength | another way |
 | `fullscreen_opacity` | `windows.opacity-fullscreen` (Windows: Opacity, fullscreen) | the same |
 | `glow:color` | `windows.glow-color` (Windows: Glow colour) | the same |
-| `glow:color_inactive` | Only the current window glows | **missing** |
+| `glow:color_inactive` | `windows.glow-color-inactive` (Windows: Glow colour, other windows) | the same |
 | `glow:enabled` | windows.glow above 0 | another way |
 | `glow:range` | `windows.glow` (Windows: Glow) | the same |
-| `glow:render_power` | Fixed | **missing** |
+| `glow:render_power` | windows.shadow-falloff | another way |
 | `inactive_opacity` | `windows.opacity-inactive` (Windows: Opacity, other windows) | the same |
 | `motion_blur:enabled` | No such effect | **missing** |
 | `motion_blur:samples` | No such effect | **missing** |
 | `rounding` | `windows.corner-radius` (Windows: Corner radius) | the same |
-| `rounding_power` | Corners are parts of a circle | **missing** |
+| `rounding_power` | `windows.corner-shape` (Windows: Corner shape) | the same |
 | `screen_shader` | Own shaders aren't possible: they could show something wrong on the lock screen | **missing** |
 | `shadow:color` | `windows.shadow-color` (Windows: Shadow colour) | the same |
 | `shadow:color_inactive` | `windows.shadow-color-inactive` (Windows: Shadow colour, other windows) | the same |
@@ -174,9 +174,9 @@ This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **91
 | `shadow:ignore_window` | Nothing of the shadow is drawn below the window | not needed |
 | `shadow:offset` | windows.shadow-x and windows.shadow-y | another way |
 | `shadow:range` | `windows.shadow-size` (Windows: Shadow size) | the same |
-| `shadow:render_power` | Fixed | **missing** |
-| `shadow:scale` | Always as large as the window | **missing** |
-| `shadow:sharp` | Always soft | **missing** |
+| `shadow:render_power` | windows.shadow-falloff | another way |
+| `shadow:scale` | `windows.shadow-scale` (Windows: Shadow scale) | the same |
+| `shadow:sharp` | `windows.shadow-hard` (Windows: Hard shadow) | the same |
 | `wobble:damping` | No such effect | **missing** |
 | `wobble:enabled` | No such effect | **missing** |
 | `wobble:intensity` | No such effect | **missing** |
@@ -221,7 +221,7 @@ This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **91
 
 | Hyprland | Here | |
 |---|---|---|
-| `allow_tearing` | `windows.allow-tearing` (Windows: Allow tearing) | the same |
+| `allow_tearing` | Every picture is shown whole. Our drawing library can't do it the other way yet | **missing** |
 | `border_size` | `windows.border-width` (Windows: Border width) | the same |
 | `col.active_border` | `windows.border-active` (Windows: Border, current window) | the same |
 | `col.inactive_border` | `windows.border-inactive` (Windows: Border, other windows) | the same |
@@ -326,7 +326,7 @@ This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **91
 | `focus_on_close` | The window used before gets the focus | not needed |
 | `follow_mouse` | `windows.focus` (Windows: Focus follows) | the same |
 | `follow_mouse_shrink` | No | **missing** |
-| `follow_mouse_threshold` | No | **missing** |
+| `follow_mouse_threshold` | `windows.focus-distance` (Windows: Focus distance) | the same |
 | `force_no_accel` | `mouse.acceleration` (Mouse: Acceleration) | the same |
 | `kb_file` | keyboard.layout, with a layout of your own in ~/.config/xkb | another way |
 | `kb_layout` | `keyboard.layout` (Keyboard: Layout) | the same |
@@ -342,15 +342,15 @@ This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **91
 | `repeat_delay` | `keyboard.repeat-delay` (Keyboard: Repeat delay) | the same |
 | `repeat_rate` | `keyboard.repeat-rate` (Keyboard: Repeat rate) | the same |
 | `resolve_binds_by_sym` | Shortcuts work by the letter on the key | not needed |
-| `rotation` | A turned mouse | **missing** |
-| `scroll_button` | Scrolling while a button is held | **missing** |
-| `scroll_button_lock` | Scrolling while a button is held | **missing** |
+| `rotation` | `mouse.rotation` (Mouse: Rotation) | the same |
+| `scroll_button` | mouse.scroll-button, by its name | another way |
+| `scroll_button_lock` | `mouse.scroll-button-lock` (Mouse: Scroll button lock) | the same |
 | `scroll_factor` | `mouse.scroll-speed` (Mouse: Scroll speed) | the same |
 | `scroll_method` | touchpad.scroll | another way |
 | `scroll_points` | An own curve for scrolling | **missing** |
 | `sensitivity` | `mouse.speed` (Mouse: Speed) | the same |
 | `special_fallthrough` | A hidden desktop has the focus while it is there | not needed |
-| `swallow_focus_click` | The click that gives the focus always counts | **missing** |
+| `swallow_focus_click` | `windows.click-counts` (Windows: Click counts) | the same |
 | `tablet:absolute_region_position` | device screen-area, in percent | another way |
 | `tablet:active_area_position` | device tablet-area, in percent | another way |
 | `tablet:active_area_size` | device tablet-area, in percent | another way |
@@ -371,15 +371,15 @@ This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **91
 | `touchpad:clickfinger_behavior` | `touchpad.click` (Touchpad: Click) | the same |
 | `touchpad:disable_while_typing` | `touchpad.off-while-typing` (Touchpad: Off while typing) | the same |
 | `touchpad:drag_3fg` | gesture | another way |
-| `touchpad:drag_lock` | No | **missing** |
-| `touchpad:flip_x` | No | **missing** |
-| `touchpad:flip_y` | No | **missing** |
+| `touchpad:drag_lock` | touchpad.drag-lock #true | another way |
+| `touchpad:flip_x` | `touchpad.flip-x` (Touchpad: Mirror left and right) | the same |
+| `touchpad:flip_y` | `touchpad.flip-y` (Touchpad: Mirror up and down) | the same |
 | `touchpad:middle_button_emulation` | Both buttons, or three fingers | not needed |
 | `touchpad:natural_scroll` | `touchpad.natural-scroll` (Touchpad: Natural scroll) | the same |
 | `touchpad:scroll_factor` | `touchpad.scroll-speed` (Touchpad: Scroll speed) | the same |
 | `touchpad:tap-and-drag` | `touchpad.tap-and-drag` (Touchpad: Tap and drag) | the same |
 | `touchpad:tap-to-click` | `touchpad.tap-to-click` (Touchpad: Tap to click) | the same |
-| `touchpad:tap_button_map` | One, two and three fingers: left, right, middle | **missing** |
+| `touchpad:tap_button_map` | `touchpad.tap-buttons` (Touchpad: Tap buttons) | the same |
 | `virtualkeyboard:release_pressed_on_close` | Always | not needed |
 | `virtualkeyboard:share_states` | Decided by itself | not needed |
 

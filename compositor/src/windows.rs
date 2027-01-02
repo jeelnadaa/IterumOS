@@ -58,6 +58,8 @@ pub struct Win {
     pub place: Place,
     pub fullscreen: bool,
     pub minimized: bool,
+    /// In the place of its terminal, or the terminal behind it.
+    pub swallowed: bool,
     pub on_top: bool,
     pub everywhere: bool,
     pub desktop: u32,
@@ -93,6 +95,8 @@ pub struct Tabs {
     pub members: Vec<u64>,
     pub current: u64,
     pub locked: bool,
+    /// A terminal and the program started from it. Nobody sees that they belong together.
+    pub swallowed: bool,
 }
 
 pub type TabSets = HashMap<u64, Tabs>;
@@ -108,7 +112,7 @@ impl Win {
 
     /// Height of what we draw above the program: tabs and title.
     pub fn head(&self, tab_height: i32) -> i32 {
-        self.style.title + if self.tabs.is_some() && !self.fullscreen { tab_height } else { 0 }
+        self.style.title + if self.tabs.is_some() && !self.swallowed && !self.fullscreen { tab_height } else { 0 }
     }
 
     /// With title bar and border.
@@ -215,6 +219,7 @@ impl State {
             place: Place::Free,
             fullscreen: false,
             minimized: false,
+            swallowed: false,
             on_top: false,
             everywhere: false,
             desktop,
@@ -353,6 +358,7 @@ impl State {
             if let Some(w) = self.win_mut(id) {
                 w.rect = rect(inner.loc.x, inner.loc.y, size.w, size.h);
             }
+            self.size_hidden(id);
         }
         let now = self.now();
         let animate = r.animate != Some(false);
@@ -369,6 +375,17 @@ impl State {
         } else {
             self.raise(id);
         }
+        if let Some(t) = self.terminal_of(id) {
+            for i in [id, t] {
+                if let Some(w) = self.win_mut(i) {
+                    w.swallowed = true;
+                }
+            }
+            self.join_tabs(id, t);
+            if let Some(t) = self.win(id).and_then(|w| w.tabs).and_then(|t| self.tab_sets.get_mut(&t)) {
+                t.swallowed = true;
+            }
+        }
         if let Some(f) = front.filter(|f| join && self.win(*f).is_some_and(|w| w.tabs.is_some())) {
             self.join_tabs(id, f);
         }
@@ -381,6 +398,41 @@ impl State {
         }
         self.happened(Event::WindowOpen, Some(id));
         self.redraw_all();
+    }
+
+    /// The terminal a new window was started from, when it should take its place.
+    fn terminal_of(&self, id: u64) -> Option<u64> {
+        if !self.set.windows.swallow_terminals {
+            return None;
+        }
+        let w = self.win(id).filter(|w| w.parent.is_none() && !crate::input::is_terminal(&w.app))?;
+        let mut pid = w.pid?;
+        // From the program up to who started it, and who started that.
+        for _ in 0..12 {
+            let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+            // The name in brackets can have any sign in it, also a bracket.
+            pid = stat.rsplit_once(')')?.1.split_whitespace().nth(1)?.parse().ok()?;
+            let all: Vec<&Win> = self.windows.iter().filter(|t| t.pid == Some(pid) && crate::input::is_terminal(&t.app)).collect();
+            match all.as_slice() {
+                [] if pid > 1 => {}
+                [one] => return (one.tabs.is_none() && self.is_visible(one)).then_some(one.id),
+                // One program with several windows doesn't say which of them it was. The one in use is most likely.
+                many => return many.iter().filter(|t| t.tabs.is_none() && self.is_visible(t)).max_by_key(|t| t.used).map(|t| t.id),
+            }
+        }
+        None
+    }
+
+    /// Windows on a hidden desktop are as large as the user wants it, in the middle of the screen.
+    pub fn size_hidden(&mut self, id: u64) {
+        let share = self.set.tiling.hidden_desktop_size;
+        let tab = self.tab_height();
+        let Some(w) = self.win(id).filter(|w| w.hidden.is_some() && w.parent.is_none() && w.rule.width.is_none()) else { return };
+        let area = self.usable(&w.screen);
+        let (width, height) = ((f64::from(area.size.w) * share) as i32, (f64::from(area.size.h) * share) as i32);
+        let outer = rect(area.loc.x + (area.size.w - width) / 2, area.loc.y + (area.size.h - height) / 2, width, height);
+        let inner = w.inner(outer, tab);
+        self.set_rect(id, inner, false);
     }
 
     pub fn close_window(&mut self, surface: &WlSurface) {
@@ -1167,7 +1219,7 @@ impl State {
         }
         self.leave_tabs(id);
         self.untile(id);
-        let t = self.tab_sets.entry(set).or_insert_with(|| Tabs { members: vec![with], current: with, locked: false });
+        let t = self.tab_sets.entry(set).or_insert_with(|| Tabs { members: vec![with], current: with, locked: false, swallowed: false });
         let at = t.members.iter().position(|m| *m == t.current).map_or(t.members.len(), |i| i + 1);
         t.members.insert(at, id);
         for i in [id, with] {
@@ -1195,12 +1247,12 @@ impl State {
             self.show_tab(n);
         }
         if let Some(w) = self.win_mut(id) {
-            w.tabs = None;
+            (w.tabs, w.swallowed) = (None, false);
         }
         if self.tab_sets.get(&set).is_some_and(|t| t.members.len() < 2) {
             for m in self.tab_sets.remove(&set).map(|t| t.members).unwrap_or_default() {
                 if let Some(w) = self.win_mut(m) {
-                    w.tabs = None;
+                    (w.tabs, w.swallowed) = (None, false);
                 }
                 self.restyle(m);
             }

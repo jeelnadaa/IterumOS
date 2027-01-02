@@ -159,7 +159,11 @@ impl State {
 
     fn answer(&mut self, request: Request) -> Reply {
         match request {
-            Request::State | Request::Subscribe => Reply::State(self.snapshot_state()),
+            Request::State => {
+                let p = self.pointer.current_location().to_i32_round::<i32>();
+                Reply::State(Snapshot { pointer: Some((p.x, p.y)), ..self.snapshot_state() })
+            }
+            Request::Subscribe => Reply::State(self.snapshot_state()),
             Request::Do(d) => match Doing::parse(&d) {
                 Ok(d) if d.window.is_some_and(|id| self.win(id).is_none()) => {
                     Reply::Error(format!("There is no window {}.", d.window.unwrap_or(0)))
@@ -375,6 +379,7 @@ impl State {
             mode: self.binds.mode.clone(),
             keyboard_layouts,
             keyboard_layout,
+            pointer: None,
         }
     }
 }
