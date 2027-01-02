@@ -13,6 +13,7 @@
 //! * [`drivers`] knows what is built into the PC, and installs a better driver.
 //! * [`secure`] signs what the PC starts from, for Secure Boot.
 //! * [`firmware`] renews the firmware of the PC and its devices.
+//! * [`proxy`] is the server everything to the internet goes through, where there has to be one.
 //! * [`language`] changes the language of the system.
 //! * [`camera`] switches all cameras off or on.
 //! * [`custom`] changes a package and keeps the change through updates.
@@ -28,6 +29,7 @@ pub mod firmware;
 pub mod language;
 pub mod packages;
 pub mod people;
+pub mod proxy;
 pub mod secure;
 pub mod snapshots;
 pub mod splash;

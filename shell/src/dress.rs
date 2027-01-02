@@ -29,8 +29,12 @@ thread_local! {
 
 pub fn start() {
     dress();
+    proxy();
     // Also when only the file of one program changed, which is no part of the desktop. `dress` looks itself.
-    std::mem::forget(shell().live.on_change(|_| dress()));
+    std::mem::forget(shell().live.on_change(|_| {
+        dress();
+        proxy();
+    }));
     // For colours that follow the time of day.
     glib::timeout_add_seconds_local(60, || {
         dress();
@@ -104,6 +108,29 @@ fn tell(schema: &str, changes: &[(&str, glib::Variant)]) {
             eprintln!("{schema} {key}: {e}");
         }
     }
+}
+
+/// Browsers and other programs with a window ask GNOME's settings for the way to the internet.
+fn proxy() {
+    use iterum_components::{Proxy, ProxyHow};
+    let p: Proxy = shell().live.get();
+    let server = p.server();
+    let mode = match p.how {
+        ProxyHow::Script if !p.script.is_empty() => "auto",
+        ProxyHow::Address if server.is_some() => "manual",
+        _ => "none",
+    };
+    let (socks, http) = match server {
+        Some(s) if s.socks => (Some(s), None),
+        s => (None, s),
+    };
+    for (kind, s) in [("http", &http), ("https", &http), ("socks", &socks)] {
+        let (host, port) = s.as_ref().map_or(("", 0), |s| (s.host.as_str(), s.port));
+        tell(&format!("org.gnome.system.proxy.{kind}"), &[("host", host.to_variant()), ("port", i32::from(port).to_variant())]);
+    }
+    // Last, when everything it points to is there.
+    let rest = [("autoconfig-url", p.script.to_variant()), ("ignore-hosts", p.except.to_variant()), ("mode", mode.to_variant())];
+    tell("org.gnome.system.proxy", &rest);
 }
 
 fn dress() {

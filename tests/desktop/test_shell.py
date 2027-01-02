@@ -1120,7 +1120,13 @@ def screen_keyboard(check):
             """Exactly this one. After Shift the letters change, which takes a moment on a slow PC, and until then
             "l" would be found in "All windows and desktops"."""
             wait(lambda: name in e.names("button", "Keyboard"), 8)
+            held = lambda: [b["checked"] for b in e.all("button", name, "Keyboard") if b["name"] == name]  # noqa: E731
+            before = held()
             e.press("button", name, "Keyboard")
+            # GTK shows a press by a screen reader for a quarter of a second and drops a second one on the same key
+            # meanwhile. Who presses waits until the key shows that it is held, or that it no longer is.
+            if name in ("Shift", "Ctrl", "Alt"):
+                wait(lambda: held() != before, 8)
 
         key("Shift")
         check(wait(lambda: "Ö" in e.names("button", "Keyboard"), 3), "Shift shows what comes next")

@@ -1858,6 +1858,14 @@ msgid "Zoom"
 msgstr "Zoom"
 
 #: apps/settings/src/pc.rs
+msgid "Proxy also for updates"
+msgstr "Proxy también para las actualizaciones"
+
+#: apps/settings/src/pc.rs
+msgid "Updates and the services of this PC go through this proxy too"
+msgstr "Las actualizaciones y los servicios de este PC también pasan por este proxy"
+
+#: apps/settings/src/pc.rs
 msgid "Name:"
 msgstr "Nombre:"
 
@@ -8336,6 +8344,54 @@ msgstr "Avisar cuando esté casi lleno"
 #: setting drives
 msgid "Says so in time, before a drive is full."
 msgstr "Lo avisa a tiempo, antes de que se llene una unidad."
+
+#: setting proxy
+msgid "Proxy"
+msgstr "Proxy"
+
+#: setting proxy
+msgid "A server that everything to the internet goes through. Schools and companies give you its address. Most home networks have none."
+msgstr "Un servidor por el que pasa todo lo que va a internet. Los colegios y las empresas te dan su dirección. En casa casi nunca hay uno."
+
+#: setting proxy
+msgid "Whether a server is used, and how it is found."
+msgstr "Si se usa un servidor y cómo se encuentra."
+
+#: setting proxy
+msgid "Straight to the internet."
+msgstr "Directo a internet."
+
+#: setting proxy
+msgid "Address"
+msgstr "Dirección"
+
+#: setting proxy
+msgid "Through the server named below."
+msgstr "Por el servidor indicado abajo."
+
+#: setting proxy
+msgid "Script"
+msgstr "Script"
+
+#: setting proxy
+msgid "A file says which server to take for which page. Browsers follow it; some other programs can't."
+msgstr "Un archivo dice qué servidor usar para cada página. Los navegadores lo siguen; algunos otros programas no pueden."
+
+#: setting proxy
+msgid "The server, such as `proxy.example.org:8080`. In front of it `http://` or `socks5://`, if it isn't the usual kind."
+msgstr "El servidor, por ejemplo `proxy.example.org:8080`. Delante, `http://` o `socks5://` si no es del tipo habitual."
+
+#: setting proxy
+msgid "Where the file is, such as `https://example.org/proxy.pac`."
+msgstr "Dónde está el archivo, por ejemplo `https://example.org/proxy.pac`."
+
+#: setting proxy
+msgid "Except"
+msgstr "Excepciones"
+
+#: setting proxy
+msgid "What is reached without it. `*.example.org` stands for everything there."
+msgstr "Lo que se alcanza sin él. `*.example.org` vale para todo lo de allí."
 
 #: setting backup
 msgid "Copies of your files on another drive."

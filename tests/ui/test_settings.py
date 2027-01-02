@@ -130,7 +130,8 @@ def pages(share):
         p = Program(str(BIN / "iterum-settings"), part["name"])
         for e in p.all("button", "Advanced") + p.all("toggle button", "Advanced"):
             p.atspi.Action.do_action(e, 0)
-        want = {s["title"]: s["help"] for s in part["settings"]}
+        # `code` in a help text is shown in another typeface. A screen reader gets the words without the marks.
+        want = {s["title"]: s["help"].replace("`", "") for s in part["settings"]}
         find = lambda: {n.get_name() for n in p.all() if n.get_description() == want.get(n.get_name())}  # noqa: E731
         got = wait(lambda: want.keys() <= find() and want, 3) or find()
         missing += [f"{part['name']}: {t}" for t in want if t not in got]

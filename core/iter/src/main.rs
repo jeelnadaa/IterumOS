@@ -7,7 +7,7 @@ use iter::boot::{self, Started};
 use iter::catalog::{self, Section};
 use iter::packages::{self, Package, Source};
 use iter::system::{Done, Root, as_root, is_root};
-use iter::{camera, clean, custom, drivers, firewall, firmware, language, people, secure, snapshots, splash, update};
+use iter::{camera, clean, custom, drivers, firewall, firmware, language, people, proxy, secure, snapshots, splash, update};
 
 const HELP: &str = "\
 iter: programs and updates for IterumOS
@@ -49,6 +49,8 @@ The system
   secure-boot [on | off]    the PC starts only what is signed; without a word, whether it does
   boot-animation apply      the one from your settings; instead of apply: default, for the usual one
   language [list | NAME]    the language for everyone, such as de_AT
+  proxy [on | off]          the server updates and services go through; on: the one from your settings
+  proxy ADDRESS [EXCEPT...] another one, such as proxy.example.org:8080
   people                    who can use this PC
   people add LOGIN NAME...  somebody new; the password is asked for. --admin: may change the system
   people password LOGIN     a new password
@@ -67,6 +69,8 @@ fn main() -> ExitCode {
         }
         usual(info);
     }));
+    #[cfg(unix)]
+    proxy::put_on(&Root::default());
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let mut flag = |names: &[&str]| args.iter().position(|a| names.contains(&a.as_str())).map(|i| args.remove(i)).is_some();
     let (yes, json) = (flag(&["--yes", "-y", "--noconfirm"]), flag(&["--json"]));
@@ -372,6 +376,32 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
             println!("Done. It counts from the next login on.");
             Ok(())
         }
+        ["proxy"] => {
+            let now = proxy::now(&root);
+            if json {
+                return show(&now);
+            }
+            match now {
+                Some(k) => println!("{}\nwithout it: {}", k.address, k.except.join(" ")),
+                None => println!("off"),
+            }
+            Ok(())
+        }
+        // Before it asks for the password: then it would be the settings of root.
+        ["proxy", "on"] => {
+            let mine: iterum_components::Proxy = iterum_components::load().get();
+            if mine.address.is_empty() {
+                return Err("Your settings have none yet. Say which: iter proxy proxy.example.org:8080".into());
+            }
+            let mut all = vec!["proxy", mine.address.as_str()];
+            all.extend(mine.except.iter().map(String::as_str));
+            go(&all, ask, json)
+        }
+        ["proxy", "off"] if is_root() => proxy::set(&root, None),
+        ["proxy", address, except @ ..] if is_root() => {
+            let except = except.iter().map(ToString::to_string).collect();
+            proxy::set(&root, Some(&proxy::Kept { address: address.to_string(), except }))
+        }
         ["channel"] => {
             let now = update::settings(&root).channel;
             for (n, help) in update::CHANNELS {
@@ -456,8 +486,8 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
             Ok(())
         }
         [
-            "update" | "language" | "people" | "firewall" | "clean" | "drivers" | "camera" | "firmware" | "secure-boot" | "channel"
-            | "snapshot" | "rollback" | "forget" | "add-own" | "drop-own" | "hook",
+            "update" | "language" | "proxy" | "people" | "firewall" | "clean" | "drivers" | "camera" | "firmware" | "secure-boot"
+            | "channel" | "snapshot" | "rollback" | "forget" | "add-own" | "drop-own" | "hook",
             ..,
         ] if !is_root() => again(words, ask),
         [other, ..] => Err(format!("iter doesn't know \"{other}\" with these words. See: iter help")),

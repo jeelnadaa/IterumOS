@@ -1858,6 +1858,14 @@ msgid "Zoom"
 msgstr ""
 
 #: apps/settings/src/pc.rs
+msgid "Proxy also for updates"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Updates and the services of this PC go through this proxy too"
+msgstr ""
+
+#: apps/settings/src/pc.rs
 msgid "Name:"
 msgstr ""
 
@@ -8335,6 +8343,54 @@ msgstr ""
 
 #: setting drives
 msgid "Says so in time, before a drive is full."
+msgstr ""
+
+#: setting proxy
+msgid "Proxy"
+msgstr ""
+
+#: setting proxy
+msgid "A server that everything to the internet goes through. Schools and companies give you its address. Most home networks have none."
+msgstr ""
+
+#: setting proxy
+msgid "Whether a server is used, and how it is found."
+msgstr ""
+
+#: setting proxy
+msgid "Straight to the internet."
+msgstr ""
+
+#: setting proxy
+msgid "Address"
+msgstr ""
+
+#: setting proxy
+msgid "Through the server named below."
+msgstr ""
+
+#: setting proxy
+msgid "Script"
+msgstr ""
+
+#: setting proxy
+msgid "A file says which server to take for which page. Browsers follow it; some other programs can't."
+msgstr ""
+
+#: setting proxy
+msgid "The server, such as `proxy.example.org:8080`. In front of it `http://` or `socks5://`, if it isn't the usual kind."
+msgstr ""
+
+#: setting proxy
+msgid "Where the file is, such as `https://example.org/proxy.pac`."
+msgstr ""
+
+#: setting proxy
+msgid "Except"
+msgstr ""
+
+#: setting proxy
+msgid "What is reached without it. `*.example.org` stands for everything there."
 msgstr ""
 
 #: setting backup

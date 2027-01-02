@@ -95,6 +95,7 @@ pub struct Settings {
     pub screens: Screens,
     pub power: Power,
     pub automation: Automation,
+    pub proxy: iterum_components::Proxy,
     pub switcher: Switcher,
     pub wallpaper: Wallpaper,
     pub frame: DesktopFrame,
@@ -182,6 +183,7 @@ impl Settings {
             screens: c.get(),
             power: c.get(),
             automation: c.get(),
+            proxy: c.get(),
             switcher: c.get(),
             wallpaper,
             frame: c.get(),
@@ -570,6 +572,9 @@ impl State {
         if iterum_config::is_safe() {
             names.push("ITERUM_SAFE");
         }
+        if !self.set.proxy.environment().is_empty() {
+            names.extend(iterum_components::PROXY_WORDS);
+        }
         update.args(names).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
         self.set_environment(&mut update);
         if let Err(e) = update.status() {
@@ -584,6 +589,22 @@ impl State {
         self.idle_reset();
         self.idle_check();
         self.happened(Event::Login, None);
+    }
+
+    /// Services of the user and programs they start hear of another proxy. What is open already keeps the old one.
+    fn tell_proxy(&self) {
+        use iterum_components::PROXY_WORDS;
+        let mut c = if self.set.proxy.environment().is_empty() {
+            let mut c = Command::new("systemctl");
+            c.args(["--user", "unset-environment"]);
+            c
+        } else {
+            let mut c = Command::new("dbus-update-activation-environment");
+            c.arg("--systemd");
+            c
+        };
+        c.args(PROXY_WORDS).stdout(Stdio::null()).stderr(Stdio::null());
+        self.spawn(c);
     }
 
     /// Tells the start animation that it can end, see `iterum-first-picture.service`.
@@ -616,6 +637,9 @@ impl State {
             Some(x) => c.env("DISPLAY", x.name()),
             None => c.env_remove("DISPLAY"),
         };
+        for (name, value) in self.set.proxy.environment() {
+            c.env(name, value);
+        }
         for v in &self.set.automation.environment {
             c.env(&v.name, &v.value);
         }
@@ -750,6 +774,9 @@ impl State {
         }
         if old.screens != self.set.screens {
             self.apply_screens();
+        }
+        if old.proxy.environment() != self.set.proxy.environment() {
+            self.tell_proxy();
         }
         if old.desktops.count != self.set.desktops.count {
             self.desktop_count = self.set.desktops.count.max(self.last_used_desktop());

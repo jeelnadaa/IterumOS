@@ -4,6 +4,7 @@
 Run on Linux:  python3 tests/desktop/test_apps.py [NAME OF ONE GROUP]
 """
 import gzip
+import http.server
 import json
 import os
 import shutil
@@ -615,9 +616,12 @@ def moving_in(check):
 
 NMCLI = r"""#!/usr/bin/python3
 # Stands in for nmcli: a PC with Wi-Fi and one VPN, which keeps what it is told.
-import json, sys
+import fcntl, json, sys
 from pathlib import Path
 home = Path(__file__).parent
+# One after the other, as NetworkManager answers. Without this, two programs at once lost each other's changes.
+turn = open(home / "turn", "w")
+fcntl.flock(turn, fcntl.LOCK_EX)
 f = home / "network.json"
 s = json.loads(f.read_text()) if f.exists() else {"on": "Home: upstairs", "wifi": "enabled", "vpn": "no", "spot": None, "up": False, "set": {}}
 a = sys.argv[1:]
@@ -715,6 +719,78 @@ def network(check):
         wait(lambda: e.all("switch", "Costs by the amount"), 8)
         e.press("switch", "Costs by the amount")
         check(wait(lambda: now()["metered"] or "connection.metered yes" in asked(), 5), "and the network costs by the amount", (now(), asked()[-600:], e.names("switch"), [n for n in e.names("label") if "rror" in n or "work" in n]))
+    shutil.rmtree(folder, ignore_errors=True)
+
+
+class Middle:
+    """A small proxy. It answers itself and writes down what it was asked for."""
+
+    def __init__(self):
+        self.asked = []
+        me = self
+
+        class One(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):  # noqa: N802
+                me.asked.append(self.path)
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"from the middle")
+
+            def log_message(self, *_):
+                pass
+
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), One)
+        self.port = self.server.server_port
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+
+def proxy(check):
+    """SPEC 2.9: programs go to the internet through the server of a school or a company."""
+    folder = Path(tempfile.mkdtemp(prefix="iterum-proxy-"))
+    told = folder / "told"
+    told.touch()
+    for name, text in {"pkexec": f'echo "$*" >> {told}; exit 126', "systemctl": f'echo "systemctl $*" >> {told}'}.items():
+        (folder / name).write_text(f"#!/bin/sh\n{text}\n")
+        (folder / name).chmod(0o755)
+    m = Middle()
+    with Shell(env={"PATH": f"{folder}:{BIN}:{os.environ['PATH']}", "ITERUM_ROOT": str(folder / "root"), "GSETTINGS_BACKEND": "dconf"}) as d:
+        ctl = lambda *a: subprocess.run([BIN / "iterumctl", *a], env=d.env, capture_output=True, text=True, timeout=20)  # noqa: E731
+        gnome = lambda what, key: subprocess.run(["gsettings", "get", f"org.gnome.system.proxy{what}", key], env=d.env, capture_output=True, text=True).stdout.strip()  # noqa: E731
+        got = d.home / "got"
+
+        def fetch(url):
+            """What a program that the desktop starts gets from there."""
+            got.unlink(missing_ok=True)
+            d.do("run", run=f"sh -c 'curl --silent --max-time 5 {url} > {got}.part; mv {got}.part {got}'")
+            wait(got.exists, 10)
+            return got.read_text() if got.exists() else None
+
+        check(fetch("http://news.invalid/a") == "" and gnome("", "mode") == "'none'", "without one, programs go straight", m.asked)
+        check(ctl("set", "proxy.address", f"127.0.0.1:{m.port}").returncode == 0, "the address by command")
+        ctl("set", "proxy.except", "*.home.invalid", "127.0.0.2")
+        check(fetch("http://news.invalid/b") == "", "it counts only when it is switched on", m.asked)
+        ctl("set", "proxy.how", "address")
+        check(wait(lambda: fetch("http://news.invalid/c") == "from the middle", 5) and m.asked[-1] == "http://news.invalid/c", "then it goes through the proxy", m.asked)
+        before = len(m.asked)
+        check(fetch("http://nas.home.invalid/") == "" and len(m.asked) == before, "what is excepted doesn't", m.asked)
+        check(wait(lambda: gnome("", "mode") == "'manual'", 5), "browsers hear of it", gnome("", "mode"))
+        check((gnome(".http", "host"), gnome(".https", "port"), gnome("", "ignore-hosts")) == ("'127.0.0.1'", str(m.port), "['*.home.invalid', '127.0.0.2']"), "with all of it", (gnome(".http", "host"), gnome(".https", "port"), gnome("", "ignore-hosts")))
+
+        d.open(str(BIN / "iterum-settings"), "network")
+        e = Eyes(d, "iterum-settings")
+        check(wait(lambda: e.all("switch", "Proxy also for updates"), 10), "Settings offers it for updates too", e.names())
+        d.picture(OUT / "proxy.png")
+        e.press("switch", "Proxy also for updates")
+        check(wait(lambda: f"/usr/bin/iter proxy 127.0.0.1:{m.port} *.home.invalid 127.0.0.2" in told.read_text(), 5), "which needs the password", told.read_text())
+        ctl("set", "proxy.address", "my proxy")
+        check(wait(lambda: any("number behind the colon" in n for n in e.names("label")), 5), "a wrong address is explained", e.names("label"))
+        check(not e.all("switch", "Proxy also for updates"), "and isn't offered to others")
+        check(wait(lambda: fetch("http://news.invalid/d") == "", 5) and gnome("", "mode") == "'none'", "nor used", (m.asked, gnome("", "mode")))
+        check(wait(lambda: "systemctl --user unset-environment http_proxy" in told.read_text(), 5), "services forget it too", told.read_text())
+        ctl("set", "proxy.script", "https://school.invalid/proxy.pac")
+        ctl("set", "proxy.how", "script")
+        check(wait(lambda: (gnome("", "mode"), gnome("", "autoconfig-url")) == ("'auto'", "'https://school.invalid/proxy.pac'"), 5), "a file can say it", gnome("", "mode"))
+    m.server.shutdown()
     shutil.rmtree(folder, ignore_errors=True)
 
 
@@ -1272,4 +1348,4 @@ def file_manager(check):
 
 
 if __name__ == "__main__":
-    main([terminal, task_manager, network, camera, windows_program, store, guide, standard, clock, boot, people, screens_page, what_is_this, sound_page, moving_in, backup, power, drivers, printers, bluetooth, gallery, shortcuts_page, shortcuts_own, file_manager])
+    main([terminal, task_manager, network, proxy, camera, windows_program, store, guide, standard, clock, boot, people, screens_page, what_is_this, sound_page, moving_in, backup, power, drivers, printers, bluetooth, gallery, shortcuts_page, shortcuts_own, file_manager])

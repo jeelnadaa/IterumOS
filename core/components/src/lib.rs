@@ -13,6 +13,7 @@ mod apps;
 pub mod input;
 pub mod keys;
 pub mod look;
+mod net;
 pub mod palette;
 pub mod parts;
 pub mod rules;
@@ -29,6 +30,7 @@ pub use apps::*;
 pub use input::*;
 use iterum_schema::{Component, ComponentInfo};
 pub use look::*;
+pub use net::*;
 pub use parts::*;
 pub use rules::*;
 pub use shell::*;
@@ -73,6 +75,7 @@ pub fn all() -> Vec<&'static ComponentInfo> {
         HotCorners::info(),
         Sound::info(),
         Drives::info(),
+        Proxy::info(),
         Backup::info(),
         Addons::info(),
         ScreenReader::info(),

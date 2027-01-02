@@ -69,7 +69,7 @@ pub const PAGES: [Page; 29] = [
     page("PC", "screens", "Screens", "video-display-symbolic", &[], &["screens", "screen-colors"]),
     page("PC", "sound", "Sound", "audio-volume-high-symbolic", &[], &["sound"]),
     page("PC", "camera", "Camera", "camera-web-symbolic", &[], &[]),
-    page("PC", "network", "Network", "network-wireless-symbolic", &[], &[]),
+    page("PC", "network", "Network", "network-wireless-symbolic", &[], &["proxy"]),
     page("PC", "bluetooth", "Bluetooth", "bluetooth-active-symbolic", &[], &[]),
     page("PC", "printers", "Printers", "printer-symbolic", &[], &[]),
     page("PC", "storage", "Storage", "drive-harddisk-symbolic", &[], &["drives"]),

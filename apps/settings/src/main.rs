@@ -404,7 +404,10 @@ impl Window {
             "screens" => column.append(&screens::page(&self.live)),
             "sound" => column.append(&sound::page(&self.live)),
             "programs" => column.append(&pc::standard()),
-            "network" => column.append(&pc::network()),
+            "network" => {
+                column.append(&pc::network());
+                column.append(&pc::proxy(&self.live));
+            }
             "camera" => column.append(&pc::camera()),
             "addons" => column.append(&addons::page(&self.live)),
             "gallery" => column.append(&gallery::page(&self.live)),
@@ -443,7 +446,7 @@ impl Window {
             column.append(&l);
         }
         // A page with one part and nothing above it shows it at once.
-        let single = all.len() == 1 && page.top.is_empty();
+        let single = all.len() == 1 && page.top.is_empty() && page.id != "network";
         for info in &all {
             self.problems(&column, info);
             // The page above has all of it already.
@@ -498,7 +501,7 @@ impl Window {
         let words = gtk::Box::builder().orientation(gtk::Orientation::Vertical).hexpand(true).build();
         let name = if info.name == "theme" { tr("Fonts, icons and more") } else { tr(info.title) };
         for (t, class) in [(name.clone(), "what"), (tr(info.help), "help")] {
-            let l = gtk::Label::builder().label(&t).xalign(0.0).wrap(true).build();
+            let l = gtk::Label::builder().label(controls::with_code(&t)).use_markup(true).xalign(0.0).wrap(true).build();
             l.add_css_class(class);
             words.append(&l);
         }

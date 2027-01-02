@@ -125,6 +125,12 @@ def permission(vm, d, out):
     vm.run("iter people remove eve")
     check("eve" not in vm.run("iter people") and vm.run("ls -d /home/eve", check=False)[0] == 0, "removed, but the files stay", vm.run("iter people"))
     check("only administrator" in vm.run("iter people admin live off 2>&1", check=False)[1], "the last administrator stays one", vm.run("iter people"))
+    # The system's own way to the internet, for updates and services, without the user's settings.
+    vm.run("iter proxy proxy.school.example:3128 '*.school.example'")
+    check("http_proxy=http://proxy.school.example:3128" in vm.run("systemctl show-environment; systemctl show --property DefaultEnvironment"), "services get the proxy", vm.run("systemctl show --property DefaultEnvironment"))
+    check("proxy.school.example" in vm.run("systemd-run --pipe --wait --quiet curl -sS --max-time 20 http://archlinux.org 2>&1", check=False)[1], "and use it", vm.run("systemd-run --pipe --wait --quiet curl -sS --max-time 20 http://archlinux.org 2>&1", check=False))
+    vm.run("iter proxy off")
+    check("proxy" not in vm.run("systemctl show --property DefaultEnvironment") and vm.run("iter proxy").strip() == "off", "and forget it again", vm.run("iter proxy"))
     check(vm.run("iter programs tools | wc -l").strip() not in ("", "0"), "the list of programs is on the PC")
     print(f"[{check.name}] {check.count - len(check.failed)} of {check.count} passed", flush=True)
     return check.failed

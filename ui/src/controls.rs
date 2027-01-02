@@ -24,7 +24,23 @@ pub struct Editor {
 }
 
 pub fn describe(widget: &impl IsA<gtk::Accessible>, s: &Setting) {
-    widget.update_property(&[Property::Label(&tr(s.title)), Property::Description(&tr(s.help))]);
+    widget.update_property(&[Property::Label(&tr(s.title)), Property::Description(&tr(s.help).replace('`', ""))]);
+}
+
+/// The help texts are also pages of the guide, where `this` is something to write down exactly. So it is here.
+pub fn with_code(help: &str) -> String {
+    let mut out = String::new();
+    let parts: Vec<&str> = help.split('`').collect();
+    for (i, t) in parts.iter().enumerate() {
+        let t = gtk::glib::markup_escape_text(t);
+        // One that is never closed is just a sign.
+        match i % 2 {
+            1 if i + 1 < parts.len() => out.push_str(&format!("<tt>{t}</tt>")),
+            1 => out.push_str(&format!("`{t}")),
+            _ => out.push_str(&t),
+        }
+    }
+    out
 }
 
 /// Runs `f` with only the last value once changes pause for a moment, so
@@ -810,7 +826,7 @@ pub fn row(live: &Live, info: &'static ComponentInfo, setting: &'static Setting)
     let about = crate::about::button(live, info, setting);
     title.append(&about);
     words.append(&title);
-    let help = gtk::Label::builder().label(tr(setting.help)).xalign(0.0).wrap(true).build();
+    let help = gtk::Label::builder().label(with_code(&tr(setting.help))).use_markup(true).xalign(0.0).wrap(true).build();
     help.add_css_class("muted");
     help.add_css_class("help");
     words.append(&help);
@@ -912,4 +928,15 @@ fn code_button(live: &Live, info: &'static ComponentInfo, setting: &'static Sett
         p.set_child(Some(&column));
     });
     b
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn code_in_a_help_text_is_shown_as_code() {
+        assert_eq!(with_code("Such as `a<b>`, & more"), "Such as <tt>a&lt;b&gt;</tt>, &amp; more");
+        assert_eq!(with_code("one ` alone"), "one ` alone");
+    }
 }

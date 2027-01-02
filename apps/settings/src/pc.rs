@@ -11,7 +11,7 @@ use gtk::accessible::Property;
 use gtk::{gio, glib, prelude::*};
 use iterum_system::load::{Sample, size};
 use iterum_ui::controls::{fact, named_button};
-use iterum_ui::tr;
+use iterum_ui::{Live, tr};
 
 use crate::look::card;
 
@@ -350,6 +350,47 @@ fn network_again(page: &glib::WeakRef<gtk::Box>) {
         }
         page.append(&network());
     }
+}
+
+/// What is wrong with the address of the proxy, and whether updates use it too. Empty while nothing uses an address.
+pub fn proxy(live: &Live) -> gtk::Widget {
+    use iterum_components::{Proxy, ProxyHow, Server};
+    let to = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    let fill = {
+        let (to, live) = (to.clone(), live.clone());
+        move || {
+            while let Some(c) = to.first_child() {
+                to.remove(&c);
+            }
+            let p: Proxy = live.get();
+            if p.how != ProxyHow::Address {
+                return;
+            }
+            if let Err(e) = Server::parse(&p.address) {
+                let l = gtk::Label::builder().label(tr(&e)).xalign(0.0).wrap(true).build();
+                l.add_css_class("bad");
+                to.append(&l);
+                return;
+            }
+            let on = iter::proxy::now(&iter::system::Root::to_read())
+                .is_some_and(|k| (k.address, k.except) == (p.address.clone(), p.except.clone()));
+            let name = tr("Proxy also for updates");
+            let s = switch(&name, on, move |on| {
+                let mut line = words(&["pkexec", "/usr/bin/iter", "proxy"]);
+                if on {
+                    line.push(p.address.clone());
+                    line.extend(p.except.clone());
+                } else {
+                    line.push("off".into());
+                }
+                line
+            });
+            to.append(&card([fact(&name, &tr("Updates and the services of this PC go through this proxy too"), &s)]));
+        }
+    };
+    fill();
+    live.follow(&to, move |_| fill());
+    to.upcast()
 }
 
 fn hotspot_row(page: &gtk::Box, spot: Option<&iterum_system::network::Hotspot>) -> gtk::ListBoxRow {

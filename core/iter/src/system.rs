@@ -128,7 +128,16 @@ pub fn as_root(program: &str, args: &[&str]) -> Done {
     if is_root() {
         return show(program, args);
     }
-    let all: Vec<&str> = std::iter::once(program).chain(args.iter().copied()).collect();
+    // sudo takes the user's environment away, and with it the way to the internet where there is a proxy.
+    let proxy: Vec<String> =
+        iterum_components::PROXY_WORDS.iter().filter_map(|w| Some(format!("{w}={}", std::env::var(w).ok()?))).collect();
+    let mut all: Vec<&str> = Vec::new();
+    if !proxy.is_empty() {
+        all.push("env");
+        all.extend(proxy.iter().map(String::as_str));
+    }
+    all.push(program);
+    all.extend(args);
     show("sudo", &all)
 }
 

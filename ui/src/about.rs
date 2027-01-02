@@ -72,7 +72,9 @@ fn content(live: &Live, info: &'static ComponentInfo, setting: &'static Setting)
         m(column.upcast_ref(), 8);
     }
     column.append(&line(&tr(setting.title), &["heading"]));
-    column.append(&line(&tr(setting.help), &[]));
+    let help = line("", &[]);
+    help.set_markup(&crate::controls::with_code(&tr(setting.help)));
+    column.append(&help);
     let now = live.value(info.name, setting.key);
     match setting.kind {
         Kind::Choice(all) => {
