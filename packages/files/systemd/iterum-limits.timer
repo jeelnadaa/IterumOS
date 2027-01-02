@@ -1,0 +1,10 @@
+[Unit]
+Description=Counts the time of those whose time is limited
+
+[Timer]
+OnActiveSec=1min
+OnUnitActiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

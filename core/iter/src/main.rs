@@ -7,7 +7,7 @@ use iter::boot::{self, Started};
 use iter::catalog::{self, Section};
 use iter::packages::{self, Package, Source};
 use iter::system::{Done, Root, as_root, is_root};
-use iter::{camera, clean, custom, drivers, firewall, firmware, language, people, proxy, secure, snapshots, splash, update};
+use iter::{camera, clean, custom, drivers, firewall, firmware, guest, language, limits, people, proxy, secure, snapshots, splash, update};
 
 const HELP: &str = "\
 iter: programs and updates for IterumOS
@@ -56,6 +56,10 @@ The system
   people password LOGIN     a new password
   people admin LOGIN on|off whether they may change the system
   people remove LOGIN       their files stay; --files removes them too, for good
+  people guest [on | off]   somebody without a password, whose files are gone afterwards
+  people limit LOGIN [...]  what a child may use: day 1h30m, weekend 3h, hours 7:00-20:00,
+                            websites family | all, block PROGRAM, allow PROGRAM; off for none
+  people more LOGIN TIME    more time today, such as 30m
 
 --yes answers every question with yes. --json is for programs that read this.
 ";
@@ -349,6 +353,50 @@ fn go(words: &[&str], ask: bool, json: bool) -> Done {
         }
         ["people", "password", id] if is_root() => people::set_password(&root, id, &new_password()?),
         ["people", "admin", id, on @ ("on" | "off")] if is_root() => people::set_admin(&root, id, *on == "on"),
+        ["people", "guest"] => {
+            println!("{}", if guest::is_on(&root) { "on" } else { "off" });
+            Ok(())
+        }
+        ["people", "guest", on @ ("on" | "off")] if is_root() => guest::set(&root, *on == "on"),
+        ["people", "guest", "fresh"] if is_root() => guest::fresh(&root),
+        ["people", "guest", "gone"] if is_root() => guest::gone(),
+        ["people", "limit", id] => {
+            people::person(&root, id)?;
+            let (l, u, now) = (limits::of(&root, id), limits::used(&root, id), limits::Now::read()?);
+            let left = l.left(&u, &now);
+            if json {
+                return show(&serde_json::json!({ "limits": l, "used": if u.date == now.date { u.minutes } else { 0 }, "left": left }));
+            }
+            let time = |m: u32| format!("{}h{:02}m", m / 60, m % 60);
+            let mut all = vec![];
+            all.extend(l.day.map(|m| format!("day {}", time(m))));
+            all.extend(l.weekend.map(|m| format!("weekend {}", time(m))));
+            all.extend(l.hours.map(|(a, b)| format!("hours {}-{}", limits::clock(a), limits::clock(b))));
+            all.extend(l.family.then(|| "websites family".to_string()));
+            all.extend(l.blocked.iter().map(|b| format!("block {b}")));
+            println!("{}", if all.is_empty() { "no limits".into() } else { format!("{}\n{}", all.join("\n"), left.words()) });
+            Ok(())
+        }
+        ["people", "limit", id, "off"] if is_root() => limits::set(&root, id, &limits::Limits::default()),
+        ["people", "limit", id, rest @ ..] if is_root() => limits::set(&root, id, &limits::change(limits::of(&root, id), rest)?),
+        ["people", "more", id, time] if is_root() => limits::more(&root, id, limits::span(time)?, &limits::Now::read()?),
+        // The next ones are for PAM, systemd and pacman.
+        ["people", "may-enter"] => {
+            let id = std::env::var("PAM_USER").unwrap_or_default();
+            let l = limits::of(&root, &id);
+            // Whoever has no limits must never be locked out because something here doesn't work.
+            let Ok(now) = limits::Now::read() else { return Ok(()) };
+            let left = l.left(&limits::used(&root, &id), &now);
+            if left.is_over() {
+                // PAM shows what is printed here, and nothing else.
+                println!("{}", left.words());
+                std::process::exit(1);
+            }
+            Ok(())
+        }
+        ["people", "tick"] if is_root() => limits::tick(&root),
+        ["people", "apply"] if is_root() => limits::apply(&root),
+        ["people", "apply-names"] if is_root() => limits::apply_names(&root),
         ["people", "remove", id, files @ ..] if is_root() && matches!(files, [] | ["--files"]) => {
             people::remove(&root, id, !files.is_empty())
         }

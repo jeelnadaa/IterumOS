@@ -186,9 +186,11 @@ impl State {
                         ];
                         Device {
                             name: d.name().into(),
+                            ago: self.input.own.ago(&d.name()),
                             kinds: kinds.iter().filter(|(c, _)| d.has_capability(*c)).map(|(_, n)| (*n).into()).collect(),
                         }
                     })
+                    .chain(self.nested_device())
                     .collect(),
             ),
             Request::Speed => Reply::Speed(iterum_ipc::Speed { effects: self.effects().as_str().into(), ..self.speeds.take() }),

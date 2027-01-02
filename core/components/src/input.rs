@@ -257,7 +257,7 @@ pub struct Touchpad {
     pub swipe_distance: u32,
 }
 
-/// Settings for one keyboard, mouse or touchpad only.
+/// Settings for one keyboard, mouse, touchpad, pen or controller only.
 #[derive(Component, Clone, Debug, PartialEq)]
 pub struct Device {
     /// The name of the device. `iterumctl devices` lists them.
@@ -293,6 +293,48 @@ pub struct Device {
     /// A light tap is a click.
     #[setting(child)]
     pub tap_to_click: Option<bool>,
+    /// What a key or button does instead, such as `CapsLock=Ctrl`. `Nothing` turns it off. Settings shows their names when you press them.
+    #[setting(child, suggest = "CapsLock=Ctrl|CapsLock=Esc|CapsLock=Nothing|MouseBack=MouseMiddle|South=East|East=South")]
+    pub change: Vec<String>,
+    /// The screen that a pen or a finger points at, such as DP-1. Without it, the one built into the PC.
+    #[setting(child)]
+    pub screen: Option<String>,
+    /// How easily a pen presses. 0 is normal, above it is softer.
+    #[setting(child, range = -1.0..=1.0)]
+    pub softness: Option<f64>,
+    /// Touches of a pen that are lighter than this don't count. From 0 to 1.
+    #[setting(child, range = 0.0..=0.9)]
+    pub lightest: Option<f64>,
+    /// From this force on, a pen presses fully. From 0.1 to 1.
+    #[setting(child, range = 0.1..=1.0)]
+    pub heaviest: Option<f64>,
+    /// The part of the tablet that counts, in percent: left, top, width and height, such as `10 10 80 80`.
+    #[setting(child)]
+    pub tablet_area: Option<String>,
+    /// The part of the screen a pen or finger reaches, in percent: left, top, width and height.
+    #[setting(child)]
+    pub screen_area: Option<String>,
+    /// A tablet that lies turned on the table.
+    #[setting(child)]
+    pub turn: Option<Rotation>,
+    /// A pen moves the pointer as a mouse does, from where it is, instead of pointing at a place.
+    #[setting(child)]
+    pub like_mouse: Option<bool>,
+}
+
+/// A part of something, as shares of it. Nothing when it isn't four numbers that make a part.
+pub fn area(text: &str) -> Option<[f64; 4]> {
+    let n: Vec<f64> = text.split_whitespace().map(|w| w.trim_end_matches('%').parse().ok()).collect::<Option<_>>()?;
+    let [x, y, w, h] = n.as_slice() else { return None };
+    let fits = |at: f64, size: f64| at >= 0.0 && size >= 1.0 && at + size <= 100.0;
+    (fits(*x, *w) && fits(*y, *h)).then(|| [x / 100.0, y / 100.0, w / 100.0, h / 100.0])
+}
+
+impl Device {
+    /// What is pressed and what it becomes. `None` for nothing.
+    pub fn changes(&self) -> Vec<(u32, Option<u32>)> {
+        self.change.iter().filter_map(|t| crate::codes::change(t)).collect()
+    }
 }
 
 /// Different settings for one device.
@@ -425,6 +467,15 @@ pub struct Sound {
     /// Devices that aren't shown.
     #[setting(node = "hide", advanced, title = "Hidden devices")]
     pub hide: Vec<String>,
+}
+
+/// Phones, headphones and other devices without a cable.
+#[derive(Component, Clone, Debug, PartialEq)]
+#[component(group = "System", title = "Bluetooth")]
+pub struct Bluetooth {
+    /// Other devices may send files to this PC. You are asked about each one, and they land in Downloads.
+    #[setting(default = true)]
+    pub take_files: bool,
 }
 
 /// USB sticks, cards and disks on a cable.

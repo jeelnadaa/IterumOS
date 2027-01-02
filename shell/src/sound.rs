@@ -184,7 +184,7 @@ impl Page {
                 Ok(Err(e)) => {
                     clear(&me.list);
                     me.shown.take();
-                    me.list.append(&gtk::Label::builder().label(&e).wrap(true).xalign(0.0).build());
+                    me.list.append(&gtk::Label::builder().label(tr(&e)).wrap(true).xalign(0.0).build());
                 }
                 Err(_) => {}
             }

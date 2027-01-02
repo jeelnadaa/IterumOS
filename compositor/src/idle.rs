@@ -137,6 +137,7 @@ impl State {
         }
         self.finish_switch(false);
         self.lock.active = true;
+        self.tell_locked();
         self.lock.since = Some(self.now());
         self.pointer.clone().unset_grab(self, smithay::utils::SERIAL_COUNTER.next_serial(), smithay::backend::input::InputTime::now());
         self.update_focus();

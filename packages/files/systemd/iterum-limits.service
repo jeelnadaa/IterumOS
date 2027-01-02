@@ -1,0 +1,6 @@
+[Unit]
+Description=Counts the time of those whose time is limited
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/iter people tick

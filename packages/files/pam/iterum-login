@@ -1,0 +1,6 @@
+# How the login screen checks a password: as every login at this PC. Then a child's time counts, see `iter people limit`.
+auth      requisite pam_nologin.so
+auth      include   system-local-login
+account   include   system-local-login
+account   required  pam_exec.so quiet stdout /usr/bin/iter people may-enter
+session   include   system-local-login

@@ -11,8 +11,10 @@ pub fn run(_: &[&str], _: bool) -> Option<Result> {
 #[cfg(unix)]
 pub fn run(args: &[&str], as_json: bool) -> Option<Result> {
     use gio::glib::MainContext;
-    let known =
-        matches!(args, [] | ["on" | "off"] | ["find"] | ["find", _] | ["connect" | "disconnect" | "forget", _, ..] | ["rename", _, _, ..]);
+    let known = matches!(
+        args,
+        [] | ["on" | "off"] | ["find"] | ["find", _] | ["connect" | "disconnect" | "forget", _, ..] | ["rename" | "send", _, _, ..]
+    );
     known.then(|| MainContext::default().block_on(unix::go(args, as_json)))
 }
 
@@ -117,6 +119,23 @@ mod unix {
             ["disconnect", name @ ..] => b.leave(s.device(&name.join(" "))?).await,
             ["forget", name @ ..] => b.forget(s.device(&name.join(" "))?).await,
             ["rename", name, new @ ..] => b.rename(s.device(name)?, &new.join(" ")).await,
+            ["send", name, files @ ..] => {
+                let d = s.device(name)?;
+                let all: Vec<std::path::PathBuf> =
+                    files.iter().map(|f| std::path::absolute(f).map_err(|e| format!("{f}: {e}"))).collect::<std::result::Result<_, _>>()?;
+                println!("Say yes on {}.", d.name);
+                let last = std::cell::Cell::new((usize::MAX, 0));
+                iterum_bluetooth::files::send(&d.address, &all, |i, w| {
+                    let now = (i, w.sent * 10 / w.size.max(1));
+                    if last.replace(now) != now {
+                        println!("{}: {} %", files[i], now.1 * 10);
+                    }
+                    true
+                })
+                .await?;
+                println!("Everything has arrived.");
+                Ok(())
+            }
             _ => Err("See: iterumctl help".into()),
         }
     }

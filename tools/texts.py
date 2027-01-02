@@ -23,6 +23,9 @@ MANY = re.compile(r"\btr_n\(\s*" + TEXT + r",\s*" + TEXT)
 # `name="..."` of a shortcut, and what an action needs.
 BIND = re.compile(r'^\s*bind\b.*?\bname=' + TEXT, re.M)
 NEEDS = re.compile(r"^    [A-Z]\w+ [A-Z]\w+ " + TEXT, re.M)
+# Whole sentences in the parts below the windows: what went wrong, and what can be done. A window shows them with `tr(&e)`.
+SAID = re.compile(r'"((?:[^"\\\n]|\\.|\\\n)*)"')
+SAYING = {"system", "bluetooth", "iter", "runtime", "install"}
 PAGE = re.compile(r"\bpage\(\s*" + TEXT + r",\s*" + TEXT + r",\s*" + TEXT)
 
 
@@ -50,6 +53,11 @@ def from_code():
                 found.setdefault((plain(m.group(1)), None), where)
             for m in MANY.finditer(code):
                 found.setdefault((plain(m.group(1)), plain(m.group(2))), where)
+            if top == "core" and f.relative_to(ROOT).parts[1] in SAYING and f.name != "main.rs":
+                for m in SAID.finditer(code.split("#[cfg(test)]")[0]):
+                    t = plain(m.group(1))
+                    if re.match(r"[A-Z].* .*[.?!]$", t) and "{" not in t and not re.match(r"(Mounted|Unlocked) /", t):
+                        found.setdefault((t, None), where)
             # What a menu of actions says about the word it needs.
             if where == "core/components/src/action.rs":
                 for m in NEEDS.finditer(code):

@@ -163,7 +163,7 @@ fn entry(settings: &'static [Setting], i: usize, r: &Record, shown: &Rc<RefCell<
 }
 
 /// One line per setting of an entry.
-fn fields(
+pub fn fields(
     settings: &'static [Setting],
     wanted: impl Fn(&Setting) -> bool,
     get: Rc<dyn Fn() -> Record>,

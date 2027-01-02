@@ -518,11 +518,28 @@ impl Notes {
         );
         let calendar = Month::new();
         sheet.append(&calendar.widget);
+        let places = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).build();
+        places.add_css_class("places");
+        places.update_property(&[Property::Label(&tr("Other places"))]);
+        sheet.append(&places);
         let menu = Menu::new(app, "center", Place::End, &sheet);
         menu.window.update_property(&[Property::Label(&tr("Notifications and calendar"))]);
         let weak = Rc::downgrade(self);
+        let open = menu.window.downgrade();
+        glib::timeout_add_seconds_local(1, {
+            let (places, last) = (places.clone(), Cell::new(0));
+            move || {
+                let Some(w) = open.upgrade() else { return glib::ControlFlow::Break };
+                let now = glib::DateTime::now_local().map_or(0, |n| n.minute());
+                if w.is_visible() && last.replace(now) != now {
+                    other_places(&places);
+                }
+                glib::ControlFlow::Continue
+            }
+        });
         menu.on_open(move || {
             calendar.show(0);
+            other_places(&places);
             // The words for how long ago something was have to be written again.
             if let Some(m) = weak.upgrade() {
                 m.fill_center();
@@ -634,16 +651,33 @@ impl Month {
         let name = first.format("%OB %Y").map(String::from).unwrap_or_default();
         self.name.set_label(&name);
         self.widget.update_property(&[Property::Label(&format!("{}: {name}", tr("Calendar")))]);
+        let set = shell().live.get::<iterum_components::Clocks>();
+        let first_day = set.first_day.after_monday(&language());
         for d in 0..7 {
             // 5 January 2026 is a Monday.
-            let l =
-                glib::DateTime::from_local(2026, 1, 5 + d, 12, 0, 0.0).and_then(|t| t.format("%a")).map(String::from).unwrap_or_default();
+            let l = glib::DateTime::from_local(2026, 1, 5 + (d + first_day) % 7, 12, 0, 0.0)
+                .and_then(|t| t.format("%a"))
+                .map(String::from)
+                .unwrap_or_default();
             let letter = gtk::Label::new(Some(&l.chars().next().map(|c| c.to_uppercase().collect::<String>()).unwrap_or_default()));
             letter.add_css_class("muted");
             letter.add_css_class("weekday");
-            self.days.attach(&letter, d, 0, 1, 1);
+            self.days.attach(&letter, d + 1, 0, 1, 1);
         }
         let (start, count) = shape(year, month);
+        let start = (start - first_day).rem_euclid(7);
+        if set.week_numbers {
+            for row in 0..=(start + count - 1) / 7 {
+                // A week is counted by its Thursday.
+                let day = (row * 7 - start + 1 + (3 - first_day).rem_euclid(7)).clamp(1, count);
+                let n = glib::DateTime::from_local(year, month, day, 12, 0, 0.0).map_or(0, |t| t.week_of_year());
+                let l = gtk::Label::new(Some(&n.to_string()));
+                l.add_css_class("muted");
+                l.add_css_class("week");
+                l.update_property(&[Property::Label(&format!("{} {n}", tr("Week")))]);
+                self.days.attach(&l, 0, 1 + row, 1, 1);
+            }
+        }
         for d in 1..=count {
             let l = gtk::Label::builder().label(d.to_string()).halign(gtk::Align::Center).build();
             l.add_css_class("day");
@@ -651,8 +685,55 @@ impl Month {
                 l.add_css_class("today");
                 l.update_property(&[Property::Label(&format!("{d}, {}", tr("today")))]);
             }
-            self.days.attach(&l, (start + d - 1) % 7, 1 + (start + d - 1) / 7, 1, 1);
+            self.days.attach(&l, 1 + (start + d - 1) % 7, 1 + (start + d - 1) / 7, 1, 1);
         }
+    }
+}
+
+/// The time there, and how far it is from here.
+fn there(zone: &str, now: &glib::DateTime) -> Option<(String, String)> {
+    // For a place that doesn't exist, GLib takes the time of Greenwich without a word.
+    let z = glib::TimeZone::new(Some(zone));
+    if z.identifier() != zone {
+        return None;
+    }
+    let t = now.to_timezone(&z).ok()?;
+    let (day, here) = (t.ymd(), now.ymd());
+    let minutes = (t.utc_offset().as_minutes() - now.utc_offset().as_minutes()) as i32;
+    let (h, m) = (minutes.abs() / 60, minutes.abs() % 60);
+    let far = match (minutes, m) {
+        (0, _) => tr("same time as here"),
+        (_, 0) => format!("{}{h} {}", if minutes < 0 { "−" } else { "+" }, tr("h")),
+        _ => format!("{}{h}:{m:02} {}", if minutes < 0 { "−" } else { "+" }, tr("h")),
+    };
+    let far = match day.cmp(&here) {
+        std::cmp::Ordering::Less => format!("{}, {far}", tr("yesterday")),
+        std::cmp::Ordering::Greater => format!("{}, {far}", tr("tomorrow")),
+        std::cmp::Ordering::Equal => far,
+    };
+    let clock = shell().live.get::<iterum_components::Taskbar>().clock;
+    // Twelve hours here are twelve hours there. Seconds would be too much for a list.
+    let form = if clock.contains("%I") || clock.contains("%p") || clock.contains("%l") { "%I:%M %p" } else { "%H:%M" };
+    Some((t.format(form).ok()?.to_string(), far))
+}
+
+fn other_places(list: &gtk::ListBox) {
+    list.remove_all();
+    let all = shell().live.get::<iterum_components::Clocks>().places;
+    list.set_visible(!all.is_empty());
+    let Ok(now) = glib::DateTime::now_local() else { return };
+    for p in all {
+        let (time, far) = there(&p.zone, &now).unwrap_or_else(|| ("–".into(), tr("there is no such place")));
+        let line = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+        let name = gtk::Label::builder().label(p.title()).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).build();
+        let gap = gtk::Label::builder().label(&far).xalign(0.0).hexpand(true).build();
+        gap.add_css_class("muted");
+        let t = gtk::Label::new(Some(&time));
+        t.add_css_class("time");
+        for w in [&name, &gap, &t] {
+            line.append(w);
+        }
+        list.append(&gtk::ListBoxRow::builder().child(&line).activatable(false).focusable(false).build());
     }
 }
 
@@ -688,6 +769,11 @@ fn place(w: &gtk::Window, c: Corner) {
         panel::flat(&around, &column);
         w.set_exclusive_zone(0);
     }
+}
+
+/// The language dates are written in.
+fn language() -> String {
+    ["LC_ALL", "LC_TIME", "LANG"].iter().filter_map(|v| std::env::var(v).ok()).find(|v| !v.is_empty()).unwrap_or_default()
 }
 
 #[cfg(test)]

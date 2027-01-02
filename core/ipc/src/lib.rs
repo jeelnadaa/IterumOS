@@ -218,6 +218,9 @@ pub struct Desktop {
 pub struct Device {
     pub name: String,
     pub kinds: Vec<String>,
+    /// How many milliseconds ago it was used. What was pressed is nobody's business.
+    #[serde(default)]
+    pub ago: Option<u64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

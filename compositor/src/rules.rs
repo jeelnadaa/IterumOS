@@ -1,29 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Finds the rules for a window and works out how it should look.
 
+pub use iterum_components::matches;
 use iterum_components::{Desktops, PanelRule, TitleBar, WindowRule, Windows};
 use iterum_schema::Gradient;
-use regex_lite::Regex;
-
-/// `firefox`, `steam_app_*` or `/^(mpv|vlc)$/`. Capital letters don't matter.
-pub fn matches(pattern: &str, text: &str) -> bool {
-    if let Some(r) = pattern.strip_prefix('/').and_then(|p| p.strip_suffix('/')) {
-        return Regex::new(&format!("(?i){r}")).is_ok_and(|r| r.is_match(text));
-    }
-    let (pattern, text) = (pattern.to_lowercase(), text.to_lowercase());
-    let mut parts = pattern.split('*');
-    let first = parts.next().unwrap_or("");
-    let Some(mut rest) = text.strip_prefix(first) else { return false };
-    let mut parts: Vec<&str> = parts.collect();
-    let Some(last) = parts.pop() else { return rest.is_empty() };
-    for p in parts {
-        match rest.find(p) {
-            Some(i) => rest = &rest[i + p.len()..],
-            None => return false,
-        }
-    }
-    rest.ends_with(last)
-}
 
 /// What rules can ask about a window.
 #[derive(Clone, Debug, Default)]

@@ -9,6 +9,7 @@ use gtk::accessible::Property;
 use gtk::{gio, glib, prelude::*};
 use iterum_system::drives::{self, Drive};
 use iterum_system::load::size;
+use iterum_system::udisks;
 use iterum_ui::controls::{fact, named_button};
 use iterum_ui::tr;
 
@@ -30,6 +31,7 @@ pub fn page() -> gtk::Widget {
     let all = gtk::Box::new(gtk::Orientation::Vertical, 12);
     column.append(&error);
     column.append(&all);
+    column.append(&how_they_are());
     let title = gtk::Label::builder().label(tr("What takes space")).xalign(0.0).accessible_role(gtk::AccessibleRole::Heading).build();
     title.add_css_class("heading");
     column.append(&title);
@@ -89,6 +91,7 @@ impl Page {
             "crypto_LUKS" => "Encrypted",
             "BitLocker" => "Encrypted by Windows",
             "apfs" | "hfsplus" => "Mac",
+            "" => "No format yet",
             f => f,
         });
         let help = match d.free {
@@ -108,7 +111,9 @@ impl Page {
             }
             None => format!("{} · {format} · {}", size(d.size), tr("not connected")),
         };
-        if d.folder.is_empty() {
+        if d.format.is_empty() {
+            // Nothing can be opened on it.
+        } else if d.folder.is_empty() {
             let (me, d) = (self.clone(), d.clone());
             button(tr("Connect")).connect_clicked(move |b| me.connect(&d, b));
         } else {
@@ -129,7 +134,114 @@ impl Page {
                 });
             }
         }
+        if !d.system {
+            let (me, d) = (self.clone(), d.clone());
+            button(tr("Format")).connect_clicked(move |b| me.ask_for_format(&d, b));
+        }
         fact(&d.name, &help, &ends)
+    }
+
+    /// Everything on it will be gone, so this asks for more than one click.
+    fn ask_for_format(self: &Rc<Self>, d: &Drive, from: &gtk::Button) {
+        let column = gtk::Box::new(gtk::Orientation::Vertical, 12);
+        for m in [gtk::Widget::set_margin_top, gtk::Widget::set_margin_bottom, gtk::Widget::set_margin_start, gtk::Widget::set_margin_end] {
+            m(column.upcast_ref(), 16);
+        }
+        let what = if d.removable {
+            tr("Everything on it will be gone for good, on all its parts.")
+        } else {
+            tr("Everything in this part of the disk will be gone for good. The other parts stay.")
+        };
+        let warn = gtk::Label::builder().label(format!("{} ({})\n{what}", d.name, size(d.size))).wrap(true).xalign(0.0).build();
+        column.append(&warn);
+        let kinds = udisks::FORMATS.map(|f| tr(f.1));
+        let kind = gtk::DropDown::from_strings(&kinds.each_ref().map(String::as_str));
+        iterum_ui::controls::name_list(&kind, &tr("For which PCs"));
+        let name = gtk::Entry::builder().max_length(15).build();
+        name.update_property(&[Property::Label(&tr("Its new name"))]);
+        let secret = gtk::Switch::builder().valign(gtk::Align::Center).sensitive(false).build();
+        secret.update_property(&[Property::Label(&tr("Encrypt it"))]);
+        let password = gtk::PasswordEntry::builder().show_peek_icon(true).build();
+        password.update_property(&[Property::Label(&tr("Password"))]);
+        let again = gtk::PasswordEntry::new();
+        again.update_property(&[Property::Label(&tr("Password once more"))]);
+        let words = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        words.append(&card([
+            fact(&tr("Password"), &tr("Without it nobody can open the drive, not even you"), &password),
+            fact(&tr("Password once more"), "", &again),
+        ]));
+        words.set_visible(false);
+        column.append(&card([
+            fact(&tr("For which PCs"), "", &kind),
+            fact(&tr("Its new name"), "", &name),
+            fact(&tr("Encrypt it"), &tr("Only for PCs with Linux"), &secret),
+        ]));
+        column.append(&words);
+        let why = gtk::Label::builder().wrap(true).xalign(0.0).visible(false).accessible_role(gtk::AccessibleRole::Alert).build();
+        why.add_css_class("bad");
+        column.append(&why);
+        let ends = gtk::Box::builder().spacing(8).halign(gtk::Align::End).build();
+        let cancel = gtk::Button::with_label(&tr("Cancel"));
+        let go = gtk::Button::with_label(&tr("Delete everything and format"));
+        go.add_css_class("destructive-action");
+        ends.append(&cancel);
+        ends.append(&go);
+        column.append(&ends);
+        let w = gtk::Window::builder().title(tr("Format a drive")).modal(true).default_width(520).resizable(false).child(&column).build();
+        w.set_transient_for(from.root().and_downcast::<gtk::Window>().as_ref());
+        kind.connect_selected_notify({
+            let secret = secret.clone();
+            move |k| {
+                let can = udisks::FORMATS[k.selected() as usize].0 == "ext4";
+                secret.set_sensitive(can);
+                secret.set_active(secret.is_active() && can);
+            }
+        });
+        secret.connect_active_notify(move |s| words.set_visible(s.is_active()));
+        cancel.connect_clicked({
+            let w = w.downgrade();
+            move |_| w.upgrade().into_iter().for_each(|w| w.close())
+        });
+        let (me, d, win) = (self.clone(), d.clone(), w.downgrade());
+        go.connect_clicked(move |b| {
+            let say = |t: String| {
+                why.set_label(&t);
+                why.set_visible(!t.is_empty());
+            };
+            let secret = secret.is_active().then(|| password.text().to_string());
+            if secret.as_deref() == Some("") {
+                return say(tr("A password is needed."));
+            }
+            if secret.is_some() && password.text() != again.text() {
+                return say(tr("The passwords aren't the same."));
+            }
+            say(String::new());
+            b.set_sensitive(false);
+            b.set_label(&tr("Formatting…"));
+            let (d, kind, name) = (d.clone(), udisks::FORMATS[kind.selected() as usize].0, name.text().to_string());
+            let (me, win, why, b) = (me.clone(), win.clone(), why.clone(), b.clone());
+            glib::spawn_future_local(async move {
+                let r = gio::spawn_blocking(move || udisks::format(&d, kind, &name, secret.as_deref()))
+                    .await
+                    .unwrap_or_else(|_| Err(String::new()));
+                match r {
+                    Ok(()) => {
+                        if let Some(w) = win.upgrade() {
+                            w.close();
+                        }
+                        me.done(Ok(()));
+                    }
+                    Err(e) => {
+                        why.set_label(&tr(&e));
+                        why.set_visible(true);
+                        b.set_label(&tr("Delete everything and format"));
+                        b.set_sensitive(true);
+                    }
+                }
+            });
+        });
+        w.present();
+        cancel.grab_focus();
     }
 
     fn connect(self: &Rc<Self>, d: &Drive, b: &gtk::Button) {
@@ -150,6 +262,36 @@ impl Page {
             me.done(r.unwrap_or_else(|_| Err(String::new())).map(drop));
         });
     }
+}
+
+/// What the disks say about themselves. Those that say nothing, such as most sticks, are left out.
+fn how_they_are() -> gtk::Box {
+    let all = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    let to = all.clone();
+    glib::spawn_future_local(async move {
+        let Ok(Ok(disks)) = gio::spawn_blocking(udisks::health).await else { return };
+        let rows: Vec<_> = disks
+            .iter()
+            .filter_map(|h| {
+                let fine = h.fine?;
+                let mut more = vec![];
+                more.extend(h.temperature.map(|t| format!("{t} °C")));
+                more.extend(h.used.map(|u| format!("{} {u} %", tr("used up:"))));
+                more.extend(h.hours.map(|n| format!("{n} {}", tr("hours on"))));
+                let help =
+                    if h.warnings.is_empty() { more.join(" · ") } else { h.warnings.iter().map(|w| tr(w)).collect::<Vec<_>>().join(" ") };
+                let word = says(&if fine { tr("Fine") } else { tr("Not fine") });
+                if !fine {
+                    word.add_css_class("bad");
+                }
+                Some(fact(&format!("{}: {}", tr("Health"), h.name), &help, &word))
+            })
+            .collect();
+        if !rows.is_empty() {
+            to.append(&card(rows));
+        }
+    });
+    all
 }
 
 /// Each kind is measured by itself, so that a large folder doesn't keep the others waiting.

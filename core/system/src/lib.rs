@@ -8,6 +8,7 @@
 //! * [`own_look`] starts programs that have a look of their own.
 //! * [`backup`] keeps copies of the user's files on another drive.
 //! * [`camera`] tells when a program uses a camera.
+//! * [`controllers`] tests controllers for games, and turns one button into another.
 //! * [`drives`] lists drives and sticks, connects them and lets go of them.
 //! * [`load`] reads processes, processor, memory, disks and network from the kernel.
 //! * [`power`] chooses speed or a longer battery.
@@ -16,6 +17,7 @@
 //! * [`standard`] chooses which program opens web pages, music and so on.
 //! * [`startup`] lists and switches what starts by itself.
 //! * [`turn`] switches the PC off, unless an update or the like is going on.
+//! * [`udisks`] says how a drive is doing, and makes one empty.
 //! * [`weather`] asks for the weather at a place, once the user has named one.
 //! * [`sound`] lists speakers and microphones, and says which program uses which.
 
@@ -25,6 +27,8 @@ pub mod admin;
 pub mod backup;
 #[cfg(target_os = "linux")]
 pub mod camera;
+#[cfg(target_os = "linux")]
+pub mod controllers;
 pub mod drives;
 pub mod load;
 pub mod move_in;
@@ -38,4 +42,6 @@ pub mod sound;
 pub mod standard;
 pub mod startup;
 pub mod turn;
+#[cfg(target_os = "linux")]
+pub mod udisks;
 pub mod weather;

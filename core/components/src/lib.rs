@@ -10,6 +10,8 @@ pub mod action;
 pub mod adapters;
 pub mod addons;
 mod apps;
+mod clocks;
+pub mod codes;
 pub mod input;
 pub mod keys;
 pub mod look;
@@ -27,6 +29,7 @@ pub use action::Action;
 pub use adapters::*;
 pub use addons::*;
 pub use apps::*;
+pub use clocks::*;
 pub use input::*;
 use iterum_schema::{Component, ComponentInfo};
 pub use look::*;
@@ -47,6 +50,7 @@ pub fn all() -> Vec<&'static ComponentInfo> {
         Taskbar::info(),
         DesktopStrip::info(),
         DesktopClock::info(),
+        Clocks::info(),
         Weather::info(),
         Dock::info(),
         MenuBar::info(),
@@ -75,6 +79,7 @@ pub fn all() -> Vec<&'static ComponentInfo> {
         HotCorners::info(),
         Sound::info(),
         Drives::info(),
+        Bluetooth::info(),
         Proxy::info(),
         Backup::info(),
         Addons::info(),

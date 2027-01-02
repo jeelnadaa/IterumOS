@@ -1,0 +1,2 @@
+# Whoever sits at the PC may make a controller, for buttons that become others (`iterumctl devices`). Steam needs the same.
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"

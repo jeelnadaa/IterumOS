@@ -75,7 +75,7 @@ fn fine(root: &Root, id: &str, name: &str) -> Done {
     Ok(())
 }
 
-fn person(root: &Root, id: &str) -> Done<Person> {
+pub fn person(root: &Root, id: &str) -> Done<Person> {
     all(root).into_iter().find(|p| p.id == id).ok_or_else(|| format!("There is nobody called \"{id}\". See: iter people"))
 }
 
@@ -133,6 +133,8 @@ pub fn remove(root: &Root, id: &str, files: bool) -> Done {
     if run("pgrep", &["--uid", id]).is_ok() {
         return Err(format!("{} is still logged in. They have to log out first.", p.name));
     }
+    // The next one with this name would have them.
+    crate::limits::set(root, id, &crate::limits::Limits::default())?;
     let args = if files { vec!["--remove", id] } else { vec![id] };
     run("userdel", &args).map(|_| ())
 }

@@ -9,7 +9,7 @@ iterumctl import-hyprland --try     # only look
 iterumctl import-hyprland           # from ~/.config/hypr
 ```
 
-This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **91 are the same here, 37 work in another way, 129 aren't needed, and 153 are missing**. Most of those missing are effects. Shortcuts, rules, screens, devices, animations and layouts are converted too.
+This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **91 are the same here, 48 work in another way, 129 aren't needed, and 142 are missing**. Most of those missing are effects. Shortcuts, rules, screens, devices, animations and layouts are converted too.
 
 ## animations
 
@@ -351,22 +351,22 @@ This page lists every option of Hyprland 0.54.3 and 0.57.2. Of 410 options, **91
 | `sensitivity` | `mouse.speed` (Mouse: Speed) | the same |
 | `special_fallthrough` | A hidden desktop has the focus while it is there | not needed |
 | `swallow_focus_click` | The click that gives the focus always counts | **missing** |
-| `tablet:absolute_region_position` | A part of the screen for a pen | **missing** |
-| `tablet:active_area_position` | A part of the tablet | **missing** |
-| `tablet:active_area_size` | A part of the tablet | **missing** |
+| `tablet:absolute_region_position` | device screen-area, in percent | another way |
+| `tablet:active_area_position` | device tablet-area, in percent | another way |
+| `tablet:active_area_size` | device tablet-area, in percent | another way |
 | `tablet:enabled` | device enabled #false | another way |
 | `tablet:left_handed` | device left-handed | another way |
-| `tablet:output` | A pen belongs to all screens | **missing** |
-| `tablet:region_position` | A part of the screen for a pen | **missing** |
-| `tablet:region_size` | A part of the screen for a pen | **missing** |
-| `tablet:relative_input` | A pen moves the pointer where it is | **missing** |
-| `tablet:transform` | A turned tablet | **missing** |
+| `tablet:output` | device screen | another way |
+| `tablet:region_position` | device screen-area, in percent | another way |
+| `tablet:region_size` | device screen-area, in percent | another way |
+| `tablet:relative_input` | device like-mouse | another way |
+| `tablet:transform` | device turn | another way |
 | `tablettool:eraser_button_mode` | No | **missing** |
 | `tablettool:eraser_button_override` | No | **missing** |
-| `tablettool:pressure_range_max` | The pressure of the pen | **missing** |
-| `tablettool:pressure_range_min` | The pressure of the pen | **missing** |
+| `tablettool:pressure_range_max` | device heaviest | another way |
+| `tablettool:pressure_range_min` | device lightest | another way |
 | `touchdevice:enabled` | device enabled #false | another way |
-| `touchdevice:output` | A touch screen belongs to the built-in screen | **missing** |
+| `touchdevice:output` | device screen | another way |
 | `touchdevice:transform` | It turns with the screen | not needed |
 | `touchpad:clickfinger_behavior` | `touchpad.click` (Touchpad: Click) | the same |
 | `touchpad:disable_while_typing` | `touchpad.off-while-typing` (Touchpad: Off while typing) | the same |

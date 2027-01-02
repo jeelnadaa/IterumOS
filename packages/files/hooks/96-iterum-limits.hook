@@ -1,0 +1,11 @@
+# A program that somebody may not open gets new files with each update.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/bin/*
+
+[Action]
+Description = Closing programs for who may not use them...
+When = PostTransaction
+Exec = /usr/bin/iter people apply

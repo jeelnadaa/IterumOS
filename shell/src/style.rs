@@ -163,6 +163,9 @@ window .edit .sheet { background: mix(@it_tint, @it_surface, 0.4); opacity: 1; }
 .level { padding: 12px 18px; }
 .level progressbar > trough { min-height: 5px; min-width: 180px; }
 
+.places { background: none; }
+.places .time { font-weight: 600; font-feature-settings: "tnum"; }
+.month .week { font-size: 0.8em; }
 calendar { background: transparent; border: none; color: inherit; }
 calendar label.today { background: @it_accent; color: @it_on_accent; border-radius: 99px; }
 

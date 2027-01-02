@@ -12,6 +12,7 @@ use iter::system::Root;
 use iterum_ui::controls::{fact, icon_button};
 use iterum_ui::tr;
 
+use crate::limits;
 use crate::look::card;
 
 pub fn page() -> gtk::Widget {
@@ -27,7 +28,18 @@ fn draw(b: &gtk::Box) {
     let me = glib::user_name().to_string_lossy().into_owned();
     let mut all = people::all(&Root::to_read());
     all.sort_by_key(|p| p.id != me);
+    let guest = iter::guest::is_on(&Root::to_read());
+    all.retain(|p| !guest || p.id != iter::guest::GUEST);
     b.append(&card(all.iter().map(|p| row(b, p, p.id == me))));
+    let s = gtk::Switch::builder().active(guest).valign(gtk::Align::Center).build();
+    s.update_property(&[Property::Label(&tr("Guest"))]);
+    let page = b.clone();
+    s.connect_active_notify(move |s| run(&page, vec!["guest".into(), if s.is_active() { "on" } else { "off" }.into()], String::new()));
+    b.append(&card([fact(
+        &tr("Guest"),
+        &tr("Somebody who needs the PC for an hour, without a password. Nothing they do stays afterwards"),
+        &s,
+    )]));
     let add = gtk::Button::builder().label(tr("Add somebody")).halign(gtk::Align::Start).build();
     let page = b.clone();
     add.connect_clicked(move |_| add_somebody(&page));
@@ -53,14 +65,25 @@ fn row(page: &gtk::Box, p: &Person, me: bool) -> gtk::ListBoxRow {
             run(&b, vec!["admin".into(), id.clone(), if s.is_active() { "on" } else { "off" }.into()], String::new())
         });
         ends.append(&s);
+        if !p.admin {
+            let limit = gtk::Button::builder().label(tr("Limits")).valign(gtk::Align::Center).build();
+            limit.update_property(&[Property::Description(&p.name)]);
+            let (b, p) = (page.clone(), p.clone());
+            limit.connect_clicked(move |_| {
+                let b2 = b.clone();
+                limits::open(window(&b).as_ref(), &p, move |words| run(&b2, words, String::new()));
+            });
+            ends.append(&limit);
+        }
         let remove = icon_button("user-trash-symbolic", &format!("{} {}", tr("Remove"), p.name));
         let (b, p) = (page.clone(), p.clone());
         remove.connect_clicked(move |_| remove_somebody(&b, &p));
         ends.append(&remove);
     }
     ends.append(&password);
+    let left = limits::summary(&p.id).map_or(String::new(), |t| format!(" · {t}"));
     let what = if p.admin { tr("Administrator: may install programs and change the PC") } else { tr("Uses the PC, can't change it") };
-    fact(&p.name, &format!("{}{} · {what}", p.id, if me { format!(" ({})", tr("you")) } else { String::new() }), &ends)
+    fact(&p.name, &format!("{}{} · {what}{left}", p.id, if me { format!(" ({})", tr("you")) } else { String::new() }), &ends)
 }
 
 fn window(page: &gtk::Box) -> Option<gtk::Window> {
@@ -92,7 +115,12 @@ fn run(page: &gtk::Box, words: Vec<String>, password: String) {
             }
         });
         if let Err(e) = done.await.unwrap_or_else(|_| Err(String::new())) {
-            gtk::AlertDialog::builder().modal(true).message(tr("This couldn't be changed")).detail(e).build().show(window(&page).as_ref());
+            gtk::AlertDialog::builder()
+                .modal(true)
+                .message(tr("This couldn't be changed"))
+                .detail(tr(&e))
+                .build()
+                .show(window(&page).as_ref());
         }
         draw(&page);
     });

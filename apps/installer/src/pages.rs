@@ -746,7 +746,7 @@ impl Wizard {
         };
         let row = gtk::Box::builder().spacing(10).margin_top(10).build();
         if let Err(e) = r {
-            let l = gtk::Label::builder().label(&e).xalign(0.0).wrap(true).selectable(true).build();
+            let l = gtk::Label::builder().label(tr(&e)).xalign(0.0).wrap(true).selectable(true).build();
             l.set_accessible_role(gtk::AccessibleRole::Alert);
             b.append(&l);
         } else {

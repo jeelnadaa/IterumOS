@@ -933,6 +933,7 @@ impl SessionLockHandler for State {
 
     fn unlock(&mut self) {
         self.lock.active = false;
+        self.tell_locked();
         self.lock.since = None;
         self.lock.surfaces.clear();
         self.lock.waiting = None;

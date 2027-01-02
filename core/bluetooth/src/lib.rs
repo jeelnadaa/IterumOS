@@ -3,6 +3,8 @@
 //! everyday settings"). Settings and `iterumctl bluetooth` both use this.
 #![cfg(unix)]
 
+pub mod files;
+
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -90,10 +92,15 @@ type Ask = Rc<dyn Fn(String, Question, Answer)>;
 
 pub type Done<T = ()> = Result<T, String>;
 
+thread_local! {
+    /// Who answers the questions of devices now. One for the whole program: there is one place on the bus for them, and a
+    /// page that was closed and opened again would else leave it to the page that is gone.
+    static ASK: RefCell<Option<Ask>> = const { RefCell::new(None) };
+}
+
 #[derive(Clone)]
 pub struct Bluetooth {
     bus: gio::DBusConnection,
-    ask: Rc<RefCell<Option<Ask>>>,
 }
 
 fn words(e: &glib::Error) -> String {
@@ -122,7 +129,7 @@ fn words(e: &glib::Error) -> String {
 impl Bluetooth {
     pub async fn connect() -> Done<Self> {
         let bus = gio::bus_get_future(gio::BusType::System).await.map_err(|e| words(&e))?;
-        Ok(Self { bus, ask: Rc::default() })
+        Ok(Self { bus })
     }
 
     async fn call(&self, path: &str, interface: &str, method: &str, args: Option<glib::Variant>, wait: i32) -> Done<glib::Variant> {
@@ -221,7 +228,7 @@ impl Bluetooth {
 
     /// Questions of devices go to `ask` from now on, with the name of the device.
     pub async fn answer_with(&self, ask: impl Fn(String, Question, Answer) + 'static) -> Done {
-        let first = self.ask.replace(Some(Rc::new(ask))).is_none();
+        let first = ASK.replace(Some(Rc::new(ask))).is_none();
         if first {
             let info = gio::DBusNodeInfo::for_xml(AGENT).ok().and_then(|n| n.lookup_interface("org.bluez.Agent1")).ok_or("no agent")?;
             let me = self.clone();
@@ -239,7 +246,7 @@ impl Bluetooth {
     }
 
     fn asked(&self, method: &str, args: &glib::Variant, call: gio::DBusMethodInvocation) {
-        let ask = self.ask.borrow().clone();
+        let ask = ASK.with_borrow(Clone::clone);
         let Some(ask) = ask else {
             refuse(call);
             return;

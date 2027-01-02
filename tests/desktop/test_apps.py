@@ -3,6 +3,7 @@
 
 Run on Linux:  python3 tests/desktop/test_apps.py [NAME OF ONE GROUP]
 """
+import getpass
 import gzip
 import http.server
 import json
@@ -18,6 +19,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from desktop import BIN, ROOT, main, wait  # noqa: E402
 from eyes import Eyes  # noqa: E402
+from disks import Disks, lsblk  # noqa: E402
+from pad import Pad, others  # noqa: E402
+from phone import Phone  # noqa: E402
 from printer import PrintService  # noqa: E402
 from radio import Radio  # noqa: E402
 from test_shell import Shell, SoundServer  # noqa: E402
@@ -401,6 +405,68 @@ def people(check):
     shutil.rmtree(folder)
 
 
+def limits(check):
+    """SPEC 2.9: what a child may use, and a guest. What the administrator's command gets is checked here, and what it
+    does in core/iter/src/limits.rs and in tests/vm/test_desktop.py."""
+    folder = Path(tempfile.mkdtemp(prefix="iterum-limits-"))
+    me = getpass.getuser()
+    for d in ("etc/iterum/limits", "var/lib/iterum/time"):
+        (folder / "root" / d).mkdir(parents=True)
+    (folder / "root/etc/passwd").write_text("ada:x:1000:1000:Ada:/home/ada:/usr/bin/bash\nkim:x:1001:1001:Kim:/home/kim:/usr/bin/bash\n")
+    (folder / "root/etc/group").write_text("wheel:x:998:ada\n")
+    asked = folder / "asked"
+    asked.touch()
+    (folder / "pkexec").write_text(f"#!/bin/sh\necho \"$*\" >> {asked}\n")
+    (folder / "pkexec").chmod(0o755)
+    (folder / "pacman").write_text("#!/bin/sh\nprintf 'gimp 3.0-1\\nsteam 1.0-1\\n'\n")
+    (folder / "pacman").chmod(0o755)
+    limit = lambda who, **v: (folder / f"root/etc/iterum/limits/{who}.json").write_text(json.dumps(v))  # noqa: E731
+    used = lambda who, minutes: (folder / f"root/var/lib/iterum/time/{who}.json").write_text(json.dumps({"date": time.strftime("%Y-%m-%d"), "minutes": minutes}))  # noqa: E731
+    # Time for one who is warned: whoever runs this test.
+    limit(me, day=60, weekend=60)
+    used(me, 51)
+    with Shell(env={"PATH": f"{folder}:{BIN}:{os.environ['PATH']}", "ITERUM_ROOT": str(folder / "root")}) as d:
+        d.open(str(BIN / "iterum-settings"), "people")
+        e = Eyes(d, "iterum-settings")
+        check(wait(lambda: e.all("button", "Limits"), 8) and len(e.all("button", "Limits")) == 1, "only who is no administrator can have limits", e.names("button"))
+        e.press("switch", "Guest")
+        check(wait(lambda: "people guest on" in asked.read_text(), 5), "a guest can be let in", asked.read_text())
+        time.sleep(0.5)
+        e.press("button", "Limits")
+        check(wait(lambda: e.all("switch", "Time a day"), 5), "a window for one person", e.names())
+        e.press("switch", "Time a day")
+        e.press("switch", "Only at these hours")
+        e.press("switch", "Only websites fit for children")
+        time.sleep(0.4)
+        e.click("text", "Time a day")
+        d.keys("ctrl+a")
+        d.xdo("type", "1:30")
+        e.click("combo box", "Close a program")
+        time.sleep(0.6)
+        d.xdo("type", "steam")
+        time.sleep(0.6)
+        d.keys("Down", "Return")
+        check(wait(lambda: e.all("button", "Allow again: steam"), 4), "a program is found by its name", e.names("button"))
+        d.picture(OUT / "limits.png")
+        e.press("button", "Save")
+        check(wait(lambda: "people limit kim day 90m weekend off hours 7:00-20:00 websites family block steam" in asked.read_text(), 5), "the command gets all of it", asked.read_text())
+        limit("kim", day=90)
+        used("kim", 50)
+        d.keys("Escape")
+        # Another page and back, as the list has no room for both names.
+        for page in ("sound", "people"):
+            d.start("iterum-settings", page)
+            time.sleep(0.6)
+        check(wait(lambda: any("40 minutes left today" in n for n in e.names("label")), 5), "how much is left stands beside the name", e.names("label"))
+        r = subprocess.run([BIN / "iter", "people", "may-enter"], env={**d.env, "PAM_USER": "nobody-with-limits"}, capture_output=True, text=True)
+        check(r.returncode == 0 and not r.stdout, "without limits everybody may enter", r)
+        check(wait(lambda: [n for n in d.eyes.names("label") if n == "9 minutes left"], 35), "who has little time left is told in time", d.eyes.names("label"))
+        used(me, 56)
+        check(wait(lambda: [n for n in d.eyes.names("label") if n == "4 minutes left"], 35), "and again before the end", d.eyes.names("label"))
+        d.picture(OUT / "time-left.png")
+    shutil.rmtree(folder)
+
+
 def screens_page(check):
     """SPEC 2.9: several screens. The second one exists only for the desktop, nobody sees it."""
     with Shell(env={"ITERUM_MORE_SCREENS": "1024x768"}) as d:
@@ -722,6 +788,103 @@ def network(check):
     shutil.rmtree(folder, ignore_errors=True)
 
 
+def devices(check):
+    """SPEC 2.9: own settings for each keyboard and mouse, and a place to try them. Inside a window of another desktop
+    there is one device for everything; several real ones are in tests/vm/test_devices.py."""
+    with Shell() as d:
+        devices = json.loads(subprocess.run([BIN / "iterumctl", "devices", "--json"], env=d.env, capture_output=True, text=True).stdout)
+        check([x["kinds"] for x in devices] == [["keyboard", "pointer"]], "the devices are listed", devices)
+        name = devices[0]["name"]
+        written = d.home / "written"
+        t = d.open("foot", "--app-id=foot", "sh", "-c", f"cat > {written}")
+        d.configure(f'device "{name}" {{ change "A=B" "CapsLock=Nothing"; layout "de" }}\n', "devices.kdl")
+        time.sleep(0.6)
+        # The places of these letters: a, y, caps lock, c. y and z change places on a German keyboard.
+        d.keys("a", "y", "Caps_Lock", "c", "Return")
+        check(wait(lambda: written.read_text() == "bzc\n", 4), "a key becomes another one, one does nothing, and the layout is its own", repr(written.read_text()))
+        check(subprocess.run(["wtype", "ja"], env=d.env).returncode == 0, "a program types too")
+        d.keys("y", "Return")
+        check(wait(lambda: written.read_text() == "bzc\njaz\n", 4), "and after it the user's own layout is back", repr(written.read_text()))
+        d.configure("", "devices.kdl")
+        time.sleep(0.6)
+        d.keys("a", "y", "Return")
+        check(wait(lambda: written.read_text().endswith("\nay\n"), 4), "without it everything is as before", repr(written.read_text()))
+        d.do("close", window=t["id"])
+
+        d.open(str(BIN / "iterum-settings"), "input")
+        e = Eyes(d, "iterum-settings")
+        press = f"Try and change: {name}"
+        check(wait(lambda: e.all("button", press), 10), "Settings lists it", e.names("button"))
+        d.picture(OUT / "devices.png")
+        e.press("button", press)
+        field = "Press keys, click, scroll or draw here"
+        check(wait(lambda: e.all("image", field), 6), "with a place to try it", e.names())
+        time.sleep(0.5)
+        e.click("image", field)
+        d.keys("F5", "k")
+        arrived = lambda: e.names("label")  # noqa: E731
+        check(wait(lambda: {"MouseLeft", "F5", "K"} <= set(arrived()), 5), "what is pressed is shown by its name", arrived())
+        d.xdo("click", "4")
+        check(wait(lambda: "↑" in arrived(), 4), "the wheel too", arrived())
+        d.picture(OUT / "device.png")
+        check(not e.all("combo box", "Softness") and e.all(None, "Natural scroll"), "only what this device can have", e.names())
+        # k was the last key. It becomes a dot.
+        e.click("combo box", "Becomes")
+        time.sleep(0.6)
+        d.xdo("type", "PageUp")
+        time.sleep(0.6)
+        d.keys("Down", "Return")
+        e.press("button", "Add")
+        check(wait(lambda: 'change "K=PageUp"' in d.config_text() or "change K=PageUp" in d.config_text(), 5), "a click makes the change", d.config_text()[-400:])
+        check(wait(lambda: e.all("button", "Remove: K → PageUp"), 4), "and it is listed", e.names("button"))
+        e.click("image", field)
+        d.keys("k")
+        check(wait(lambda: "PageUp" in arrived(), 4), "it counts at once", arrived())
+        e.press("button", "Remove: K → PageUp")
+        check(wait(lambda: "K=PageUp" not in d.config_text() and name not in d.config_text(), 5), "and goes again without leaving anything", d.config_text()[-400:])
+
+
+def controllers(check):
+    """SPEC 2.9: a controller for games, made by the kernel for this test, is tried and gets other buttons."""
+    if not os.access("/dev/uinput", os.W_OK):
+        print("[controllers] NOT TESTED: this PC has no /dev/uinput, so the kernel can't make a controller")
+        return
+    with Pad("Test Gamepad") as pad, Shell() as d:
+        ctl = lambda *a: subprocess.run([BIN / "iterumctl", *a], env=d.env, capture_output=True, text=True, timeout=20)  # noqa: E731
+        out = d.home / "pad.txt"
+        with open(out, "w") as f:
+            p = subprocess.Popen(["stdbuf", "-oL", BIN / "iterumctl", "devices", "test"], env=d.env, stdout=f)
+        check(wait(lambda: "Test Gamepad  1234:5678, 4 buttons" in out.read_text(), 5), "it is found", out.read_text())
+        time.sleep(0.3)
+        pad.press("South")
+        pad.move("X", 32767)
+        check(wait(lambda: "South down" in out.read_text() and "South up" in out.read_text() and "Left stick, across +1.00" in out.read_text(), 4), "a command shows what is pressed", out.read_text())
+        p.terminate()
+        d.open(str(BIN / "iterum-settings"), "input")
+        e = Eyes(d, "iterum-settings")
+        check(wait(lambda: e.all("button", "Try and change: Test Gamepad"), 10), "Settings lists it", e.names("button"))
+        e.press("button", "Try and change: Test Gamepad")
+        check(wait(lambda: e.all("level bar", "Left stick, across"), 6), "with a bar for each stick", e.names())
+        pad.press("East")
+        check(wait(lambda: e.names("label").count("East") > 1, 4), "its buttons light up", e.names("label"))
+        d.picture(OUT / "controller.png")
+        check(not others(), "until now games see only this one", others())
+        ctl("add", "devices.device", '"Test Gamepad" { change "South=East" "East=Nothing" }')
+        got = wait(others, 10)
+        check(got, "with a change there is a second one", (d.config_text()[-300:], others()))
+        with got[0].listen() as heard:
+            # It waits until nothing is held, then it takes the real one.
+            wait(lambda: pad.taken(), 6)
+            pad.press("South")
+            pad.press("East")
+            pad.press("North")
+            check(wait(lambda: heard.keys() == ["East", "North"], 4), "which has the changed buttons", heard.keys())
+        d.do("run", run=f"sh -c 'env > {d.home}/env'")
+        check(wait(lambda: "SDL_GAMECONTROLLER_IGNORE_DEVICES=0x1234/0x5678" in (d.home / "env").read_text() if (d.home / "env").exists() else False, 4), "and games are told to leave out the real one")
+        ctl("remove", "devices.device", "Test Gamepad")
+        check(wait(lambda: not others(), 8), "without changes it goes again", others())
+
+
 class Middle:
     """A small proxy. It answers itself and writes down what it was asked for."""
 
@@ -974,6 +1137,10 @@ def bluetooth(check):
         d.open(str(BIN / "iterum-settings"), "bluetooth")
         e = Eyes(d, "iterum-settings")
         check(wait(lambda: e.all("switch", "Bluetooth"), 8), "there is a switch", e.names())
+        # Somebody who leaves the page and comes back is asked as well.
+        for page in ("Sound", "Bluetooth"):
+            e.click("list item", page)
+            time.sleep(0.6)
         e.press("switch", "Bluetooth")
         check(wait(lambda: e.all("button", "Pair: Test Headphones"), 6), "switched on, it finds what is near", e.names("button"))
         check(not [n for n in e.names("label") if n.startswith("00-")], "devices that don't say their name aren't shown", e.names("label"))
@@ -1006,6 +1173,117 @@ def bluetooth(check):
         # One that is in view: a click on a name further down would hit nothing.
         e.click("list item", "Sound")
         check(wait(lambda: ["hci0", "StopDiscovery", []] in radio.asked()[-8:], 5), "on another page the looking ends, because it costs battery", radio.asked()[-8:])
+
+
+def storage(check):
+    """SPEC 2.9: how disks are doing, and formatting. UDisks and lsblk are stand-ins that change nothing."""
+    folder = Path(tempfile.mkdtemp(prefix="iterum-disks-"))
+    (folder / "lsblk").write_text(f"#!/bin/sh\ncat {folder}/list\n")
+    (folder / "lsblk").chmod(0o755)
+    (folder / "list").write_text(lsblk())
+    # GNOME's own list of drives needs more of UDisks than the stand-in has, and crashes without it.
+    with Disks() as disks, Shell(env={**disks.env, "GVFS_REMOTE_VOLUME_MONITOR_IGNORE": "1", "PATH": f"{folder}:{BIN}:{os.environ['PATH']}"}) as d:
+        d.env.update(disks.env)
+        ctl = lambda *a, say=None: subprocess.run([BIN / "iterumctl", "drives", *a], env=d.env, input=say, capture_output=True, text=True, timeout=30)  # noqa: E731
+        r = ctl("health").stdout
+        check("Good Disk" in r and "fine  35 °C, 900 hours on" in r and "NOT FINE" in r and "expects to fail soon" in r, "a command says how the disks are", r)
+        did = lambda: [x for x in disks.asked() if x[1] != "SmartUpdate"]  # noqa: E731
+        r = ctl("format", "HOLIDAY", "exfat", say="holiday\n")
+        check(r.returncode != 0 and "Nothing was changed" in r.stderr and not did(), "without its exact name nothing happens", (r.stderr, did()))
+        r = ctl("format", "IterumOS", "ext4", say="IterumOS\n")
+        check(r.returncode != 0 and "system runs" in r.stderr and not did(), "never the system's own", (r.stderr, did()))
+        d.open(str(BIN / "iterum-settings"), "storage")
+        e = Eyes(d, "iterum-settings")
+        check(wait(lambda: "Health: Old Disk" in e.names("label"), 10) and "Not fine" in e.names("label"), "Settings warns about the bad one", e.names("label"))
+        check("Health: Stick" not in e.names("label"), "and says nothing about the stick, which doesn't tell")
+        check(not e.all("button", "Format: IterumOS"), "the system has no such button", e.names("button"))
+        d.picture(OUT / "storage.png")
+        e.press("button", "Format: HOLIDAY")
+        check(wait(lambda: e.all("button", "Delete everything and format"), 5), "a stick can be formatted", e.names("button"))
+        check(any("on all its parts" in n for n in e.names("label")), "and is told what that means")
+        e.click("combo box", "For which PCs")
+        time.sleep(0.6)
+        d.keys("Down", "Return")
+        time.sleep(0.4)
+        e.click("text", "Its new name")
+        d.xdo("type", "Trip")
+        e.press("switch", "Encrypt it")
+        check(wait(lambda: e.all("password text", "Password once more"), 4), "encrypted, it asks for a password", e.names())
+        d.picture(OUT / "format.png")
+        e.click("password text", "Password")
+        d.xdo("type", "one")
+        e.press("button", "Delete everything and format")
+        check(wait(lambda: any("aren't the same" in n for n in e.names()), 4) and not did(), "two passwords that differ do nothing", did())
+        e.click("password text", "Password once more")
+        d.xdo("type", "one")
+        e.press("button", "Delete everything and format")
+        check(wait(lambda: len(did()) == 2, 8), "then it is done", did())
+        (a, b) = did()
+        check(a[:2] == ["sdb", "Format"] and a[2][0] == "dos", "the whole stick gets a new table", a)
+        check(b[:2] == ["sdb", "CreatePartitionAndFormat"] and b[2][5] == "ext4" and b[2][6]["label"] == "Trip" and b[2][6]["encrypt.passphrase"] == "one", "and one part, with the name and the password", b)
+        check(wait(lambda: not e.all("button", "Delete everything and format"), 5), "and the window goes")
+        ctl("format", "Old things", "ntfs", "--yes")
+        check(did()[2:] and did()[2][:2] == ["sda2", "Format"] and did()[2][2][0] == "ntfs", "of a disk in the PC only the one part is touched", did()[2:])
+    shutil.rmtree(folder, ignore_errors=True)
+
+
+def bluetooth_files(check):
+    """SPEC 2.9: files to a phone and from it. The radio and the phone are stand-ins."""
+    with Radio() as radio, Shell(env={**radio.env, "ITERUM_RADIO": "1"}) as d:
+        d.env.update(radio.env)
+        ctl = lambda *a, say=None: subprocess.run([BIN / "iterumctl", "bluetooth", *a], env=d.env, input=say, capture_output=True, text=True, timeout=30)  # noqa: E731
+        phone = d.home / "phone"
+        phone.mkdir()
+        downloads = d.home / "Downloads"
+        letter, photo = d.home / "letter.txt", d.home / "photo.jpg"
+        letter.write_text("dear phone\n" * 50)
+        photo.write_bytes(bytes(range(256)) * 40)
+        with Phone(d.env, phone) as p:
+            check(not p.tell()["agent"], "while Bluetooth is off, nobody waits for files")
+            ctl("on")
+            check(wait(lambda: p.tell()["agent"], 12), "switched on, the desktop takes files")
+            ctl("connect", "Test Phone", say="y\n")
+            r = ctl("send", "Test Phone", str(letter), str(photo))
+            check(r.returncode == 0 and "has arrived" in r.stdout, "a command sends two files", r.stdout + r.stderr)
+            check((phone / "letter.txt").read_bytes() == letter.read_bytes() and (phone / "photo.jpg").read_bytes() == photo.read_bytes(), "and they are complete")
+            r = ctl("send", "Test Phone", str(phone))
+            check(r.returncode != 0 and "Only files" in r.stderr, "a folder is refused before anybody takes the phone", r.stderr)
+            p.tell(refuse=True)
+            r = ctl("send", "Test Phone", str(letter))
+            check(r.returncode != 0 and "said no" in r.stderr, "when the phone says no, it is said", r.stderr)
+            p.tell(refuse=False)
+
+            # From the phone. The name tries to get out of the folder.
+            p.tell(file=str(photo), name="../../.config/evil.jpg", **{"from": "00:00:00:00:00:03"})
+            e = d.eyes
+            check(wait(lambda: e.all("button", "Take it"), 8), "the desktop asks", e.names("button"))
+            check([n for n in e.names("label") if "Test Phone wants to send a file" in n], "and says who it is", e.names("label"))
+            d.picture(OUT / "receive.png")
+            check(not list(downloads.glob("*")), "nothing is there before the answer")
+            e.press("button", "Take it")
+            check(wait(lambda: (downloads / "evil.jpg").exists() and (downloads / "evil.jpg").read_bytes() == photo.read_bytes(), 8), "then it is in Downloads, and nowhere else", (p.tell(), list(downloads.glob("*"))))
+            check(wait(lambda: [n for n in e.names("label") if "The file has arrived" in n], 5), "which is said")
+            p.tell(file=str(photo), name="evil.jpg", **{"from": "00:00:00:00:00:03"})
+            wait(lambda: e.all("button", "Refuse"), 8)
+            e.press("button", "Refuse")
+            check(wait(lambda: len(p.tell()["answers"]) == 2 and "said no" in p.tell()["answers"][1], 5), "saying no refuses it", p.tell())
+            check(len(list(downloads.glob("*"))) == 1, "and nothing comes")
+
+            # From Files, with the mouse.
+            d.open(str(BIN / "iterum-files"), str(d.home))
+            f = Eyes(d, "iterum-files")
+            wait(lambda: f.all(None, "letter.txt"), 8)
+            (phone / "letter.txt").unlink()
+            f.click(None, "letter.txt", button=3)
+            check(wait(lambda: f.all("menu item", "Send by Bluetooth…"), 5), "Files offers it", f.names("menu item"))
+            f.press("menu item", "Send by Bluetooth…")
+            check(wait(lambda: f.all("button", "Send: Test Phone"), 6), "to devices that take files", f.names("button"))
+            d.picture(OUT / "send.png")
+            f.press("button", "Send: Test Phone")
+            check(wait(lambda: [n for n in f.names() if n.startswith("Everything has arrived")], 8) and (phone / "letter.txt").read_bytes() == letter.read_bytes(), "and sends it", f.names("label"))
+            ctl_all = lambda *a: subprocess.run([BIN / "iterumctl", *a], env=d.env, capture_output=True, text=True)  # noqa: E731
+            ctl_all("set", "bluetooth.take-files", "false")
+            check(wait(lambda: not p.tell()["agent"], 6), "switched off in the settings, nothing is taken any more", p.tell())
 
 
 def gallery(check):
@@ -1348,4 +1626,4 @@ def file_manager(check):
 
 
 if __name__ == "__main__":
-    main([terminal, task_manager, network, proxy, camera, windows_program, store, guide, standard, clock, boot, people, screens_page, what_is_this, sound_page, moving_in, backup, power, drivers, printers, bluetooth, gallery, shortcuts_page, shortcuts_own, file_manager])
+    main([terminal, task_manager, network, proxy, devices, controllers, camera, windows_program, store, guide, standard, clock, boot, people, limits, screens_page, what_is_this, sound_page, moving_in, backup, power, drivers, printers, bluetooth, bluetooth_files, storage, gallery, shortcuts_page, shortcuts_own, file_manager])

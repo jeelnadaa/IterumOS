@@ -208,7 +208,12 @@ pub fn page(live: &Live) -> gtk::Widget {
                 Err(_) => Some(String::new()),
             };
             if let Some(e) = failed {
-                gtk::AlertDialog::builder().modal(true).message(tr("This couldn't be changed")).detail(e).build().show(window.as_ref());
+                gtk::AlertDialog::builder()
+                    .modal(true)
+                    .message(tr("This couldn't be changed"))
+                    .detail(tr(&e))
+                    .build()
+                    .show(window.as_ref());
             }
             again();
         });

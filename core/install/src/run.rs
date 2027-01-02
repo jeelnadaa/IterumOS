@@ -561,7 +561,7 @@ fn set_up(w: &mut Work, plan: &Plan, a: &Install, facts: &Facts, disk: &Disk) ->
     let _ = w.inside(&["usermod", "--home", "/var/lib/greetd", "greeter"], "");
     w.inside(&["chown", "--recursive", "greeter:greeter", "/var/lib/greetd"], "")?;
     let mut greetd = String::from(
-        "# The login screen. Made by the installer.\n[terminal]\nvt = 1\n\n[general]\nsource_profile = true\n\n[default_session]\ncommand = \"systemd-cat -t iterum-login iterum-compositor --once -- iterum-lock --login\"\nuser = \"greeter\"\n",
+        "# The login screen. Made by the installer.\n[terminal]\nvt = 1\n\n[general]\nsource_profile = true\nservice = \"iterum-login\"\n\n[default_session]\ncommand = \"systemd-cat -t iterum-login iterum-compositor --once -- iterum-lock --login\"\nuser = \"greeter\"\n",
     );
     if a.auto_login {
         greetd += &format!(

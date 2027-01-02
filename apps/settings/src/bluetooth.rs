@@ -268,6 +268,22 @@ impl Page {
             });
         });
         ends.append(&rename);
+        if d.connected && !["audio", "input"].iter().any(|k| d.icon.starts_with(k)) {
+            let send = icon_button("send-to-symbolic", &format!("{} {}", tr("Send files to"), d.name));
+            let dev = d.clone();
+            send.connect_clicked(move |b| {
+                let (window, dev) = (b.root().and_downcast::<gtk::Window>(), dev.clone());
+                glib::spawn_future_local(async move {
+                    let Ok(all) = gtk::FileDialog::builder().title(tr("Send files")).build().open_multiple_future(window.as_ref()).await
+                    else {
+                        return;
+                    };
+                    let all = all.iter::<gio::File>().flatten().filter_map(|f| f.path()).collect();
+                    iterum_ui::send::files(window.as_ref(), all, Some(dev));
+                });
+            });
+            ends.append(&send);
+        }
         let forget = icon_button("user-trash-symbolic", &format!("{} {}", tr("Forget"), d.name));
         let (me, dev) = (self.clone(), d.clone());
         forget.connect_clicked(move |_| {

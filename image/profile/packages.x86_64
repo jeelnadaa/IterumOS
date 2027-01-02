@@ -32,6 +32,7 @@ zram-generator
 networkmanager
 wpa_supplicant
 bluez
+bluez-obex
 
 # Command line
 sudo

@@ -21,6 +21,7 @@ pub mod parts;
 mod pictures;
 mod program;
 pub mod records;
+pub mod send;
 pub mod theme;
 
 pub use iterum_schema::Value;

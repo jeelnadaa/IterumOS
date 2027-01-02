@@ -843,6 +843,10 @@ msgstr ""
 msgid "The password can't be checked."
 msgstr ""
 
+#: apps/lock/src/check.rs
+msgid "The PC can be used again from"
+msgstr ""
+
 #: apps/lock/src/face.rs
 msgid "Lock screen"
 msgstr ""
@@ -1008,6 +1012,14 @@ msgid "A new name"
 msgstr ""
 
 #: apps/settings/src/bluetooth.rs
+msgid "Send files to"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
+msgid "Send files"
+msgstr ""
+
+#: apps/settings/src/bluetooth.rs
 msgid "Forget"
 msgstr ""
 
@@ -1111,6 +1123,126 @@ msgstr ""
 msgid "This couldn't be changed"
 msgstr ""
 
+#: apps/settings/src/devices.rs
+msgid "Mouse"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Touch screen"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Pen"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Touchpad"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Controller"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Left stick, across"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Left stick, down"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Right stick, across"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Right stick, down"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Left trigger"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Right trigger"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Cross, across"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Cross, down"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Try and change"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Devices"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "The desktop doesn't say which there are"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Buttons and keys that do something else"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Only for this device"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "there is no such key"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "nothing"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Remove"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Press it above"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Becomes"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Counts in games that are started afterwards."
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "What is pressed here already has its change. To change a key again, remove its line first."
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "What arrived"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Press keys, click, scroll or draw here"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Full force"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "Press its buttons and move its sticks"
+msgstr ""
+
+#: apps/settings/src/devices.rs
+msgid "It isn't connected any more"
+msgstr ""
+
 #: apps/settings/src/gallery.rs
 msgid "Getting the list…"
 msgstr ""
@@ -1149,10 +1281,6 @@ msgstr ""
 
 #: apps/settings/src/gallery.rs
 msgid "Show add-ons"
-msgstr ""
-
-#: apps/settings/src/gallery.rs
-msgid "Remove"
 msgstr ""
 
 #: apps/settings/src/gallery.rs
@@ -1410,6 +1538,88 @@ msgstr ""
 #: apps/settings/src/keys.rs
 msgid "One is different from the set"
 msgid_plural "{} are different from the set"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/settings/src/limits.rs
+msgid "The time for today is used up."
+msgstr ""
+
+#: apps/settings/src/limits.rs
+msgid "Limited"
+msgstr ""
+
+#: apps/settings/src/limits.rs
+msgid "Limits"
+msgstr ""
+
+#: apps/settings/src/limits.rs
+msgid "Time a day"
+msgstr ""
+
+#: apps/settings/src/limits.rs
+msgid "Another time at the weekend"
+msgstr ""
+
+#: apps/settings/src/limits.rs
+msgid "Time at the weekend"
+msgstr ""
+
+#: apps/settings/src/limits.rs
+msgid "Only at these hours"
+msgstr ""
+
+#: apps/settings/src/limits.rs
+msgid "From"
+msgstr ""
+
+#: apps/settings/src/limits.rs
+msgid "Until"
+msgstr ""
+
+#: apps/settings/src/limits.rs
+msgid "In hours and minutes. Then the screen locks, and everything stays open behind it"
+msgstr ""
+
+#: apps/settings/src/limits.rs
+msgid "Only websites fit for children"
+msgstr ""
+
+#: apps/settings/src/limits.rs
+msgid "Sites for adults and dangerous ones aren't found. Names are looked up at Cloudflare for Families. A VPN gets around it"
+msgstr ""
+
+#: apps/settings/src/limits.rs
+msgid "Allow again"
+msgstr ""
+
+#: apps/settings/src/limits.rs
+msgid "Can't be opened"
+msgstr ""
+
+#: apps/settings/src/limits.rs
+msgid "Close a program"
+msgstr ""
+
+#: apps/settings/src/limits.rs
+msgid "Its name, or search for it"
+msgstr ""
+
+#: apps/settings/src/limits.rs
+msgid "30 minutes more today"
+msgstr ""
+
+#: apps/settings/src/limits.rs
+msgid "A time is written like 1:30."
+msgstr ""
+
+#: apps/settings/src/limits.rs
+msgid "The end has to come after the beginning."
+msgstr ""
+
+#: apps/settings/src/limits.rs
+msgid "One minute left today"
+msgid_plural "{} minutes left today"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -1702,10 +1912,6 @@ msgid "Boot animation"
 msgstr ""
 
 #: apps/settings/src/pages.rs
-msgid "Devices"
-msgstr ""
-
-#: apps/settings/src/pages.rs
 msgid "Move in"
 msgstr ""
 
@@ -1811,6 +2017,14 @@ msgstr ""
 
 #: apps/settings/src/pc.rs
 msgid "From a time server"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "Clock of another place"
+msgstr ""
+
+#: apps/settings/src/pc.rs
+msgid "It stands under the calendar, which opens with the clock on the bar"
 msgstr ""
 
 #: apps/settings/src/pc.rs
@@ -2115,6 +2329,14 @@ msgstr ""
 
 #: apps/settings/src/pc.rs
 msgid "To how it was before the last update"
+msgstr ""
+
+#: apps/settings/src/people.rs
+msgid "Guest"
+msgstr ""
+
+#: apps/settings/src/people.rs
+msgid "Somebody who needs the PC for an hour, without a password. Nothing they do stays afterwards"
 msgstr ""
 
 #: apps/settings/src/people.rs
@@ -2478,6 +2700,78 @@ msgid "Remove safely"
 msgstr ""
 
 #: apps/settings/src/storage.rs
+msgid "Format"
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "Everything on it will be gone for good, on all its parts."
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "Everything in this part of the disk will be gone for good. The other parts stay."
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "For which PCs"
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "Its new name"
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "Encrypt it"
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "Password once more"
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "Without it nobody can open the drive, not even you"
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "Only for PCs with Linux"
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "Delete everything and format"
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "Format a drive"
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "The passwords aren't the same."
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "Formatting…"
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "used up:"
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "hours on"
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "Fine"
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "Not fine"
+msgstr ""
+
+#: apps/settings/src/storage.rs
+msgid "Health"
+msgstr ""
+
+#: apps/settings/src/storage.rs
 msgid "Clean up"
 msgstr ""
 
@@ -2607,10 +2901,6 @@ msgstr ""
 
 #: apps/store/src/pages.rs
 msgid "After these updates the PC should be restarted."
-msgstr ""
-
-#: apps/store/src/pages.rs
-msgid "From"
 msgstr ""
 
 #: apps/store/src/pages.rs
@@ -2777,6 +3067,66 @@ msgstr ""
 msgid "Close and end what is running?"
 msgstr ""
 
+#: core/bluetooth/src/files.rs
+msgid "The part of Bluetooth that sends files isn't installed."
+msgstr ""
+
+#: core/bluetooth/src/files.rs
+msgid "The other device said no."
+msgstr ""
+
+#: core/bluetooth/src/files.rs
+msgid "The device can't be reached. Is it on and near, and does it take files?"
+msgstr ""
+
+#: core/bluetooth/src/files.rs
+msgid "The file couldn't be sent."
+msgstr ""
+
+#: core/bluetooth/src/files.rs
+msgid "The other device said no, or it went away."
+msgstr ""
+
+#: core/bluetooth/src/files.rs
+msgid "Only files can be sent, not folders. Pack a folder first."
+msgstr ""
+
+#: core/bluetooth/src/files.rs
+msgid "The user said no."
+msgstr ""
+
+#: core/bluetooth/src/lib.rs
+msgid "The code wasn't right, or the device said no."
+msgstr ""
+
+#: core/bluetooth/src/lib.rs
+msgid "The device didn't answer in time."
+msgstr ""
+
+#: core/bluetooth/src/lib.rs
+msgid "The device can't be reached. Is it on, near, and ready for pairing?"
+msgstr ""
+
+#: core/bluetooth/src/lib.rs
+msgid "It is already paired."
+msgstr ""
+
+#: core/bluetooth/src/lib.rs
+msgid "Bluetooth is off."
+msgstr ""
+
+#: core/bluetooth/src/lib.rs
+msgid "The Bluetooth service isn't running."
+msgstr ""
+
+#: core/bluetooth/src/lib.rs
+msgid "The device can't be reached. Is it on and near?"
+msgstr ""
+
+#: core/bluetooth/src/lib.rs
+msgid "This PC has no Bluetooth."
+msgstr ""
+
 #: core/components/src/action.rs
 msgid "1 to 10"
 msgstr ""
@@ -2863,6 +3213,666 @@ msgstr ""
 
 #: core/components/src/action.rs
 msgid "the text"
+msgstr ""
+
+#: core/install/src/answers.rs
+msgid "A name to log in is needed."
+msgstr ""
+
+#: core/install/src/answers.rs
+msgid "The name has to start with a small letter."
+msgstr ""
+
+#: core/install/src/answers.rs
+msgid "Only small letters, numbers, - and _ can be in the name."
+msgstr ""
+
+#: core/install/src/answers.rs
+msgid "The name is too long."
+msgstr ""
+
+#: core/install/src/answers.rs
+msgid "The system uses this name itself."
+msgstr ""
+
+#: core/install/src/answers.rs
+msgid "The PC needs a name."
+msgstr ""
+
+#: core/install/src/answers.rs
+msgid "Only letters, numbers and - can be in the name of the PC."
+msgstr ""
+
+#: core/install/src/answers.rs
+msgid "The name of the PC is too long."
+msgstr ""
+
+#: core/install/src/answers.rs
+msgid "Names and passwords can't contain line breaks, and a name no \":\" or \",\"."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "The plan shrinks a partition that isn't there."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "The plan would make a partition larger."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "The plan deletes a partition that isn't there."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "The plan leaves the disk."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "The plan would overwrite another partition."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "Choose a disk first."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "The system you are using now runs from this disk. Choose another one."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "The plan would change something it shouldn't. Nothing was done."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "This disk is in use. Close what uses it, or remove it safely in Files."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "This is a removable disk. IterumOS only starts while it is plugged in."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "This disk has no partitions. Choose to use the whole disk."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "This disk has no start partition, so the PC can't start from it. Choose to use the whole disk, or another one."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "This PC starts in the old way (BIOS), where two systems on one disk get in each other's way. Use a whole disk, or switch the PC to UEFI."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "This disk is divided in the old way (MBR), and this PC doesn't start systems from it. Use a whole disk."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "Choose a partition."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "This partition is in use. Close what uses it, or remove it safely in Files."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "Every system on this PC needs this partition to start. Choose another one."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "Windows is on this partition, and it will be gone."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "This partition holds the repair tools of this PC."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "This isn't a size. Write it like 200GB."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "There is nothing on this disk that can be made smaller, and no free space."
+msgstr ""
+
+#: core/install/src/plan.rs
+msgid "Making a partition smaller is safe if the power stays on. A backup of important files is still a good idea."
+msgstr ""
+
+#: core/install/src/repair.rs
+msgid "There is no IterumOS on this partition any more."
+msgstr ""
+
+#: core/install/src/run.rs
+msgid "That isn't the password of this disk."
+msgstr ""
+
+#: core/install/src/run.rs
+msgid "This partition has to be checked first. Start the system on it once and shut it down."
+msgstr ""
+
+#: core/install/src/run.rs
+msgid "This kind of partition can't be made smaller."
+msgstr ""
+
+#: core/install/src/run.rs
+msgid "Windows is only asleep, not shut down, so its files can't be touched safely. Start Windows, hold Shift while you click \"Shut down\", and come back."
+msgstr ""
+
+#: core/install/src/run.rs
+msgid "Windows found a fault on this partition. Start Windows, run \"chkdsk /f C:\" as administrator, restart twice, and come back."
+msgstr ""
+
+#: core/install/src/run.rs
+msgid "It isn't clear how full this partition is, so it is left alone."
+msgstr ""
+
+#: core/install/src/run.rs
+msgid "Installing needs administrator rights."
+msgstr ""
+
+#: core/install/src/run.rs
+msgid "This only works from the IterumOS USB stick: the system to install isn't here."
+msgstr ""
+
+#: core/install/src/run.rs
+msgid "The start partition is missing."
+msgstr ""
+
+#: core/install/src/run.rs
+msgid "The system partition is missing."
+msgstr ""
+
+#: core/install/src/run.rs
+msgid "The disk is gone."
+msgstr ""
+
+#: core/install/src/run.rs
+msgid "The disk changed since you looked at the plan. Nothing was done. Start again."
+msgstr ""
+
+#: core/install/src/run.rs
+msgid "The system you are using now runs from this disk."
+msgstr ""
+
+#: core/install/src/run.rs
+msgid "A partition is gone."
+msgstr ""
+
+#: core/install/src/run.rs
+msgid "The new partition didn't appear."
+msgstr ""
+
+#: core/install/src/run.rs
+msgid "This partition became fuller in the meantime. Nothing was done."
+msgstr ""
+
+#: core/install/src/run.rs
+msgid "The recovery key couldn't be made."
+msgstr ""
+
+#: core/install/src/run.rs
+msgid "The kernel is missing."
+msgstr ""
+
+#: core/iter/src/camera.rs
+msgid "A program uses the camera at the moment. It is off for every other, and for this one after a restart."
+msgstr ""
+
+#: core/iter/src/catalog.rs
+msgid "Programs to record, cut and mix. All free."
+msgstr ""
+
+#: core/iter/src/catalog.rs
+msgid "Develop, retouch and sort pictures. All free."
+msgstr ""
+
+#: core/iter/src/catalog.rs
+msgid "Record, cut and animate. All free."
+msgstr ""
+
+#: core/iter/src/catalog.rs
+msgid "Letters, books and papers. All free."
+msgstr ""
+
+#: core/iter/src/catalog.rs
+msgid "Stars, maps and numbers. All free."
+msgstr ""
+
+#: core/iter/src/custom.rs
+msgid "Do this as yourself, not as root. The recipe belongs to you."
+msgstr ""
+
+#: core/iter/src/custom.rs
+msgid "The build failed. What it said is above. Your installed version is untouched."
+msgstr ""
+
+#: core/iter/src/custom.rs
+msgid "The build gave no package."
+msgstr ""
+
+#: core/iter/src/custom.rs
+msgid "That isn't a file."
+msgstr ""
+
+#: core/iter/src/custom.rs
+msgid "There is a conflict."
+msgstr ""
+
+#: core/iter/src/drivers.rs
+msgid "NVIDIA doesn't make drivers for this card any more. The one that is in use is the best there is."
+msgstr ""
+
+#: core/iter/src/drivers.rs
+msgid "Every part of this PC has the right driver already."
+msgstr ""
+
+#: core/iter/src/drivers.rs
+msgid "NVIDIA's driver isn't installed."
+msgstr ""
+
+#: core/iter/src/firmware.rs
+msgid "There is no newer firmware for this PC."
+msgstr ""
+
+#: core/iter/src/guest.rs
+msgid "The guest is still logged in. They have to log out first."
+msgstr ""
+
+#: core/iter/src/guest.rs
+msgid "Somebody on this PC is called \"guest\" already."
+msgstr ""
+
+#: core/iter/src/guest.rs
+msgid "The guest wasn't made."
+msgstr ""
+
+#: core/iter/src/guest.rs
+msgid "There is no guest."
+msgstr ""
+
+#: core/iter/src/limits.rs
+msgid "The clock can't be read."
+msgstr ""
+
+#: core/iter/src/limits.rs
+msgid "No limit."
+msgstr ""
+
+#: core/iter/src/limits.rs
+msgid "An administrator can change every limit, so none would hold. Take away that right first."
+msgstr ""
+
+#: core/iter/src/people.rs
+msgid "The name to log in with starts with a small letter and has only small letters, numbers, - and _."
+msgstr ""
+
+#: core/iter/src/people.rs
+msgid "A name can't contain \":\", \",\" or a line break."
+msgstr ""
+
+#: core/iter/src/people.rs
+msgid "This is the only administrator. Make somebody else one first."
+msgstr ""
+
+#: core/iter/src/secure.rs
+msgid "The program that starts this PC wasn't found."
+msgstr ""
+
+#: core/iter/src/secure.rs
+msgid "This PC starts the old way, without Secure Boot."
+msgstr ""
+
+#: core/iter/src/secure.rs
+msgid "Everything is signed, and Secure Boot is on."
+msgstr ""
+
+#: core/iter/src/snapshots.rs
+msgid "This system has no snapshots, because its disk isn't set up for them."
+msgstr ""
+
+#: core/iter/src/snapshots.rs
+msgid "The PC runs from this snapshot now."
+msgstr ""
+
+#: core/iter/src/snapshots.rs
+msgid "The older system has no kernel."
+msgstr ""
+
+#: core/iter/src/update.rs
+msgid "Tested, about every two weeks. For most people."
+msgstr ""
+
+#: core/iter/src/update.rs
+msgid "Tested by programs only, daily."
+msgstr ""
+
+#: core/iter/src/update.rs
+msgid "Straight away. For people who work on IterumOS."
+msgstr ""
+
+#: core/iter/src/update.rs
+msgid "Directly from the Arch mirrors, as in Arch Linux."
+msgstr ""
+
+#: core/iter/src/update.rs
+msgid "The list of updates has no valid date."
+msgstr ""
+
+#: core/iter/src/update.rs
+msgid "The list of updates names a version of IterumOS that can't be checked."
+msgstr ""
+
+#: core/iter/src/update.rs
+msgid "The list of updates can't be reached. Is this PC online?"
+msgstr ""
+
+#: core/iter/src/update.rs
+msgid "The new version of IterumOS isn't the one that was tested, so it was thrown away."
+msgstr ""
+
+#: core/runtime/src/gallery.rs
+msgid "The gallery can't be reached. Is this PC online?"
+msgstr ""
+
+#: core/runtime/src/gallery.rs
+msgid "There is no place for add-ons."
+msgstr ""
+
+#: core/runtime/src/host.rs
+msgid "The file is too large."
+msgstr ""
+
+#: core/runtime/src/host.rs
+msgid "One message every ten seconds is enough."
+msgstr ""
+
+#: core/runtime/src/host.rs
+msgid "It keeps too much."
+msgstr ""
+
+#: core/runtime/src/host.rs
+msgid "Only addresses that begin with https:// can be asked."
+msgstr ""
+
+#: core/runtime/src/host.rs
+msgid "There is no such file."
+msgstr ""
+
+#: core/runtime/src/host.rs
+msgid "It took too long."
+msgstr ""
+
+#: core/runtime/src/manifest.rs
+msgid "The name of an add-on has only small letters, digits and \"-\"."
+msgstr ""
+
+#: core/system/src/admin.rs
+msgid "The request isn't valid."
+msgstr ""
+
+#: core/system/src/backup.rs
+msgid "There is no home folder."
+msgstr ""
+
+#: core/system/src/backup.rs
+msgid "That isn't the password of this backup."
+msgstr ""
+
+#: core/system/src/backup.rs
+msgid "There is no space left on the drive with the backup."
+msgstr ""
+
+#: core/system/src/backup.rs
+msgid "There is no backup at this place."
+msgstr ""
+
+#: core/system/src/backup.rs
+msgid "Another backup is still running."
+msgstr ""
+
+#: core/system/src/backup.rs
+msgid "This place can't be written to."
+msgstr ""
+
+#: core/system/src/backup.rs
+msgid "The server doesn't answer."
+msgstr ""
+
+#: core/system/src/backup.rs
+msgid "The server isn't known."
+msgstr ""
+
+#: core/system/src/backup.rs
+msgid "The backup gave no reason."
+msgstr ""
+
+#: core/system/src/backup.rs
+msgid "Say where the backup goes."
+msgstr ""
+
+#: core/system/src/backup.rs
+msgid "The password needs at least 8 letters. Without it nobody can open the backup, so it may be long."
+msgstr ""
+
+#: core/system/src/backup.rs
+msgid "The backup isn't set up yet."
+msgstr ""
+
+#: core/system/src/backup.rs
+msgid "The drive with the backup isn't connected."
+msgstr ""
+
+#: core/system/src/backup.rs
+msgid "None of the folders to keep is there."
+msgstr ""
+
+#: core/system/src/backup.rs
+msgid "That isn't in the backup."
+msgstr ""
+
+#: core/system/src/drives.rs
+msgid "A program still uses it. Close the files on it and try again."
+msgstr ""
+
+#: core/system/src/drives.rs
+msgid "That needs the administrator's password."
+msgstr ""
+
+#: core/system/src/drives.rs
+msgid "That isn't the password of this drive."
+msgstr ""
+
+#: core/system/src/drives.rs
+msgid "Windows still has it in use. Start Windows and shut it down completely."
+msgstr ""
+
+#: core/system/src/drives.rs
+msgid "It is damaged or has a format this PC can't read."
+msgstr ""
+
+#: core/system/src/drives.rs
+msgid "The drive doesn't answer."
+msgstr ""
+
+#: core/system/src/drives.rs
+msgid "It has no format yet. Give it one first, which makes it empty."
+msgstr ""
+
+#: core/system/src/drives.rs
+msgid "The drive didn't open."
+msgstr ""
+
+#: core/system/src/drives.rs
+msgid "The system runs from this drive."
+msgstr ""
+
+#: core/system/src/load.rs
+msgid "It belongs to someone else or to the system."
+msgstr ""
+
+#: core/system/src/load.rs
+msgid "It has ended already."
+msgstr ""
+
+#: core/system/src/move_in.rs
+msgid "Stopped. What was copied so far is complete."
+msgstr ""
+
+#: core/system/src/move_in.rs
+msgid "There is no space left on this drive."
+msgstr ""
+
+#: core/system/src/move_in.rs
+msgid "The bookmarks can't be read."
+msgstr ""
+
+#: core/system/src/move_in.rs
+msgid "There is no wallpaper."
+msgstr ""
+
+#: core/system/src/move_in.rs
+msgid "The wallpaper has a format that isn't known."
+msgstr ""
+
+#: core/system/src/network.rs
+msgid "NetworkManager isn't installed."
+msgstr ""
+
+#: core/system/src/network.rs
+msgid "The password isn't right."
+msgstr ""
+
+#: core/system/src/network.rs
+msgid "The password isn't right, or the network is too far away."
+msgstr ""
+
+#: core/system/src/network.rs
+msgid "This PC isn't connected to a network."
+msgstr ""
+
+#: core/system/src/network.rs
+msgid "That is too long for a code."
+msgstr ""
+
+#: core/system/src/network.rs
+msgid "This PC isn't in a Wi-Fi network."
+msgstr ""
+
+#: core/system/src/network.rs
+msgid "This PC has no Wi-Fi to open a hotspot with."
+msgstr ""
+
+#: core/system/src/power.rs
+msgid "The power service doesn't answer."
+msgstr ""
+
+#: core/system/src/power.rs
+msgid "The battery of this PC can't stop charging early."
+msgstr ""
+
+#: core/system/src/printers.rs
+msgid "It was found by itself and is gone when it is switched off."
+msgstr ""
+
+#: core/system/src/printers.rs
+msgid "The printer needs a name."
+msgstr ""
+
+#: core/system/src/record.rs
+msgid "There is no session."
+msgstr ""
+
+#: core/system/src/record.rs
+msgid "The sound system isn't running."
+msgstr ""
+
+#: core/system/src/record.rs
+msgid "The screen is being recorded already."
+msgstr ""
+
+#: core/system/src/record.rs
+msgid "Nothing is being recorded."
+msgstr ""
+
+#: core/system/src/record.rs
+msgid "The recording can't be ended."
+msgstr ""
+
+#: core/system/src/record.rs
+msgid "The recording doesn't end."
+msgstr ""
+
+#: core/system/src/sound.rs
+msgid "Only speakers and headphones can play together."
+msgstr ""
+
+#: core/system/src/sound.rs
+msgid "The devices can't play together."
+msgstr ""
+
+#: core/system/src/sound.rs
+msgid "Only a microphone can be cleaned of noise."
+msgstr ""
+
+#: core/system/src/sound.rs
+msgid "The noise can't be removed from this microphone."
+msgstr ""
+
+#: core/system/src/standard.rs
+msgid "No program here can."
+msgstr ""
+
+#: core/system/src/turn.rs
+msgid "It didn't work."
+msgstr ""
+
+#: core/system/src/udisks.rs
+msgid "The service for drives gave an unexpected answer."
+msgstr ""
+
+#: core/system/src/udisks.rs
+msgid "It expects to fail soon. Copy your files to another drive."
+msgstr ""
+
+#: core/system/src/udisks.rs
+msgid "Some places on it can't be used any more."
+msgstr ""
+
+#: core/system/src/udisks.rs
+msgid "Almost all of its spare places are used. Copy your files to another drive."
+msgstr ""
+
+#: core/system/src/udisks.rs
+msgid "It is too hot."
+msgstr ""
+
+#: core/system/src/udisks.rs
+msgid "It makes many mistakes. Copy your files to another drive."
+msgstr ""
+
+#: core/system/src/udisks.rs
+msgid "It can only be read any more. Copy your files to another drive."
+msgstr ""
+
+#: core/system/src/udisks.rs
+msgid "It reports a problem."
+msgstr ""
+
+#: core/system/src/udisks.rs
+msgid "Only ext4 can be encrypted."
+msgstr ""
+
+#: core/system/src/udisks.rs
+msgid "The drive isn't there any more."
+msgstr ""
+
+#: core/system/src/weather.rs
+msgid "The weather service can't be reached."
+msgstr ""
+
+#: core/system/src/weather.rs
+msgid "The weather service answered something else."
 msgstr ""
 
 #: shell/src/add.rs
@@ -3132,6 +4142,10 @@ msgid "Clear all"
 msgstr ""
 
 #: shell/src/notify.rs
+msgid "Other places"
+msgstr ""
+
+#: shell/src/notify.rs
 msgid "Notifications and calendar"
 msgstr ""
 
@@ -3144,7 +4158,31 @@ msgid "Calendar"
 msgstr ""
 
 #: shell/src/notify.rs
+msgid "Week"
+msgstr ""
+
+#: shell/src/notify.rs
 msgid "today"
+msgstr ""
+
+#: shell/src/notify.rs
+msgid "same time as here"
+msgstr ""
+
+#: shell/src/notify.rs
+msgid "h"
+msgstr ""
+
+#: shell/src/notify.rs
+msgid "yesterday"
+msgstr ""
+
+#: shell/src/notify.rs
+msgid "tomorrow"
+msgstr ""
+
+#: shell/src/notify.rs
+msgid "there is no such place"
 msgstr ""
 
 #: shell/src/permit.rs
@@ -3269,6 +4307,26 @@ msgstr ""
 
 #: shell/src/reader.rs
 msgid "The screen reader doesn't start"
+msgstr ""
+
+#: shell/src/receive.rs
+msgid "Take it"
+msgstr ""
+
+#: shell/src/receive.rs
+msgid "Refuse"
+msgstr ""
+
+#: shell/src/receive.rs
+msgid "wants to send a file"
+msgstr ""
+
+#: shell/src/receive.rs
+msgid "The file has arrived"
+msgstr ""
+
+#: shell/src/receive.rs
+msgid "Didn't arrive:"
 msgstr ""
 
 #: shell/src/record.rs
@@ -3659,6 +4717,16 @@ msgstr ""
 msgid "New desktop"
 msgstr ""
 
+#: shell/src/time_left.rs
+msgid "Save what you are doing. Everything stays open behind the lock screen."
+msgstr ""
+
+#: shell/src/time_left.rs
+msgid "One minute left"
+msgid_plural "{} minutes left"
+msgstr[0] ""
+msgstr[1] ""
+
 #: shell/src/tour.rs
 msgid "A short tour"
 msgstr ""
@@ -3956,6 +5024,40 @@ msgstr ""
 #: ui/src/records.rs
 msgid "off"
 msgstr ""
+
+#: ui/src/send.rs
+msgid "How much is sent"
+msgstr ""
+
+#: ui/src/send.rs
+msgid "Send by Bluetooth"
+msgstr ""
+
+#: ui/src/send.rs
+msgid "Say yes on the other device:"
+msgstr ""
+
+#: ui/src/send.rs
+msgid "Sending to"
+msgstr ""
+
+#: ui/src/send.rs
+msgid "Everything has arrived:"
+msgstr ""
+
+#: ui/src/send.rs
+msgid "Send"
+msgstr ""
+
+#: ui/src/send.rs
+msgid "There is no device for it. Pair a phone or another PC in Settings first."
+msgstr ""
+
+#: ui/src/send.rs
+msgid "{} file"
+msgid_plural "{} files"
+msgstr[0] ""
+msgstr[1] ""
 
 #: themes/iterum/iterum.kdl
 msgid "All shortcuts"
@@ -4762,10 +5864,6 @@ msgid "When the evening begins. It becomes warmer slowly, over half an hour."
 msgstr ""
 
 #: setting screen-colors
-msgid "Until"
-msgstr ""
-
-#: setting screen-colors
 msgid "When it ends."
 msgstr ""
 
@@ -5149,12 +6247,84 @@ msgstr ""
 msgid "Height of the letters."
 msgstr ""
 
-#: setting weather
-msgid "The weather on the bar and under the clock on the desktop."
+#: setting clocks
+msgid "Clocks and calendar"
+msgstr ""
+
+#: setting clocks
+msgid "The calendar behind the clock on the bar, and the time in other places."
+msgstr ""
+
+#: setting clocks
+msgid "First day"
+msgstr ""
+
+#: setting clocks
+msgid "The day a week begins with."
+msgstr ""
+
+#: setting clocks
+msgid "As it is usual where your language is spoken."
+msgstr ""
+
+#: setting clocks
+msgid "Monday"
+msgstr ""
+
+#: setting clocks
+msgid "Monday."
+msgstr ""
+
+#: setting clocks
+msgid "Sunday"
+msgstr ""
+
+#: setting clocks
+msgid "Sunday."
+msgstr ""
+
+#: setting clocks
+msgid "Saturday"
+msgstr ""
+
+#: setting clocks
+msgid "Saturday."
+msgstr ""
+
+#: setting clocks
+msgid "Week numbers"
+msgstr ""
+
+#: setting clocks
+msgid "Shows the number of each week."
+msgstr ""
+
+#: setting clocks
+msgid "Place"
+msgstr ""
+
+#: setting clocks
+msgid "Places whose time is shown under the calendar."
+msgstr ""
+
+#: setting clocks
+msgid "Zone"
+msgstr ""
+
+#: setting clocks
+msgid "The place, such as Asia/Tokyo."
+msgstr ""
+
+#: setting clocks
+msgid "Label"
+msgstr ""
+
+#: setting clocks
+msgid "What you call it, such as Grandma. Empty shows the name of the city."
 msgstr ""
 
 #: setting weather
-msgid "Place"
+msgid "The weather on the bar and under the clock on the desktop."
 msgstr ""
 
 #: setting weather
@@ -8345,6 +9515,18 @@ msgstr ""
 msgid "Says so in time, before a drive is full."
 msgstr ""
 
+#: setting bluetooth
+msgid "Phones, headphones and other devices without a cable."
+msgstr ""
+
+#: setting bluetooth
+msgid "Take files"
+msgstr ""
+
+#: setting bluetooth
+msgid "Other devices may send files to this PC. You are asked about each one, and they land in Downloads."
+msgstr ""
+
 #: setting proxy
 msgid "Proxy"
 msgstr ""
@@ -8558,10 +9740,6 @@ msgid "Ctrl, Alt and Shift stay pressed after a tap until the next key, so that 
 msgstr ""
 
 #: setting mouse
-msgid "Mouse"
-msgstr ""
-
-#: setting mouse
 msgid "Pointer speed, buttons and wheel."
 msgstr ""
 
@@ -8615,10 +9793,6 @@ msgstr ""
 
 #: setting mouse
 msgid "The middle button pastes selected text."
-msgstr ""
-
-#: setting touchpad
-msgid "Touchpad"
 msgstr ""
 
 #: setting touchpad
@@ -8757,6 +9931,110 @@ msgstr ""
 msgid "Swaps the buttons."
 msgstr ""
 
+#: setting devices
+msgid "What a key or button does instead, such as `CapsLock=Ctrl`. `Nothing` turns it off. Settings shows their names when you press them."
+msgstr ""
+
+#: setting devices
+msgid "The screen that a pen or a finger points at, such as DP-1. Without it, the one built into the PC."
+msgstr ""
+
+#: setting devices
+msgid "Softness"
+msgstr ""
+
+#: setting devices
+msgid "How easily a pen presses. 0 is normal, above it is softer."
+msgstr ""
+
+#: setting devices
+msgid "Lightest"
+msgstr ""
+
+#: setting devices
+msgid "Touches of a pen that are lighter than this don't count. From 0 to 1."
+msgstr ""
+
+#: setting devices
+msgid "Heaviest"
+msgstr ""
+
+#: setting devices
+msgid "From this force on, a pen presses fully. From 0.1 to 1."
+msgstr ""
+
+#: setting devices
+msgid "Tablet area"
+msgstr ""
+
+#: setting devices
+msgid "The part of the tablet that counts, in percent: left, top, width and height, such as `10 10 80 80`."
+msgstr ""
+
+#: setting devices
+msgid "Screen area"
+msgstr ""
+
+#: setting devices
+msgid "The part of the screen a pen or finger reaches, in percent: left, top, width and height."
+msgstr ""
+
+#: setting devices
+msgid "Turn"
+msgstr ""
+
+#: setting devices
+msgid "A tablet that lies turned on the table."
+msgstr ""
+
+#: setting devices
+msgid "Normal"
+msgstr ""
+
+#: setting devices
+msgid "Not turned."
+msgstr ""
+
+#: setting devices
+msgid "90"
+msgstr ""
+
+#: setting devices
+msgid "A quarter to the left."
+msgstr ""
+
+#: setting devices
+msgid "180"
+msgstr ""
+
+#: setting devices
+msgid "Upside down."
+msgstr ""
+
+#: setting devices
+msgid "270"
+msgstr ""
+
+#: setting devices
+msgid "A quarter to the right."
+msgstr ""
+
+#: setting devices
+msgid "Flipped"
+msgstr ""
+
+#: setting devices
+msgid "Mirrored."
+msgstr ""
+
+#: setting devices
+msgid "Like mouse"
+msgstr ""
+
+#: setting devices
+msgid "A pen moves the pointer as a mouse does, from where it is, instead of pointing at a place."
+msgstr ""
+
 #: setting pointer
 msgid "How the pointer looks and behaves."
 msgstr ""
@@ -8839,46 +10117,6 @@ msgstr ""
 
 #: setting screens
 msgid "Turns the picture."
-msgstr ""
-
-#: setting screens
-msgid "Normal"
-msgstr ""
-
-#: setting screens
-msgid "Not turned."
-msgstr ""
-
-#: setting screens
-msgid "90"
-msgstr ""
-
-#: setting screens
-msgid "A quarter to the left."
-msgstr ""
-
-#: setting screens
-msgid "180"
-msgstr ""
-
-#: setting screens
-msgid "Upside down."
-msgstr ""
-
-#: setting screens
-msgid "270"
-msgstr ""
-
-#: setting screens
-msgid "A quarter to the right."
-msgstr ""
-
-#: setting screens
-msgid "Flipped"
-msgstr ""
-
-#: setting screens
-msgid "Mirrored."
 msgstr ""
 
 #: setting screens

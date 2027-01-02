@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 iterum-schema.workspace = true
 iterum-config.workspace = true
+regex-lite = "0.1"
 
 [dev-dependencies]
 iterum-runtime.workspace = true

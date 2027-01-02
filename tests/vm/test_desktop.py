@@ -125,6 +125,32 @@ def permission(vm, d, out):
     vm.run("iter people remove eve")
     check("eve" not in vm.run("iter people") and vm.run("ls -d /home/eve", check=False)[0] == 0, "removed, but the files stay", vm.run("iter people"))
     check("only administrator" in vm.run("iter people admin live off 2>&1", check=False)[1], "the last administrator stays one", vm.run("iter people"))
+    # A child: time, websites and programs.
+    vm.run("echo a-word | iter people add kim Kim")
+    vm.run("iter people limit kim day 1h hours 0:00-24:00 websites family block gnome-text-editor")
+    check("60 minutes left" in vm.run("iter people limit kim"), "a child has an hour", vm.run("iter people limit kim"))
+    editor = "/usr/bin/gnome-text-editor"
+    check(vm.run(f"runuser -u kim -- {editor} --version 2>&1", check=False)[0] != 0 and vm.run(f"runuser -u live -- {editor} --version 2>&1", check=False)[0] == 0, "can't open the closed program, which others can", vm.run(f"getfacl -p {editor}"))
+    check("5354" in vm.run("nft list table inet iterum_family") and vm.run("systemctl is-active iterum-family-names.service iterum-limits.timer").split() == ["active", "active"], "and its names are looked up elsewhere", vm.run("nft list table inet iterum_family; systemctl --no-pager status iterum-family-names.service iterum-limits.timer", check=False)[1])
+    check(vm.run("PAM_USER=kim iter people may-enter", check=False)[0] == 0, "it may enter now")
+    vm.run("iter people limit kim day 0m")
+    code, said = vm.run("PAM_USER=kim iter people may-enter", check=False)
+    check(code == 1 and "used up" in said, "and not when the time is over", (code, said))
+    vm.run("iter people more kim 30m")
+    check(vm.run("PAM_USER=kim iter people may-enter", check=False)[0] == 0, "unless somebody gives more", vm.run("iter people limit kim"))
+    vm.run("iter people limit kim off")
+    check(vm.run(f"runuser -u kim -- {editor} --version 2>&1", check=False)[0] == 0 and vm.run("systemctl is-active iterum-limits.timer", check=False)[1].strip() != "active", "without limits everything is open again")
+    vm.run("iter people remove kim --files")
+
+    # A guest, whose folder is only in the memory.
+    vm.run("iter people guest on")
+    n = vm.run("id -u guest").strip()
+    vm.run(f"systemctl start user@{n}.service; runuser -u guest -- sh -c 'echo secret > ~/left-behind'")
+    check("tmpfs" in vm.run("findmnt -no FSTYPE /home/guest") and "left-behind" in vm.run("ls /home/guest"), "a guest works in the memory", vm.run("findmnt /home/guest; ls -la /home/guest"))
+    vm.run(f"systemctl stop user@{n}.service")
+    check(wait(lambda: "left-behind" not in vm.run("ls -A /home/guest") and not vm.run("findmnt -no FSTYPE /home/guest", check=False)[1].strip(), 10), "and nothing is left", vm.run("ls -la /home/guest"))
+    vm.run("iter people guest off")
+    check("guest" not in vm.run("iter people") and vm.run("iter people guest").strip() == "off", "switched off, the guest is gone")
     # The system's own way to the internet, for updates and services, without the user's settings.
     vm.run("iter proxy proxy.school.example:3128 '*.school.example'")
     check("http_proxy=http://proxy.school.example:3128" in vm.run("systemctl show-environment; systemctl show --property DefaultEnvironment"), "services get the proxy", vm.run("systemctl show --property DefaultEnvironment"))
@@ -203,7 +229,20 @@ def sticks(vm, d, out):
     check(wait(lambda: any(x["name"] == "SAFE" and x["folder"] for x in drives()), 20, 0.5), "and opens with it", drives())
     fine, said = run("iterumctl drives remove SAFE")
     check(fine and "crypt" not in vm.run("lsblk -nro TYPE"), "and is locked again afterwards", (said, vm.run("lsblk -nro NAME,TYPE")))
+
+    # Formatting, with the real UDisks. Nobody types the name, so the command is told that it is sure.
     vm.pull_out("safe")
+    time.sleep(1)
+    d.configure('drives { when-plugged-in "nothing"; }\n')
+    vm.plug_in(stick)
+    wait(mine, 15, 0.5)
+    fine, said = run("iterumctl drives format HOLIDAY exfat TRIP --yes")
+    trip = lambda: next((x for x in drives() if x["name"] == "TRIP"), None)  # noqa: E731
+    check(fine and wait(lambda: trip() and trip()["format"] == "exfat", 10, 0.5), "a stick is formatted", (said, drives()))
+    fine, said = run("iterumctl drives connect TRIP")
+    check(fine and run("touch /run/media/live/TRIP/mine")[0], "and can be written to by its owner", said)
+    run("iterumctl drives remove TRIP")
+    vm.pull_out()    vm.pull_out("safe")
     print(f"[{check.name}] {check.count - len(check.failed)} of {check.count} passed", flush=True)
     return check.failed
 

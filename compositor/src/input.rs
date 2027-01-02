@@ -6,6 +6,7 @@ use std::time::Duration;
 use iterum_components::{
     Acceleration, Action, Bind, ClickMethod, CmdKey, Event as Happening, FocusMouse, Motion, ScrollMethod, Side, TitleClick, WindowButton,
 };
+use smithay::backend::input::Device as _;
 use smithay::backend::input::{
     AbsolutePositionEvent, Axis, AxisSource, ButtonState, Event, GestureBeginEvent, GestureEndEvent, GesturePinchUpdateEvent as _,
     GestureSwipeUpdateEvent as _, InputBackend, InputEvent, KeyState, KeyboardKeyEvent, PointerAxisEvent, PointerButtonEvent,
@@ -40,6 +41,7 @@ type Under = Option<(WlSurface, Point<f64, Logical>)>;
 #[derive(Default)]
 pub struct Input {
     sticky: crate::sticky::Sticky,
+    pub own: crate::devices::Devices,
     /// Keys of the keyboard on the screen that are down.
     screen_keys: Vec<Keycode>,
     screen_keys_end: Option<smithay::reexports::calloop::RegistrationToken>,
@@ -146,15 +148,23 @@ impl State {
             _ => self.activity(),
         }
         match event {
-            InputEvent::Keyboard { event } => self.key(event.key_code(), event.state(), event.time()),
+            InputEvent::Keyboard { event } => {
+                let code = event.key_code().raw().saturating_sub(8);
+                self.device_pressed(&event.device().name(), code, event.state() == KeyState::Pressed, event.time());
+            }
             InputEvent::PointerMotion { event } => self.pointer_moved::<B>(&event),
             InputEvent::PointerMotionAbsolute { event } => {
                 if let Some(p) = self.absolute(&event) {
                     self.point_at(p, event.time());
                 }
             }
-            InputEvent::PointerButton { event } => self.pointer_button(event.button_code(), event.state(), event.time()),
-            InputEvent::PointerAxis { event } => self.scroll::<B>(&event),
+            InputEvent::PointerButton { event } => {
+                self.device_pressed(&event.device().name(), event.button_code(), event.state() == ButtonState::Pressed, event.time());
+            }
+            InputEvent::PointerAxis { event } => {
+                self.device_used(&event.device().name());
+                self.scroll::<B>(&event);
+            }
             InputEvent::GestureSwipeBegin { event } => {
                 self.input.swipe = Some(Swipe { fingers: event.fingers(), x: 0.0, y: 0.0, scale: 1.0, pinch: false });
                 let e = GestureSwipeBeginEvent { serial: SERIAL_COUNTER.next_serial(), time: event.time(), fingers: event.fingers() };
@@ -199,6 +209,7 @@ impl State {
                 self.pointer.clone().gesture_hold_end(self, &e);
             }
             InputEvent::TouchDown { event } => {
+                self.device_used(&event.device().name());
                 let (Some(touch), Some(p)) = (self.seat.get_touch(), self.touch_point(&event)) else { return };
                 self.press_at(p, 0x110, true);
                 let under = self.surface_under(p);
@@ -231,13 +242,14 @@ impl State {
                 }
             }
             InputEvent::TabletToolAxis { event } => {
+                let own = self.own(&event.device().name()).cloned();
                 if let Some(p) = self.touch_point(&event) {
                     self.point_at(p, event.time());
                     let under = self.surface_under(p);
                     if let Some(tool) = self.seat.tablet_seat().get_tool(&event.tool()) {
                         use smithay::input::tablet::tool::{AxisFrame, MotionEvent};
                         let frame = AxisFrame {
-                            pressure: event.pressure_has_changed().then(|| event.pressure()),
+                            pressure: event.pressure_has_changed().then(|| crate::devices::pressed(event.pressure(), own.as_ref())),
                             distance: event.distance_has_changed().then(|| event.distance()),
                             tilt: event.tilt_has_changed().then(|| event.tilt()),
                             rotation: event.rotation_has_changed().then(|| event.rotation()),
@@ -252,6 +264,7 @@ impl State {
             }
             InputEvent::TabletToolProximity { event } => self.pen_near::<B>(&event),
             InputEvent::TabletToolTip { event } => {
+                self.device_used(&event.device().name());
                 let down = event.tip_state() == TabletToolTipState::Down;
                 if let Some(tool) = self.seat.tablet_seat().get_tool(&event.tool()) {
                     let serial = SERIAL_COUNTER.next_serial();
@@ -265,6 +278,12 @@ impl State {
                 }
             }
             InputEvent::TabletToolButton { event } => {
+                // The button of a pen can become one of a mouse, or a key.
+                let own = self.own(&event.device().name()).map(iterum_components::Device::changes).unwrap_or_default();
+                if own.iter().any(|c| c.0 == event.button()) {
+                    let down = event.button_state() == ButtonState::Pressed;
+                    return self.device_pressed(&event.device().name(), event.button(), down, event.time());
+                }
                 if let Some(tool) = self.seat.tablet_seat().get_tool(&event.tool()) {
                     let e = smithay::input::tablet::tool::ButtonEvent {
                         button: event.button(),
@@ -283,6 +302,8 @@ impl State {
     fn pen_near<B: InputBackend>(&mut self, event: &B::TabletToolProximityEvent) {
         use smithay::input::tablet::tool::{AxisFrame, ProximityInEvent, ProximityOutEvent};
         let seat = self.seat.tablet_seat();
+        // Put down somewhere else, it goes on from where the pointer is.
+        self.input.own.pen = None;
         let Some(p) = self.touch_point(event) else { return };
         let dh = self.dh.clone();
         let Some(tablet) = seat.get_tablet(&(&event.device()).into()) else { return };
@@ -314,7 +335,11 @@ impl State {
         {
             warn!("A program sent a keyboard layout that doesn't work: {e:?}");
         }
-        self.input_event(event);
+        self.activity();
+        if let InputEvent::Keyboard { event } = event {
+            self.layout_of_program();
+            self.key(event.key_code(), event.state(), event.time());
+        }
     }
 
     /// A menu takes a moment to open. Someone who types quickly would lose the first
@@ -340,7 +365,7 @@ impl State {
         }
     }
 
-    fn key(&mut self, code: Keycode, state: KeyState, time: smithay::backend::input::InputTime) {
+    pub fn key(&mut self, code: Keycode, state: KeyState, time: smithay::backend::input::InputTime) {
         if !self.set.keyboard.sticky_keys {
             self.let_go_of_sticky(time);
             self.key_now(code, state, time);
@@ -360,6 +385,10 @@ impl State {
         self.let_go_of_screen_keys();
         if self.lock.active {
             return;
+        }
+        // It shows the letters of everybody's layout.
+        if self.input.own.layout.is_some() {
+            self.take_layout(None);
         }
         for k in &keys {
             self.key_now(*k, KeyState::Pressed, InputTime::now());
@@ -615,7 +644,12 @@ impl State {
     }
 
     pub fn apply_keyboard(&mut self) {
-        let set = self.set.keyboard.clone();
+        let mut set = self.set.keyboard.clone();
+        if let Some(own) = self.input.own.layout.as_ref().and_then(|d| self.own(d)) {
+            set.layout = own.layout.clone().unwrap_or(set.layout);
+            set.variant = own.variant.clone().unwrap_or_default();
+            set.options = own.options.clone().unwrap_or(set.options);
+        }
         let Some(k) = self.seat.get_keyboard() else { return };
         let mut options = set.options.clone();
         if set.cmd_key == CmdKey::Alt {
@@ -785,12 +819,24 @@ impl State {
         Some(event.position_transformed(all.size) + all.loc.to_f64())
     }
 
-    fn touch_point<B: InputBackend, E: AbsolutePositionEvent<B>>(&self, event: &E) -> Option<Point<f64, Logical>> {
-        // Touch belongs to the built-in screen.
-        let s = self.screens.iter().find(|s| s.name.starts_with("eDP")).or(self.screens.first())?;
+    fn touch_point<B: InputBackend, E: AbsolutePositionEvent<B>>(&mut self, event: &E) -> Option<Point<f64, Logical>> {
+        let device = event.device().name();
+        let own = self.own(&device).cloned();
+        let s = self.screen_for(&device)?;
         let t = s.output.current_transform();
         let size = t.invert().transform_size(s.rect.size);
-        Some(t.transform_point_in(event.position_transformed(size), &size.to_f64()) + s.rect.loc.to_f64())
+        let p = event.position_transformed(size);
+        let (w, h) = (f64::from(size.w.max(1)), f64::from(size.h.max(1)));
+        let (x, y) = crate::devices::placed((p.x / w, p.y / h), own.as_ref());
+        if own.is_some_and(|o| o.like_mouse == Some(true)) {
+            // The way over the whole tablet is the way over the whole screen.
+            let (w, h) = (f64::from(s.rect.size.w), f64::from(s.rect.size.h));
+            let old = self.input.own.pen.replace((x, y)).unwrap_or((x, y));
+            let at = self.pointer.current_location();
+            let to = at + Point::from(((x - old.0) * w, (y - old.1) * h));
+            return Some(self.clamp(at, to));
+        }
+        Some(t.transform_point_in(Point::from((x * w, y * h)), &size.to_f64()) + s.rect.loc.to_f64())
     }
 
     fn clamp(&self, from: Point<f64, Logical>, to: Point<f64, Logical>) -> Point<f64, Logical> {
@@ -849,7 +895,7 @@ impl State {
         }
     }
 
-    fn point_at(&mut self, p: Point<f64, Logical>, time: smithay::backend::input::InputTime) {
+    pub fn point_at(&mut self, p: Point<f64, Logical>, time: smithay::backend::input::InputTime) {
         let pointer = self.pointer.clone();
         // A menu that was closed with a key would swallow this movement. The next click would then
         // land where the pointer was before.
@@ -949,7 +995,7 @@ impl State {
         });
     }
 
-    fn pointer_button(&mut self, button: u32, state: ButtonState, time: smithay::backend::input::InputTime) {
+    pub fn pointer_button(&mut self, button: u32, state: ButtonState, time: smithay::backend::input::InputTime) {
         let down = state == ButtonState::Pressed;
         self.binds.disturb();
         if down {
@@ -1122,7 +1168,8 @@ impl State {
     fn scroll<B: InputBackend>(&mut self, event: &B::PointerAxisEvent) {
         let wheel = matches!(event.source(), AxisSource::Wheel | AxisSource::WheelTilt);
         let own = self.pointer.current_focus().and_then(|s| self.window_of_any(&s)).and_then(|w| w.rule.scroll_speed);
-        let speed = own.unwrap_or(1.0) * if wheel { self.set.mouse.scroll_speed } else { self.set.touchpad.scroll_speed };
+        let device = self.own(&event.device().name()).and_then(|o| o.scroll_speed);
+        let speed = own.unwrap_or(1.0) * device.unwrap_or(if wheel { self.set.mouse.scroll_speed } else { self.set.touchpad.scroll_speed });
         let amount = |a: Axis| event.amount(a).unwrap_or_else(|| event.amount_v120(a).unwrap_or(0.0) * 15.0 / 120.0);
         let (x, y) = (amount(Axis::Horizontal), amount(Axis::Vertical));
         if wheel {

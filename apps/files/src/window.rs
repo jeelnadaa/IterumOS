@@ -1144,6 +1144,10 @@ impl Window {
             }
         });
         add("properties", |m| preview::properties(&m.window, &m.files()));
+        add("bluetooth", |m| {
+            let all = m.files().iter().filter_map(|f| item::file(f).path()).collect();
+            iterum_ui::send::files(Some(m.window.upcast_ref()), all, None);
+        });
         add("extract", |m| m.extract());
         add("compress", |m| m.compress());
         add("terminal", |m| {
@@ -1288,6 +1292,12 @@ impl Host for Window {
                     more.push(("Unpack here", "extract"));
                 }
                 more.push(("Pack into one file…", "compress"));
+                // Only where there is a radio. The kernel knows without asking anybody.
+                let radio = std::fs::read_dir("/sys/class/bluetooth").is_ok_and(|mut d| d.next().is_some())
+                    || std::env::var_os("ITERUM_RADIO").is_some();
+                if radio && !files.iter().any(item::is_folder) {
+                    more.push(("Send by Bluetooth…", "bluetooth"));
+                }
                 if one && files[0].content_type().is_some_and(|t| gio::content_type_is_a(&t, "image/*")) {
                     more.push(("Use as wallpaper", "wallpaper"));
                 }

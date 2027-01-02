@@ -367,6 +367,8 @@ pub struct State {
     pub ipc: Ipc,
     pub captures: Captures,
     pub x11: Option<X11>,
+    /// Gives controllers their changed buttons, while there are any.
+    pads: Option<std::process::Child>,
     /// The focus or the windows changed, so others need to hear about it.
     pub dirty: bool,
 }
@@ -441,6 +443,7 @@ impl State {
         };
         CursorShapeManagerState::new::<Self>(&dh);
         crate::screencopy::offer(&dh, |c| c.get_data::<Client>().is_none_or(|c| c.security.is_none()));
+        crate::virtual_pointer::offer(&dh, |c| c.get_data::<Client>().is_none_or(|c| c.security.is_none()));
         TextInputManagerState::new::<Self>(&dh);
         InputMethodManagerState::new::<Self, _>(&dh, trusted);
         VirtualKeyboardManagerState::new::<Self, _>(&dh, trusted);
@@ -534,6 +537,7 @@ impl State {
             ipc,
             captures: Captures::default(),
             x11: None,
+            pads: None,
             dirty: true,
         };
         state.apply_keyboard();
@@ -580,6 +584,10 @@ impl State {
         if let Err(e) = update.status() {
             warn!("Services may not find the desktop: {e}");
         }
+        self.follow_pads();
+        if matches!(self.backend, Backend::Screen(_)) {
+            self.follow_logind();
+        }
         if !command.is_empty() {
             self.keep_running(command.to_vec(), 0);
         }
@@ -589,6 +597,28 @@ impl State {
         self.idle_reset();
         self.idle_check();
         self.happened(Event::Login, None);
+    }
+
+    /// Starts the part that changes buttons of controllers again, or ends it when nothing is to change.
+    fn follow_pads(&mut self) {
+        // It ends when it can't hear us any more.
+        if let Some(mut old) = self.pads.take() {
+            drop(old.stdin.take());
+            std::thread::spawn(move || old.wait());
+        }
+        let wanted = |d: &iterum_components::Device| d.changes().iter().any(|c| (0x120..0x140).contains(&c.0));
+        if !self.set.devices.devices.iter().any(wanted) {
+            return;
+        }
+        let mut c = Command::new("iterumctl");
+        c.args(["devices", "hold"]).stdin(Stdio::piped());
+        self.pads = c.spawn().inspect_err(|e| warn!("Controllers keep their buttons: {e}")).ok();
+    }
+
+    /// The real controllers behind those with changed buttons. Games would count them, though nothing comes from them.
+    fn quiet_pads(&self) -> String {
+        let ids = iterum_system::controllers::all().into_iter().filter(|c| self.own(&c.name).is_some_and(|o| !o.changes().is_empty()));
+        ids.filter_map(|c| c.id.split_once(':').map(|(v, p)| format!("0x{v}/0x{p}"))).collect::<Vec<_>>().join(",")
     }
 
     /// Services of the user and programs they start hear of another proxy. What is open already keeps the old one.
@@ -632,6 +662,10 @@ impl State {
         if crate::backend::screen::NO_GPU.load(std::sync::atomic::Ordering::Relaxed) {
             // Imitating a graphics chip for every program costs each a lot of memory.
             c.env("GSK_RENDERER", "cairo");
+        }
+        let quiet = self.pads.as_ref().map(|_| self.quiet_pads()).filter(|q| !q.is_empty());
+        if let Some(q) = quiet {
+            c.env("SDL_GAMECONTROLLER_IGNORE_DEVICES", q);
         }
         match &self.x11 {
             Some(x) => c.env("DISPLAY", x.name()),
@@ -771,6 +805,9 @@ impl State {
         }
         if old.mouse != self.set.mouse || old.touchpad != self.set.touchpad || old.devices != self.set.devices {
             self.apply_devices();
+        }
+        if old.devices != self.set.devices {
+            self.follow_pads();
         }
         if old.screens != self.set.screens {
             self.apply_screens();

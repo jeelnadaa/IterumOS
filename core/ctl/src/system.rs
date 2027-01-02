@@ -600,6 +600,61 @@ fn drives(args: &[&str], as_json: bool) -> Option<Result> {
                 println!("\nClean up with: iterumctl drives clean previews, gio trash --empty, iter clean");
                 Ok(())
             }
+            #[cfg(target_os = "linux")]
+            ["health"] => {
+                let all = iterum_system::udisks::health()?;
+                if as_json {
+                    return show(&all);
+                }
+                for h in &all {
+                    let word = match h.fine {
+                        Some(true) => "fine",
+                        Some(false) => "NOT FINE",
+                        None => "doesn't say",
+                    };
+                    let more = [
+                        h.temperature.map(|t| format!("{t} °C")),
+                        h.used.map(|u| format!("{u} % of its life used")),
+                        h.hours.map(|n| format!("{n} hours on")),
+                    ];
+                    println!("{:<14} {:<28} {word}  {}", h.disk, h.name, more.into_iter().flatten().collect::<Vec<_>>().join(", "));
+                    h.warnings.iter().for_each(|w| println!("               {w}"));
+                }
+                Ok(())
+            }
+            #[cfg(target_os = "linux")]
+            ["format", name, kind, rest @ ..] => {
+                use std::io::BufRead;
+                let (encrypted, sure) = (rest.contains(&"--encrypted"), rest.contains(&"--yes"));
+                let label = rest.iter().find(|r| !r.starts_with("--")).copied().unwrap_or("");
+                let all = d::read()?;
+                let x = d::find(&all, name)?;
+                let mut input = std::io::stdin().lock();
+                let mut line = |what: &str| -> std::result::Result<String, String> {
+                    eprintln!("{what}");
+                    let mut t = String::new();
+                    input.read_line(&mut t).map_err(|e| e.to_string())?;
+                    Ok(t.trim_end_matches(['\n', '\r']).to_string())
+                };
+                if !sure {
+                    let parts = if x.removable { "everything on it, with all its parts," } else { "everything in this part" };
+                    let said = line(&format!(
+                        "{} ({}, {}): {parts} will be gone for good. To go on, write its name:",
+                        x.name,
+                        x.device,
+                        load::size(x.size)
+                    ))?;
+                    if said != x.name {
+                        return Err("Nothing was changed.".into());
+                    }
+                }
+                let password =
+                    if encrypted { Some(line("A password for it. Without it nobody can open it, not even you:")?) } else { None };
+                if password.as_ref().is_some_and(String::is_empty) {
+                    return Err("A password is needed. Nothing was changed.".into());
+                }
+                iterum_system::udisks::format(x, kind, label, password.as_deref())
+            }
             _ => {
                 let folder = home()?.join(".cache/thumbnails");
                 match std::fs::remove_dir_all(&folder) {
@@ -609,7 +664,7 @@ fn drives(args: &[&str], as_json: bool) -> Option<Result> {
             }
         }
     };
-    matches!(args, [] | ["connect" | "remove", _] | ["space"] | ["clean", "previews"]).then(work)
+    matches!(args, [] | ["connect" | "remove", _] | ["space" | "health"] | ["clean", "previews"] | ["format", _, _, ..]).then(work)
 }
 
 /// Printers and what waits for them. `None` when the words mean nothing.

@@ -71,7 +71,7 @@ fn tool(program: &str, args: &[&str]) -> Done<String> {
 }
 
 /// "Error unmounting /dev/sdb1: GDBus.Error:org.x.DeviceBusy: … target is busy" in words.
-fn reason(text: &str) -> String {
+pub(crate) fn reason(text: &str) -> String {
     let small = text.to_lowercase();
     let known = [
         ("busy", "A program still uses it. Close the files on it and try again."),
@@ -111,7 +111,17 @@ fn parse(text: &str) -> Done<Vec<Drive>> {
         // What a PC needs to start, and what others keep for themselves, isn't for people.
         let inner = ["efi", "reserved", "recovery", "bios boot"].iter().any(|k| kind.contains(k));
         let open = all.iter().any(|x| x.pkname.as_ref() == Some(&b.name) && x.r#type != "part");
-        if ["", "swap", "squashfs", "LVM2_member", "linux_raid_member"].contains(&format.as_str()) || b.r#type == "loop" || inner || open {
+        // A stick nobody gave a format yet, or whose list of parts is broken.
+        let blank = format.is_empty()
+            && b.r#type == "disk"
+            && (b.rm || b.hotplug || b.tran.as_deref() == Some("usb"))
+            && b.size > Some(0)
+            && !all.iter().any(|x| x.pkname.as_ref() == Some(&b.name));
+        if !blank && ["", "swap", "squashfs", "LVM2_member", "linux_raid_member"].contains(&format.as_str())
+            || b.r#type == "loop"
+            || inner
+            || open
+        {
             continue;
         }
         // One drive can be in several folders, and then the shortest says it best.
@@ -176,6 +186,9 @@ pub fn find<'a>(all: &'a [Drive], what: &str) -> Done<&'a Drive> {
 pub fn connect(d: &Drive) -> Done<PathBuf> {
     if !d.folder.is_empty() {
         return Ok(PathBuf::from(&d.folder));
+    }
+    if d.format.is_empty() {
+        return Err("It has no format yet. Give it one first, which makes it empty.".into());
     }
     let mut device = d.device.clone();
     if d.locked {
@@ -284,6 +297,20 @@ mod tests {
         assert!(!windows.removable && windows.folder.is_empty() && windows.free.is_none());
         assert!(stick.removable && stick.disk == "/dev/sda" && !stick.system);
         assert!(safe.locked && safe.disk == "/dev/sdb");
+    }
+
+    #[test]
+    fn a_stick_without_a_format_is_there_too() {
+        let t = |rm: bool, size: u64| {
+            format!(
+                r#"{{"blockdevices": [{{"name":"sdc","path":"/dev/sdc","size":{size},"rm":{rm},"tran":null,"model":"New","type":"disk"}}]}}"#
+            )
+        };
+        let all = parse(&t(true, 8_000_000_000)).unwrap();
+        assert!(matches!(all.as_slice(), [d] if d.format.is_empty() && d.removable && d.disk == "/dev/sdc" && d.name == "New"));
+        assert!(parse(&t(true, 0)).unwrap().is_empty(), "an empty card reader");
+        assert!(parse(&t(false, 8_000_000_000)).unwrap().is_empty(), "a new disk in the PC belongs to who built it in");
+        assert!(connect(&all[0]).unwrap_err().contains("no format"));
     }
 
     #[test]

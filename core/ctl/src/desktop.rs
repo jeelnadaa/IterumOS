@@ -85,6 +85,8 @@ pub fn run(command: &str, args: &[&str], as_json: bool) -> Option<Result> {
             }
             r => r.map(drop),
         },
+        ("devices", ["test"]) => crate::pads::test(),
+        ("devices", ["hold"]) => crate::pads::hold(),
         ("speed", []) => match ask(&Request::Speed) {
             Ok(Reply::Speed(s)) if as_json => show(&s),
             Ok(Reply::Speed(s)) => {

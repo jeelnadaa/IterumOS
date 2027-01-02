@@ -843,6 +843,10 @@ msgstr "Dieses Passwort ist abgelaufen."
 msgid "The password can't be checked."
 msgstr "Das Passwort kann nicht geprüft werden."
 
+#: apps/lock/src/check.rs
+msgid "The PC can be used again from"
+msgstr "Der PC kann wieder benutzt werden ab"
+
 #: apps/lock/src/face.rs
 msgid "Lock screen"
 msgstr "Sperrbildschirm"
@@ -1008,6 +1012,14 @@ msgid "A new name"
 msgstr "Ein neuer Name"
 
 #: apps/settings/src/bluetooth.rs
+msgid "Send files to"
+msgstr "Dateien senden an"
+
+#: apps/settings/src/bluetooth.rs
+msgid "Send files"
+msgstr "Dateien senden"
+
+#: apps/settings/src/bluetooth.rs
 msgid "Forget"
 msgstr "Vergessen"
 
@@ -1111,6 +1123,126 @@ msgstr "Einen Moment …"
 msgid "This couldn't be changed"
 msgstr "Das konnte nicht geändert werden"
 
+#: apps/settings/src/devices.rs
+msgid "Mouse"
+msgstr "Maus"
+
+#: apps/settings/src/devices.rs
+msgid "Touch screen"
+msgstr "Touchscreen"
+
+#: apps/settings/src/devices.rs
+msgid "Pen"
+msgstr "Stift"
+
+#: apps/settings/src/devices.rs
+msgid "Touchpad"
+msgstr "Touchpad"
+
+#: apps/settings/src/devices.rs
+msgid "Controller"
+msgstr "Controller"
+
+#: apps/settings/src/devices.rs
+msgid "Left stick, across"
+msgstr "Linker Stick, quer"
+
+#: apps/settings/src/devices.rs
+msgid "Left stick, down"
+msgstr "Linker Stick, senkrecht"
+
+#: apps/settings/src/devices.rs
+msgid "Right stick, across"
+msgstr "Rechter Stick, quer"
+
+#: apps/settings/src/devices.rs
+msgid "Right stick, down"
+msgstr "Rechter Stick, senkrecht"
+
+#: apps/settings/src/devices.rs
+msgid "Left trigger"
+msgstr "Linke Schultertaste"
+
+#: apps/settings/src/devices.rs
+msgid "Right trigger"
+msgstr "Rechte Schultertaste"
+
+#: apps/settings/src/devices.rs
+msgid "Cross, across"
+msgstr "Steuerkreuz, quer"
+
+#: apps/settings/src/devices.rs
+msgid "Cross, down"
+msgstr "Steuerkreuz, senkrecht"
+
+#: apps/settings/src/devices.rs
+msgid "Try and change"
+msgstr "Testen und ändern"
+
+#: apps/settings/src/devices.rs
+msgid "Devices"
+msgstr "Geräte"
+
+#: apps/settings/src/devices.rs
+msgid "The desktop doesn't say which there are"
+msgstr "Der Desktop sagt nicht, welche es gibt"
+
+#: apps/settings/src/devices.rs
+msgid "Buttons and keys that do something else"
+msgstr "Tasten und Knöpfe, die etwas anderes tun"
+
+#: apps/settings/src/devices.rs
+msgid "Only for this device"
+msgstr "Nur für dieses Gerät"
+
+#: apps/settings/src/devices.rs
+msgid "there is no such key"
+msgstr "diese Taste gibt es nicht"
+
+#: apps/settings/src/devices.rs
+msgid "nothing"
+msgstr "nichts"
+
+#: apps/settings/src/devices.rs
+msgid "Remove"
+msgstr "Entfernen"
+
+#: apps/settings/src/devices.rs
+msgid "Press it above"
+msgstr "Drücke sie oben"
+
+#: apps/settings/src/devices.rs
+msgid "Becomes"
+msgstr "Wird zu"
+
+#: apps/settings/src/devices.rs
+msgid "Counts in games that are started afterwards."
+msgstr "Gilt in Spielen, die danach gestartet werden."
+
+#: apps/settings/src/devices.rs
+msgid "What is pressed here already has its change. To change a key again, remove its line first."
+msgstr "Was du hier drückst, hat seine Änderung schon. Um eine Taste noch einmal zu ändern, entferne zuerst ihre Zeile."
+
+#: apps/settings/src/devices.rs
+msgid "What arrived"
+msgstr "Was angekommen ist"
+
+#: apps/settings/src/devices.rs
+msgid "Press keys, click, scroll or draw here"
+msgstr "Hier Tasten drücken, klicken, scrollen oder zeichnen"
+
+#: apps/settings/src/devices.rs
+msgid "Full force"
+msgstr "Volle Kraft"
+
+#: apps/settings/src/devices.rs
+msgid "Press its buttons and move its sticks"
+msgstr "Drücke die Tasten und bewege die Sticks"
+
+#: apps/settings/src/devices.rs
+msgid "It isn't connected any more"
+msgstr "Er ist nicht mehr verbunden"
+
 #: apps/settings/src/gallery.rs
 msgid "Getting the list…"
 msgstr "Die Liste wird geholt …"
@@ -1150,10 +1282,6 @@ msgstr "Erweiterungen"
 #: apps/settings/src/gallery.rs
 msgid "Show add-ons"
 msgstr "Erweiterungen zeigen"
-
-#: apps/settings/src/gallery.rs
-msgid "Remove"
-msgstr "Entfernen"
 
 #: apps/settings/src/gallery.rs
 msgid "Add-on"
@@ -1412,6 +1540,88 @@ msgid "One is different from the set"
 msgid_plural "{} are different from the set"
 msgstr[0] "Eines ist anders als im Satz"
 msgstr[1] "{} sind anders als im Satz"
+
+#: apps/settings/src/limits.rs
+msgid "The time for today is used up."
+msgstr "Die Zeit für heute ist verbraucht."
+
+#: apps/settings/src/limits.rs
+msgid "Limited"
+msgstr "Begrenzt"
+
+#: apps/settings/src/limits.rs
+msgid "Limits"
+msgstr "Grenzen"
+
+#: apps/settings/src/limits.rs
+msgid "Time a day"
+msgstr "Zeit am Tag"
+
+#: apps/settings/src/limits.rs
+msgid "Another time at the weekend"
+msgstr "Andere Zeit am Wochenende"
+
+#: apps/settings/src/limits.rs
+msgid "Time at the weekend"
+msgstr "Zeit am Wochenende"
+
+#: apps/settings/src/limits.rs
+msgid "Only at these hours"
+msgstr "Nur zu diesen Zeiten"
+
+#: apps/settings/src/limits.rs
+msgid "From"
+msgstr "Von"
+
+#: apps/settings/src/limits.rs
+msgid "Until"
+msgstr "Bis"
+
+#: apps/settings/src/limits.rs
+msgid "In hours and minutes. Then the screen locks, and everything stays open behind it"
+msgstr "In Stunden und Minuten. Danach sperrt sich der Bildschirm, und dahinter bleibt alles offen"
+
+#: apps/settings/src/limits.rs
+msgid "Only websites fit for children"
+msgstr "Nur Webseiten, die für Kinder geeignet sind"
+
+#: apps/settings/src/limits.rs
+msgid "Sites for adults and dangerous ones aren't found. Names are looked up at Cloudflare for Families. A VPN gets around it"
+msgstr "Seiten für Erwachsene und gefährliche werden nicht gefunden. Die Namen werden bei Cloudflare for Families nachgeschlagen. Ein VPN umgeht das"
+
+#: apps/settings/src/limits.rs
+msgid "Allow again"
+msgstr "Wieder erlauben"
+
+#: apps/settings/src/limits.rs
+msgid "Can't be opened"
+msgstr "Kann nicht geöffnet werden"
+
+#: apps/settings/src/limits.rs
+msgid "Close a program"
+msgstr "Ein Programm sperren"
+
+#: apps/settings/src/limits.rs
+msgid "Its name, or search for it"
+msgstr "Der Name, oder danach suchen"
+
+#: apps/settings/src/limits.rs
+msgid "30 minutes more today"
+msgstr "Heute 30 Minuten mehr"
+
+#: apps/settings/src/limits.rs
+msgid "A time is written like 1:30."
+msgstr "Eine Zeit schreibt man so: 1:30."
+
+#: apps/settings/src/limits.rs
+msgid "The end has to come after the beginning."
+msgstr "Das Ende muss nach dem Anfang kommen."
+
+#: apps/settings/src/limits.rs
+msgid "One minute left today"
+msgid_plural "{} minutes left today"
+msgstr[0] "Heute noch eine Minute"
+msgstr[1] "Heute noch {} Minuten"
 
 #: apps/settings/src/look.rs
 msgid "Accent colour"
@@ -1702,10 +1912,6 @@ msgid "Boot animation"
 msgstr "Startanimation"
 
 #: apps/settings/src/pages.rs
-msgid "Devices"
-msgstr "Geräte"
-
-#: apps/settings/src/pages.rs
 msgid "Move in"
 msgstr "Umziehen"
 
@@ -1812,6 +2018,14 @@ msgstr "Zeit von selbst stellen"
 #: apps/settings/src/pc.rs
 msgid "From a time server"
 msgstr "Von einem Zeitserver"
+
+#: apps/settings/src/pc.rs
+msgid "Clock of another place"
+msgstr "Uhr eines anderen Ortes"
+
+#: apps/settings/src/pc.rs
+msgid "It stands under the calendar, which opens with the clock on the bar"
+msgstr "Sie steht unter dem Kalender, der sich mit der Uhr in der Leiste öffnet"
 
 #: apps/settings/src/pc.rs
 msgid "For everyone on this PC, from the next login on"
@@ -2116,6 +2330,14 @@ msgstr "Zurück zum Stand davor"
 #: apps/settings/src/pc.rs
 msgid "To how it was before the last update"
 msgstr "Zum Stand vor der letzten Aktualisierung"
+
+#: apps/settings/src/people.rs
+msgid "Guest"
+msgstr "Gast"
+
+#: apps/settings/src/people.rs
+msgid "Somebody who needs the PC for an hour, without a password. Nothing they do stays afterwards"
+msgstr "Jemand, der den PC für eine Stunde braucht, ohne Passwort. Danach bleibt nichts davon übrig"
 
 #: apps/settings/src/people.rs
 msgid "Add somebody"
@@ -2478,6 +2700,78 @@ msgid "Remove safely"
 msgstr "Sicher entfernen"
 
 #: apps/settings/src/storage.rs
+msgid "Format"
+msgstr "Formatieren"
+
+#: apps/settings/src/storage.rs
+msgid "Everything on it will be gone for good, on all its parts."
+msgstr "Alles darauf ist dann endgültig weg, in allen seinen Teilen."
+
+#: apps/settings/src/storage.rs
+msgid "Everything in this part of the disk will be gone for good. The other parts stay."
+msgstr "Alles in diesem Teil der Festplatte ist dann endgültig weg. Die anderen Teile bleiben."
+
+#: apps/settings/src/storage.rs
+msgid "For which PCs"
+msgstr "Für welche PCs"
+
+#: apps/settings/src/storage.rs
+msgid "Its new name"
+msgstr "Neuer Name"
+
+#: apps/settings/src/storage.rs
+msgid "Encrypt it"
+msgstr "Verschlüsseln"
+
+#: apps/settings/src/storage.rs
+msgid "Password once more"
+msgstr "Passwort noch einmal"
+
+#: apps/settings/src/storage.rs
+msgid "Without it nobody can open the drive, not even you"
+msgstr "Ohne es kann niemand das Laufwerk öffnen, auch du nicht"
+
+#: apps/settings/src/storage.rs
+msgid "Only for PCs with Linux"
+msgstr "Nur für PCs mit Linux"
+
+#: apps/settings/src/storage.rs
+msgid "Delete everything and format"
+msgstr "Alles löschen und formatieren"
+
+#: apps/settings/src/storage.rs
+msgid "Format a drive"
+msgstr "Ein Laufwerk formatieren"
+
+#: apps/settings/src/storage.rs
+msgid "The passwords aren't the same."
+msgstr "Die Passwörter sind nicht gleich."
+
+#: apps/settings/src/storage.rs
+msgid "Formatting…"
+msgstr "Wird formatiert …"
+
+#: apps/settings/src/storage.rs
+msgid "used up:"
+msgstr "verbraucht:"
+
+#: apps/settings/src/storage.rs
+msgid "hours on"
+msgstr "Stunden in Betrieb"
+
+#: apps/settings/src/storage.rs
+msgid "Fine"
+msgstr "In Ordnung"
+
+#: apps/settings/src/storage.rs
+msgid "Not fine"
+msgstr "Nicht in Ordnung"
+
+#: apps/settings/src/storage.rs
+msgid "Health"
+msgstr "Zustand"
+
+#: apps/settings/src/storage.rs
 msgid "Clean up"
 msgstr "Aufräumen"
 
@@ -2608,10 +2902,6 @@ msgstr "Der Stand davor bleibt erhalten. Geht danach etwas nicht, kann der PC do
 #: apps/store/src/pages.rs
 msgid "After these updates the PC should be restarted."
 msgstr "Nach diesen Aktualisierungen sollte der PC neu gestartet werden."
-
-#: apps/store/src/pages.rs
-msgid "From"
-msgstr "Von"
 
 #: apps/store/src/pages.rs
 msgid "Licence"
@@ -2777,6 +3067,66 @@ msgstr "Link kopieren"
 msgid "Close and end what is running?"
 msgstr "Schließen und beenden, was läuft?"
 
+#: core/bluetooth/src/files.rs
+msgid "The part of Bluetooth that sends files isn't installed."
+msgstr "Der Teil von Bluetooth, der Dateien sendet, ist nicht installiert."
+
+#: core/bluetooth/src/files.rs
+msgid "The other device said no."
+msgstr "Das andere Gerät hat abgelehnt."
+
+#: core/bluetooth/src/files.rs
+msgid "The device can't be reached. Is it on and near, and does it take files?"
+msgstr "Das Gerät ist nicht erreichbar. Ist es an, in der Nähe und nimmt es Dateien an?"
+
+#: core/bluetooth/src/files.rs
+msgid "The file couldn't be sent."
+msgstr "Die Datei konnte nicht gesendet werden."
+
+#: core/bluetooth/src/files.rs
+msgid "The other device said no, or it went away."
+msgstr "Das andere Gerät hat abgelehnt oder war plötzlich weg."
+
+#: core/bluetooth/src/files.rs
+msgid "Only files can be sent, not folders. Pack a folder first."
+msgstr "Nur Dateien können gesendet werden, keine Ordner. Packe einen Ordner zuerst."
+
+#: core/bluetooth/src/files.rs
+msgid "The user said no."
+msgstr "Der Benutzer hat abgelehnt."
+
+#: core/bluetooth/src/lib.rs
+msgid "The code wasn't right, or the device said no."
+msgstr "Der Code stimmt nicht, oder das Gerät hat abgelehnt."
+
+#: core/bluetooth/src/lib.rs
+msgid "The device didn't answer in time."
+msgstr "Das Gerät hat nicht rechtzeitig geantwortet."
+
+#: core/bluetooth/src/lib.rs
+msgid "The device can't be reached. Is it on, near, and ready for pairing?"
+msgstr "Das Gerät ist nicht erreichbar. Ist es an, in der Nähe und bereit zum Koppeln?"
+
+#: core/bluetooth/src/lib.rs
+msgid "It is already paired."
+msgstr "Es ist schon gekoppelt."
+
+#: core/bluetooth/src/lib.rs
+msgid "Bluetooth is off."
+msgstr "Bluetooth ist aus."
+
+#: core/bluetooth/src/lib.rs
+msgid "The Bluetooth service isn't running."
+msgstr "Der Bluetooth-Dienst läuft nicht."
+
+#: core/bluetooth/src/lib.rs
+msgid "The device can't be reached. Is it on and near?"
+msgstr "Das Gerät ist nicht erreichbar. Ist es an und in der Nähe?"
+
+#: core/bluetooth/src/lib.rs
+msgid "This PC has no Bluetooth."
+msgstr "Dieser PC hat kein Bluetooth."
+
 #: core/components/src/action.rs
 msgid "1 to 10"
 msgstr "1 bis 10"
@@ -2864,6 +3214,666 @@ msgstr "Tasten, zum Beispiel Ctrl+C"
 #: core/components/src/action.rs
 msgid "the text"
 msgstr "der Text"
+
+#: core/install/src/answers.rs
+msgid "A name to log in is needed."
+msgstr "Ein Name zum Anmelden fehlt."
+
+#: core/install/src/answers.rs
+msgid "The name has to start with a small letter."
+msgstr "Der Name muss mit einem Kleinbuchstaben beginnen."
+
+#: core/install/src/answers.rs
+msgid "Only small letters, numbers, - and _ can be in the name."
+msgstr "Im Namen sind nur Kleinbuchstaben, Ziffern, - und _ erlaubt."
+
+#: core/install/src/answers.rs
+msgid "The name is too long."
+msgstr "Der Name ist zu lang."
+
+#: core/install/src/answers.rs
+msgid "The system uses this name itself."
+msgstr "Diesen Namen benutzt das System selbst."
+
+#: core/install/src/answers.rs
+msgid "The PC needs a name."
+msgstr "Der PC braucht einen Namen."
+
+#: core/install/src/answers.rs
+msgid "Only letters, numbers and - can be in the name of the PC."
+msgstr "Im Namen des PCs sind nur Buchstaben, Ziffern und - erlaubt."
+
+#: core/install/src/answers.rs
+msgid "The name of the PC is too long."
+msgstr "Der Name des PCs ist zu lang."
+
+#: core/install/src/answers.rs
+msgid "Names and passwords can't contain line breaks, and a name no \":\" or \",\"."
+msgstr "Namen und Passwörter dürfen keine Zeilenumbrüche enthalten, ein Name auch kein „:“ oder „,“."
+
+#: core/install/src/plan.rs
+msgid "The plan shrinks a partition that isn't there."
+msgstr "Der Plan verkleinert eine Partition, die es nicht gibt."
+
+#: core/install/src/plan.rs
+msgid "The plan would make a partition larger."
+msgstr "Der Plan würde eine Partition vergrößern."
+
+#: core/install/src/plan.rs
+msgid "The plan deletes a partition that isn't there."
+msgstr "Der Plan löscht eine Partition, die es nicht gibt."
+
+#: core/install/src/plan.rs
+msgid "The plan leaves the disk."
+msgstr "Der Plan reicht über die Festplatte hinaus."
+
+#: core/install/src/plan.rs
+msgid "The plan would overwrite another partition."
+msgstr "Der Plan würde eine andere Partition überschreiben."
+
+#: core/install/src/plan.rs
+msgid "Choose a disk first."
+msgstr "Wähle zuerst eine Festplatte."
+
+#: core/install/src/plan.rs
+msgid "The system you are using now runs from this disk. Choose another one."
+msgstr "Das System, das du gerade benutzt, läuft von dieser Festplatte. Wähle eine andere."
+
+#: core/install/src/plan.rs
+msgid "The plan would change something it shouldn't. Nothing was done."
+msgstr "Der Plan würde etwas ändern, was er nicht darf. Es wurde nichts getan."
+
+#: core/install/src/plan.rs
+msgid "This disk is in use. Close what uses it, or remove it safely in Files."
+msgstr "Diese Festplatte wird gerade benutzt. Schließe, was sie benutzt, oder entferne sie sicher in Dateien."
+
+#: core/install/src/plan.rs
+msgid "This is a removable disk. IterumOS only starts while it is plugged in."
+msgstr "Das ist ein Wechseldatenträger. IterumOS startet nur, solange er eingesteckt ist."
+
+#: core/install/src/plan.rs
+msgid "This disk has no partitions. Choose to use the whole disk."
+msgstr "Diese Festplatte hat keine Partitionen. Nimm die ganze Festplatte."
+
+#: core/install/src/plan.rs
+msgid "This disk has no start partition, so the PC can't start from it. Choose to use the whole disk, or another one."
+msgstr "Diese Festplatte hat keine Startpartition, darum kann der PC nicht von ihr starten. Nimm die ganze Festplatte oder eine andere."
+
+#: core/install/src/plan.rs
+msgid "This PC starts in the old way (BIOS), where two systems on one disk get in each other's way. Use a whole disk, or switch the PC to UEFI."
+msgstr "Dieser PC startet auf die alte Art (BIOS), bei der sich zwei Systeme auf einer Festplatte in die Quere kommen. Nimm eine ganze Festplatte oder stelle den PC auf UEFI um."
+
+#: core/install/src/plan.rs
+msgid "This disk is divided in the old way (MBR), and this PC doesn't start systems from it. Use a whole disk."
+msgstr "Diese Festplatte ist auf die alte Art (MBR) aufgeteilt, und dieser PC startet keine Systeme davon. Nimm eine ganze Festplatte."
+
+#: core/install/src/plan.rs
+msgid "Choose a partition."
+msgstr "Wähle eine Partition."
+
+#: core/install/src/plan.rs
+msgid "This partition is in use. Close what uses it, or remove it safely in Files."
+msgstr "Diese Partition wird gerade benutzt. Schließe, was sie benutzt, oder entferne sie sicher in Dateien."
+
+#: core/install/src/plan.rs
+msgid "Every system on this PC needs this partition to start. Choose another one."
+msgstr "Jedes System auf diesem PC braucht diese Partition zum Starten. Wähle eine andere."
+
+#: core/install/src/plan.rs
+msgid "Windows is on this partition, and it will be gone."
+msgstr "Auf dieser Partition ist Windows, und es wird dann weg sein."
+
+#: core/install/src/plan.rs
+msgid "This partition holds the repair tools of this PC."
+msgstr "Auf dieser Partition sind die Reparaturwerkzeuge dieses PCs."
+
+#: core/install/src/plan.rs
+msgid "This isn't a size. Write it like 200GB."
+msgstr "Das ist keine Größe. Schreibe sie so: 200GB."
+
+#: core/install/src/plan.rs
+msgid "There is nothing on this disk that can be made smaller, and no free space."
+msgstr "Auf dieser Festplatte lässt sich nichts verkleinern, und es gibt keinen freien Platz."
+
+#: core/install/src/plan.rs
+msgid "Making a partition smaller is safe if the power stays on. A backup of important files is still a good idea."
+msgstr "Eine Partition zu verkleinern ist sicher, solange der Strom nicht ausfällt. Eine Sicherung wichtiger Dateien ist trotzdem eine gute Idee."
+
+#: core/install/src/repair.rs
+msgid "There is no IterumOS on this partition any more."
+msgstr "Auf dieser Partition ist kein IterumOS mehr."
+
+#: core/install/src/run.rs
+msgid "That isn't the password of this disk."
+msgstr "Das ist nicht das Passwort dieser Festplatte."
+
+#: core/install/src/run.rs
+msgid "This partition has to be checked first. Start the system on it once and shut it down."
+msgstr "Diese Partition muss zuerst geprüft werden. Starte einmal das System darauf und fahre es herunter."
+
+#: core/install/src/run.rs
+msgid "This kind of partition can't be made smaller."
+msgstr "Partitionen dieser Art lassen sich nicht verkleinern."
+
+#: core/install/src/run.rs
+msgid "Windows is only asleep, not shut down, so its files can't be touched safely. Start Windows, hold Shift while you click \"Shut down\", and come back."
+msgstr "Windows schläft nur und ist nicht heruntergefahren, darum können seine Dateien nicht sicher angefasst werden. Starte Windows, halte beim Klick auf „Herunterfahren“ die Umschalttaste gedrückt, und komm wieder."
+
+#: core/install/src/run.rs
+msgid "Windows found a fault on this partition. Start Windows, run \"chkdsk /f C:\" as administrator, restart twice, and come back."
+msgstr "Windows hat auf dieser Partition einen Fehler gefunden. Starte Windows, führe „chkdsk /f C:“ als Administrator aus, starte zweimal neu, und komm wieder."
+
+#: core/install/src/run.rs
+msgid "It isn't clear how full this partition is, so it is left alone."
+msgstr "Es ist nicht klar, wie voll diese Partition ist, darum bleibt sie, wie sie ist."
+
+#: core/install/src/run.rs
+msgid "Installing needs administrator rights."
+msgstr "Zum Installieren sind die Rechte eines Administrators nötig."
+
+#: core/install/src/run.rs
+msgid "This only works from the IterumOS USB stick: the system to install isn't here."
+msgstr "Das geht nur vom USB-Stick von IterumOS: Das System zum Installieren ist nicht hier."
+
+#: core/install/src/run.rs
+msgid "The start partition is missing."
+msgstr "Die Startpartition fehlt."
+
+#: core/install/src/run.rs
+msgid "The system partition is missing."
+msgstr "Die Systempartition fehlt."
+
+#: core/install/src/run.rs
+msgid "The disk is gone."
+msgstr "Die Festplatte ist weg."
+
+#: core/install/src/run.rs
+msgid "The disk changed since you looked at the plan. Nothing was done. Start again."
+msgstr "Die Festplatte hat sich geändert, seit du den Plan gesehen hast. Es wurde nichts getan. Fange noch einmal an."
+
+#: core/install/src/run.rs
+msgid "The system you are using now runs from this disk."
+msgstr "Das System, das du gerade benutzt, läuft von dieser Festplatte."
+
+#: core/install/src/run.rs
+msgid "A partition is gone."
+msgstr "Eine Partition ist weg."
+
+#: core/install/src/run.rs
+msgid "The new partition didn't appear."
+msgstr "Die neue Partition ist nicht erschienen."
+
+#: core/install/src/run.rs
+msgid "This partition became fuller in the meantime. Nothing was done."
+msgstr "Diese Partition ist inzwischen voller geworden. Es wurde nichts getan."
+
+#: core/install/src/run.rs
+msgid "The recovery key couldn't be made."
+msgstr "Der Wiederherstellungsschlüssel konnte nicht gemacht werden."
+
+#: core/install/src/run.rs
+msgid "The kernel is missing."
+msgstr "Der Kernel fehlt."
+
+#: core/iter/src/camera.rs
+msgid "A program uses the camera at the moment. It is off for every other, and for this one after a restart."
+msgstr "Ein Programm benutzt gerade die Kamera. Für alle anderen ist sie aus, für dieses nach einem Neustart."
+
+#: core/iter/src/catalog.rs
+msgid "Programs to record, cut and mix. All free."
+msgstr "Programme zum Aufnehmen, Schneiden und Mischen. Alle kostenlos."
+
+#: core/iter/src/catalog.rs
+msgid "Develop, retouch and sort pictures. All free."
+msgstr "Fotos entwickeln, bearbeiten und ordnen. Alle kostenlos."
+
+#: core/iter/src/catalog.rs
+msgid "Record, cut and animate. All free."
+msgstr "Aufnehmen, schneiden und animieren. Alle kostenlos."
+
+#: core/iter/src/catalog.rs
+msgid "Letters, books and papers. All free."
+msgstr "Briefe, Bücher und Arbeiten. Alle kostenlos."
+
+#: core/iter/src/catalog.rs
+msgid "Stars, maps and numbers. All free."
+msgstr "Sterne, Karten und Zahlen. Alle kostenlos."
+
+#: core/iter/src/custom.rs
+msgid "Do this as yourself, not as root. The recipe belongs to you."
+msgstr "Mache das mit deinem eigenen Konto, nicht als root. Das Rezept gehört dir."
+
+#: core/iter/src/custom.rs
+msgid "The build failed. What it said is above. Your installed version is untouched."
+msgstr "Das Bauen ist fehlgeschlagen. Warum, steht darüber. Deine installierte Version ist unberührt."
+
+#: core/iter/src/custom.rs
+msgid "The build gave no package."
+msgstr "Beim Bauen ist kein Paket entstanden."
+
+#: core/iter/src/custom.rs
+msgid "That isn't a file."
+msgstr "Das ist keine Datei."
+
+#: core/iter/src/custom.rs
+msgid "There is a conflict."
+msgstr "Es gibt einen Konflikt."
+
+#: core/iter/src/drivers.rs
+msgid "NVIDIA doesn't make drivers for this card any more. The one that is in use is the best there is."
+msgstr "NVIDIA macht für diese Karte keine Treiber mehr. Der jetzige ist der beste, den es gibt."
+
+#: core/iter/src/drivers.rs
+msgid "Every part of this PC has the right driver already."
+msgstr "Alles in diesem PC hat schon den richtigen Treiber."
+
+#: core/iter/src/drivers.rs
+msgid "NVIDIA's driver isn't installed."
+msgstr "Der Treiber von NVIDIA ist nicht installiert."
+
+#: core/iter/src/firmware.rs
+msgid "There is no newer firmware for this PC."
+msgstr "Für diesen PC gibt es keine neuere Firmware."
+
+#: core/iter/src/guest.rs
+msgid "The guest is still logged in. They have to log out first."
+msgstr "Der Gast ist noch angemeldet. Er muss sich zuerst abmelden."
+
+#: core/iter/src/guest.rs
+msgid "Somebody on this PC is called \"guest\" already."
+msgstr "Jemand auf diesem PC heißt schon „guest“."
+
+#: core/iter/src/guest.rs
+msgid "The guest wasn't made."
+msgstr "Der Gast wurde nicht angelegt."
+
+#: core/iter/src/guest.rs
+msgid "There is no guest."
+msgstr "Es gibt keinen Gast."
+
+#: core/iter/src/limits.rs
+msgid "The clock can't be read."
+msgstr "Die Uhr kann nicht gelesen werden."
+
+#: core/iter/src/limits.rs
+msgid "No limit."
+msgstr "Keine Grenze."
+
+#: core/iter/src/limits.rs
+msgid "An administrator can change every limit, so none would hold. Take away that right first."
+msgstr "Ein Administrator kann jede Grenze ändern, darum würde keine halten. Nimm zuerst dieses Recht weg."
+
+#: core/iter/src/people.rs
+msgid "The name to log in with starts with a small letter and has only small letters, numbers, - and _."
+msgstr "Der Name zum Anmelden beginnt mit einem Kleinbuchstaben und hat nur Kleinbuchstaben, Ziffern, - und _."
+
+#: core/iter/src/people.rs
+msgid "A name can't contain \":\", \",\" or a line break."
+msgstr "Ein Name darf kein „:“, „,“ und keinen Zeilenumbruch enthalten."
+
+#: core/iter/src/people.rs
+msgid "This is the only administrator. Make somebody else one first."
+msgstr "Das ist der einzige Administrator. Mache zuerst jemand anderen dazu."
+
+#: core/iter/src/secure.rs
+msgid "The program that starts this PC wasn't found."
+msgstr "Das Programm, das diesen PC startet, wurde nicht gefunden."
+
+#: core/iter/src/secure.rs
+msgid "This PC starts the old way, without Secure Boot."
+msgstr "Dieser PC startet auf die alte Art, ohne Secure Boot."
+
+#: core/iter/src/secure.rs
+msgid "Everything is signed, and Secure Boot is on."
+msgstr "Alles ist signiert, und Secure Boot ist an."
+
+#: core/iter/src/snapshots.rs
+msgid "This system has no snapshots, because its disk isn't set up for them."
+msgstr "Dieses System hat keine Schnappschüsse, weil seine Festplatte nicht dafür eingerichtet ist."
+
+#: core/iter/src/snapshots.rs
+msgid "The PC runs from this snapshot now."
+msgstr "Der PC läuft gerade von diesem Schnappschuss."
+
+#: core/iter/src/snapshots.rs
+msgid "The older system has no kernel."
+msgstr "Das ältere System hat keinen Kernel."
+
+#: core/iter/src/update.rs
+msgid "Tested, about every two weeks. For most people."
+msgstr "Getestet, etwa alle zwei Wochen. Für die meisten."
+
+#: core/iter/src/update.rs
+msgid "Tested by programs only, daily."
+msgstr "Nur von Programmen getestet, täglich."
+
+#: core/iter/src/update.rs
+msgid "Straight away. For people who work on IterumOS."
+msgstr "Sofort. Für alle, die an IterumOS arbeiten."
+
+#: core/iter/src/update.rs
+msgid "Directly from the Arch mirrors, as in Arch Linux."
+msgstr "Direkt von den Arch-Servern, wie bei Arch Linux."
+
+#: core/iter/src/update.rs
+msgid "The list of updates has no valid date."
+msgstr "Die Liste der Updates hat kein gültiges Datum."
+
+#: core/iter/src/update.rs
+msgid "The list of updates names a version of IterumOS that can't be checked."
+msgstr "Die Liste der Updates nennt eine Version von IterumOS, die sich nicht prüfen lässt."
+
+#: core/iter/src/update.rs
+msgid "The list of updates can't be reached. Is this PC online?"
+msgstr "Die Liste der Updates ist nicht erreichbar. Ist dieser PC online?"
+
+#: core/iter/src/update.rs
+msgid "The new version of IterumOS isn't the one that was tested, so it was thrown away."
+msgstr "Die neue Version von IterumOS ist nicht die, die getestet wurde, darum wurde sie weggeworfen."
+
+#: core/runtime/src/gallery.rs
+msgid "The gallery can't be reached. Is this PC online?"
+msgstr "Die Galerie ist nicht erreichbar. Ist dieser PC online?"
+
+#: core/runtime/src/gallery.rs
+msgid "There is no place for add-ons."
+msgstr "Es gibt keinen Platz für Add-ons."
+
+#: core/runtime/src/host.rs
+msgid "The file is too large."
+msgstr "Die Datei ist zu groß."
+
+#: core/runtime/src/host.rs
+msgid "One message every ten seconds is enough."
+msgstr "Eine Nachricht alle zehn Sekunden ist genug."
+
+#: core/runtime/src/host.rs
+msgid "It keeps too much."
+msgstr "Es behält zu viel."
+
+#: core/runtime/src/host.rs
+msgid "Only addresses that begin with https:// can be asked."
+msgstr "Nur Adressen, die mit https:// beginnen, können gefragt werden."
+
+#: core/runtime/src/host.rs
+msgid "There is no such file."
+msgstr "Diese Datei gibt es nicht."
+
+#: core/runtime/src/host.rs
+msgid "It took too long."
+msgstr "Es hat zu lange gedauert."
+
+#: core/runtime/src/manifest.rs
+msgid "The name of an add-on has only small letters, digits and \"-\"."
+msgstr "Der Name eines Add-ons hat nur Kleinbuchstaben, Ziffern und „-“."
+
+#: core/system/src/admin.rs
+msgid "The request isn't valid."
+msgstr "Die Anfrage ist ungültig."
+
+#: core/system/src/backup.rs
+msgid "There is no home folder."
+msgstr "Es gibt keinen persönlichen Ordner."
+
+#: core/system/src/backup.rs
+msgid "That isn't the password of this backup."
+msgstr "Das ist nicht das Passwort dieser Sicherung."
+
+#: core/system/src/backup.rs
+msgid "There is no space left on the drive with the backup."
+msgstr "Auf dem Laufwerk mit der Sicherung ist kein Platz mehr."
+
+#: core/system/src/backup.rs
+msgid "There is no backup at this place."
+msgstr "An diesem Ort ist keine Sicherung."
+
+#: core/system/src/backup.rs
+msgid "Another backup is still running."
+msgstr "Eine andere Sicherung läuft noch."
+
+#: core/system/src/backup.rs
+msgid "This place can't be written to."
+msgstr "An diesem Ort kann nichts geschrieben werden."
+
+#: core/system/src/backup.rs
+msgid "The server doesn't answer."
+msgstr "Der Server antwortet nicht."
+
+#: core/system/src/backup.rs
+msgid "The server isn't known."
+msgstr "Der Server ist nicht bekannt."
+
+#: core/system/src/backup.rs
+msgid "The backup gave no reason."
+msgstr "Die Sicherung hat keinen Grund genannt."
+
+#: core/system/src/backup.rs
+msgid "Say where the backup goes."
+msgstr "Sage, wohin die Sicherung soll."
+
+#: core/system/src/backup.rs
+msgid "The password needs at least 8 letters. Without it nobody can open the backup, so it may be long."
+msgstr "Das Passwort braucht mindestens 8 Zeichen. Ohne es kann niemand die Sicherung öffnen, es darf also lang sein."
+
+#: core/system/src/backup.rs
+msgid "The backup isn't set up yet."
+msgstr "Die Sicherung ist noch nicht eingerichtet."
+
+#: core/system/src/backup.rs
+msgid "The drive with the backup isn't connected."
+msgstr "Das Laufwerk mit der Sicherung ist nicht verbunden."
+
+#: core/system/src/backup.rs
+msgid "None of the folders to keep is there."
+msgstr "Keiner der Ordner zum Sichern ist da."
+
+#: core/system/src/backup.rs
+msgid "That isn't in the backup."
+msgstr "Das ist nicht in der Sicherung."
+
+#: core/system/src/drives.rs
+msgid "A program still uses it. Close the files on it and try again."
+msgstr "Ein Programm benutzt es noch. Schließe die Dateien darauf und versuche es noch einmal."
+
+#: core/system/src/drives.rs
+msgid "That needs the administrator's password."
+msgstr "Dafür ist das Passwort des Administrators nötig."
+
+#: core/system/src/drives.rs
+msgid "That isn't the password of this drive."
+msgstr "Das ist nicht das Passwort dieses Laufwerks."
+
+#: core/system/src/drives.rs
+msgid "Windows still has it in use. Start Windows and shut it down completely."
+msgstr "Windows benutzt es noch. Starte Windows und fahre es ganz herunter."
+
+#: core/system/src/drives.rs
+msgid "It is damaged or has a format this PC can't read."
+msgstr "Es ist beschädigt oder hat ein Format, das dieser PC nicht lesen kann."
+
+#: core/system/src/drives.rs
+msgid "The drive doesn't answer."
+msgstr "Das Laufwerk antwortet nicht."
+
+#: core/system/src/drives.rs
+msgid "It has no format yet. Give it one first, which makes it empty."
+msgstr "Es hat noch kein Format. Gib ihm zuerst eins, dabei wird es geleert."
+
+#: core/system/src/drives.rs
+msgid "The drive didn't open."
+msgstr "Das Laufwerk ging nicht auf."
+
+#: core/system/src/drives.rs
+msgid "The system runs from this drive."
+msgstr "Das System läuft von diesem Laufwerk."
+
+#: core/system/src/load.rs
+msgid "It belongs to someone else or to the system."
+msgstr "Es gehört jemand anderem oder dem System."
+
+#: core/system/src/load.rs
+msgid "It has ended already."
+msgstr "Es ist schon beendet."
+
+#: core/system/src/move_in.rs
+msgid "Stopped. What was copied so far is complete."
+msgstr "Angehalten. Was bis jetzt kopiert wurde, ist vollständig."
+
+#: core/system/src/move_in.rs
+msgid "There is no space left on this drive."
+msgstr "Auf diesem Laufwerk ist kein Platz mehr."
+
+#: core/system/src/move_in.rs
+msgid "The bookmarks can't be read."
+msgstr "Die Lesezeichen können nicht gelesen werden."
+
+#: core/system/src/move_in.rs
+msgid "There is no wallpaper."
+msgstr "Es gibt kein Hintergrundbild."
+
+#: core/system/src/move_in.rs
+msgid "The wallpaper has a format that isn't known."
+msgstr "Das Hintergrundbild hat ein unbekanntes Format."
+
+#: core/system/src/network.rs
+msgid "NetworkManager isn't installed."
+msgstr "NetworkManager ist nicht installiert."
+
+#: core/system/src/network.rs
+msgid "The password isn't right."
+msgstr "Das Passwort stimmt nicht."
+
+#: core/system/src/network.rs
+msgid "The password isn't right, or the network is too far away."
+msgstr "Das Passwort stimmt nicht, oder das Netzwerk ist zu weit weg."
+
+#: core/system/src/network.rs
+msgid "This PC isn't connected to a network."
+msgstr "Dieser PC ist mit keinem Netzwerk verbunden."
+
+#: core/system/src/network.rs
+msgid "That is too long for a code."
+msgstr "Das ist zu lang für einen Code."
+
+#: core/system/src/network.rs
+msgid "This PC isn't in a Wi-Fi network."
+msgstr "Dieser PC ist in keinem WLAN."
+
+#: core/system/src/network.rs
+msgid "This PC has no Wi-Fi to open a hotspot with."
+msgstr "Dieser PC hat kein WLAN, mit dem er einen Hotspot öffnen könnte."
+
+#: core/system/src/power.rs
+msgid "The power service doesn't answer."
+msgstr "Der Energiedienst antwortet nicht."
+
+#: core/system/src/power.rs
+msgid "The battery of this PC can't stop charging early."
+msgstr "Der Akku dieses PCs kann das Laden nicht früher beenden."
+
+#: core/system/src/printers.rs
+msgid "It was found by itself and is gone when it is switched off."
+msgstr "Er wurde von selbst gefunden und ist weg, wenn er ausgeschaltet wird."
+
+#: core/system/src/printers.rs
+msgid "The printer needs a name."
+msgstr "Der Drucker braucht einen Namen."
+
+#: core/system/src/record.rs
+msgid "There is no session."
+msgstr "Es gibt keine Sitzung."
+
+#: core/system/src/record.rs
+msgid "The sound system isn't running."
+msgstr "Das Tonsystem läuft nicht."
+
+#: core/system/src/record.rs
+msgid "The screen is being recorded already."
+msgstr "Der Bildschirm wird schon aufgenommen."
+
+#: core/system/src/record.rs
+msgid "Nothing is being recorded."
+msgstr "Es wird gerade nichts aufgenommen."
+
+#: core/system/src/record.rs
+msgid "The recording can't be ended."
+msgstr "Die Aufnahme kann nicht beendet werden."
+
+#: core/system/src/record.rs
+msgid "The recording doesn't end."
+msgstr "Die Aufnahme endet nicht."
+
+#: core/system/src/sound.rs
+msgid "Only speakers and headphones can play together."
+msgstr "Nur Lautsprecher und Kopfhörer können zusammen spielen."
+
+#: core/system/src/sound.rs
+msgid "The devices can't play together."
+msgstr "Die Geräte können nicht zusammen spielen."
+
+#: core/system/src/sound.rs
+msgid "Only a microphone can be cleaned of noise."
+msgstr "Nur ein Mikrofon kann von Rauschen befreit werden."
+
+#: core/system/src/sound.rs
+msgid "The noise can't be removed from this microphone."
+msgstr "Das Rauschen kann aus diesem Mikrofon nicht entfernt werden."
+
+#: core/system/src/standard.rs
+msgid "No program here can."
+msgstr "Kein Programm hier kann das."
+
+#: core/system/src/turn.rs
+msgid "It didn't work."
+msgstr "Es hat nicht geklappt."
+
+#: core/system/src/udisks.rs
+msgid "The service for drives gave an unexpected answer."
+msgstr "Der Dienst für Laufwerke hat unerwartet geantwortet."
+
+#: core/system/src/udisks.rs
+msgid "It expects to fail soon. Copy your files to another drive."
+msgstr "Es rechnet damit, bald auszufallen. Kopiere deine Dateien auf ein anderes Laufwerk."
+
+#: core/system/src/udisks.rs
+msgid "Some places on it can't be used any more."
+msgstr "Einige Stellen darauf sind nicht mehr benutzbar."
+
+#: core/system/src/udisks.rs
+msgid "Almost all of its spare places are used. Copy your files to another drive."
+msgstr "Fast alle Ersatzstellen sind verbraucht. Kopiere deine Dateien auf ein anderes Laufwerk."
+
+#: core/system/src/udisks.rs
+msgid "It is too hot."
+msgstr "Es ist zu heiß."
+
+#: core/system/src/udisks.rs
+msgid "It makes many mistakes. Copy your files to another drive."
+msgstr "Es macht viele Fehler. Kopiere deine Dateien auf ein anderes Laufwerk."
+
+#: core/system/src/udisks.rs
+msgid "It can only be read any more. Copy your files to another drive."
+msgstr "Es kann nur noch gelesen werden. Kopiere deine Dateien auf ein anderes Laufwerk."
+
+#: core/system/src/udisks.rs
+msgid "It reports a problem."
+msgstr "Es meldet ein Problem."
+
+#: core/system/src/udisks.rs
+msgid "Only ext4 can be encrypted."
+msgstr "Nur ext4 kann verschlüsselt werden."
+
+#: core/system/src/udisks.rs
+msgid "The drive isn't there any more."
+msgstr "Das Laufwerk ist nicht mehr da."
+
+#: core/system/src/weather.rs
+msgid "The weather service can't be reached."
+msgstr "Der Wetterdienst ist nicht erreichbar."
+
+#: core/system/src/weather.rs
+msgid "The weather service answered something else."
+msgstr "Der Wetterdienst hat etwas anderes geantwortet."
 
 #: shell/src/add.rs
 msgid "On the bar"
@@ -3132,6 +4142,10 @@ msgid "Clear all"
 msgstr "Alle löschen"
 
 #: shell/src/notify.rs
+msgid "Other places"
+msgstr "Andere Orte"
+
+#: shell/src/notify.rs
 msgid "Notifications and calendar"
 msgstr "Mitteilungen und Kalender"
 
@@ -3144,8 +4158,32 @@ msgid "Calendar"
 msgstr "Kalender"
 
 #: shell/src/notify.rs
+msgid "Week"
+msgstr "Woche"
+
+#: shell/src/notify.rs
 msgid "today"
 msgstr "heute"
+
+#: shell/src/notify.rs
+msgid "same time as here"
+msgstr "gleiche Zeit wie hier"
+
+#: shell/src/notify.rs
+msgid "h"
+msgstr "Std."
+
+#: shell/src/notify.rs
+msgid "yesterday"
+msgstr "gestern"
+
+#: shell/src/notify.rs
+msgid "tomorrow"
+msgstr "morgen"
+
+#: shell/src/notify.rs
+msgid "there is no such place"
+msgstr "diesen Ort gibt es nicht"
 
 #: shell/src/permit.rs
 msgid "Allow this?"
@@ -3270,6 +4308,26 @@ msgstr "Nächster Titel"
 #: shell/src/reader.rs
 msgid "The screen reader doesn't start"
 msgstr "Die Sprachausgabe startet nicht"
+
+#: shell/src/receive.rs
+msgid "Take it"
+msgstr "Annehmen"
+
+#: shell/src/receive.rs
+msgid "Refuse"
+msgstr "Ablehnen"
+
+#: shell/src/receive.rs
+msgid "wants to send a file"
+msgstr "möchte eine Datei senden"
+
+#: shell/src/receive.rs
+msgid "The file has arrived"
+msgstr "Die Datei ist angekommen"
+
+#: shell/src/receive.rs
+msgid "Didn't arrive:"
+msgstr "Nicht angekommen:"
 
 #: shell/src/record.rs
 msgid "Nothing was recorded"
@@ -3659,6 +4717,16 @@ msgstr "Es sind keine Fenster offen"
 msgid "New desktop"
 msgstr "Neuer Desktop"
 
+#: shell/src/time_left.rs
+msgid "Save what you are doing. Everything stays open behind the lock screen."
+msgstr "Speichere, was du gerade machst. Hinter dem Sperrbildschirm bleibt alles offen."
+
+#: shell/src/time_left.rs
+msgid "One minute left"
+msgid_plural "{} minutes left"
+msgstr[0] "Noch eine Minute"
+msgstr[1] "Noch {} Minuten"
+
 #: shell/src/tour.rs
 msgid "A short tour"
 msgstr "Eine kurze Tour"
@@ -3956,6 +5024,40 @@ msgstr "Dein eigenes Bild"
 #: ui/src/records.rs
 msgid "off"
 msgstr "aus"
+
+#: ui/src/send.rs
+msgid "How much is sent"
+msgstr "Wie viel gesendet ist"
+
+#: ui/src/send.rs
+msgid "Send by Bluetooth"
+msgstr "Per Bluetooth senden"
+
+#: ui/src/send.rs
+msgid "Say yes on the other device:"
+msgstr "Sage auf dem anderen Gerät Ja:"
+
+#: ui/src/send.rs
+msgid "Sending to"
+msgstr "Wird gesendet an"
+
+#: ui/src/send.rs
+msgid "Everything has arrived:"
+msgstr "Alles ist angekommen:"
+
+#: ui/src/send.rs
+msgid "Send"
+msgstr "Senden"
+
+#: ui/src/send.rs
+msgid "There is no device for it. Pair a phone or another PC in Settings first."
+msgstr "Dafür gibt es kein Gerät. Kopple zuerst ein Telefon oder einen anderen PC in den Einstellungen."
+
+#: ui/src/send.rs
+msgid "{} file"
+msgid_plural "{} files"
+msgstr[0] "{} Datei"
+msgstr[1] "{} Dateien"
 
 #: themes/iterum/iterum.kdl
 msgid "All shortcuts"
@@ -4762,10 +5864,6 @@ msgid "When the evening begins. It becomes warmer slowly, over half an hour."
 msgstr "Wann der Abend beginnt. Es wird langsam wärmer, über eine halbe Stunde."
 
 #: setting screen-colors
-msgid "Until"
-msgstr "Bis"
-
-#: setting screen-colors
 msgid "When it ends."
 msgstr "Wann er endet."
 
@@ -5149,13 +6247,85 @@ msgstr "Die Zeile darunter. Leer verbirgt sie."
 msgid "Height of the letters."
 msgstr "Höhe der Zeichen."
 
+#: setting clocks
+msgid "Clocks and calendar"
+msgstr "Uhren und Kalender"
+
+#: setting clocks
+msgid "The calendar behind the clock on the bar, and the time in other places."
+msgstr "Der Kalender hinter der Uhr in der Leiste und die Uhrzeit an anderen Orten."
+
+#: setting clocks
+msgid "First day"
+msgstr "Erster Tag"
+
+#: setting clocks
+msgid "The day a week begins with."
+msgstr "Der Tag, mit dem eine Woche beginnt."
+
+#: setting clocks
+msgid "As it is usual where your language is spoken."
+msgstr "Wie es dort üblich ist, wo deine Sprache gesprochen wird."
+
+#: setting clocks
+msgid "Monday"
+msgstr "Montag"
+
+#: setting clocks
+msgid "Monday."
+msgstr "Montag."
+
+#: setting clocks
+msgid "Sunday"
+msgstr "Sonntag"
+
+#: setting clocks
+msgid "Sunday."
+msgstr "Sonntag."
+
+#: setting clocks
+msgid "Saturday"
+msgstr "Samstag"
+
+#: setting clocks
+msgid "Saturday."
+msgstr "Samstag."
+
+#: setting clocks
+msgid "Week numbers"
+msgstr "Wochennummern"
+
+#: setting clocks
+msgid "Shows the number of each week."
+msgstr "Zeigt die Nummer jeder Woche."
+
+#: setting clocks
+msgid "Place"
+msgstr "Ort"
+
+#: setting clocks
+msgid "Places whose time is shown under the calendar."
+msgstr "Orte, deren Uhrzeit unter dem Kalender steht."
+
+#: setting clocks
+msgid "Zone"
+msgstr "Zone"
+
+#: setting clocks
+msgid "The place, such as Asia/Tokyo."
+msgstr "Der Ort, etwa Asia/Tokyo."
+
+#: setting clocks
+msgid "Label"
+msgstr "Bezeichnung"
+
+#: setting clocks
+msgid "What you call it, such as Grandma. Empty shows the name of the city."
+msgstr "Wie du ihn nennst, etwa Oma. Leer zeigt den Namen der Stadt."
+
 #: setting weather
 msgid "The weather on the bar and under the clock on the desktop."
 msgstr "Das Wetter auf der Leiste und unter der Uhr auf dem Desktop."
-
-#: setting weather
-msgid "Place"
-msgstr "Ort"
 
 #: setting weather
 msgid "Where. Empty shows no weather and asks nobody. With a place, Open-Meteo is asked every half hour; it learns the place and your internet address, nothing else."
@@ -8345,6 +9515,18 @@ msgstr "Warnen, wenn fast voll"
 msgid "Says so in time, before a drive is full."
 msgstr "Sagt es rechtzeitig, bevor ein Laufwerk voll ist."
 
+#: setting bluetooth
+msgid "Phones, headphones and other devices without a cable."
+msgstr "Telefone, Kopfhörer und andere Geräte ohne Kabel."
+
+#: setting bluetooth
+msgid "Take files"
+msgstr "Dateien annehmen"
+
+#: setting bluetooth
+msgid "Other devices may send files to this PC. You are asked about each one, and they land in Downloads."
+msgstr "Andere Geräte dürfen Dateien an diesen PC senden. Du wirst bei jeder gefragt, und sie landen in Downloads."
+
 #: setting proxy
 msgid "Proxy"
 msgstr "Proxy"
@@ -8558,10 +9740,6 @@ msgid "Ctrl, Alt and Shift stay pressed after a tap until the next key, so that 
 msgstr "Strg, Alt und Umschalt bleiben nach einem Druck bis zur nächsten Taste aktiv, damit niemand zwei zugleich halten muss."
 
 #: setting mouse
-msgid "Mouse"
-msgstr "Maus"
-
-#: setting mouse
 msgid "Pointer speed, buttons and wheel."
 msgstr "Tempo des Zeigers, Knöpfe und Rad."
 
@@ -8616,10 +9794,6 @@ msgstr "Mittlere Taste fügt ein"
 #: setting mouse
 msgid "The middle button pastes selected text."
 msgstr "Die mittlere Taste fügt markierten Text ein."
-
-#: setting touchpad
-msgid "Touchpad"
-msgstr "Touchpad"
 
 #: setting touchpad
 msgid "Tapping, scrolling and speed of the touchpad."
@@ -8757,6 +9931,110 @@ msgstr "Wie weit das Rollen reicht."
 msgid "Swaps the buttons."
 msgstr "Vertauscht die Knöpfe."
 
+#: setting devices
+msgid "What a key or button does instead, such as `CapsLock=Ctrl`. `Nothing` turns it off. Settings shows their names when you press them."
+msgstr "Was eine Taste oder ein Knopf stattdessen tut, etwa `CapsLock=Ctrl`. `Nothing` schaltet sie aus. Die Einstellungen zeigen die Namen, wenn du sie drückst."
+
+#: setting devices
+msgid "The screen that a pen or a finger points at, such as DP-1. Without it, the one built into the PC."
+msgstr "Der Bildschirm, auf den ein Stift oder ein Finger zeigt, etwa DP-1. Ohne Angabe der eingebaute."
+
+#: setting devices
+msgid "Softness"
+msgstr "Weichheit"
+
+#: setting devices
+msgid "How easily a pen presses. 0 is normal, above it is softer."
+msgstr "Wie leicht ein Stift drückt. 0 ist normal, darüber ist er weicher."
+
+#: setting devices
+msgid "Lightest"
+msgstr "Leichteste Berührung"
+
+#: setting devices
+msgid "Touches of a pen that are lighter than this don't count. From 0 to 1."
+msgstr "Leichtere Berührungen eines Stifts zählen nicht. Von 0 bis 1."
+
+#: setting devices
+msgid "Heaviest"
+msgstr "Stärkster Druck"
+
+#: setting devices
+msgid "From this force on, a pen presses fully. From 0.1 to 1."
+msgstr "Ab dieser Kraft drückt ein Stift ganz. Von 0,1 bis 1."
+
+#: setting devices
+msgid "Tablet area"
+msgstr "Bereich des Tabletts"
+
+#: setting devices
+msgid "The part of the tablet that counts, in percent: left, top, width and height, such as `10 10 80 80`."
+msgstr "Der Teil des Tabletts, der zählt, in Prozent: links, oben, Breite und Höhe, etwa `10 10 80 80`."
+
+#: setting devices
+msgid "Screen area"
+msgstr "Bereich des Bildschirms"
+
+#: setting devices
+msgid "The part of the screen a pen or finger reaches, in percent: left, top, width and height."
+msgstr "Der Teil des Bildschirms, den ein Stift oder Finger erreicht, in Prozent: links, oben, Breite und Höhe."
+
+#: setting devices
+msgid "Turn"
+msgstr "Drehung"
+
+#: setting devices
+msgid "A tablet that lies turned on the table."
+msgstr "Ein Tablett, das gedreht auf dem Tisch liegt."
+
+#: setting devices
+msgid "Normal"
+msgstr "Normal"
+
+#: setting devices
+msgid "Not turned."
+msgstr "Nicht gedreht."
+
+#: setting devices
+msgid "90"
+msgstr "90"
+
+#: setting devices
+msgid "A quarter to the left."
+msgstr "Ein Viertel nach links."
+
+#: setting devices
+msgid "180"
+msgstr "180"
+
+#: setting devices
+msgid "Upside down."
+msgstr "Auf dem Kopf."
+
+#: setting devices
+msgid "270"
+msgstr "270"
+
+#: setting devices
+msgid "A quarter to the right."
+msgstr "Ein Viertel nach rechts."
+
+#: setting devices
+msgid "Flipped"
+msgstr "Gespiegelt"
+
+#: setting devices
+msgid "Mirrored."
+msgstr "Spiegelverkehrt."
+
+#: setting devices
+msgid "Like mouse"
+msgstr "Wie eine Maus"
+
+#: setting devices
+msgid "A pen moves the pointer as a mouse does, from where it is, instead of pointing at a place."
+msgstr "Ein Stift bewegt den Zeiger wie eine Maus, von dort, wo er ist, statt auf eine Stelle zu zeigen."
+
 #: setting pointer
 msgid "How the pointer looks and behaves."
 msgstr "Wie der Zeiger aussieht und sich verhält."
@@ -8840,46 +10118,6 @@ msgstr "Drehung"
 #: setting screens
 msgid "Turns the picture."
 msgstr "Dreht das Bild."
-
-#: setting screens
-msgid "Normal"
-msgstr "Normal"
-
-#: setting screens
-msgid "Not turned."
-msgstr "Nicht gedreht."
-
-#: setting screens
-msgid "90"
-msgstr "90"
-
-#: setting screens
-msgid "A quarter to the left."
-msgstr "Ein Viertel nach links."
-
-#: setting screens
-msgid "180"
-msgstr "180"
-
-#: setting screens
-msgid "Upside down."
-msgstr "Auf dem Kopf."
-
-#: setting screens
-msgid "270"
-msgstr "270"
-
-#: setting screens
-msgid "A quarter to the right."
-msgstr "Ein Viertel nach rechts."
-
-#: setting screens
-msgid "Flipped"
-msgstr "Gespiegelt"
-
-#: setting screens
-msgid "Mirrored."
-msgstr "Spiegelverkehrt."
 
 #: setting screens
 msgid "Mirror"

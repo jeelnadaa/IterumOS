@@ -58,7 +58,7 @@ pub fn act(from: &impl IsA<gtk::Widget>, line: Vec<String>, done: impl FnOnce(bo
         };
         done(error.is_none());
         if let Some(e) = error {
-            gtk::AlertDialog::builder().modal(true).message(tr("This couldn't be changed")).detail(e).build().show(window.as_ref());
+            gtk::AlertDialog::builder().modal(true).message(tr("This couldn't be changed")).detail(tr(&e)).build().show(window.as_ref());
         }
     });
 }
@@ -199,7 +199,7 @@ pub fn standard() -> gtk::Widget {
                 let Some(p) = c.all.get(d.selected() as usize) else { return };
                 if let Err(e) = choose(&Places::default(), kind, &p.id) {
                     let w = d.root().and_downcast::<gtk::Window>();
-                    gtk::AlertDialog::builder().modal(true).message(tr("This couldn't be changed")).detail(e).build().show(w.as_ref());
+                    gtk::AlertDialog::builder().modal(true).message(tr("This couldn't be changed")).detail(tr(&e)).build().show(w.as_ref());
                 }
             });
             fact(&tr(kind.name), "", &d)
@@ -264,6 +264,36 @@ pub fn time() -> gtk::Widget {
         let d = long_list(&tr("Time zone"), &names, zones.iter().position(|z| *z == zone));
         on_choice(&d, move |i| Some(words(&["timedatectl", "set-timezone", zones.get(i)?])));
         to.append(&card([fact(&name, &tr("From a time server"), &s), fact(&tr("Time zone"), "", &d)]));
+    })
+}
+
+/// Chooses a place by its name, for the clocks under the calendar.
+pub fn places(live: &Live) -> gtk::Widget {
+    let read = || -> Vec<String> { ask(&["timedatectl", "list-timezones"]).unwrap_or_default().lines().map(String::from).collect() };
+    let live = live.clone();
+    later(read, move |to, zones| {
+        if zones.is_empty() {
+            return;
+        }
+        let names: Vec<String> = zones.iter().map(|z| z.replace('_', " ")).collect();
+        let d = long_list(&tr("Clock of another place"), &names.iter().map(String::as_str).collect::<Vec<_>>(), None);
+        d.connect_selected_notify(move |d| {
+            let Some(zone) = zones.get(d.selected() as usize) else { return };
+            let iterum_ui::Value::Records(mut all) = live.value("clocks", "place") else { return };
+            let name = iterum_ui::Value::Text(zone.clone());
+            if !all.iter().any(|r| r.get("zone") == Some(&name)) {
+                all.push([("zone".to_string(), name)].into());
+                if let Err(e) = live.set("clocks", "place", Some(iterum_ui::Value::Records(all))) {
+                    eprintln!("{e}");
+                }
+            }
+            d.set_selected(gtk::INVALID_LIST_POSITION);
+        });
+        to.append(&card([fact(
+            &tr("Clock of another place"),
+            &tr("It stands under the calendar, which opens with the clock on the bar"),
+            &d,
+        )]));
     })
 }
 

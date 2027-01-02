@@ -7,8 +7,10 @@ mod addons;
 mod backup;
 mod bluetooth;
 mod boot;
+mod devices;
 mod gallery;
 mod keys;
+mod limits;
 mod look;
 mod move_in;
 mod pages;
@@ -47,6 +49,8 @@ struct Window {
     code: gtk::Label,
     page: Cell<usize>,
     searching: Cell<bool>,
+    /// The row is chosen by us, and the page is built right after.
+    quiet: Cell<bool>,
 }
 
 fn main() -> glib::ExitCode {
@@ -280,6 +284,7 @@ impl Window {
             code,
             page: Cell::new(0),
             searching: Cell::new(false),
+            quiet: Cell::new(false),
         });
         me.connect(&undo, &redo);
         let weak = Rc::downgrade(&me);
@@ -298,6 +303,9 @@ impl Window {
         let me = self.clone();
         self.pages.connect_row_selected(move |_, row| {
             // The list says it again when it gets the focus. That must not close what was opened.
+            if me.quiet.get() {
+                return;
+            }
             if let Some(r) = row.filter(|r| me.page.get() != r.index() as usize || me.content.child().is_none()) {
                 me.page(r.index() as usize, None, None);
             }
@@ -369,11 +377,11 @@ impl Window {
             let i = pages::find(part).unwrap_or(PAGES.len() - 1);
             self.searching.set(false);
             self.search.set_text("");
+            self.quiet.set(true);
             self.pages.select_row(self.pages.row_at_index(i as i32).as_ref());
+            self.quiet.set(false);
             // A part of a page opens its section there.
-            if self.order.iter().any(|i| i.name == part) {
-                self.page(i, Some(part), setting);
-            }
+            self.page(i, self.order.iter().any(|i| i.name == part).then_some(part), setting);
         }
         self.window.present();
     }
@@ -417,8 +425,12 @@ impl Window {
             "bluetooth" => column.append(&bluetooth::page()),
             "boot" => column.append(&boot::page(&self.live)),
             "people" => column.append(&people::page()),
-            "time" => column.append(&pc::time()),
+            "time" => {
+                column.append(&pc::time());
+                column.append(&pc::places(&self.live));
+            }
             "language" => column.append(&pc::language()),
+            "input" => column.append(&devices::page(&self.live)),
             "power" => column.append(&pc::power()),
             "security" => column.append(&pc::security()),
             "move-in" => column.append(&move_in::page(&self.live)),

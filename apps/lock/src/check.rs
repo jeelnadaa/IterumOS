@@ -39,7 +39,7 @@ pub fn unlock(user: &str, password: String) -> Result<(), String> {
     let result = pam.authenticate(Flag::NONE).and_then(|()| pam.acct_mgmt(Flag::NONE));
     result.map_err(|e| {
         let said = pam.conversation().said.join(" ");
-        if said.is_empty() { words(e.code()) } else { said }
+        if said.is_empty() { words(e.code()) } else { in_words(&said) }
     })
 }
 
@@ -50,6 +50,15 @@ fn words(e: ErrorCode) -> String {
         ErrorCode::ACCT_EXPIRED => tr("This account has expired."),
         ErrorCode::NEW_AUTHTOK_REQD => tr("This password has expired."),
         _ => format!("{} ({e:?})", tr("The password can't be checked.")),
+    }
+}
+
+/// What the system says, in the user's language where we know it. A child reads here that the time is over.
+fn in_words(said: &str) -> String {
+    let said = said.trim();
+    match said.strip_prefix("The PC can be used again from") {
+        Some(when) => format!("{}{when}", tr("The PC can be used again from")),
+        None => tr(said),
     }
 }
 
@@ -105,7 +114,7 @@ fn talk(s: &mut (impl Read + Write), user: &str, password: String, command: &[&s
                 // Without this the next try is refused, because a session is still half made.
                 let _ = ask(s, &json!({"type": "cancel_session"}));
                 return Err(if !said.is_empty() {
-                    said
+                    in_words(&said)
                 } else if wrong {
                     words(ErrorCode::AUTH_ERR)
                 } else {

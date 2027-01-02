@@ -13,7 +13,9 @@ import subprocess
 import sys
 import tempfile
 import time
+from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).parents[1] / "system"))
@@ -1102,6 +1104,34 @@ def screen_colors(check):
         check(becomes((0x20, 0x40, 0x60)), "and switched off everything is as before", seen())
 
 
+def clocks(check):
+    """SPEC 2.9: clocks of other places under the calendar, and a week that begins as people expect."""
+    with Shell() as d:
+        ctl = lambda *a: subprocess.run([BIN / "iterumctl", *a], env=d.env, capture_output=True, text=True, timeout=20)  # noqa: E731
+        r = [ctl("add", "clocks.place", '"Asia/Tokyo" { label "Grandma" }'), ctl("add", "clocks.place", '"America/New_York"'), ctl("add", "clocks.place", '"Asia/Atlantis"')]
+        check(all(x.returncode == 0 for x in r), "places by command", [x.stderr for x in r])
+        ctl("set", "clocks.week-numbers", "true")
+        e = d.eyes
+        weekdays = lambda: [x["name"] for x in sorted((n for n in e.all("label") if len(n["name"]) == 1 and n["name"].isalpha()), key=lambda n: (n["y"], n["x"]))][:7]  # noqa: E731
+        d.do("notification-center")
+        check(wait(lambda: "Grandma" in e.names("label"), 5), "they are under the calendar", e.names("label"))
+        want = datetime.now(ZoneInfo("Asia/Tokyo")).strftime("%H:%M")
+        later = (datetime.now(ZoneInfo("Asia/Tokyo")) + timedelta(minutes=1)).strftime("%H:%M")
+        names = e.names("label")
+        check("New York" in names and ({want, later} & set(names)), "with their time", (want, names))
+        check("there is no such place" in names, "a place that doesn't exist is said", names)
+        check([n for n in names if n.endswith("+9 h") or n.endswith("+8 h")] or time.timezone != 0, "and how far it is from here", names)
+        weeks = [n for n in names if n.startswith("Week ")]
+        check(4 <= len(weeks) <= 6, "the weeks have numbers", names)
+        d.picture(Path("out") / "clocks.png")
+        check(weekdays() == list("MTWTFSS"), "a week begins on Monday here", weekdays())
+        d.keys("Escape")
+        ctl("set", "clocks.first-day", "sunday")
+        time.sleep(0.4)
+        d.do("notification-center")
+        check(wait(lambda: weekdays() == list("SMTWTFS"), 5), "and on Sunday where that is usual", weekdays())
+
+
 def screen_keyboard(check):
     """SPEC 13: a keyboard on the screen types into any program, with the letters of the user's layout."""
     with Shell() as d:
@@ -1636,4 +1666,4 @@ def resting(check):
 
 
 if __name__ == "__main__":
-    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, in_use, screen_keyboard, screen_colors, screen_reader, addons, adding, addon_press, stuck_services, turning_off, shortcut_menu, safe_mode, sound_kept, small_menus, screenshots, tray, mac, first_start, recording, visual_editor, tour, from_hyprland, locking, resting])
+    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, in_use, clocks, screen_keyboard, screen_colors, screen_reader, addons, adding, addon_press, stuck_services, turning_off, shortcut_menu, safe_mode, sound_kept, small_menus, screenshots, tray, mac, first_start, recording, visual_editor, tour, from_hyprland, locking, resting])

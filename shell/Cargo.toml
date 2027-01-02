@@ -19,6 +19,7 @@ iterum-schema.workspace = true
 iterum-config.workspace = true
 iterum-system.workspace = true
 iterum-ui.workspace = true
+iterum-bluetooth.workspace = true
 iter.workspace = true
 serde_json.workspace = true
 wl-clipboard-rs = "0.9.5"

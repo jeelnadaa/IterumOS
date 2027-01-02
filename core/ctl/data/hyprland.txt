@@ -300,22 +300,22 @@ input:scroll_points ! An own curve for scrolling
 input:sensitivity = mouse.speed
 input:special_fallthrough - A hidden desktop has the focus while it is there
 input:swallow_focus_click ! The click that gives the focus always counts
-input:tablet:absolute_region_position ! A part of the screen for a pen
-input:tablet:active_area_position ! A part of the tablet
-input:tablet:active_area_size ! A part of the tablet
+input:tablet:absolute_region_position ~ device screen-area, in percent
+input:tablet:active_area_position ~ device tablet-area, in percent
+input:tablet:active_area_size ~ device tablet-area, in percent
 input:tablet:enabled ~ device enabled #false
 input:tablet:left_handed ~ device left-handed
-input:tablet:output ! A pen belongs to all screens
-input:tablet:region_position ! A part of the screen for a pen
-input:tablet:region_size ! A part of the screen for a pen
-input:tablet:relative_input ! A pen moves the pointer where it is
-input:tablet:transform ! A turned tablet
+input:tablet:output ~ device screen
+input:tablet:region_position ~ device screen-area, in percent
+input:tablet:region_size ~ device screen-area, in percent
+input:tablet:relative_input ~ device like-mouse
+input:tablet:transform ~ device turn
 input:tablettool:eraser_button_mode ! No
 input:tablettool:eraser_button_override ! No
-input:tablettool:pressure_range_max ! The pressure of the pen
-input:tablettool:pressure_range_min ! The pressure of the pen
+input:tablettool:pressure_range_max ~ device heaviest
+input:tablettool:pressure_range_min ~ device lightest
 input:touchdevice:enabled ~ device enabled #false
-input:touchdevice:output ! A touch screen belongs to the built-in screen
+input:touchdevice:output ~ device screen
 input:touchdevice:transform - It turns with the screen
 input:touchpad:clickfinger_behavior = touchpad.click  true:fingers false:corners
 input:touchpad:disable_while_typing = touchpad.off-while-typing

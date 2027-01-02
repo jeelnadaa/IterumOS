@@ -11,6 +11,7 @@ publish.workspace = true
 gio-unix.workspace = true
 glib-unix.workspace = true
 gtk.workspace = true
+iterum-bluetooth.workspace = true
 gettext-rs = { version = "0.7", features = ["gettext-system"] }
 iterum-components.workspace = true
 iterum-config.workspace = true

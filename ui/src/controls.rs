@@ -123,7 +123,9 @@ fn usual(setting: &Setting) -> Value {
     match setting.kind {
         Kind::Bool => Value::Bool(true),
         Kind::Int { min, max, .. } => Value::Int(0.clamp(min, max)),
-        Kind::Float { min, max, .. } => Value::Float(1f64.clamp(min, max)),
+        // The middle where there are two sides, 1 where it is a share of something, and else the end that changes nothing.
+        Kind::Float { min, .. } if min < 0.0 => Value::Float(0.0),
+        Kind::Float { min, max, .. } => Value::Float(if max < 1.0 { min } else { 1f64.max(min) }),
         Kind::Text { kind: TextKind::Color, .. } => Value::Text("#F2B01E".into()),
         Kind::Text { .. } => Value::Text(String::new()),
         Kind::Choice(c) => Value::Text(c[0].value.into()),

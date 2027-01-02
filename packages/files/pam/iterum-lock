@@ -1,3 +1,4 @@
 # How the lock screen checks a password: the same way as every other login.
 auth      include  system-auth
 account   include  system-auth
+account   required  pam_exec.so quiet stdout /usr/bin/iter people may-enter

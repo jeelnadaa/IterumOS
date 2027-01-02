@@ -2,6 +2,27 @@
 //! Special treatment for some windows, panels and desktops, and automation.
 
 use iterum_schema::{Choice, Component, Gradient};
+use regex_lite::Regex;
+
+/// `firefox`, `steam_app_*` or `/^(mpv|vlc)$/`. Capital letters don't matter.
+pub fn matches(pattern: &str, text: &str) -> bool {
+    if let Some(r) = pattern.strip_prefix('/').and_then(|p| p.strip_suffix('/')) {
+        return Regex::new(&format!("(?i){r}")).is_ok_and(|r| r.is_match(text));
+    }
+    let (pattern, text) = (pattern.to_lowercase(), text.to_lowercase());
+    let mut parts = pattern.split('*');
+    let first = parts.next().unwrap_or("");
+    let Some(mut rest) = text.strip_prefix(first) else { return false };
+    let mut parts: Vec<&str> = parts.collect();
+    let Some(last) = parts.pop() else { return rest.is_empty() };
+    for p in parts {
+        match rest.find(p) {
+            Some(i) => rest = &rest[i + p.len()..],
+            None => return false,
+        }
+    }
+    rest.ends_with(last)
+}
 
 use crate::{Action, LayoutKind};
 

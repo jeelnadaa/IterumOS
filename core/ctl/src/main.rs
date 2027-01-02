@@ -7,6 +7,7 @@ mod about;
 mod bluetooth;
 mod desktop;
 mod hyprland;
+mod pads;
 mod settings;
 mod sound;
 mod system;
@@ -36,6 +37,7 @@ Windows and desktops
   do ACTION [TO] [NAME=VALUE] do anything a shortcut can do
   actions                     every action, with an explanation
   devices, panels             names to use in your config files
+  devices test                what is pressed on controllers for games
   speed                       how fast the desktop draws and opens menus
   events                      print everything that happens, for scripts
   screens on|off|main NAME    uses a screen or not, or makes it the main one
@@ -73,6 +75,7 @@ Bluetooth. NAME is a part of the name, or the address.
   bluetooth find [SECONDS]    new devices near you
   bluetooth connect NAME      pairs it first, if it is new; also: disconnect NAME, forget NAME
   bluetooth rename NAME NEW   how it is called here
+  bluetooth send NAME FILE…   to a phone or another PC
 
 Printers. NAME is a part of the name.
   addons                      small extras for the bar, and what each may do
@@ -104,6 +107,9 @@ Printers. NAME is a part of the name.
   drives                      drives and sticks, and how full they are
   drives connect|remove NAME  opens one, or lets go of it so that it can be pulled out
   drives space                what takes space; also: clean previews
+  drives health               how the disks are doing
+  drives format NAME exfat|ext4|ntfs [NEW NAME] [--encrypted]
+                              makes one empty; asks first
   move-in                     who used Windows, a Mac or Linux on a connected drive
   move-in files|bookmarks|wallpaper NAME [FOLDER]
                               brings them over; nothing here is ever replaced

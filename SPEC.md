@@ -354,14 +354,14 @@ What people expect to find without looking for it. Everything here can be done i
 | Screens | Arrange by dragging, duplicate, extend or use only one, own size and refresh rate for each, the main one, HDR where it works, evening light that comes slowly at a time you choose, and colour filters. An arrangement is remembered for each set of screens. |
 | Printers and scanners | Found by themselves; standard printer, queue, two-sided, scan to a file |
 | Network | Wi-Fi, cable, hidden networks, hotspot, VPN, own DNS, proxy, metered connections, flight mode, sharing a password as a QR code |
-| Mouse, touchpad, keyboard, pen, controller | Own settings for *each* device, not only each kind; button and key changes; a page to test them |
+| Mouse, touchpad, keyboard, pen, controller | Own settings for *each* device, not only each kind: layout, speed, keys and buttons that become others, the part of a tablet and of the screen for a pen and how hard it has to press; a place to try each one |
 | USB and drives | A stick or card connects by itself and says so, with buttons to open it and to remove it safely; what happens is a setting. An encrypted one asks for its password. Drives built into the PC, such as one of Windows, connect with a click and the administrator's password. Format and check health |
 | Standard programs | For the web, mail, music, pictures, video and every file type; ask each time or always |
 | Storage | How full each drive is and what takes space, by kind; clean up what is safe to lose; warn before it is full (less than 5 % or 5 GB left) |
 | Power | Saver, balanced or fast; when to dim, lock and sleep, with battery and with cable; battery limit; which program uses the most |
 | Programs | List, remove, reset, start with the PC, and their permissions, all in one place |
 | People | More than one person, each with own files and look; guest; what a child may use and how long |
-| Date, language, region | Several clocks, own formats, several keyboard layouts with one key to change, input methods |
+| Date, language, region | Several clocks under the calendar, the first day of the week, own formats, several keyboard layouts with one key to change, input methods |
 | Recording | The screen, a window or a part, with system sound, the microphone or both, from the screenshot tools or with `iterumctl record`. A red sign with the time stands on the bar meanwhile, and a click on it ends the recording |
 | Focus | Quiet times by schedule, and exceptions for people and programs |
 | Sharing | Files and printers with other PCs, and seeing this PC from another one. Off until turned on. |

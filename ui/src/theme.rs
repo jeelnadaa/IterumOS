@@ -284,6 +284,10 @@ window.bare {{ background: transparent; }}
 .title {{ font-size: 1.45em; font-weight: 600; }}
 .heading {{ font-weight: 600; }}
 .small {{ font-size: 0.88em; }}
+levelbar trough {{ background: none; border: none; box-shadow: none; padding: 0; }}
+levelbar block {{ min-height: 6px; border-radius: 99px; border: none; background: @it_line; }}
+levelbar block.filled {{ background: @it_accent_shape; }}
+.used-now .what {{ color: @it_accent; }}
 .bad {{ color: @it_bad; }}
 .good {{ color: @it_good; }}
 .mono {{ font-family: "{code}"; }}

@@ -13,7 +13,11 @@ serde.workspace = true
 serde_json.workspace = true
 
 [target.'cfg(unix)'.dependencies]
-rustix = { version = "1", features = ["process", "param", "fs", "rand"] }
+rustix = { version = "1", features = ["process", "param", "fs", "rand", "event", "time"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+evdev = "0.13"
+gio = "0.22"
 
 [lints]
 workspace = true
