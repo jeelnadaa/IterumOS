@@ -177,7 +177,7 @@ fn draw(b: &gtk::Box, live: &Live) {
 
     b.append(&title(&tr("Talking to it")));
     b.append(&talking(b, live));
-    b.append(&note(&tr("What you say becomes text on this PC, and the sound is never kept or sent. The sign for the microphone stands on the bar while it listens.")));
+    b.append(&note(&tr("What you say becomes text on this PC. The sound is never kept, and it is sent only if you choose a service that hears or talks live. The sign for the microphone stands on the bar while it listens.")));
 
     b.append(&title(&tr("What it cost and did")));
     b.append(&costs());
@@ -220,8 +220,100 @@ fn talking(page: &gtk::Box, live: &Live) -> gtk::ListBox {
     }
     rows.extend(["language", "speaks"].into_iter().filter_map(row));
     rows.extend(natural_voice(page, live));
+    let k = live.get::<Kuroko>();
+    if k.services.iter().any(|s| s.way == Speaks::Openai) {
+        rows.extend([Sound::Hears, Sound::Speaks].into_iter().flat_map(|w| with_service(page, live, &k, w)));
+    }
     rows.extend(row("live"));
     card(rows)
+}
+
+/// What a service can do with sound.
+#[derive(Clone, Copy, PartialEq)]
+enum Sound {
+    Hears,
+    Speaks,
+}
+
+impl Sound {
+    fn service(self, k: &mut Kuroko) -> &mut String {
+        if self == Self::Hears { &mut k.hears_with } else { &mut k.speaks_with }
+    }
+
+    fn model(self, s: &mut ModelService) -> &mut String {
+        if self == Self::Hears { &mut s.hears } else { &mut s.speaks }
+    }
+
+    /// Names of models that do this have one of these in them nearly everywhere.
+    fn fits(self, model: &str) -> bool {
+        let words: &[&str] = if self == Self::Hears { &["transcri", "whisper", "stt", "asr"] } else { &["tts", "speech", "voice"] };
+        words.iter().any(|w| model.to_lowercase().contains(w))
+    }
+}
+
+/// This PC or a service, and then which of its models.
+fn with_service(page: &gtk::Box, live: &Live, k: &Kuroko, what: Sound) -> Vec<gtk::ListBoxRow> {
+    let now = what.service(&mut k.clone()).clone();
+    let names: Vec<String> = k.services.iter().filter(|s| s.way == Speaks::Openai).map(|s| s.name.clone()).collect();
+    let all: Vec<String> = [tr("This PC")].into_iter().chain(names.iter().cloned()).collect();
+    let d = gtk::DropDown::from_strings(&all.iter().map(String::as_str).collect::<Vec<_>>());
+    d.set_valign(gtk::Align::Center);
+    d.set_selected(names.iter().position(|n| *n == now).map_or(0, |i| i as u32 + 1));
+    let (head, help) = match what {
+        Sound::Hears => (tr("Hears with"), tr("A service gets your voice only for what this PC doesn't understand by itself")),
+        Sound::Speaks => (tr("Speaks with"), tr("If the service doesn't answer, this PC speaks")),
+    };
+    controls::name_list(&d, &head);
+    let (p, l) = (page.clone(), live.clone());
+    d.connect_selected_notify(move |d| {
+        let name = (d.selected() as usize).checked_sub(1).and_then(|i| names.get(i).cloned()).unwrap_or_default();
+        match change(&l, |k| *what.service(k) = name) {
+            Ok(()) => draw(&p, &l),
+            Err(e) => tell(&p, &e),
+        }
+    });
+    let mut rows = vec![fact(&head, &help, &d)];
+    if let Some(s) = k.service(&now) {
+        let model = what.model(&mut s.clone()).clone();
+        let d = gtk::DropDown::from_strings(&[if model.is_empty() { tr("Loading…") } else { model.clone() }.as_str()]);
+        d.set_valign(gtk::Align::Center);
+        d.set_sensitive(false);
+        let head = if what == Sound::Hears { tr("Model that hears") } else { tr("Model that speaks") };
+        controls::name_list(&d, &head);
+        rows.push(fact(&head, &s.name, &d));
+        offer_models(live, &s.name, &model, what, &d);
+    }
+    rows
+}
+
+/// Fills a list with the models of a service. Those that are made for it come first.
+fn offer_models(live: &Live, name: &str, now: &str, what: Sound, list: &gtk::DropDown) {
+    let (live, name, now, weak) = (live.clone(), name.to_string(), now.to_string(), list.downgrade());
+    glib::spawn_future_local(async move {
+        let n = name.clone();
+        let all = gio::spawn_blocking(move || service(&["models", &n], None)).await.unwrap_or_else(|_| Err(String::new()));
+        let (Some(d), Ok(all)) = (weak.upgrade(), all) else { return };
+        let mut models: Vec<String> = all.lines().map(String::from).collect();
+        models.sort_by_key(|m| !what.fits(m));
+        let at = models.iter().position(|m| *m == now).unwrap_or_else(|| {
+            models.insert(0, if now.is_empty() { tr("Choose a model") } else { now.clone() });
+            0
+        });
+        d.set_model(Some(&gtk::StringList::new(&models.iter().map(String::as_str).collect::<Vec<_>>())));
+        d.set_selected(at as u32);
+        d.set_enable_search(models.len() > 12);
+        d.set_sensitive(true);
+        let none = now.is_empty();
+        d.connect_selected_notify(move |d| {
+            let i = d.selected() as usize;
+            if let Some(m) = models.get(i).filter(|_| !(none && i == 0)) {
+                let new = change(&live, |k| k.services.iter_mut().filter(|s| s.name == name).for_each(|s| *what.model(s) = m.clone()));
+                if let Err(e) = new {
+                    eprintln!("{e}");
+                }
+            }
+        });
+    });
 }
 
 /// Fetches a voice that sounds like a person, or deletes it again.
@@ -304,7 +396,7 @@ fn one(page: &gtk::Box, live: &Live, k: &Kuroko, s: &ModelService) -> gtk::ListB
     away.connect_clicked(move |_| {
         let gone = change(&l, |k| {
             k.services.retain(|s| s.name != name);
-            for c in [&mut k.thinking, &mut k.instead] {
+            for c in [&mut k.thinking, &mut k.instead, &mut k.hears_with, &mut k.speaks_with] {
                 if *c == name {
                     c.clear();
                 }

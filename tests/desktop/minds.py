@@ -2,9 +2,11 @@
 """A service of our own for tests of Kuroko. It speaks both usual ways, signs people in, and its "model" is a function."""
 import base64
 import hashlib
+import io
 import json
 import threading
 import time
+import wave
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlencode, urlparse
 
@@ -65,7 +67,10 @@ class Service:
                 return False
 
             def do_POST(self):
-                body = self.rfile.read(int(self.headers["Content-Length"])).decode()
+                raw = self.rfile.read(int(self.headers["Content-Length"]))
+                if self.path.startswith("/v1/audio/"):
+                    return me.audio(self, raw) if self.known() else None
+                body = raw.decode()
                 if self.path == "/token":
                     return self.say(*me.token({k: v[0] for k, v in parse_qs(body).items()}))
                 if self.path == "/code":
@@ -95,6 +100,33 @@ class Service:
         self.server.daemon_threads = True
         self.address = f"http://127.0.0.1:{self.server.server_port}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    hears = None
+    """What `hears(model, language, sound)` gives back is what was said. The sound is that of the WAV file."""
+    speaks = None
+    """`speaks(model, voice, text)` gives raw sound: 16 bits, 24,000 a second."""
+
+    def audio(self, http, raw):
+        if http.path == "/v1/audio/transcriptions" and self.hears:
+            kind = http.headers["Content-Type"]
+            line = b"--" + kind.split("boundary=")[1].encode()
+            parts = {}
+            for p in raw.split(line)[1:-1]:
+                head, _, value = p.partition(b"\r\n\r\n")
+                parts[head.decode().split('name="')[1].split('"')[0]] = value[:-2]
+            with wave.open(io.BytesIO(parts["file"])) as w:
+                form = (w.getframerate(), w.getnchannels(), w.getsampwidth())
+                sound = w.readframes(w.getnframes())
+            assert form == (16000, 1, 2), form
+            language = parts["language"].decode() if "language" in parts else None
+            text = self.hears(parts["model"].decode(), language, sound)
+            return http.say(200, {"text": text}) if text is not None else http.say(500, {"error": {"message": "broken"}})
+        if http.path == "/v1/audio/speech" and self.speaks:
+            q = json.loads(raw)
+            assert q["response_format"] == "pcm"
+            sound = self.speaks(q["model"], q["voice"], q["input"])
+            return http.say(200, sound, "audio/pcm") if sound else http.say(500, {"error": {"message": "broken"}})
+        http.say(404, {})
 
     def talk(self, http):
         """A talk in real time, over a WebSocket (RFC 6455). `self.live(wire)` is the model."""

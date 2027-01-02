@@ -1642,7 +1642,7 @@ msgid "Talking to it"
 msgstr ""
 
 #: apps/settings/src/kuroko.rs
-msgid "What you say becomes text on this PC, and the sound is never kept or sent. The sign for the microphone stands on the bar while it listens."
+msgid "What you say becomes text on this PC. The sound is never kept, and it is sent only if you choose a service that hears or talks live. The sign for the microphone stands on the bar while it listens."
 msgstr ""
 
 #: apps/settings/src/kuroko.rs
@@ -1667,6 +1667,34 @@ msgstr ""
 
 #: apps/settings/src/kuroko.rs
 msgid "For this a small model of your language is needed (Vosk, Apache-2.0)"
+msgstr ""
+
+#: apps/settings/src/kuroko.rs
+msgid "Hears with"
+msgstr ""
+
+#: apps/settings/src/kuroko.rs
+msgid "A service gets your voice only for what this PC doesn't understand by itself"
+msgstr ""
+
+#: apps/settings/src/kuroko.rs
+msgid "Speaks with"
+msgstr ""
+
+#: apps/settings/src/kuroko.rs
+msgid "If the service doesn't answer, this PC speaks"
+msgstr ""
+
+#: apps/settings/src/kuroko.rs
+msgid "Model that hears"
+msgstr ""
+
+#: apps/settings/src/kuroko.rs
+msgid "Model that speaks"
+msgstr ""
+
+#: apps/settings/src/kuroko.rs
+msgid "Choose a model"
 msgstr ""
 
 #: apps/settings/src/kuroko.rs
@@ -1695,10 +1723,6 @@ msgstr ""
 
 #: apps/settings/src/kuroko.rs
 msgid "New key for"
-msgstr ""
-
-#: apps/settings/src/kuroko.rs
-msgid "Choose a model"
 msgstr ""
 
 #: apps/settings/src/kuroko.rs
@@ -4883,6 +4907,10 @@ msgstr ""
 
 #: core/iter/src/limits.rs
 msgid "An administrator can change every limit, so none would hold. Take away that right first."
+msgstr ""
+
+#: core/iter/src/limits.rs
+msgid "Programs can't be closed for somebody on a system that runs from a USB stick. On an installed one they can."
 msgstr ""
 
 #: core/iter/src/people.rs
@@ -11766,7 +11794,11 @@ msgid "You speak"
 msgstr ""
 
 #: setting kuroko
-msgid "The languages you speak: `en`, `de`, `es`. None means the one of the desktop."
+msgid "The languages you speak. This PC hears `en`, `de` and `es`, and all others need a service under \"Hears with\". None means the one of the desktop."
+msgstr ""
+
+#: setting kuroko
+msgid "The service that hears what this PC doesn't understand by itself. Your voice then goes there, and only for such sentences. Empty for this PC."
 msgstr ""
 
 #: setting kuroko
@@ -11775,6 +11807,10 @@ msgstr ""
 
 #: setting kuroko
 msgid "Reads its answers out."
+msgstr ""
+
+#: setting kuroko
+msgid "The service that reads the answers out. Empty for the voice of this PC."
 msgstr ""
 
 #: setting kuroko
@@ -11962,11 +11998,23 @@ msgid "The model for talking in real time, if it has one. It hears you and sees 
 msgstr ""
 
 #: setting kuroko
+msgid "Hears"
+msgstr ""
+
+#: setting kuroko
+msgid "The model that turns speech into text, if this service shall hear you."
+msgstr ""
+
+#: setting kuroko
+msgid "The model that speaks, if this service shall read the answers out."
+msgstr ""
+
+#: setting kuroko
 msgid "Voice"
 msgstr ""
 
 #: setting kuroko
-msgid "The voice of that model, by its name there. Empty for the usual one."
+msgid "The voice, by its name there. Empty for the usual one."
 msgstr ""
 
 #: setting kuroko
@@ -11991,6 +12039,22 @@ msgstr ""
 
 #: setting kuroko
 msgid "What a million words (tokens) cost that come back."
+msgstr ""
+
+#: setting kuroko
+msgid "Price for a minute heard"
+msgstr ""
+
+#: setting kuroko
+msgid "What a minute of speech costs that it hears."
+msgstr ""
+
+#: setting kuroko
+msgid "Price for what is read out"
+msgstr ""
+
+#: setting kuroko
+msgid "What a million letters cost that it reads out."
 msgstr ""
 
 #: setting kuroko

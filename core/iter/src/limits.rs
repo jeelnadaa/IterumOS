@@ -248,13 +248,26 @@ pub fn set(root: &Root, id: &str, new: &Limits) -> Done {
             return Err(format!("\"{p}\" is no name of a program."));
         }
     }
+    let real = root.0 == std::path::Path::new("/");
+    // First what can fail. Otherwise a limit that can't hold would be written down, and stand in the way of all others.
+    if real {
+        let fresh: Vec<&String> = new.blocked.iter().filter(|p| !old.blocked.contains(p)).collect();
+        for (i, p) in fresh.iter().enumerate() {
+            if let Err(e) = close(p, id, true) {
+                for p in &fresh[..i] {
+                    let _ = close(p, id, false);
+                }
+                return Err(e);
+            }
+        }
+    }
     let path = format!("{FOLDER}/{id}.json");
     if new.is_empty() {
         let _ = std::fs::remove_file(root.at(&path));
     } else {
         write(root, &path, new)?;
     }
-    if root.0 == std::path::Path::new("/") {
+    if real {
         for p in old.blocked.iter().filter(|p| !new.blocked.contains(p)) {
             close(p, id, false)?;
         }
@@ -312,15 +325,14 @@ pub fn tick(root: &Root) -> Done {
     let limited = all(root);
     let now = Now::read()?;
     let sessions: Vec<Session> =
-        serde_json::from_str(&run("loginctl", &["list-sessions", "--output=json"])?).map_err(|e| format!("loginctl: {e}"))?;
+        serde_json::from_str(&run("loginctl", &["list-sessions", "--json=short"])?).map_err(|e| format!("loginctl: {e}"))?;
     for (id, l) in limited.iter().filter(|(_, l)| l.day.is_some() || l.weekend.is_some() || l.hours.is_some()) {
         let mine: Vec<(String, bool)> = sessions
             .iter()
             .filter(|s| s.user == *id)
             .filter_map(|s| {
-                let t = run("loginctl", &["show-session", &s.session, "--property=Class,Active,LockedHint"]).ok()?;
-                let has = |w: &str| t.lines().any(|l| l == w);
-                (has("Class=user") && has("Active=yes")).then(|| (s.session.clone(), has("LockedHint=yes")))
+                let (person, active, locked) = crate::system::session(&s.session)?;
+                (person && active).then(|| (s.session.clone(), locked))
             })
             .collect();
         // Two at the same time are still one person.
@@ -357,7 +369,13 @@ fn close(program: &str, id: &str, on: bool) -> Done {
     for f in files(program) {
         let path = f.to_string_lossy();
         let who = if on { format!("u:{id}:---") } else { format!("u:{id}") };
-        run("setfacl", &[if on { "--modify" } else { "--remove" }, &who, &path])?;
+        run("setfacl", &[if on { "--modify" } else { "--remove" }, &who, &path]).map_err(|e| {
+            if e.ends_with("Operation not supported") {
+                "Programs can't be closed for somebody on a system that runs from a USB stick. On an installed one they can.".into()
+            } else {
+                e
+            }
+        })?;
     }
     Ok(())
 }

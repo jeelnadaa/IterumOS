@@ -182,7 +182,6 @@ pub fn format(d: &Drive, kind: &str, name: &str, password: Option<&str>) -> Done
     }
     let mut options: HashMap<&str, Variant> = HashMap::new();
     options.insert("label", name.to_variant());
-    options.insert("tear-down", true.to_variant());
     options.insert("update-partition-type", true.to_variant());
     if kind == "ext4" {
         options.insert("take-ownership", true.to_variant());
@@ -195,11 +194,16 @@ pub fn format(d: &Drive, kind: &str, name: &str, password: Option<&str>) -> Done
     let missing = || "The drive isn't there any more.".to_string();
     if !whole {
         let path = block(&all, d.outer.as_ref().unwrap_or(&d.device)).ok_or_else(missing)?;
+        // It may stand in the settings of the system, and has to go from there as well.
+        options.insert("tear-down", true.to_variant());
         call(&bus, path, "org.freedesktop.UDisks2.Block", "Format", Some(&(kind, options).to_variant()))?;
         return Ok(());
     }
     let path = block(&all, &d.disk).ok_or_else(missing)?;
-    let empty: HashMap<&str, Variant> = [("tear-down", true.to_variant())].into();
+    // Done by ourselves. UDisks could do it too ("tear-down"), but asks for the password of an administrator then, and a
+    // stick belongs to whoever has it in their hand.
+    crate::drives::release(d)?;
+    let empty: HashMap<&str, Variant> = HashMap::new();
     // Older TVs and cameras know only this kind of table, which has room for 2 TB.
     let table = if d.size < 2_000_000_000_000 { "dos" } else { "gpt" };
     call(&bus, path, "org.freedesktop.UDisks2.Block", "Format", Some(&(table, empty).to_variant()))?;

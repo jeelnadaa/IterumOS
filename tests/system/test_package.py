@@ -49,6 +49,16 @@ def main():
             check(program(e["Exec"].split()[0]), f"{a.name} starts something that exists", e["Exec"])
             check(e["Icon"] in icons, f"{a.name} has its picture", e["Icon"])
 
+        # A lock that was left over goes when the PC starts, and only then.
+        lock = to / "var/lib/pacman/db.lck"
+        lock.parent.mkdir(parents=True)
+        lock.touch()
+        tidy = lambda *a: subprocess.run(["systemd-tmpfiles", f"--root={to}", *a, "iterum-pacman.conf"], capture_output=True, text=True).stderr  # noqa: E731
+        said = tidy("--remove", "--create")
+        check(lock.exists(), "while the PC runs a lock of pacman stays", said)
+        said = tidy("--remove", "--create", "--boot")
+        check(not lock.exists(), "when it starts, one that was left over goes", said)
+
         units = sorted((to / "usr/lib/systemd/system").glob("*.service"))
         check(units, "there are services")
         for u in units:

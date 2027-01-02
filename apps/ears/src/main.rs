@@ -29,8 +29,14 @@ enum Order {
         sentences: Vec<String>,
     },
     /// Begins to listen. With `hold` only `Hush` ends it, and without it a pause in the speech does.
+    /// With `keep` the sound comes back as well, for a service that hears better.
     Listen {
         hold: bool,
+        #[serde(default)]
+        keep: bool,
+        /// There is no model for this language, so only the sound comes back, from the first word to the last.
+        #[serde(default)]
+        only_sound: bool,
     },
     /// The key was only tapped. From now on a pause in the speech ends it.
     Free,
@@ -43,6 +49,8 @@ enum Order {
     Wait {
         names: Vec<String>,
         near: Vec<String>,
+        #[serde(default)]
+        keep: bool,
     },
     /// Doesn't wait any more, and the microphone is closed.
     Rest,
@@ -57,6 +65,8 @@ enum News {
     Woken,
     /// So far.
     Part(String),
+    /// What was said, as sound in base64. Comes before `Heard`, and only if it was asked for.
+    Sound(String),
     /// What each language heard: with the told sentences, and with all words.
     Heard(Vec<Heard>),
     /// Nobody said anything, or it was cancelled.
@@ -204,12 +214,16 @@ fn main() -> ExitCode {
                 Ok(l) => all.push(l),
                 Err(e) => say(&News::Error(e)),
             },
-            Order::Listen { hold } => match Microphone::open() {
-                Ok(m) => listen(&mut all, hold, &orders, &mut waiting, &m, vec![]),
+            Order::Listen { hold, only_sound: true, .. } => match Microphone::open() {
+                Ok(m) => record(hold, &orders, &mut waiting, &m),
                 Err(e) => say(&News::Error(e)),
             },
-            Order::Wait { names, near } => match all.first().map(|l| Wake::new(l, names, near)) {
-                Some(Ok(w)) => wake = Some(w),
+            Order::Listen { hold, keep, .. } => match Microphone::open() {
+                Ok(m) => listen(&mut all, (hold, keep), &orders, &mut waiting, &m, vec![]),
+                Err(e) => say(&News::Error(e)),
+            },
+            Order::Wait { names, near, keep } => match all.first().map(|l| Wake::new(l, names, near)) {
+                Some(Ok(w)) => wake = Some(Wake { keep, ..w }),
                 Some(Err(e)) => say(&News::Error(e)),
                 None => {}
             },
@@ -228,6 +242,8 @@ struct Wake {
     got: f32,
     /// How loud it is when nobody speaks.
     still: f32,
+    /// Whether the sound of what follows is wanted, too.
+    keep: bool,
 }
 
 /// Seconds in a piece of sound.
@@ -255,7 +271,7 @@ impl Wake {
         let words: Vec<String> = names.iter().cloned().chain(near).chain(["[unk]".into()]).collect();
         let mut said = Recognizer::new_with_grammar(&l.model, RATE, &words).ok_or("It can't wait for its name.")?;
         said.set_words(true);
-        Ok(Self { names, said, got: 0.0, still: 100.0 })
+        Ok(Self { names, said, got: 0.0, still: 100.0, keep: false })
     }
 
     fn is_in(&self, text: &str) -> bool {
@@ -323,7 +339,7 @@ impl Wake {
                     let from = (((end - since - 0.05).max(0.0) * RATE) as usize * 2).min(given.len() * PIECE);
                     let rest = given.concat().split_off(from);
                     say(&News::Woken);
-                    return listen(all, false, orders, waiting, &microphone, vec![rest]);
+                    return listen(all, (false, self.keep), orders, waiting, &microphone, vec![rest]);
                 }
                 self.said.reset();
                 sure = 0;
@@ -350,10 +366,84 @@ impl Wake {
     }
 }
 
+/// Notices when somebody begins to speak and when that was all, by how loud it is. What was said nobody here knows.
+struct Talks {
+    still: f32,
+    spoke: u32,
+    quiet: u32,
+}
+
+impl Talks {
+    /// Pieces of speech that are more than a knock on the table.
+    const WORD: u32 = 3;
+    /// And so many of silence end a sentence. People stop for a moment to think.
+    const PAUSE: u32 = 13;
+
+    fn new() -> Self {
+        Self { still: 0.0, spoke: 0, quiet: 0 }
+    }
+
+    /// Takes a tenth of a second. Gives true when a sentence is over.
+    fn hear(&mut self, loud: f32) -> bool {
+        if self.still == 0.0 {
+            // How loud the room is. Not more than this, because somebody may speak from the first moment on.
+            self.still = loud.clamp(10.0, 300.0);
+        }
+        let is_speech = loud > (self.still * 2.5).max(120.0);
+        self.still = if loud < self.still { loud.max(10.0) } else { self.still + (loud - self.still) * 0.005 };
+        if is_speech {
+            (self.spoke, self.quiet) = (self.spoke + 1, 0);
+        } else {
+            self.quiet += 1;
+            // Single noises far apart aren't a word together.
+            if self.spoke < Self::WORD && self.quiet > 5 {
+                self.spoke = 0;
+            }
+        }
+        self.spoke >= Self::WORD && self.quiet >= Self::PAUSE
+    }
+}
+
+/// Gives the sound of one sentence, for a service that knows the language.
+fn record(mut hold: bool, orders: &Receiver<Order>, waiting: &mut Vec<Order>, microphone: &Microphone) {
+    const MOST: usize = 32_000 * 60;
+    say(&News::Listens);
+    let (mut talks, mut kept) = (Talks::new(), Vec::new());
+    let (mut hushed, mut since) = (false, Instant::now());
+    loop {
+        while let Ok(o) = orders.try_recv() {
+            match o {
+                Order::Hush => hushed = true,
+                Order::Free => (hold, since) = (false, Instant::now()),
+                Order::Cancel => return say(&News::Nothing),
+                o => waiting.push(o),
+            }
+        }
+        match microphone.1.recv_timeout(Duration::from_millis(if hushed { 1 } else { 400 })) {
+            Ok(p) => {
+                let over = talks.hear(loudness(&samples(&p)));
+                kept.extend(p);
+                let nobody = talks.spoke == 0 && since.elapsed() > QUIET;
+                if (!hold && (over || nobody)) || kept.len() > MOST {
+                    break;
+                }
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) if !hushed => {}
+            Err(_) => break,
+        }
+    }
+    if talks.spoke < Talks::WORD {
+        return say(&News::Nothing);
+    }
+    use base64::Engine;
+    say(&News::Sound(base64::engine::general_purpose::STANDARD.encode(&kept)));
+    say(&News::Heard(vec![]));
+}
+
 /// Listens to what somebody wants. `early` is what was said before this began.
 fn listen(
     all: &mut Vec<Language>,
-    mut hold: bool,
+    (mut hold, keep): (bool, bool),
     orders: &Receiver<Order>,
     waiting: &mut Vec<Order>,
     microphone: &Microphone,
@@ -363,6 +453,9 @@ fn listen(
     let mut last = String::new();
     let mut since = Instant::now();
     let mut hushed = false;
+    // Nobody talks for longer in one go, and it is never more than two megabytes.
+    const MOST: usize = 32_000 * 60;
+    let mut kept: Vec<u8> = vec![];
     loop {
         // Everything that came meanwhile, such as the models on the first time.
         while let Ok(o) = orders.try_recv() {
@@ -395,9 +488,15 @@ fn listen(
         // A short sentence may be over before this begins. On a slow PC that happens with every one.
         let mut over = false;
         if !early.is_empty() {
+            if keep {
+                kept.extend(early.iter().flatten());
+            }
             let before: Vec<i16> = early.drain(..).flat_map(|p| samples(&p)).collect();
             over = all.iter_mut().fold(false, |over, l| l.hear(&before) | over);
             since = Instant::now();
+        }
+        if keep && kept.len() < MOST {
+            kept.extend(&piece);
         }
         let sound = samples(&piece);
         over = all.iter_mut().fold(over, |over, l| l.hear(&sound) | over);
@@ -417,5 +516,34 @@ fn listen(
         }
     }
     let heard: Vec<Heard> = all.iter_mut().map(Language::end).collect();
-    if heard.iter().all(|h| h.open.is_empty() && h.told.is_empty()) { say(&News::Nothing) } else { say(&News::Heard(heard)) }
+    if heard.iter().all(|h| h.open.is_empty() && h.told.is_empty()) {
+        return say(&News::Nothing);
+    }
+    if keep {
+        use base64::Engine;
+        say(&News::Sound(base64::engine::general_purpose::STANDARD.encode(&kept)));
+    }
+    say(&News::Heard(heard));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// How loud each tenth of a second is, and when the sentence was over.
+    fn ends(loud: &[(f32, usize)]) -> Option<usize> {
+        let mut t = Talks::new();
+        loud.iter().flat_map(|(l, n)| std::iter::repeat_n(*l, *n)).position(|l| t.hear(l))
+    }
+
+    #[test]
+    fn a_sentence_ends_with_a_pause_and_not_with_a_breath() {
+        assert_eq!(ends(&[(40.0, 10), (2000.0, 15), (40.0, 30)]), Some(10 + 15 + 12));
+        assert_eq!(ends(&[(40.0, 10), (2000.0, 8), (40.0, 7), (1500.0, 8), (40.0, 30)]), Some(10 + 8 + 7 + 8 + 12), "a breath in between");
+        assert_eq!(ends(&[(40.0, 200)]), None, "nobody says anything");
+        assert_eq!(ends(&[(40.0, 10), (9000.0, 1), (40.0, 20), (9000.0, 1), (40.0, 40)]), None, "two knocks");
+        assert_eq!(ends(&[(2500.0, 15), (40.0, 30)]), Some(15 + 12), "somebody who doesn't wait");
+        // A loud room, such as with a fan, and somebody who speaks over it.
+        assert_eq!(ends(&[(400.0, 300), (3000.0, 12), (400.0, 30)]), Some(300 + 12 + 12));
+    }
 }

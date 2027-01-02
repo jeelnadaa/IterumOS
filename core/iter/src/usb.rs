@@ -25,6 +25,8 @@ pub struct Device {
     pub name: String,
     pub vendor: String,
     pub product: String,
+    /// What makes this one different from all others of its kind. Many cheap ones have none.
+    pub serial: String,
     /// It is also, or only, a keyboard.
     pub keyboard: bool,
 }
@@ -60,7 +62,9 @@ pub fn device(root: &Root, name: &str) -> Done<Device> {
     let folder = format!("{DEVICES}/{name}");
     let read = |f: &str| root.read(&format!("{folder}/{f}")).map(|t| t.trim().to_string()).ok_or(format!("{name} is gone again."));
     let keyboard = has_keyboard(&std::fs::read(root.at(&format!("{folder}/descriptors"))).unwrap_or_default());
-    Ok(Device { name: name.into(), vendor: read("idVendor")?, product: read("idProduct")?, keyboard })
+    // It comes from the device and could be anything, so only letters that can't break a line.
+    let serial = read("serial").unwrap_or_default().chars().filter(char::is_ascii_alphanumeric).take(64).collect();
+    Ok(Device { name: name.into(), vendor: read("idVendor")?, product: read("idProduct")?, serial, keyboard })
 }
 
 /// Whether anybody can type at all without the new one. Then a new keyboard has to work at once, or nobody gets in.
@@ -73,8 +77,9 @@ fn is_there_a_keyboard(root: &Root) -> bool {
     })
 }
 
+/// With its serial number: another stick of the same make in the same socket is another stick.
 fn mark(d: &Device) -> String {
-    format!("{}:{} {}", d.vendor, d.product, d.name)
+    format!("{}:{} {} {}", d.vendor, d.product, d.name, d.serial)
 }
 
 /// Why a device can be used right now, or `None` when it has to wait.
@@ -108,11 +113,8 @@ pub fn start(root: &Root, d: &Device) -> Done {
 /// Whether the screen of somebody who sits here is locked.
 pub fn is_locked() -> bool {
     let list = run("loginctl", &["list-sessions", "--no-legend", "--no-pager"]).unwrap_or_default();
-    list.lines().filter_map(|l| l.split_whitespace().next()).any(|id| {
-        let t = run("loginctl", &["show-session", id, "--property=Class,Active,LockedHint"]).unwrap_or_default();
-        let has = |w: &str| t.lines().any(|l| l == w);
-        has("Class=user") && has("Active=yes") && has("LockedHint=yes")
-    })
+    let sessions = list.lines().filter_map(|l| l.split_whitespace().next());
+    sessions.filter_map(crate::system::session).any(|(person, active, locked)| person && active && locked)
 }
 
 /// What udev asks for each new device. Ends when it is in use or gone.
@@ -200,6 +202,10 @@ mod tests {
         start(&r, &stick).unwrap();
         assert_eq!(r.read(&format!("{DEVICES}/1-2/authorized")).unwrap(), "1");
         assert!(may_start(&r, &stick, true).is_some(), "it only slept");
+        r.write(&format!("{DEVICES}/1-2/serial"), "4C53-0001 \n1234:00ab 1-2\n").unwrap();
+        let other = device(&r, "1-2").unwrap();
+        assert_eq!(other.serial, "4C530001123400ab12", "nothing in it can look like a line of its own");
+        assert!(may_start(&r, &other, true).is_none(), "another one of the same make in the same socket");
         set(&r, false).unwrap();
         assert!(may_start(&r, &fake, true).is_some() && !is_on(&r));
         set(&r, true).unwrap();

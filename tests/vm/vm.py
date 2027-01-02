@@ -131,7 +131,7 @@ class VM:
     def plug_in(self, file, name="stick"):
         """A USB stick whose content is a file on the computer that runs the test."""
         self.qmp("blockdev-add", **{"node-name": name, "driver": "raw", "file": {"driver": "file", "filename": str(Path(file).resolve())}})
-        self.qmp("device_add", driver="usb-storage", drive=name, id=f"usb-{name}", removable=True)
+        self.qmp("device_add", driver="usb-storage", drive=name, id=f"usb-{name}", removable=True, serial=f"IT-{name}")
 
     def pull_out(self, name="stick"):
         self.qmp("device_del", id=f"usb-{name}")

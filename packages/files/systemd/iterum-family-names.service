@@ -5,12 +5,14 @@ After=network.target systemd-resolved.service
 [Service]
 # Cloudflare for Families: no malware and no sites for adults. An empty answer for the last name keeps Firefox from
 # asking somewhere else by itself.
-ExecStart=/usr/bin/dnsmasq --keep-in-foreground --conf-file=/dev/null --no-resolv --no-hosts --port=5354 --listen-address=127.0.0.1,::1 --bind-interfaces --server=1.1.1.3 --server=1.0.0.3 --server=/use-application-dns.net/ --user=dnsmasq
+ExecStart=/usr/bin/dnsmasq --keep-in-foreground --conf-file=/dev/null --pid-file --no-resolv --no-hosts --port=5354 --listen-address=127.0.0.1,::1 --bind-interfaces --server=1.1.1.3 --server=1.0.0.3 --server=/use-application-dns.net/ --user=dnsmasq
 ExecStartPost=/usr/bin/nft --file /etc/iterum/family-names.nft
 # People who are limited are closed out of the other way to ask, whose socket is new after each start.
 ExecStartPost=/usr/bin/iter people apply-names
 Restart=on-failure
 ProtectSystem=strict
+# Where that socket is. Nothing else may be written.
+ReadWritePaths=-/run/systemd/resolve
 ProtectHome=yes
 PrivateTmp=yes
 

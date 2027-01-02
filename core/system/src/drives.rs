@@ -213,6 +213,16 @@ fn last_path(text: &str) -> Option<String> {
 
 /// Writes everything to the drive and lets go of it. Then it can be pulled out.
 pub fn disconnect(d: &Drive) -> Done {
+    release(d)?;
+    if d.removable {
+        // Some card readers can't be switched off. What was on the way is written all the same.
+        let _ = tool("udisksctl", &["power-off", "-b", &d.disk]);
+    }
+    Ok(())
+}
+
+/// Nothing uses it any more, but it is still there. Of a stick that is every part.
+pub fn release(d: &Drive) -> Done {
     if d.system {
         return Err("The system runs from this drive.".into());
     }
@@ -223,10 +233,6 @@ pub fn disconnect(d: &Drive) -> Done {
     }
     for outer in mine.iter().filter_map(|x| x.outer.as_ref()) {
         tool("udisksctl", &["lock", "-b", outer])?;
-    }
-    if d.removable {
-        // Some card readers can't be switched off. What was on the way is written all the same.
-        let _ = tool("udisksctl", &["power-off", "-b", &d.disk]);
     }
     Ok(())
 }

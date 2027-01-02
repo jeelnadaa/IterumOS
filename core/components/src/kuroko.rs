@@ -66,7 +66,13 @@ pub struct ModelService {
     /// The model for talking in real time, if it has one. It hears you and sees the window as a film, and answers by voice.
     #[setting(child, default = "")]
     pub live: String,
-    /// The voice of that model, by its name there. Empty for the usual one.
+    /// The model that turns speech into text, if this service shall hear you.
+    #[setting(child, default = "")]
+    pub hears: String,
+    /// The model that speaks, if this service shall read the answers out.
+    #[setting(child, default = "")]
+    pub speaks: String,
+    /// The voice, by its name there. Empty for the usual one.
     #[setting(child, default = "")]
     pub voice: String,
     /// Whether the model can look at pictures. Then it also sees programs that say nothing about themselves, such as games.
@@ -78,6 +84,12 @@ pub struct ModelService {
     /// What a million words (tokens) cost that come back.
     #[setting(child, default = 0.0, range = 0.0..=10_000.0, title = "Price for what comes back")]
     pub price_received: f64,
+    /// What a minute of speech costs that it hears.
+    #[setting(child, default = 0.0, range = 0.0..=100.0, title = "Price for a minute heard")]
+    pub price_heard: f64,
+    /// What a million letters cost that it reads out.
+    #[setting(child, default = 0.0, range = 0.0..=10_000.0, title = "Price for what is read out")]
+    pub price_spoken: f64,
 }
 
 /// Other programs that give the assistant more to work with, such as a calendar. They speak MCP.
@@ -133,12 +145,18 @@ pub struct Kuroko {
     /// Talks in real time with the service that thinks, if it has a model for that. Your voice and the picture of the window in use then go to that service for as long as the talk lasts.
     #[setting(default = false)]
     pub live: bool,
-    /// The languages you speak: `en`, `de`, `es`. None means the one of the desktop.
+    /// The languages you speak. This PC hears `en`, `de` and `es`, and all others need a service under "Hears with". None means the one of the desktop.
     #[setting(node = "language", default = Vec::new(), title = "You speak")]
     pub languages: Vec<String>,
+    /// The service that hears what this PC doesn't understand by itself. Your voice then goes there, and only for such sentences. Empty for this PC.
+    #[setting(default = "", advanced, title = "Hears with")]
+    pub hears_with: String,
     /// Reads its answers out.
     #[setting(default = false)]
     pub speaks: bool,
+    /// The service that reads the answers out. Empty for the voice of this PC.
+    #[setting(default = "", advanced, title = "Speaks with")]
+    pub speaks_with: String,
     /// Nothing leaves this PC, whatever else is chosen.
     #[setting(default = false)]
     pub only_here: bool,

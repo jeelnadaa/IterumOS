@@ -4,6 +4,8 @@ vt = 1
 
 [general]
 source_profile = true
+# As on an installed system: it opens the store for passwords, and counts the time of children.
+service = "iterum-login"
 
 [default_session]
 command = "systemd-cat -t iterum-login iterum-compositor --once -- iterum-lock --login"

@@ -3,6 +3,8 @@
 //! fetched anew before they end.
 
 use iterum_components::{Kuroko, ModelService, Speaks};
+use iterum_kuroko::costs::Costs;
+use iterum_kuroko::engine::Stop;
 use iterum_kuroko::model::{Secret, Service, Way};
 use iterum_kuroko::oauth::{self, Provider, Token};
 
@@ -62,4 +64,52 @@ pub fn ready(k: &Kuroko, name: &str) -> Result<(ModelService, Service), String> 
         return Err(format!("\"{name}\" has no key yet. Settings or `iterumctl kuroko connect` takes it."));
     }
     Ok((s, m))
+}
+
+/// What was said, in the words of the service that hears. `sound` is that of the microphone. Ends early if somebody stops it.
+pub fn hear(k: &Kuroko, sound: &[u8], stop: &Stop) -> Result<String, String> {
+    let (s, m) = ready(k, &k.hears_with)?;
+    if s.hears.is_empty() {
+        return Err(format!("\"{}\" has no model that hears. It is called \"hears\" in the settings.", s.name));
+    }
+    let minutes = sound.len() as f64 / 32_000.0 / 60.0;
+    let cost = minutes * s.price_heard;
+    let day = crate::today();
+    if Costs::read().money_left(&day, k, &s, s.price_heard, m.is_here())?.is_some_and(|left| left < cost) {
+        return Err("The limit for the costs is reached, so nothing more is sent.".into());
+    }
+    // With several languages it has to find out by itself.
+    let languages = crate::ears::foreign(&k.languages).map_or_else(|| crate::ears::languages(&k.languages), |l| vec![l]);
+    let one = if let [l] = &languages[..] { Some(l.clone()) } else { None };
+    let (give, take) = std::sync::mpsc::channel();
+    let (model, sound) = (s.hears.clone(), sound.to_vec());
+    // Nobody can wake a thread that waits for the network. This one is left behind, and ends with the connection.
+    std::thread::spawn(move || drop(give.send(m.hear(&model, &sound, one.as_deref()))));
+    loop {
+        match take.recv_timeout(std::time::Duration::from_millis(10)) {
+            Ok(r) => {
+                Costs::note_money(&day, &s, cost)?;
+                return r;
+            }
+            Err(_) if stop.is_stopped() => return Ok(String::new()),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+            Err(e) => return Err(e.to_string()),
+        }
+    }
+}
+
+/// Reads something out with the service that speaks. Gives the sound while it comes.
+pub fn speak(k: &Kuroko, text: &str) -> Result<impl std::io::Read + Send + 'static + use<>, String> {
+    let (s, m) = ready(k, &k.speaks_with)?;
+    if s.speaks.is_empty() {
+        return Err(format!("\"{}\" has no model that speaks. It is called \"speaks\" in the settings.", s.name));
+    }
+    let cost = text.chars().count() as f64 / 1e6 * s.price_spoken;
+    let day = crate::today();
+    if Costs::read().money_left(&day, k, &s, s.price_spoken, m.is_here())?.is_some_and(|left| left < cost) {
+        return Err("The limit for the costs is reached, so nothing more is sent.".into());
+    }
+    let sound = m.speak(&s.speaks, &s.voice, text)?;
+    Costs::note_money(&day, &s, cost)?;
+    Ok(sound)
 }

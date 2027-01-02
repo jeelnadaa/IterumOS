@@ -46,6 +46,14 @@ class Helped(Shell):
         return r.returncode == 0, r.stdout + r.stderr
 
 
+def lives(pid):
+    """Whether a process still runs. In a container nobody clears away those that have ended, so they stay in the list."""
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] not in "ZX"
+    except (FileNotFoundError, ProcessLookupError):
+        return False
+
+
 def words(check):
     """Everyday sentences do what they say."""
     with Helped("taskbar { margin 0; }\n") as d:
@@ -903,7 +911,7 @@ def shut(check):
         r = ctl(d, "kuroko", "do", "open", "the", "terminal")
         check(r.returncode == 0 and d.window(app="org.iterum.Terminal"), "programs open as always", r.stderr)
         settings(d, ("here", s.address + "/v1", "openai"), enabled="#true", thinking='"here"')
-        check(wait(lambda: not Path(f"/proc/{pid}").exists(), 6), "the setting counts at once", pid)
+        check(wait(lambda: not lives(pid), 6), "the setting counts at once", pid)
 
 
 def others(check):
@@ -1145,6 +1153,122 @@ def talking(check):
 
 
 
+def service_voice(check):
+    """A service can hear and speak, too. It gets only what this PC doesn't understand, and without it the PC does both."""
+    import math
+    import socket
+    import struct
+    say = {s: f for f, s, _ in recordings("en")}
+    heard, spoken, works = [], [], [True]
+
+    def hears(model, language, sound):
+        loud = max(abs(v[0]) for v in struct.iter_unpack("<h", sound[: len(sound) // 2 * 2]))
+        heard.append((model, language, len(sound) / 32000, loud))
+        return "Open the files" if works[0] else None
+
+    def speaks(model, voice, text):
+        spoken.append((model, voice, text))
+        tone = b"".join(struct.pack("<h", int(12000 * math.sin(i * 0.12))) for i in range(24000 * 4))
+        return tone if works[0] else None
+
+    with SoundServer() as sound:
+        sound.plug_in("mic", "Built-in microphone", microphone=True)
+        sound.plug_in("speakers", "Built-in speakers")
+        sound.pactl("set-default-source", "mic")
+        sound.pactl("set-default-sink", "speakers")
+
+        def play(sentence):
+            to = Path(sound.folder.name) / "said.wav"
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(VOICE / say[sentence]), str(to)], check=True)
+            p = subprocess.Popen(["pw-play", "--target", "0", "-P", '{"node.name":"said"}', str(to)], env=sound.env)
+            ports = lambda: subprocess.run(["pw-link", "-o"], env=sound.env, capture_output=True, text=True).stdout.split()  # noqa: E731
+            port = wait(lambda: next((x for x in ports() if x.startswith("said:")), None), 3)
+            subprocess.run(["pw-link", port, "mic:input_MONO"], env=sound.env, check=True)
+            p.wait(15)
+        env = {"PULSE_SERVER": f"unix:{sound.env['XDG_RUNTIME_DIR']}/pulse/native", "PIPEWIRE_REMOTE": f"{sound.env['XDG_RUNTIME_DIR']}/pipewire-0"}
+        with Helped(env=env) as d:
+            kept(d)
+            s = Service(lambda ask: ["Nothing to do."])
+            s.hears, s.speaks = hears, speaks
+            (d.user / "kuroko.kdl").write_text(f'''kuroko {{
+    enabled #true
+    listens #true
+    speaks #true
+    hears-with "mine"
+    speaks-with "mine"
+    service "mine" {{
+        address "{s.address}/v1"
+        hears "listener"
+        speaks "talker"
+        voice "calm"
+        price-heard 6.0
+        price-spoken 1000.0
+    }}
+}}
+''')
+            to = d.home / ".local/share/iterum/kuroko"
+            to.mkdir(parents=True, exist_ok=True)
+            (to / "models").symlink_to(models("en"))
+            ctl(d, "kuroko", "connect", "mine", say=KEY + "\n")
+            line = socket.socket(socket.AF_UNIX)
+            line.connect(str(d.home / "run/iterum.kuroko.sock"))
+            d.terminal(title="Mine")
+            d.do("kuroko-listen")
+            time.sleep(0.5)
+            play("Move this window to the left")
+            check(wait(lambda: d.windows()[0]["snapped"], 6) and not heard, "what this PC understands goes nowhere", heard)
+            d.do("kuroko-listen")
+            time.sleep(0.5)
+            play("How do I bake a cake?")
+            check(wait(lambda: d.window(app="org.iterum.Files"), 10), "what it doesn't understand is heard by the service, and done", heard)
+            check(len(heard) == 1 and heard[0][:2] == ("listener", "en") and heard[0][2] > 0.8 and heard[0][3] > 2000, "it gets the sound, and which language that is", heard)
+            costs = json.loads((d.home / ".local/state/iterum/kuroko/costs.json").read_text())
+            money = sum(x["money"] for day in costs.values() for x in day.values())
+            check(abs(money - heard[0][2] / 60 * 6) < 0.01, "what it costs is noted", (money, heard))
+
+            ear = subprocess.Popen(["parec", "--device=speakers.monitor", "--format=s16le", "--rate=16000", "--channels=1", "--latency-msec=20"], env=sound.env, stdout=subprocess.PIPE)
+            ear.stdout.read(3200)
+            wait(lambda: not sound.json("list", "sink-inputs"), 10)
+            spoken.clear()
+            line.sendall(json.dumps({"speak": "All is done."}).encode() + b"\n")
+            loud, end = 0, time.monotonic() + 15
+            while loud < 3000 and time.monotonic() < end:
+                loud = max(abs(v[0]) for v in struct.iter_unpack("<h", ear.stdout.read(640)))
+            ear.kill()
+            check(loud >= 3000 and spoken == [("talker", "calm", "All is done.")], "it speaks with the voice that was chosen", (loud, spoken))
+            line.sendall(b'"stop"\n')
+            check(wait(lambda: not sound.json("list", "sink-inputs"), 1.5), "and is quiet at once")
+
+            # Nobody answers any more: this PC hears and speaks by itself.
+            works[0] = False
+            heard.clear()
+            news, follow = [], socket.socket(socket.AF_UNIX)
+            follow.connect(str(d.home / "run/iterum.kuroko.sock"))
+            follow.sendall(b'"follow"\n')
+            threading.Thread(target=lambda: [news.append(x) for x in follow.makefile()], daemon=True).start()
+            d.do("kuroko-listen")
+            time.sleep(0.5)
+            play("How do I bake a cake?")
+            # The small model makes something else of this sentence, but something, and the person sees what.
+            own = lambda: [json.loads(x)["heard"]["text"] for x in news if '"heard"' in x and '"done":true' in x]  # noqa: E731
+            check(wait(lambda: heard and own() and len(own()[0]) > 8 and own()[0] != "Open the files", 10), "when the service fails, what this PC heard is used", (heard, news[-4:]))
+
+            # A language that nobody here knows: the service gets the sound of the whole sentence, and the word for it.
+            works[0] = True
+            heard.clear()
+            ctl(d, "set", "kuroko.language", "fr")
+            before = len(own())
+            for w in d.windows():
+                d.do("close", window=w["id"])
+            wait(lambda: not d.windows(), 4)
+            time.sleep(0.5)
+            d.do("kuroko-listen")
+            time.sleep(0.5)
+            play("How do I bake a cake?")
+            check(wait(lambda: d.window(app="org.iterum.Files"), 10) and own()[before:] == ["Open the files"], "a language without a model is heard by the service", (heard, own()))
+            check(heard[0][1] == "fr" and heard[0][2] > 1.5, "which is told what it is", heard)
+
+
 def speaking(check):
     """With a natural voice it says its answers through the real sound system, and is quiet at once when it has to be."""
     from test_hearing import KEPT
@@ -1177,9 +1301,9 @@ def speaking(check):
             check(loud >= 3000, "it can be heard", f"after {time.monotonic() - began:.1f} s")
             line.sendall(b'"stop"\n')
             check(wait(lambda: speaks() == 0, 1), "stopped, it is quiet at once", speaks())
-            left = subprocess.run(["pgrep", "-x", "iterum-voice"], capture_output=True, text=True).stdout.split()
-            check(not left, "and nothing of it goes on", left)
+            left = lambda: [p for p in subprocess.run(["pgrep", "-x", "iterum-voice"], capture_output=True, text=True).stdout.split() if lives(p)]  # noqa: E731
+            check(wait(lambda: not left(), 1), "and nothing of it goes on", left())
 
 
 if __name__ == "__main__":
-    main([words, pressing, fast, connecting, thinking, orders, panel, page, drawing, seeing, background, live, others, forms, routines, shut, speaking, talking])
+    main([words, pressing, fast, connecting, thinking, orders, panel, page, drawing, seeing, background, live, others, forms, routines, shut, service_voice, speaking, talking])

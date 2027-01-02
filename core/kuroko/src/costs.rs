@@ -58,9 +58,21 @@ impl Costs {
     pub fn note(day: &str, s: &ModelService, u: Usage) -> Result<(), String> {
         let mut all = Self::read();
         all.add(day, s, u);
+        all.write()
+    }
+
+    /// The same for what isn't counted in words: speech that was heard or read out.
+    pub fn note_money(day: &str, s: &ModelService, money: f64) -> Result<(), String> {
+        let mut all = Self::read();
+        all.add(day, s, Usage::default());
+        all.0.entry(day.into()).or_default().entry(s.name.clone()).or_default().money += money;
+        all.write()
+    }
+
+    fn write(&self) -> Result<(), String> {
         let to = file();
         let new = to.with_extension("new");
-        let text = serde_json::to_string_pretty(&all).map_err(|e| e.to_string())?;
+        let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
         std::fs::create_dir_all(to.parent().unwrap_or(&to))
             .and_then(|()| std::fs::write(&new, text))
             .and_then(|()| std::fs::rename(&new, &to))
@@ -70,11 +82,17 @@ impl Costs {
     /// How many words (tokens) a task may still use. Nothing for no limit. An error if nothing is left, or nobody can know.
     /// `day` is today, such as `2027-01-02`.
     pub fn left(&self, day: &str, k: &Kuroko, s: &ModelService, here: bool) -> Result<Option<u64>, String> {
+        // By the dearer of both prices, so that it is never more than allowed.
+        let price = s.price_sent.max(s.price_received);
+        Ok(self.money_left(day, k, s, price, here)?.map(|left| (left / price * 1e6) as u64))
+    }
+
+    /// How much money may still be spent, for something with this price.
+    pub fn money_left(&self, day: &str, k: &Kuroko, s: &ModelService, price: f64, here: bool) -> Result<Option<f64>, String> {
         let limits = [(k.limit_day, day, "today"), (k.limit_month, day.get(..7).unwrap_or_default(), "this month")];
         if here || limits.iter().all(|(l, ..)| *l <= 0.0) {
             return Ok(None);
         }
-        let price = s.price_sent.max(s.price_received);
         if price <= 0.0 {
             return Err(format!(
                 "There is a limit for the costs, but what \"{}\" costs isn't known. Its price can be entered in Settings.",
@@ -89,8 +107,7 @@ impl Costs {
             }
             left = left.min(rest);
         }
-        // By the dearer of both prices, so that it is never more than allowed.
-        Ok(Some((left / price * 1e6) as u64))
+        Ok(Some(left))
     }
 }
 
@@ -99,6 +116,21 @@ mod tests {
     use iterum_schema::Component;
 
     use super::*;
+
+    #[test]
+    fn speech_counts_for_the_limits_too() {
+        const DAY: &str = "2027-01-02";
+        let s = ModelService { name: "a".into(), ..ModelService::from_values(&iterum_schema::Values::default()) };
+        let mut k = Kuroko::from_values(&iterum_schema::Values::default());
+        let mut c = Costs::default();
+        assert_eq!(c.money_left(DAY, &k, &s, 0.0, false), Ok(None), "without a limit no price is needed");
+        k.limit_day = 1.0;
+        assert!(c.money_left(DAY, &k, &s, 0.0, false).unwrap_err().contains("isn't known"));
+        assert_eq!(c.money_left(DAY, &k, &s, 6.0, false), Ok(Some(1.0)));
+        assert_eq!(c.money_left(DAY, &k, &s, 6.0, true), Ok(None), "what is on this PC costs nothing");
+        c.0.entry(DAY.into()).or_default().entry("a".into()).or_default().money = 1.0;
+        assert!(c.money_left(DAY, &k, &s, 6.0, false).unwrap_err().contains("is reached"));
+    }
 
     #[test]
     fn a_limit_is_a_limit() {

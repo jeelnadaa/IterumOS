@@ -46,6 +46,8 @@ def main(iso, out):
         check((s["width"], s["height"]) == vm.size, "in the size of the screen", s)
         check(vm.run("systemctl --failed --plain --no-legend") == "", "no service failed", vm.run("systemctl --failed --plain --no-legend"))
         check("On. Nothing from outside" in vm.run("iter firewall") and "policy drop" in vm.run("nft list table inet iterum"), "the firewall is on", vm.run("iter firewall"))
+        # The Start menu is still closing, and at each full minute the clock draws the new time. Both are something.
+        vm.run("sleep 4; s=$(date +%-S); [ $s -lt 52 ] || sleep $((62 - s))", timeout=20)
         idle = vm.run("p=$(pgrep -x iterum-composit); a=$(cut -d' ' -f14,15 /proc/$p/stat | tr ' ' +); sleep 5; b=$(cut -d' ' -f14,15 /proc/$p/stat | tr ' ' +); echo $(( (b) - (a) )); grep VmRSS /proc/$p/status", timeout=20)
         programs = [line for line in (Path(__file__).parents[1] / "programs.txt").read_text().splitlines() if line and not line.startswith("#")]
         gone = vm.run("for p in " + " ".join(programs) + "; do command -v $p > /dev/null || echo $p; done").split()
@@ -127,10 +129,10 @@ def permission(vm, d, out):
     check("only administrator" in vm.run("iter people admin live off 2>&1", check=False)[1], "the last administrator stays one", vm.run("iter people"))
     # A child: time, websites and programs.
     vm.run("echo a-word | iter people add kim Kim")
-    vm.run("iter people limit kim day 1h hours 0:00-24:00 websites family block gnome-text-editor")
+    code, said = vm.run("iter people limit kim day 1h block gnome-text-editor 2>&1", check=False)
+    check(code != 0 and "USB stick" in said and "60 minutes" not in vm.run("iter people limit kim"), "on the stick no program can be closed, which is said, and nothing is half done", (said, vm.run("iter people limit kim")))
+    vm.run("iter people limit kim day 1h hours 0:00-24:00 websites family")
     check("60 minutes left" in vm.run("iter people limit kim"), "a child has an hour", vm.run("iter people limit kim"))
-    editor = "/usr/bin/gnome-text-editor"
-    check(vm.run(f"runuser -u kim -- {editor} --version 2>&1", check=False)[0] != 0 and vm.run(f"runuser -u live -- {editor} --version 2>&1", check=False)[0] == 0, "can't open the closed program, which others can", vm.run(f"getfacl -p {editor}"))
     check("5354" in vm.run("nft list table inet iterum_family") and vm.run("systemctl is-active iterum-family-names.service iterum-limits.timer").split() == ["active", "active"], "and its names are looked up elsewhere", vm.run("nft list table inet iterum_family; systemctl --no-pager status iterum-family-names.service iterum-limits.timer", check=False)[1])
     check(vm.run("PAM_USER=kim iter people may-enter", check=False)[0] == 0, "it may enter now")
     vm.run("iter people limit kim day 0m")
@@ -139,7 +141,7 @@ def permission(vm, d, out):
     vm.run("iter people more kim 30m")
     check(vm.run("PAM_USER=kim iter people may-enter", check=False)[0] == 0, "unless somebody gives more", vm.run("iter people limit kim"))
     vm.run("iter people limit kim off")
-    check(vm.run(f"runuser -u kim -- {editor} --version 2>&1", check=False)[0] == 0 and vm.run("systemctl is-active iterum-limits.timer", check=False)[1].strip() != "active", "without limits everything is open again")
+    check(vm.run("systemctl is-active iterum-limits.timer", check=False)[1].strip() != "active", "without limits nobody counts any more")
     vm.run("iter people remove kim --files")
 
     # A guest, whose folder is only in the memory.
@@ -183,7 +185,11 @@ def sticks(vm, d, out):
         """As a program of the desktop. Only who sits at the PC may use sticks without a password."""
         vm.run("rm -f /tmp/said /tmp/code")
         d.do("run", run=f"sh -c '{command} > /tmp/said 2>&1; echo $? > /tmp/code'")
-        wait(lambda: vm.run("cat /tmp/code", check=False)[1].strip().isdigit(), 20, 0.3)
+        wait(lambda: vm.run("cat /tmp/code", check=False)[1].strip().isdigit() or "iterum-menu-permission" in panels(), 60, 0.3)
+        # A stick belongs to whoever has it in their hand, so nothing with it asks for the administrator.
+        if "iterum-menu-permission" in panels():
+            d.keys("Escape")
+            return False, "It asked for the password of an administrator."
         return vm.run("cat /tmp/code").strip() == "0", vm.run("cat /tmp/said").strip()
 
     check(any(x["system"] for x in drives()), "the drive the system runs from is listed", drives())
@@ -241,7 +247,9 @@ def sticks(vm, d, out):
     check(fine and wait(lambda: trip() and trip()["format"] == "exfat", 10, 0.5), "a stick is formatted", (said, drives()))
     fine, said = run("iterumctl drives connect TRIP")
     check(fine and run("touch /run/media/live/TRIP/mine")[0], "and can be written to by its owner", said)
-    run("iterumctl drives remove TRIP")
+    fine, said = run("iterumctl drives format TRIP exfat AGAIN --yes")
+    check(fine and wait(lambda: any(x["name"] == "AGAIN" for x in drives()), 10, 0.5), "also while it is connected", (said, drives()))
+    run("iterumctl drives remove AGAIN")
     vm.pull_out()
     print(f"[{check.name}] {check.count - len(check.failed)} of {check.count} passed", flush=True)
     return check.failed
@@ -304,6 +312,25 @@ def locking(vm, d, out):
     d.keys("Return")
     check(wait(lambda: not locked(), 8), "and unlocks again")
 
+    # Somebody whose time is limited, with the real logind. Only who is no administrator can be.
+    vm.run("echo a-word | iter people add boss Boss; iter people admin boss on; iter people admin live off; iter people limit live day 1h")
+    vm.run("iter people tick")
+    left = lambda: vm.run("iter people limit live")  # noqa: E731
+    check("59 minutes left" in left() or "58 minutes left" in left(), "each minute at the PC counts", left())
+    vm.run("iter people limit live day 0m; iter people tick")
+    check(wait(locked, 5), "when the time is over the screen locks")
+    wait(takes_letters, 20)
+    d.xdo("type", "correct-horse")
+    d.keys("Return")
+    time.sleep(3)
+    check(locked(), "and the right password doesn't open it")
+    vm.run("iter people more live 30m")
+    wait(takes_letters, 20)
+    d.xdo("type", "correct-horse")
+    d.keys("Return")
+    check(wait(lambda: not locked(), 10), "with more time it does")
+    vm.run("iter people limit live off; iter people admin live on; iter people remove boss --files")
+
     # Logging out shows the login screen, and logging in brings a new desktop.
     d.configure("")
     d.vm.run("loginctl terminate-user live")
@@ -349,6 +376,8 @@ def assistant(vm, d, check):
         vars = "tr '\\0' '\\n' < /proc/$(pgrep -u live -x iterum-shell | head -1)/environ | grep -E '^(DBUS_SESSION_BUS_ADDRESS|XDG_[A-Z_]*|WAYLAND_DISPLAY|ITERUM_SOCKET|HOME|PATH|LANG)='"
         return vm.run(f"runuser -u live -- env $({vars} | tr '\\n' ' ') sh -c '{command}'", check=False)
 
+    # After logging in again it is another desktop, with another address.
+    d = VMDesktop(vm)
     d.configure('kuroko {\n    enabled #true\n    service "mine" {\n        address "http://127.0.0.1:9/v1"\n    }\n}\n', "kuroko.kdl")
     check(wait(lambda: vm.run("pgrep -u live -x iterum-kuroko", check=False)[0] == 0, 10), "the assistant starts when it is switched on")
     code, said = mine("echo not-a-real-key | timeout 20 iterum-kuroko keep mine && timeout 20 iterum-kuroko has mine")
@@ -362,7 +391,7 @@ def assistant(vm, d, check):
     size = int(vm.run("awk '/^Pss:/ {print $2}' /proc/$(pgrep -u live -x iterum-kuroko)/smaps_rollup").strip() or 0) / 1024
     check(0 < size < 60, "and it needs little memory", f"{size:.0f} MB")
     d.configure('kuroko {\n    enabled #true\n    only-here #true\n}\n', "kuroko.kdl")
-    shut = lambda: vm.run("nsenter -t $(pgrep -u live -x iterum-kuroko | tail -1) -n ip -o link", check=False)[1].count("\n") == 1  # noqa: E731
+    shut = lambda: vm.run("nsenter -t $(pgrep -u live -x iterum-kuroko | tail -1) -n ip -o link", check=False)[1].strip().count("\n") == 0  # noqa: E731
     check(wait(shut, 12), "only on this PC means without any network", vm.run("nsenter -t $(pgrep -u live -x iterum-kuroko | tail -1) -n ip -o link", check=False))
     d.configure("", "kuroko.kdl")
     check(wait(lambda: vm.run("pgrep -u live -x iterum-kuroko", check=False)[0] != 0, 8), "switched off, nothing of it is left")

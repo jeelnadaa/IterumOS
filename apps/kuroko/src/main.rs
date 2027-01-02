@@ -133,7 +133,7 @@ enum Work {
     Say(String),
     Steps(Vec<Step>),
     /// What was heard: by the recognizer that knows our sentences, and by the one that knows all words.
-    Heard(Vec<(String, String)>),
+    Heard(Vec<(String, String)>, Option<Vec<u8>>),
     /// A talk in real time, until somebody ends it.
     Live,
 }
@@ -195,6 +195,11 @@ fn manage(args: &[&str]) -> Result<(), String> {
         }
         // What it needs to hear: the languages with their size, or fetches one.
         ["hears"] => {
+            // What a service hears needs nothing here.
+            if let Some(l) = ears::foreign(&k.languages).filter(|_| !k.hears_with.is_empty()) {
+                println!("{l} 0");
+                return Ok(());
+            }
             for l in ears::languages(&k.languages) {
                 println!("{l} {}", ears::missing(&l));
             }
@@ -353,13 +358,15 @@ impl Talk {
                         }
                     }
                     ears::News::Part(text) => news.tell(&Event::Heard { text, done: false }),
-                    ears::News::Heard(h) if h.iter().any(|(_, open)| words::behind(open).is_some()) => {
+                    ears::News::Heard(h, _) if h.iter().any(|(_, open)| words::behind(open).is_some()) => {
                         let t = h.iter().find_map(|(_, open)| words::behind(open)).unwrap_or_default();
                         news.tell(&Event::Heard { text: t.clone(), done: true });
                         news.tell(&Event::Mood(Mood::Idle));
                         let _ = give_behind.lock().unwrap_or_else(std::sync::PoisonError::into_inner).send(Work::Say(t));
                     }
-                    ears::News::Heard(h) => drop(give.lock().unwrap_or_else(std::sync::PoisonError::into_inner).send(Work::Heard(h))),
+                    ears::News::Heard(h, sound) => {
+                        drop(give.lock().unwrap_or_else(std::sync::PoisonError::into_inner).send(Work::Heard(h, sound)))
+                    }
                     ears::News::Nothing => news.tell(&Event::Mood(Mood::Idle)),
                     ears::News::Failed(why) => {
                         news.tell(&Event::Mood(Mood::Idle));
@@ -399,7 +406,12 @@ impl Talk {
             self.stop();
             return Ok(());
         }
-        let begun = self.ears.listen(&ears::languages(&k.languages), hands::spoken_programs, hold);
+        let foreign = ears::foreign(&k.languages).filter(|_| !k.hears_with.is_empty());
+        let begun = if foreign.is_some() {
+            self.ears.record(hold)
+        } else {
+            self.ears.listen(&ears::languages(&k.languages), hands::spoken_programs, hold, !k.hears_with.is_empty())
+        };
         if begun.is_err() {
             self.on.store(false, Ordering::Release);
         }
@@ -410,7 +422,9 @@ impl Talk {
     fn waits(&self, may: bool) {
         let k = Self::set();
         // Without a model it can't, and Settings says so where it is switched on.
-        if let Err(e) = self.ears.wait(&ears::languages(&k.languages), hands::spoken_programs, may && k.listens && k.wakes) {
+        if let Err(e) =
+            self.ears.wait(&ears::languages(&k.languages), hands::spoken_programs, may && k.listens && k.wakes, !k.hears_with.is_empty())
+        {
             eprintln!("It can't wait for its name: {e}");
         }
     }
@@ -419,7 +433,8 @@ impl Talk {
         let k = Self::set();
         // Not into the words of the person.
         if k.speaks && !self.on.load(Ordering::Acquire) {
-            self.voice.say(text, &ears::languages(&k.languages)[0]);
+            let language = ears::foreign(&k.languages).unwrap_or_else(|| ears::languages(&k.languages)[0].clone());
+            self.voice.say(text, &language, &k);
         }
     }
 
@@ -571,7 +586,7 @@ fn work(take: &Receiver<Work>, news: &News, question: &Question, stop: &Stop, on
             }
             let said: Vec<&str> = match &w {
                 Work::Say(t) => vec![t],
-                Work::Heard(h) => h.iter().flat_map(|(a, b)| [a.as_str(), b.as_str()]).collect(),
+                Work::Heard(h, _) => h.iter().flat_map(|(a, b)| [a.as_str(), b.as_str()]).collect(),
                 _ => vec![],
             };
             if let Some(name) = said.iter().find_map(|t| words::remembers(t)) {
@@ -600,9 +615,37 @@ fn work(take: &Receiver<Work>, news: &News, question: &Question, stop: &Stop, on
                     news.tell(&Event::Mood(Mood::Idle));
                     continue;
                 }
-                Work::Heard(all) => {
-                    let steps = all.iter().find_map(|(told, open)| iterum_kuroko::heard::meaning(told, open));
-                    let text = all.iter().flat_map(|(told, open)| [open, told]).max_by_key(|t| t.len()).cloned().unwrap_or_default();
+                Work::Heard(all, sound) => {
+                    let mut steps = all.iter().find_map(|(told, open)| iterum_kuroko::heard::meaning(told, open));
+                    let mut text = all.iter().flat_map(|(told, open)| [open, told]).max_by_key(|t| t.len()).cloned().unwrap_or_default();
+                    // Only what this PC doesn't know is given to a service that hears better.
+                    if let Some(sound) = sound.filter(|_| steps.is_none() && !set.hears_with.is_empty()) {
+                        news.tell(&Event::Mood(Mood::Thinking));
+                        match minds::hear(&set, &sound, &mine) {
+                            Ok(t) if !t.is_empty() => {
+                                steps = words::understand(&t);
+                                text = t;
+                            }
+                            Ok(_) => {}
+                            // Then what was heard here has to do. Of a language that only the service knows, that is nothing.
+                            Err(why) if text.is_empty() => {
+                                news.tell(&Event::Failed { step: Step::Say { text: String::new() }, why });
+                            }
+                            Err(e) => eprintln!("{e}"),
+                        }
+                        if text.is_empty() {
+                            news.tell(&Event::Mood(Mood::Idle));
+                            news.tell(&Event::Finished { stopped: false });
+                            rest(&hand, &hands);
+                            continue;
+                        }
+                        if mine.is_stopped() {
+                            news.tell(&Event::Finished { stopped: true });
+                            news.tell(&Event::Mood(Mood::Idle));
+                            rest(&hand, &hands);
+                            continue;
+                        }
+                    }
                     news.tell(&Event::Heard { text: text.clone(), done: true });
                     let Some(s) = steps else {
                         hand.watch(true);
@@ -699,7 +742,7 @@ fn did(sentence: &str, before: &[Message], steps: &[Step]) -> Vec<Message> {
     job.remember(&format!("(done: {})", steps.iter().map(Step::in_short).collect::<Vec<_>>().join("; ")))
 }
 
-fn today() -> String {
+pub fn today() -> String {
     glib::DateTime::now_local().and_then(|d| d.format("%Y-%m-%d")).map(String::from).unwrap_or_default()
 }
 

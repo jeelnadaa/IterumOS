@@ -49,7 +49,7 @@ install -Dm644 -t "$to/usr/share/icons/hicolor/scalable/apps" "$repo"/brand/icon
 install -Dm644 -t "$to/usr/share/xdg-desktop-portal" "$files"/portal/*.conf
 install -Dm644 "$files/flatpak/global" "$to/usr/share/iterum/flatpak/global"
 install -Dm644 -t "$to/usr/lib/udev/rules.d" "$files"/udev/*.rules
-install -Dm644 -t "$to/usr/lib/tmpfiles.d" "$files/flatpak/iterum-flatpak.conf" "$files/udev/iterum-usb.conf"
+install -Dm644 -t "$to/usr/lib/tmpfiles.d" "$files/flatpak/iterum-flatpak.conf" "$files/udev/iterum-usb.conf" "$files/pacman/iterum-pacman.conf"
 for t in "$repo"/po/*.po; do
   folder=$to/usr/share/locale/$(basename "$t" .po)/LC_MESSAGES
   mkdir -p "$folder" && msgfmt -o "$folder/iterum.mo" "$t"

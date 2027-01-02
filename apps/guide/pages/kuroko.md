@@ -56,6 +56,14 @@ Keys lie in the password store, never in a file of settings. **Only here** switc
 
 "In the background, find three trains to Berlin for tomorrow": then it works on a hidden desktop, with a mouse and a keyboard of its own. You go on typing in your windows, and nothing jumps to the front. When it is done it says so, and **Show** lets you have a look. It needs a model, and the program has to be able to open a second window.
 
+## Hearing and speaking by a service
+
+This PC understands a list of everyday sentences. For everything else a large model hears better, above all with other languages in between, with names and in a loud room. Under **Talking to it**, **Hears with** takes one of your services: then your voice goes there, but only for sentences that this PC didn't understand. "Close this" never leaves it. **Speaks with** does the same for its voice. If the service doesn't answer, this PC does both.
+
+Do you speak another language than English, German or Spanish? Add it under **You speak**, such as `fr` or `hi`. Then the service hears every sentence, because nobody here would understand it, and a model does what you say.
+
+What it costs counts for your limits, if you enter the prices of the service.
+
 ## Talking in real time
 
 Some services have models that hear you while you speak and answer by voice at once. Enter the name of such a model under **Live** of the service, and switch on **Live** under **Talking to it**. The key for talking then begins a talk that lasts until you press it again or `Esc`. For that long your voice, and a picture of the window in use whenever it changes, go to this service. Programs under **Leave out** are never shown.

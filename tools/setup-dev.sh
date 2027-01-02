@@ -35,7 +35,7 @@ fi
 
 # -uu also moves packages back if this system is newer than the snapshot.
 build=(
-  base-devel git rsync procps-ng libnotify python python-pillow python-gobject python-dbus jq
+  base-devel git rsync procps-ng libnotify python python-pillow python-gobject python-cairo python-dbus jq
   rust rust-wasm clang mold pkgconf
   gtk4 gtk4-layer-shell vte4 libadwaita
   libinput seatd libxkbcommon libdisplay-info mesa wayland-protocols pixman systemd-libs

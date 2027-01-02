@@ -73,6 +73,18 @@ def main(iso, out):
             check(code != 0 and "Not now" in said, "and isn't switched off", said)
             vm.wait("! systemctl is-active -q changes", 200)
             check(vm.run("iterumctl turn off busy", user="ada").strip() == "", "afterwards nothing holds it any more")
+            # A program that is closed for a child. Only an installed system can do that, and it stays so after an update.
+            vm.run("echo a-word | iter people add kim Kim; iter people limit kim block gnome-text-editor")
+            opens = lambda who: vm.run(f"runuser -u {who} -- /usr/bin/gnome-text-editor --version 2>&1", check=False)[0] == 0  # noqa: E731
+            check(not opens("kim") and opens("ada"), "a child can't open a closed program, which others can", vm.run("getfacl -p /usr/bin/gnome-text-editor"))
+            vm.run("iter install --yes --reinstall gnome-text-editor || pacman -S --noconfirm gnome-text-editor", timeout=300)
+            check(not opens("kim") and opens("ada"), "also not after the program was updated", vm.run("getfacl -p /usr/bin/gnome-text-editor"))
+            vm.run("iter people limit kim off")
+            check(opens("kim"), "without limits it can again")
+            # Starting a program as somebody begins a session of theirs, which ends a moment later.
+            vm.run("loginctl terminate-user kim", check=False)
+            vm.wait("! loginctl list-users --no-legend | grep -q kim", 20)
+            vm.run("iter people remove kim --files")
             list_before = vm.run("cat /etc/pacman.d/mirrorlist")
             vm.run("iter check", timeout=300)
             check(vm.run("cat /etc/pacman.d/mirrorlist") == list_before, "looking for updates changes nothing")
@@ -138,6 +150,7 @@ def main(iso, out):
             check(seen, "it is there when the PC starts")
             vm.wait_started()
             check(vm.wait("pgrep -u ada -x iterum-shell", 60), "and the PC starts as before")
+            check(vm.run("ls /var/lib/pacman/db.lck", check=False)[0] != 0, "a PC that went back can change programs again")
             # Starting over: as on the first day, with everybody's files.
             check("as it was installed" in vm.run("iter snapshots"), "the state of the first day is kept", vm.run("iter snapshots"))
             vm.run("useradd -m bob && echo bob:builder | chpasswd")
@@ -151,7 +164,7 @@ def main(iso, out):
             vm.wait_started()
             check(had and vm.run("tree --version", check=False)[0] != 0 and vm.run("ls /etc/somebody-changed-this", check=False)[0] != 0, "programs and changes to the system are gone")
             check(vm.run("cat /home/ada/letter.txt") == "mine", "own files are still there")
-            check(vm.run("hostname") == "workbench" and vm.run("id -u bob", check=False)[0] == 0, "so are the people and the name of the PC")
+            check(vm.run("hostnamectl hostname").strip() == "workbench" and vm.run("id -u bob", check=False)[0] == 0, "so are the people and the name of the PC")
             check(vm.run("ls -d /home/ada/.config/iterum-before-*/mine.kdl", check=False)[0] == 0, "the old settings are put aside, and not lost")
             check(vm.wait("pgrep -u ada -x iterum-shell", 60), "the desktop starts as on the first day")
             check("before starting over" in vm.run("iter snapshots"), "and what was before can come back", vm.run("iter snapshots"))

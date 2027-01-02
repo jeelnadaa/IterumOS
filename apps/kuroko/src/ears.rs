@@ -53,6 +53,19 @@ pub fn languages(chosen: &[String]) -> Vec<String> {
     all
 }
 
+/// The language that somebody speaks, if there is no model for it here. Then only a service can hear it.
+pub fn foreign(chosen: &[String]) -> Option<String> {
+    let known = |l: &str| heard::LANGUAGES.iter().any(|(k, _)| *k == l);
+    if !chosen.is_empty() {
+        return chosen.iter().all(|l| !known(l)).then(|| chosen[0].clone());
+    }
+    let of = |v: &str| std::env::var(v).ok().filter(|l| !l.is_empty());
+    let desktop = of("LC_ALL").or_else(|| of("LC_MESSAGES")).or_else(|| of("LANG"))?;
+    let short = desktop.split(['_', '.', '@']).next()?.to_string();
+    // "C" and "POSIX" are no languages.
+    (short.len() == 2 && !known(&short)).then_some(short)
+}
+
 /// How many bytes would have to be fetched for a language. 0 if it is there.
 pub fn missing(language: &str) -> u64 {
     if has(language) { 0 } else { model_of(language).map_or(0, |m| m.2) }
@@ -99,8 +112,8 @@ pub enum News {
     /// Somebody said the name.
     Woken,
     Part(String),
-    /// Each language: with the told sentences, and with all words.
-    Heard(Vec<(String, String)>),
+    /// Each language: with the told sentences, and with all words. And the sound of it, if it was asked for.
+    Heard(Vec<(String, String)>, Option<Vec<u8>>),
     Nothing,
     Failed(String),
 }
@@ -149,9 +162,14 @@ fn start(languages: &[String], tell: &Arc<dyn Fn(News) + Send + Sync>) -> Result
     let (input, output) = (child.stdin.take().ok_or("It can't listen.")?, child.stdout.take().ok_or("It can't listen.")?);
     let tell = tell.clone();
     std::thread::spawn(move || {
+        let mut sound = None;
         for l in BufReader::new(output).lines().map_while(Result::ok) {
             let Ok(v) = serde_json::from_str::<Value>(&l) else { continue };
             let text = |v: &Value| v.as_str().unwrap_or_default().to_string();
+            if let Some(s) = v.get("sound") {
+                sound = Some(gio::glib::base64_decode(&text(s)));
+                continue;
+            }
             tell(if v == "listens" {
                 News::Listens
             } else if v == "woken" {
@@ -163,7 +181,10 @@ fn start(languages: &[String], tell: &Arc<dyn Fn(News) + Send + Sync>) -> Result
             } else if let Some(p) = v.get("part") {
                 News::Part(text(p))
             } else {
-                News::Heard(v["heard"].as_array().into_iter().flatten().map(|h| (text(&h["told"]), text(&h["open"]))).collect())
+                News::Heard(
+                    v["heard"].as_array().into_iter().flatten().map(|h| (text(&h["told"]), text(&h["open"]))).collect(),
+                    sound.take(),
+                )
             });
         }
     });
@@ -184,12 +205,17 @@ impl Ears {
     /// Begins to listen. With `hold` until [`Self::hush`], and otherwise until somebody makes a pause.
     ///
     /// The microphone comes first. What is said while the model is still being read is kept and heard then.
-    pub fn listen(&self, languages: &[String], programs: fn() -> Vec<String>, hold: bool) -> Result<(), String> {
-        self.with(languages, programs, |r| r.say(&json!({ "listen": { "hold": hold } })))
+    pub fn listen(&self, languages: &[String], programs: fn() -> Vec<String>, hold: bool, keep: bool) -> Result<(), String> {
+        self.with(languages, programs, |r| r.say(&json!({ "listen": { "hold": hold, "keep": keep } })))
+    }
+
+    /// The same in a language that only a service knows: the sound of one sentence comes back, and no words.
+    pub fn record(&self, hold: bool) -> Result<(), String> {
+        self.with(&[], Vec::new, |r| r.say(&json!({ "listen": { "hold": hold, "only_sound": true } })))
     }
 
     /// Waits for its name from now on, or not any more.
-    pub fn wait(&self, languages: &[String], programs: fn() -> Vec<String>, on: bool) -> Result<(), String> {
+    pub fn wait(&self, languages: &[String], programs: fn() -> Vec<String>, on: bool, keep: bool) -> Result<(), String> {
         if !on {
             let mut now = self.now.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             if let Some(r) = now.as_mut().filter(|r| r.waits) {
@@ -205,10 +231,10 @@ impl Ears {
         // The models have to be there first, because the name is heard with one of them.
         self.with(languages, programs, |_| Ok(()))?;
         let mut now = self.now.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        match now.as_mut().filter(|r| !r.waits) {
+        match now.as_mut() {
             Some(r) => {
                 r.waits = true;
-                r.say(&json!({ "wait": { "names": names, "near": near } }))
+                r.say(&json!({ "wait": { "names": names, "near": near, "keep": keep } }))
             }
             None => Ok(()),
         }

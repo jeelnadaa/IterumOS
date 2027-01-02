@@ -44,6 +44,15 @@ impl Root {
 }
 
 /// Runs a program and gives back what it printed.
+/// What logind says about a session: whether it is one of a person, in use, and locked. Each has to be asked for by itself:
+/// `loginctl` gives nothing at all for a list with commas, and calls that a success.
+pub fn session(id: &str) -> Option<(bool, bool, bool)> {
+    let t = run("loginctl", &["show-session", id, "--property=Class", "--property=Active", "--property=LockedHint"]).ok()?;
+    let value = |k: &str| t.lines().find_map(|l| l.strip_prefix(k)?.strip_prefix('='));
+    // Without an answer nobody knows anything, and that isn't the same as "no".
+    Some((value("Class")? == "user", value("Active")? == "yes", value("LockedHint")? == "yes"))
+}
+
 pub fn run(program: &str, args: &[&str]) -> Done<String> {
     let out = Command::new(program)
         .args(args)

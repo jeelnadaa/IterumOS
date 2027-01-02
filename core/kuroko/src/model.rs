@@ -223,6 +223,76 @@ impl Service {
     }
 }
 
+/// The sound of the microphone as a file: 16 bits, one channel, 16,000 a second.
+pub fn wav(sound: &[u8]) -> Vec<u8> {
+    const RATE: u32 = 16_000;
+    let size = u32::try_from(sound.len()).unwrap_or(u32::MAX - 36);
+    let mut f = b"RIFF".to_vec();
+    f.extend((36 + size).to_le_bytes());
+    f.extend(b"WAVEfmt ");
+    f.extend(16u32.to_le_bytes());
+    f.extend([1u16, 1].map(u16::to_le_bytes).concat());
+    f.extend([RATE, RATE * 2].map(u32::to_le_bytes).concat());
+    f.extend([2u16, 16].map(u16::to_le_bytes).concat());
+    f.extend(b"data");
+    f.extend(size.to_le_bytes());
+    f.extend(sound);
+    f
+}
+
+/// How sound comes back from [`Service::speak`]: samples in a second.
+pub const SPOKEN_RATE: u32 = 24_000;
+
+impl Service {
+    /// What was said, in words. `language` helps when it is known, such as `de`.
+    pub fn hear(&self, model: &str, sound: &[u8], language: Option<&str>) -> Result<String, String> {
+        self.check()?;
+        self.has_sound()?;
+        // A line that can't be in the sound: nothing else in there begins with so many of these.
+        const LINE: &str = "----------------iterum-kuroko-7d1f0c52";
+        let mut body = Vec::with_capacity(sound.len() + 1024);
+        let fields = [("model", Some(model)), ("response_format", Some("json")), ("language", language)];
+        for (k, v) in fields.into_iter().filter_map(|(k, v)| Some((k, v?))) {
+            body.extend(format!("--{LINE}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n").as_bytes());
+        }
+        body.extend(
+            format!("--{LINE}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"said.wav\"\r\nContent-Type: audio/wav\r\n\r\n")
+                .as_bytes(),
+        );
+        body.extend(wav(sound));
+        body.extend(format!("\r\n--{LINE}--\r\n").as_bytes());
+        let r = self.with_headers(agent(self).post(self.url("audio/transcriptions")));
+        let mut r =
+            r.header("content-type", format!("multipart/form-data; boundary={LINE}")).send(&body[..]).map_err(|e| self.no_answer(&e))?;
+        let text = r.body_mut().with_config().limit(1 << 20).read_to_string().map_err(|e| self.no_answer(&e))?;
+        if r.status().as_u16() >= 300 {
+            return Err(self.refused(r.status().as_u16(), &text));
+        }
+        let v: Value = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", self.name))?;
+        v["text"].as_str().map(|t| t.trim().to_string()).ok_or_else(|| format!("{}: the answer has no text.", self.name))
+    }
+
+    /// Reads something out. Gives the sound while it comes: 16 bits, one channel, [`SPOKEN_RATE`].
+    pub fn speak(&self, model: &str, voice: &str, text: &str) -> Result<impl std::io::Read + Send + 'static + use<>, String> {
+        self.check()?;
+        self.has_sound()?;
+        // The usual voice has a name there, too, and it has to be said.
+        let voice = if voice.is_empty() { "alloy" } else { voice };
+        let body = json!({ "model": model, "voice": voice, "input": text, "response_format": "pcm" }).to_string();
+        let r = self.with_headers(agent(self).post(self.url("audio/speech"))).header("content-type", "application/json");
+        let mut r = r.send(&body).map_err(|e| self.no_answer(&e))?;
+        if r.status().as_u16() >= 300 {
+            let text = r.body_mut().with_config().limit(1 << 20).read_to_string().unwrap_or_default();
+            return Err(self.refused(r.status().as_u16(), &text));
+        }
+        Ok(r.into_body().into_reader())
+    }
+
+    fn has_sound(&self) -> Result<(), String> {
+        if self.way == Way::OpenAi { Ok(()) } else { Err(format!("\"{}\" has no models for speech.", self.name)) }
+    }
+}
+
 fn openai_body(model: &str, system: &str, messages: &[Message], tools: &[Tool]) -> Value {
     let mut all = vec![json!({ "role": "system", "content": system })];
     for m in messages {
@@ -507,6 +577,16 @@ mod tests {
         let (r, n) = asks(9);
         assert!(r.unwrap_err().contains("doesn't answer"));
         assert_eq!(n, 2);
+    }
+
+    #[test]
+    fn sound_becomes_a_file_that_others_can_read() {
+        let f = wav(&[1, 0, 2, 0]);
+        assert_eq!((&f[..4], &f[8..16], f.len()), (&b"RIFF"[..], &b"WAVEfmt "[..], 48));
+        let n = |i: usize| u32::from_le_bytes(f[i..i + 4].try_into().unwrap());
+        assert_eq!((n(4), n(24), n(28), n(40)), (40, 16_000, 32_000, 4));
+        let s = Service { way: Way::Anthropic, address: "https://example.org".into(), name: "A".into(), ..Service::default() };
+        assert!(s.hear("m", &[], None).unwrap_err().contains("no models for speech"));
     }
 
     #[test]
