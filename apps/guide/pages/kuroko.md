@@ -16,6 +16,14 @@ These and many more work at once, without the internet and without a model, also
 
 "and then" puts two of them after each other. `iterumctl kuroko understand …` tells what a sentence means without doing it.
 
+## Saying it aloud
+
+In Settings, **Talking to it** fetches what is needed to hear: about 45 MB for each language. After that, `Super+Alt+J` or the microphone in its field makes it listen until you make a pause. The words stand on the screen while you speak. Press the key again to stop it, or just talk over it: then it ends what it does and says, and listens to you.
+
+What you say becomes text on this PC. The part that hears has no way to the internet at all, and the sound is never kept. The sign for the microphone stands on the bar for as long as it listens.
+
+It speaks English, German and Spanish, or several of them if you add them under **You speak**. With **Speaks** it also reads its answers out.
+
 ## It shows you where things are
 
 - "where is the search field" draws a circle around it, and nothing is pressed.

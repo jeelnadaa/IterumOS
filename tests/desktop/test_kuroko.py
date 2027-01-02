@@ -16,6 +16,10 @@ from eyes import Eyes  # noqa: E402
 from minds import KEY, Service, call, needs  # noqa: E402
 from test_shell import Shell  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).parents[1] / "system"))
+from sound_server import SoundServer  # noqa: E402
+from test_hearing import VOICE, models, recordings  # noqa: E402
+
 OUT = Path("out")
 
 
@@ -666,5 +670,87 @@ def seeing(check):
             wait(lambda: not d.windows(), 5)
 
 
+def talking(check):
+    """Talking to it with a real sound system: words while they are spoken, what is meant, talking over it, and no network."""
+    say = {s: f for f, s, _ in recordings("en")}
+    with SoundServer() as sound:
+        sound.plug_in("mic", "Built-in microphone", microphone=True)
+        sound.pactl("set-default-source", "mic")
+        def play(sentence):
+            """Says it into the microphone. Nothing plays into a microphone by itself, so the cable is put in by hand."""
+            p = subprocess.Popen(["pw-play", "--target", "0", "-P", '{"node.name":"said"}', str(wav(sentence))], env=sound.env)
+            ports = lambda: subprocess.run(["pw-link", "-o"], env=sound.env, capture_output=True, text=True).stdout.split()  # noqa: E731
+            port = wait(lambda: next((x for x in ports() if x.startswith("said:")), None), 3)
+            subprocess.run(["pw-link", port, "mic:input_MONO"], env=sound.env, check=True)
+            p.wait(15)
+
+        def wav(sentence):
+            to = Path(sound.folder.name) / "said.wav"
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(VOICE / say[sentence]), str(to)], check=True)
+            return to
+        speaks = Path(sound.folder.name) / "speaks"
+        speaks.write_text(f'#!/bin/sh\necho "$@" >> {sound.folder.name}/spoken\nsleep 5\n')
+        speaks.chmod(0o755)
+        env = {"PULSE_SERVER": f"unix:{sound.env['XDG_RUNTIME_DIR']}/pulse/native", "PIPEWIRE_REMOTE": f"{sound.env['XDG_RUNTIME_DIR']}/pipewire-0", "ITERUM_SPEAKER": str(speaks)}
+        with Shell("kuroko { enabled #true; }\n", env=env) as d:
+            wait(lambda: (d.home / "run/iterum.kuroko.sock").exists(), 5)
+            e = d.eyes
+            import socket
+            news, line = [], socket.socket(socket.AF_UNIX)
+            line.connect(str(d.home / "run/iterum.kuroko.sock"))
+            line.sendall(b'"follow"\n')
+            threading.Thread(target=lambda: [news.append(x) for x in line.makefile()], daemon=True).start()
+            texts = lambda: [json.loads(x)["heard"]["text"] for x in news if '"heard"' in x]  # noqa: E731
+            r = ctl(d, "kuroko", "listen")
+            check(r.returncode != 0 and "doesn't listen" in r.stderr, "it doesn't listen until somebody wants it to", r.stderr)
+            ctl(d, "set", "kuroko.listens", "true")
+            r = ctl(d, "kuroko", "listen")
+            check(r.returncode != 0 and "isn't there yet" in r.stderr, "without what it needs it says so", r.stderr)
+            to = d.home / ".local/share/iterum/kuroko"
+            to.mkdir(parents=True, exist_ok=True)
+            (to / "models").symlink_to(models("en"))
+
+            hears = lambda: subprocess.run(["pgrep", "-x", "iterum-ears"], capture_output=True, text=True).stdout.split()  # noqa: E731
+            d.terminal(title="Mine", size=(400, 300))
+            mine = d.focused()
+            began = time.monotonic()
+            d.do("kuroko-listen")
+            while not any('"listening"' in x for x in news) and time.monotonic() - began < 3:
+                time.sleep(0.002)
+            ms = (time.monotonic() - began) * 1000
+            check(ms < 120, "it listens at once, also the first time", f"{ms:.0f} ms")
+            check(wait(lambda: "Listening…" in e.names("label"), 3), "the key for talking makes it listen", e.names("label")[-4:])
+            check(wait(lambda: any("microphone" in n.lower() and "Kuroko" in n for n in e.names("button")), 5), "the sign for the microphone stands on the bar, with its name", [n for n in e.names("button") if "micro" in n.lower()])
+            pid = next((p for p in hears() if str(d.home).encode() in Path(f"/proc/{p}/environ").read_bytes()), None)
+            net = subprocess.run(["nsenter", "-t", pid or "1", "-n", "ip", "-o", "link"], capture_output=True, text=True).stdout
+            check(pid and net.count("\n") == 1 and "lo:" in net, "what hears has no network", net)
+            # Nobody said anything meanwhile, so it may have ended by itself.
+            def listens():
+                if "Listening…" not in e.names("label"):
+                    d.do("kuroko-listen")
+                return wait(lambda: "Listening…" in e.names("label"), 3)
+            check(listens() and wait(lambda: "Listening…" not in e.names("label"), 9), "it ends by itself when nobody says anything")
+            listens()
+            t = threading.Thread(target=play, args=("Move this window to the left",))
+            t.start()
+            part = wait(lambda: next((n for n in e.names("label") if "this window" in n), None), 6)
+            check(part, "the words stand there while they are spoken", (e.names("label")[-4:], texts()))
+            check(wait(lambda: d.window(mine)["snapped"] and d.window(mine)["x"] < 20, 5), "and then it does what was said", d.window(mine))
+            t.join()
+
+            # Something without an answer in the list. It says so aloud, and stops talking when somebody talks to it.
+            ctl(d, "set", "kuroko.speaks", "true")
+            listens()
+            play("How do I bake a cake?")
+            spoken = Path(sound.folder.name) / "spoken"
+            check(wait(lambda: spoken.exists() and "no model is connected" in spoken.read_text(), 6), "it answers aloud", spoken.exists() and spoken.read_text())
+            voice = lambda: subprocess.run(["pgrep", "-f", str(speaks)], capture_output=True, text=True).stdout.split()  # noqa: E731
+            check(voice(), "(it is still talking)")
+            d.do("kuroko-listen")
+            check(wait(lambda: not voice(), 1), "talking over it makes it quiet")
+            d.do("kuroko-listen")
+            check(wait(lambda: not any("Kuroko" in n and "micro" in n.lower() for n in e.names("button")), 4), "the key once more ends listening")
+
+
 if __name__ == "__main__":
-    main([words, pressing, fast, connecting, thinking, orders, panel, page, drawing, seeing])
+    main([words, pressing, fast, connecting, thinking, orders, panel, page, drawing, seeing, talking])

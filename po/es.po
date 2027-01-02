@@ -1638,12 +1638,36 @@ msgid "What goes to a service: your sentence, the names of the open programs, an
 msgstr "Lo que va a un servicio: tu frase, los nombres de los programas abiertos y las palabras de una ventana si la tarea las necesita. Nunca contraseñas, y nada de los programas que excluyas. Un modelo en este PC no envía nada."
 
 #: apps/settings/src/kuroko.rs
+msgid "Talking to it"
+msgstr "Hablar con él"
+
+#: apps/settings/src/kuroko.rs
+msgid "What you say becomes text on this PC, and the sound is never kept or sent. The sign for the microphone stands on the bar while it listens."
+msgstr "Lo que dices se convierte en texto en este PC, y el sonido nunca se guarda ni se envía. La señal del micrófono está en la barra mientras escucha."
+
+#: apps/settings/src/kuroko.rs
 msgid "What it cost and did"
 msgstr "Lo que costó y lo que hizo"
 
 #: apps/settings/src/kuroko.rs
+msgid "Download"
+msgstr "Descargar"
+
+#: apps/settings/src/kuroko.rs
+msgid "Download what it needs to hear"
+msgstr "Descargar lo que necesita para oír"
+
+#: apps/settings/src/kuroko.rs
 msgid "Loading…"
 msgstr "Cargando…"
+
+#: apps/settings/src/kuroko.rs
+msgid "Listening"
+msgstr "Escuchar"
+
+#: apps/settings/src/kuroko.rs
+msgid "For this a small model of your language is needed (Vosk, Apache-2.0)"
+msgstr "Para esto hace falta un pequeño modelo de tu idioma (Vosk, Apache-2.0)"
 
 #: apps/settings/src/kuroko.rs
 msgid "Model of"
@@ -3918,6 +3942,18 @@ msgid "You have to sign in again."
 msgstr "Tienes que iniciar sesión otra vez."
 
 #: core/components/src/kuroko.rs
+msgid "It doesn't listen. That can be switched on in Settings."
+msgstr "No escucha. Se puede activar en los ajustes."
+
+#: core/components/src/kuroko.rs
+msgid "The model for \"{}\" isn't there yet. Settings fetches it."
+msgstr "El modelo para «{}» aún no está. Los ajustes lo descargan."
+
+#: core/components/src/kuroko.rs
+msgid "What came isn't what it should be, so it was deleted."
+msgstr "Lo que llegó no es lo que debía ser, así que se ha borrado."
+
+#: core/components/src/kuroko.rs
 msgid "Nobody signed in, so it was ended."
 msgstr "Nadie inició sesión, así que se ha terminado."
 
@@ -5540,12 +5576,20 @@ msgid "What Kuroko shall do"
 msgstr "Lo que debe hacer Kuroko"
 
 #: shell/src/kuroko.rs
+msgid "Talk"
+msgstr "Hablar"
+
+#: shell/src/kuroko.rs
 msgid "Such as: open Files, move this to the left, make everything dark."
 msgstr "Por ejemplo: abre Archivos, mueve esto a la izquierda, pon todo oscuro."
 
 #: shell/src/kuroko.rs
 msgid "Thinking…"
 msgstr "Pensando…"
+
+#: shell/src/kuroko.rs
+msgid "Listening…"
+msgstr "Escuchando…"
 
 #: shell/src/kuroko.rs
 msgid "Timer"
@@ -6756,6 +6800,10 @@ msgstr "Bloquear, cerrar sesión o apagar"
 #: themes/iterum/iterum.kdl
 msgid "Kuroko, the assistant"
 msgstr "Kuroko, el asistente"
+
+#: themes/iterum/iterum.kdl
+msgid "Talk to Kuroko"
+msgstr "Hablar con Kuroko"
 
 #: themes/iterum/iterum.kdl
 msgid "Turn off your own CSS"
@@ -10770,6 +10818,10 @@ msgid "Writes or talks to Kuroko, the assistant, or stops it."
 msgstr "Escribe o habla con Kuroko, el asistente, o lo detiene."
 
 #: setting shortcuts
+msgid "Talks to Kuroko: it listens until you make a pause. Once more stops it."
+msgstr "Habla con Kuroko: escucha hasta que haces una pausa. Otra vez lo detiene."
+
+#: setting shortcuts
 msgid "Next look"
 msgstr "Siguiente aspecto"
 
@@ -11384,6 +11436,30 @@ msgstr "Lo que piensa sobre todo lo que no es una frase sencilla: el nombre de u
 #: setting kuroko
 msgid "The service that is used when the first one doesn't answer. Empty for none."
 msgstr "El servicio que se usa cuando el primero no responde. Vacío para ninguno."
+
+#: setting kuroko
+msgid "Listens"
+msgstr "Escucha"
+
+#: setting kuroko
+msgid "Listens when you press the key for talking, or the microphone in its field. What you say becomes text on this PC."
+msgstr "Escucha cuando pulsas la tecla para hablar o el micrófono de su campo. Lo que dices se convierte en texto en este PC."
+
+#: setting kuroko
+msgid "You speak"
+msgstr "Tú hablas"
+
+#: setting kuroko
+msgid "The languages you speak: `en`, `de`, `es`. None means the one of the desktop."
+msgstr "Los idiomas que hablas: `en`, `de`, `es`. Ninguno significa el del escritorio."
+
+#: setting kuroko
+msgid "Speaks"
+msgstr "Habla"
+
+#: setting kuroko
+msgid "Reads its answers out."
+msgstr "Lee sus respuestas en voz alta."
 
 #: setting kuroko
 msgid "Only here"

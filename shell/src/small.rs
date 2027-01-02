@@ -143,6 +143,7 @@ impl Small {
             Action::Customize => crate::edit::toggle(&d.to),
             Action::Shortcuts => crate::cheat::toggle(),
             Action::NextLook => next_look(),
+            Action::KurokoListen => crate::kuroko::listen(),
             Action::Kuroko => crate::kuroko::toggle(),
             Action::LookInside => crate::inside::toggle(),
             Action::PlainLook => crate::safe::css_is_off(),

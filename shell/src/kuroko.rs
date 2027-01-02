@@ -40,6 +40,9 @@ struct State {
     line: Option<Rc<Line>>,
     write: Option<Rc<Menu>>,
     question: Option<Rc<Menu>>,
+    listens: bool,
+    /// Something that was asked for by voice is answered by voice.
+    spoken: bool,
 }
 
 thread_local! {
@@ -171,6 +174,17 @@ pub fn ask(text: &str) {
     }
 }
 
+/// The key for talking. Once more ends it, and so does everything else that means "stop".
+pub fn listen() {
+    if !is_on() || !shell().live.get::<Kuroko>().listens {
+        return shell().open_settings("kuroko");
+    }
+    if let Some(m) = NOW.with_borrow(|n| n.write.clone()) {
+        m.close();
+    }
+    tell(&Request::Listen { hold: false });
+}
+
 /// The key for it: opens the field for writing, or stops what it does.
 pub fn toggle() {
     if !is_on() {
@@ -188,7 +202,14 @@ pub fn toggle() {
     let entry = gtk::Entry::builder().placeholder_text(tr("What shall I do?")).primary_icon_name("iterum-kuroko-symbolic").build();
     entry.add_css_class("large");
     entry.update_property(&[Property::Label(&tr("What Kuroko shall do"))]);
-    s.append(&entry);
+    let row = gtk::Box::builder().spacing(8).build();
+    entry.set_hexpand(true);
+    row.append(&entry);
+    let talk = gtk::Button::builder().icon_name("audio-input-microphone-symbolic").tooltip_text(tr("Talk")).build();
+    talk.update_property(&[Property::Label(&tr("Talk"))]);
+    talk.connect_clicked(|_| listen());
+    row.append(&talk);
+    s.append(&row);
     let words =
         gtk::Label::builder().label(tr("Such as: open Files, move this to the left, make everything dark.")).xalign(0.0).wrap(true).build();
     words.add_css_class("muted");
@@ -294,12 +315,28 @@ fn hear(e: Event) {
             line().show(&tr("Thinking…"), true);
             drawing::frame(shell().desk.state().focused);
         }
+        Event::Mood(Mood::Listening) => {
+            NOW.with_borrow_mut(|n| n.listens = true);
+            line().show(&tr("Listening…"), true);
+        }
+        // The words stand there while they are spoken, so that one sees at once what was heard wrong.
+        Event::Heard { text, done } => {
+            NOW.with_borrow_mut(|n| {
+                if done {
+                    n.spoken = std::mem::take(&mut n.listens);
+                }
+            });
+            if NOW.with_borrow(|n| n.listens || n.spoken) && !text.is_empty() {
+                line().show(&text, true);
+            }
+        }
         Event::Goes { window, x, y } => drawing::go(window, x, y),
         Event::Draws(d) => drawing::show(d),
         Event::Numbers { window, areas } => drawing::numbers(window, areas),
         Event::Wiped => drawing::wipe(),
         Event::Mood(Mood::Idle) => {
             drawing::rest();
+            NOW.with_borrow_mut(|n| n.listens = false);
             // What was said last stays for a moment, and a line about a step goes at once.
             if let Some(l) = NOW.with_borrow(|n| n.line.clone()).filter(|l| l.stop.is_visible()) {
                 l.leave(Duration::from_millis(350));
@@ -313,6 +350,7 @@ fn hear(e: Event) {
         }
         Event::Says(t) if !t.trim().is_empty() => {
             let (l, t) = (line(), tr_told(t.trim()));
+            tell(&Request::Speak(t.clone()));
             l.show(&t, false);
             l.leave(reading(&t));
         }
@@ -323,6 +361,7 @@ fn hear(e: Event) {
         }
         Event::Failed { why, .. } => {
             let (l, t) = (line(), tr_told(&why));
+            tell(&Request::Speak(t.clone()));
             l.show(&t, false);
             l.leave(reading(&t));
         }

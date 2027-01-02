@@ -1225,6 +1225,8 @@ Every part has the choice, and they can be mixed, such as hearing on this PC and
 - **If the cloud doesn't answer,** the part on this PC takes over, if the user allowed that. It never goes the other way by itself.
 - **"Only on this PC"** is one switch. Then the firewall lets nothing of the assistant out, and a test proves it.
 
+**Hearing is built with Vosk** (Apache-2.0): a small model for each language, 40 to 46 MB, fetched only when somebody switches listening on. Two recognizers hear the same sound. One is told all known sentences and the names of the programs before, so it is sure about those, and the other one knows all words and hears names, searches and texts. The process that hears has no network at all, and is there only while it listens and a minute longer.
+
 #### Connecting a service
 
 | Way | How it works |

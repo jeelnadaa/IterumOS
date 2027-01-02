@@ -4,10 +4,12 @@
 //! It listens on a socket that only the user can reach. One thread carries steps out, one after the other, and everybody
 //! who follows hears what happens. It stays ready, so that no step has to start anything.
 
+mod ears;
 mod eyes;
 mod hands;
 mod minds;
 mod vault;
+mod voice;
 
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
@@ -19,11 +21,14 @@ use std::time::Duration;
 
 use iterum_kuroko::engine::{self, End, Stop};
 use iterum_kuroko::guard::{From, Why};
+use iterum_kuroko::model::Message;
 use iterum_kuroko::step::Step;
 use iterum_kuroko::talk::{Event, Mood, Request, socket};
 use iterum_kuroko::words;
 use iterum_kuroko::{brain, costs, log};
 
+/// How long it knows what was talked about. Later "the other one" means something else.
+const REMEMBERS: Duration = Duration::from_secs(300);
 /// How long a question stays open. Nobody may find hours later that something still waits for a yes.
 const PATIENCE: Duration = Duration::from_secs(120);
 
@@ -102,6 +107,8 @@ impl Question {
 enum Work {
     Say(String),
     Steps(Vec<Step>),
+    /// What was heard: by the recognizer that knows our sentences, and by the one that knows all words.
+    Heard(Vec<(String, String)>),
 }
 
 /// `keep`, `sign-in` and the like: what the command and Settings use. The secret comes in over the input, never as an
@@ -159,6 +166,15 @@ fn manage(args: &[&str]) -> Result<(), String> {
             let show = |e: &iterum_kuroko::oauth::Elsewhere| println!("{}\n{}", e.page, e.code);
             keep(name, &iterum_kuroko::oauth::sign_in_elsewhere(&p, &show, &Stop::default())?)
         }
+        // What it needs to hear: the languages with their size, or fetches one.
+        ["hears"] => {
+            for l in ears::languages(&k.languages) {
+                println!("{l} {}", ears::missing(&l));
+            }
+            Ok(())
+        }
+        ["hear", language] => ears::fetch(language),
+        ["deaf", language] => ears::forget(language),
         ["models", name] => {
             let (_, m) = minds::ready(&k, name)?;
             m.models()?.iter().for_each(|m| println!("{m}"));
@@ -205,6 +221,7 @@ fn main() -> ExitCode {
     }
     let (news, question, stop) = (News::default(), Question::default(), Stop::default());
     let (give, take) = channel();
+    let talk = Talk::new(&news, &stop, &give);
     let worker = {
         let (news, question, stop) = (news.clone(), question.clone(), stop.clone());
         std::thread::spawn(move || work(&take, &news, &question, &stop))
@@ -214,15 +231,99 @@ fn main() -> ExitCode {
         if worker.is_finished() {
             break;
         }
-        let (news, question, stop, give) = (news.clone(), question.clone(), stop.clone(), give.clone());
-        std::thread::spawn(move || listen(c, &news, &question, &stop, &give));
+        let (news, question, give, talk) = (news.clone(), question.clone(), give.clone(), talk.clone());
+        std::thread::spawn(move || listen(c, &news, &question, &give, &talk));
     }
     let _ = std::fs::remove_file(&path);
     ExitCode::SUCCESS
 }
 
+/// Hearing and speaking.
+#[derive(Clone)]
+struct Talk {
+    ears: ears::Ears,
+    voice: voice::Voice,
+    stop: Stop,
+    news: News,
+    /// It listens now.
+    on: Arc<AtomicBool>,
+}
+
+impl Talk {
+    fn new(news: &News, stop: &Stop, give: &Sender<Work>) -> Self {
+        let on = Arc::new(AtomicBool::new(false));
+        let itself: Arc<OnceLock<ears::Ears>> = Arc::default();
+        let tell = {
+            let (news, on, give, itself) = (news.clone(), on.clone(), Mutex::new(give.clone()), itself.clone());
+            move |n: ears::News| {
+                let ended = !matches!(n, ears::News::Listens | ears::News::Part(_));
+                if ended {
+                    on.store(false, Ordering::Release);
+                    itself.get().into_iter().for_each(ears::Ears::rest);
+                }
+                match n {
+                    ears::News::Listens => news.tell(&Event::Mood(Mood::Listening)),
+                    ears::News::Part(text) => news.tell(&Event::Heard { text, done: false }),
+                    ears::News::Heard(h) => drop(give.lock().unwrap_or_else(std::sync::PoisonError::into_inner).send(Work::Heard(h))),
+                    ears::News::Nothing => news.tell(&Event::Mood(Mood::Idle)),
+                    ears::News::Failed(why) => {
+                        news.tell(&Event::Mood(Mood::Idle));
+                        news.tell(&Event::Failed { step: Step::Say { text: String::new() }, why });
+                    }
+                }
+            }
+        };
+        let ears = ears::Ears::new(Arc::new(tell));
+        itself.set(ears.clone()).ok();
+        Self { ears, voice: voice::Voice::default(), stop: stop.clone(), news: news.clone(), on }
+    }
+
+    fn set() -> iterum_components::Kuroko {
+        iterum_components::load().get()
+    }
+
+    fn listen(&self, hold: bool) -> Result<(), String> {
+        // Whoever talks wants to be listened to. What it does and says ends at once.
+        self.stop.stop();
+        self.voice.hush();
+        let k = Self::set();
+        if !k.listens {
+            return Err("It doesn't listen. That can be switched on in Settings.".into());
+        }
+        if self.on.swap(true, Ordering::AcqRel) {
+            // The key once more. Only here it is known whether it listens already.
+            if !hold {
+                self.stop();
+            }
+            return Ok(());
+        }
+        let begun = self.ears.listen(&ears::languages(&k.languages), hands::spoken_programs, hold);
+        if begun.is_err() {
+            self.on.store(false, Ordering::Release);
+        }
+        begun
+    }
+
+    fn speak(&self, text: &str) {
+        let k = Self::set();
+        // Not into the words of the person.
+        if k.speaks && !self.on.load(Ordering::Acquire) {
+            self.voice.say(text, &ears::languages(&k.languages)[0]);
+        }
+    }
+
+    fn stop(&self) {
+        self.stop.stop();
+        self.voice.hush();
+        if self.on.load(Ordering::Acquire) {
+            self.ears.cancel();
+            self.news.tell(&Event::Mood(Mood::Idle));
+        }
+    }
+}
+
 /// One who talks to Kuroko.
-fn listen(mut c: UnixStream, news: &News, question: &Question, stop: &Stop, give: &Sender<Work>) {
+fn listen(mut c: UnixStream, news: &News, question: &Question, give: &Sender<Work>, talk: &Talk) {
     // One who follows and doesn't read would hold up every step. It is let go instead.
     let _ = c.set_write_timeout(Some(Duration::from_millis(40)));
     let Ok(read) = c.try_clone() else { return };
@@ -231,7 +332,7 @@ fn listen(mut c: UnixStream, news: &News, question: &Question, stop: &Stop, give
         let answer = match serde_json::from_str::<Request>(&line) {
             Err(e) => Event::Error(format!("That isn't understood: {e}")),
             Ok(Request::Stop) => {
-                stop.stop();
+                talk.stop();
                 Event::Ok
             }
             Ok(Request::Say(t)) => {
@@ -260,7 +361,22 @@ fn listen(mut c: UnixStream, news: &News, question: &Question, stop: &Stop, give
                 }
                 continue;
             }
-            Ok(Request::Listen | Request::Hush) => Event::Error("There is nothing to hear with yet.".into()),
+            Ok(Request::Listen { hold }) => match talk.listen(hold) {
+                Ok(()) => Event::Ok,
+                // Everybody has to see it, and not only who pressed the key.
+                Err(why) => {
+                    news.tell(&Event::Failed { step: Step::Say { text: String::new() }, why: why.clone() });
+                    Event::Error(why)
+                }
+            },
+            Ok(Request::Hush) => {
+                talk.ears.hush();
+                Event::Ok
+            }
+            Ok(Request::Speak(t)) => {
+                talk.speak(&t);
+                Event::Ok
+            }
         };
         if !send(&mut c, &answer) {
             return;
@@ -284,6 +400,7 @@ fn work(take: &Receiver<Work>, news: &News, question: &Question, stop: &Stop) {
         };
         let hand = Hand::new(stop);
         question.1.set(hand.clone()).ok();
+        let (mut before, mut spoken) = (vec![], std::time::Instant::now());
         // Waits without waking up once. An assistant that nobody needs now costs nothing.
         loop {
             let w = if hands.has_drawn() {
@@ -309,10 +426,36 @@ fn work(take: &Receiver<Work>, news: &News, question: &Question, stop: &Stop) {
                 w
             };
             let mine = stop.begin();
+            if spoken.elapsed() > REMEMBERS {
+                before.clear();
+            }
             let set = hands.begin();
             hands.watch(true);
             let (steps, from) = match w {
                 Work::Steps(s) => (s, From::Person),
+                Work::Heard(all) => {
+                    let steps = all.iter().find_map(|(told, open)| iterum_kuroko::heard::meaning(told, open));
+                    let text = all.iter().flat_map(|(told, open)| [open, told]).max_by_key(|t| t.len()).cloned().unwrap_or_default();
+                    news.tell(&Event::Heard { text: text.clone(), done: true });
+                    let Some(s) = steps else {
+                        hand.watch(true);
+                        let said = think(
+                            &brain::Job { sentence: text, before: before.clone(), ..brain::Job::default() },
+                            &set,
+                            &mut hands,
+                            &mine,
+                            news,
+                            question,
+                        );
+                        before = said.unwrap_or(before);
+                        spoken = std::time::Instant::now();
+                        rest(&hand, &hands);
+                        news.tell(&Event::Mood(Mood::Idle));
+                        continue;
+                    };
+                    before = did(&text, &before, &s);
+                    (s, From::Person)
+                }
                 Work::Say(t) => {
                     news.tell(&Event::Heard { text: t.clone(), done: true });
                     let known = words::understand(&t).filter(|s| match &s[..] {
@@ -321,14 +464,25 @@ fn work(take: &Receiver<Work>, news: &News, question: &Question, stop: &Stop) {
                     });
                     let Some(s) = known else {
                         hand.watch(true);
-                        think(&t, &set, &mut hands, &mine, news, question);
+                        let said = think(
+                            &brain::Job { sentence: t, before: before.clone(), ..brain::Job::default() },
+                            &set,
+                            &mut hands,
+                            &mine,
+                            news,
+                            question,
+                        );
+                        before = said.unwrap_or(before);
+                        spoken = std::time::Instant::now();
                         rest(&hand, &hands);
                         news.tell(&Event::Mood(Mood::Idle));
                         continue;
                     };
+                    before = did(&t, &before, &s);
                     (s, From::Person)
                 }
             };
+            spoken = std::time::Instant::now();
             news.tell(&Event::Mood(Mood::Working));
             let (timers, steps): (Vec<Step>, Vec<Step>) = steps.into_iter().partition(|s| matches!(s, Step::Timer { .. }));
             for t in timers {
@@ -348,6 +502,12 @@ fn work(take: &Receiver<Work>, news: &News, question: &Question, stop: &Stop) {
             news.tell(&Event::Mood(Mood::Idle));
         }
     });
+}
+
+/// What a model is told of something that was done without one. "No, the other one" can follow on that, too.
+fn did(sentence: &str, before: &[Message], steps: &[Step]) -> Vec<Message> {
+    let job = brain::Job { sentence: sentence.into(), before: before.to_vec(), ..brain::Job::default() };
+    job.remember(&format!("(done: {})", steps.iter().map(Step::in_short).collect::<Vec<_>>().join("; ")))
 }
 
 fn today() -> String {
@@ -373,7 +533,14 @@ fn rest(hand: &Hand, hands: &hands::Desktop) {
 }
 
 /// Gives a sentence to the chosen model, and to the second one if the first doesn't answer.
-fn think(sentence: &str, k: &iterum_components::Kuroko, hands: &mut hands::Desktop, stop: &Stop, news: &News, question: &Question) {
+fn think(
+    job: &brain::Job,
+    k: &iterum_components::Kuroko,
+    hands: &mut hands::Desktop,
+    stop: &Stop,
+    news: &News,
+    question: &Question,
+) -> Option<Vec<Message>> {
     let trusted = hands.trusted.clone();
     let mut ask = |s: &Step, why: Why, stop: &Stop| question.ask(s, why, stop, news) && trust(&trusted, s, why);
     let finish = |stopped: bool| news.tell(&Event::Finished { stopped });
@@ -381,7 +548,7 @@ fn think(sentence: &str, k: &iterum_components::Kuroko, hands: &mut hands::Deskt
     if names.is_empty() {
         news.tell(&Event::Says("I don't know these words, and no model is connected.".into()));
         finish(false);
-        return;
+        return None;
     }
     let mut why = String::new();
     for name in names {
@@ -395,16 +562,17 @@ fn think(sentence: &str, k: &iterum_components::Kuroko, hands: &mut hands::Deskt
                 }
                 news.tell(&e);
             };
-            let mut budget = brain::Budget { most, sees: s.sees, ..brain::Budget::default() };
-            let out = brain::task(sentence, &brain::Patient(&m, stop), hands, stop, &mut budget, &mut ask, &mut tell);
+            let mut job = brain::Job { most, sees: s.sees, ..job.clone() };
+            let out = brain::task(&mut job, &brain::Patient(&m, stop), hands, stop, &mut ask, &mut tell);
             // Also a task that failed has cost something.
-            costs::Costs::note(&today(), &s, budget.used)?;
+            costs::Costs::note(&today(), &s, job.used)?;
             out
         });
         match result {
             Ok(o) => {
                 finish(o.end == End::Stopped);
-                return;
+                let said = if o.end == End::Stopped { "(the person stopped me)" } else { &o.said };
+                return Some(job.remember(said));
             }
             Err(e) => why = e,
         }
@@ -414,10 +582,11 @@ fn think(sentence: &str, k: &iterum_components::Kuroko, hands: &mut hands::Deskt
     }
     if stop.is_stopped() {
         finish(true);
-        return;
+        return Some(job.remember("(the person stopped me)"));
     }
     news.tell(&Event::Failed { step: Step::Say { text: String::new() }, why });
     finish(false);
+    None
 }
 
 /// Stops everything as soon as the person takes the mouse or presses `Esc`, while something is done.

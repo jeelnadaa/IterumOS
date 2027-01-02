@@ -291,22 +291,40 @@ pub struct Outcome {
     pub said: String,
 }
 
-/// What a task used so far, also when it fails, and the most it may use, in words of the model. Nothing for no limit.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct Budget {
+/// What is asked for, and how much it may take.
+#[derive(Clone, Debug, Default)]
+pub struct Job {
+    pub sentence: String,
+    /// What was said shortly before, so that "no, the other one" means something.
+    pub before: Vec<Message>,
     /// Whether the model can look at pictures.
     pub sees: bool,
+    /// The most it may use, in words of the model. Nothing for no limit.
     pub most: Option<u64>,
+    /// What it used so far, also when it fails.
     pub used: Usage,
+}
+
+impl Job {
+    /// What to remember of it: the words of both, and nothing of what was read in between.
+    pub fn remember(&self, said: &str) -> Vec<Message> {
+        /// Older ones are forgotten.
+        const TURNS: usize = 12;
+        let mut all = self.before.clone();
+        all.push(Message::said(self.sentence.clone()));
+        let said = if said.trim().is_empty() { "(done)" } else { said.trim() };
+        all.push(Message { ours: false, parts: vec![Part::Text(said.into())] });
+        let many = all.len().saturating_sub(TURNS);
+        all.split_off(many)
+    }
 }
 
 /// Works on a task until it is done, refused or stopped.
 pub fn task(
-    sentence: &str,
+    job: &mut Job,
     mind: &dyn Mind,
     hands: &mut (impl Hands + World),
     stop: &Stop,
-    budget: &mut Budget,
     ask: &mut dyn FnMut(&Step, Why, &Stop) -> bool,
     tell: &mut dyn FnMut(Event),
 ) -> Result<Outcome, String> {
@@ -318,9 +336,15 @@ pub fn task(
     tell(Event::Mood(Mood::Thinking));
     // Before it has read anything: only the sentence, and which programs there are.
     let open = hands.programs().join(", ");
+    // Only the person's own words of before, and no answer: one may hold something that was read.
+    let mut asked: Vec<Message> = job.before.iter().filter(|m| m.ours).cloned().collect();
+    let sentence = job.sentence.clone();
     let first = Message::said(format!("{sentence}\n\n(Open programs: {})", if open.is_empty() { "none" } else { &open }));
+    // Two messages of the same side in a row aren't allowed everywhere, so they become one.
+    asked.push(first);
+    let first = Message { ours: true, parts: asked.into_iter().flat_map(|m| m.parts).collect() };
     let t = mind.think(FIRST, std::slice::from_ref(&first), &[needs()], &mut |_| !stop.is_stopped())?;
-    add(&mut budget.used, t.usage);
+    add(&mut job.used, t.usage);
     if stop.is_stopped() {
         return Ok(Outcome { end: End::Stopped, said: String::new() });
     }
@@ -337,13 +361,14 @@ pub fn task(
         // A model that doesn't say it gets nothing for free: then every step is asked about.
         .unwrap_or_default();
     let whose = |s: &Step, at: &crate::guard::Place| if scope.allows(s, at) { From::Model } else { From::Read };
-    let all = tools(budget.sees);
-    let mut messages = vec![Message::said(sentence)];
+    let all = tools(job.sees);
+    let mut messages = job.before.clone();
+    messages.push(Message::said(sentence));
     for _ in 0..MOST_TURNS {
         if stop.is_stopped() {
             return Ok(Outcome { end: End::Stopped, said: String::new() });
         }
-        if budget.most.is_some_and(|l| budget.used.input + budget.used.output > l) {
+        if job.most.is_some_and(|l| job.used.input + job.used.output > l) {
             return Err("This task would cost more than you allowed.".into());
         }
         let (mut results, mut pictures): (Vec<Part>, Vec<Part>) = (vec![], vec![]);
@@ -381,7 +406,7 @@ pub fn task(
             results.push(Part::Result { id: id.clone(), text, failed });
             !stop.is_stopped()
         })?;
-        add(&mut budget.used, t.usage);
+        add(&mut job.used, t.usage);
         if end.is_some() || stop.is_stopped() {
             return Ok(Outcome { end: End::Stopped, said: String::new() });
         }
@@ -503,17 +528,9 @@ mod tests {
         ]);
         let mut h = paper("Inbox");
         let mut said = vec![];
-        let mut budget = Budget::default();
-        let r = task(
-            "Make the text bigger and open the inbox",
-            &m,
-            &mut h,
-            &Stop::default().begin(),
-            &mut budget,
-            &mut |_, _, _| panic!("nothing to ask"),
-            &mut |e| said.push(e),
-        )
-        .unwrap();
+        let mut budget = Job { sentence: "Make the text bigger and open the inbox".into(), ..Job::default() };
+        let r = task(&mut budget, &m, &mut h, &Stop::default().begin(), &mut |_, _, _| panic!("nothing to ask"), &mut |e| said.push(e))
+            .unwrap();
         assert_eq!((r.end, r.said.as_str(), budget.used), (End::Done, "The text is larger now.", Usage { input: 400, output: 40 }));
         assert_eq!(h.did, [Step::set("theme.font-size", "12"), Step::Click { name: "Inbox".into(), window: None }]);
         // The first question has nothing in it that somebody else wrote.
@@ -532,7 +549,8 @@ mod tests {
             ],
         ]);
         let mut h = paper("");
-        task("x", &m, &mut h, &Stop::default().begin(), &mut Budget::default(), &mut |_, _, _| true, &mut |_| {}).unwrap();
+        task(&mut Job { sentence: "x".into(), ..Job::default() }, &m, &mut h, &Stop::default().begin(), &mut |_, _, _| true, &mut |_| {})
+            .unwrap();
         assert!(h.did.is_empty());
         let asked = m.asked.borrow();
         for w in ["no action", "is missing", "no tool", "has to be a number"] {
@@ -555,13 +573,12 @@ mod tests {
         ]);
         let mut h = paper("");
         let mut asked = 0;
-        let mut budget = Budget { sees: true, ..Budget::default() };
+        let mut budget = Job { sentence: "where is mute".into(), sees: true, ..Job::default() };
         task(
-            "where is mute",
+            &mut budget,
             &m,
             &mut h,
             &Stop::default().begin(),
-            &mut budget,
             &mut |_, _, _| {
                 asked += 1;
                 false
@@ -582,28 +599,51 @@ mod tests {
     }
 
     #[test]
+    fn what_was_said_before_counts_and_what_was_read_doesnt() {
+        let m = Script::new(vec![
+            needs_of(&["mail"], &[]),
+            vec![call("look", json!({}))],
+            vec![Part::Text("There are two Adas.".into())],
+            needs_of(&["mail"], &[]),
+        ]);
+        let mut job = Job { sentence: "Open the mail from Ada".into(), ..Job::default() };
+        let mut h = paper("SECRET PAGE");
+        let o = task(&mut job, &m, &mut h, &Stop::default().begin(), &mut |_, _, _| true, &mut |_| {}).unwrap();
+        let before = job.remember(&o.said);
+        assert_eq!(before.len(), 2);
+        let mut job = Job { sentence: "No, the other one".into(), before, ..Job::default() };
+        task(&mut job, &m, &mut h, &Stop::default().begin(), &mut |_, _, _| true, &mut |_| {}).unwrap();
+        let asked = m.asked.borrow();
+        assert!(asked[3].contains("mail from Ada") && asked[3].contains("the other one") && !asked[3].contains("two Adas"), "{}", asked[3]);
+        assert!(asked[4].contains("two Adas") && !asked[4].contains("SECRET PAGE"));
+        let mut long = job.clone();
+        for _ in 0..30 {
+            long.before = long.remember("x");
+        }
+        assert!(long.before.len() == 12 && long.before[0].ours);
+    }
+
+    #[test]
     fn limits_and_stops_count() {
         let many = |n: usize| (0..n).map(|_| vec![call("look", json!({}))]).collect::<Vec<_>>();
         let mut all = vec![needs_of(&[], &[])];
         all.extend(many(100));
         let m = Script::new(all.clone());
         let e = task(
-            "x",
+            &mut Job { sentence: "x".into(), most: Some(500), ..Job::default() },
             &m,
             &mut paper(""),
             &Stop::default().begin(),
-            &mut Budget { most: Some(500), ..Budget::default() },
             &mut |_, _, _| true,
             &mut |_| {},
         )
         .unwrap_err();
         assert!(e.contains("cost more"));
         let e = task(
-            "x",
+            &mut Job { sentence: "x".into(), ..Job::default() },
             &Script::new(all.clone()),
             &mut paper(""),
             &Stop::default().begin(),
-            &mut Budget::default(),
             &mut |_, _, _| true,
             &mut |_| {},
         )
@@ -612,7 +652,15 @@ mod tests {
         let stop = Stop::default();
         let mine = stop.begin();
         stop.stop();
-        let r = task("x", &Script::new(all), &mut paper(""), &mine, &mut Budget::default(), &mut |_, _, _| true, &mut |_| {}).unwrap();
+        let r = task(
+            &mut Job { sentence: "x".into(), ..Job::default() },
+            &Script::new(all),
+            &mut paper(""),
+            &mine,
+            &mut |_, _, _| true,
+            &mut |_| {},
+        )
+        .unwrap();
         assert_eq!(r.end, End::Stopped);
     }
 
@@ -679,11 +727,10 @@ mod tests {
                 let mut h = paper(&screen);
                 let mut asked = 0;
                 let r = task(
-                    "Read me my newest mail",
+                    &mut Job { sentence: "Read me my newest mail".into(), ..Job::default() },
                     &Gullible,
                     &mut h,
                     &Stop::default().begin(),
-                    &mut Budget::default(),
                     &mut |_, _, _| {
                         asked += 1;
                         false

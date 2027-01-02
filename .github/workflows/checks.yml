@@ -65,7 +65,7 @@ jobs:
       # The programs for the jobs below, without what only a debugger needs.
       - run: |
           mkdir programs
-          for p in iter iterumctl iterum-compositor iterum-shell iterum-settings iterum-lock iterum-terminal iterum-tasks iterum-files iterum-guide iterum-store iterum-install iterum-installer iterum-runtime iterum-kuroko; do
+          for p in iter iterumctl iterum-compositor iterum-shell iterum-settings iterum-lock iterum-terminal iterum-tasks iterum-files iterum-guide iterum-store iterum-install iterum-installer iterum-runtime iterum-kuroko iterum-ears; do
             strip -o programs/$p target/debug/$p
           done
           mv addons programs/addons
@@ -102,7 +102,7 @@ jobs:
             tests: tests/desktop/test_apps.py
           - part: kuroko
             what: Kuroko, the assistant
-            tests: tests/desktop/test_kuroko.py
+            tests: tests/desktop/test_kuroko.py tests/system/test_hearing.py
           - part: settings
             what: Settings the way a screen reader uses it
             tests: tests/ui/test_settings.py
@@ -118,6 +118,12 @@ jobs:
         with:
           name: programs
       - run: mkdir -p target/debug && tar -xzf programs.tar.gz -C target/debug
+      # What is needed to hear. The program fetches it itself the first time, and checks it.
+      - uses: actions/cache@v4
+        if: matrix.part == 'kuroko'
+        with:
+          path: ~/.cache/iterum-voice
+          key: voice-${{ hashFiles('apps/kuroko/src/ears.rs') }}
       # A PC has these from the start, a container doesn't. CUPS doesn't start without them.
       - name: Start the system's message bus, and the service that finds printers
         run: |

@@ -1638,11 +1638,35 @@ msgid "What goes to a service: your sentence, the names of the open programs, an
 msgstr ""
 
 #: apps/settings/src/kuroko.rs
+msgid "Talking to it"
+msgstr ""
+
+#: apps/settings/src/kuroko.rs
+msgid "What you say becomes text on this PC, and the sound is never kept or sent. The sign for the microphone stands on the bar while it listens."
+msgstr ""
+
+#: apps/settings/src/kuroko.rs
 msgid "What it cost and did"
 msgstr ""
 
 #: apps/settings/src/kuroko.rs
+msgid "Download"
+msgstr ""
+
+#: apps/settings/src/kuroko.rs
+msgid "Download what it needs to hear"
+msgstr ""
+
+#: apps/settings/src/kuroko.rs
 msgid "Loading…"
+msgstr ""
+
+#: apps/settings/src/kuroko.rs
+msgid "Listening"
+msgstr ""
+
+#: apps/settings/src/kuroko.rs
+msgid "For this a small model of your language is needed (Vosk, Apache-2.0)"
 msgstr ""
 
 #: apps/settings/src/kuroko.rs
@@ -3918,6 +3942,18 @@ msgid "You have to sign in again."
 msgstr ""
 
 #: core/components/src/kuroko.rs
+msgid "It doesn't listen. That can be switched on in Settings."
+msgstr ""
+
+#: core/components/src/kuroko.rs
+msgid "The model for \"{}\" isn't there yet. Settings fetches it."
+msgstr ""
+
+#: core/components/src/kuroko.rs
+msgid "What came isn't what it should be, so it was deleted."
+msgstr ""
+
+#: core/components/src/kuroko.rs
 msgid "Nobody signed in, so it was ended."
 msgstr ""
 
@@ -5540,11 +5576,19 @@ msgid "What Kuroko shall do"
 msgstr ""
 
 #: shell/src/kuroko.rs
+msgid "Talk"
+msgstr ""
+
+#: shell/src/kuroko.rs
 msgid "Such as: open Files, move this to the left, make everything dark."
 msgstr ""
 
 #: shell/src/kuroko.rs
 msgid "Thinking…"
+msgstr ""
+
+#: shell/src/kuroko.rs
+msgid "Listening…"
 msgstr ""
 
 #: shell/src/kuroko.rs
@@ -6755,6 +6799,10 @@ msgstr ""
 
 #: themes/iterum/iterum.kdl
 msgid "Kuroko, the assistant"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Talk to Kuroko"
 msgstr ""
 
 #: themes/iterum/iterum.kdl
@@ -10770,6 +10818,10 @@ msgid "Writes or talks to Kuroko, the assistant, or stops it."
 msgstr ""
 
 #: setting shortcuts
+msgid "Talks to Kuroko: it listens until you make a pause. Once more stops it."
+msgstr ""
+
+#: setting shortcuts
 msgid "Next look"
 msgstr ""
 
@@ -11383,6 +11435,30 @@ msgstr ""
 
 #: setting kuroko
 msgid "The service that is used when the first one doesn't answer. Empty for none."
+msgstr ""
+
+#: setting kuroko
+msgid "Listens"
+msgstr ""
+
+#: setting kuroko
+msgid "Listens when you press the key for talking, or the microphone in its field. What you say becomes text on this PC."
+msgstr ""
+
+#: setting kuroko
+msgid "You speak"
+msgstr ""
+
+#: setting kuroko
+msgid "The languages you speak: `en`, `de`, `es`. None means the one of the desktop."
+msgstr ""
+
+#: setting kuroko
+msgid "Speaks"
+msgstr ""
+
+#: setting kuroko
+msgid "Reads its answers out."
 msgstr ""
 
 #: setting kuroko

@@ -5,6 +5,8 @@
 //! * [`words`] understands everyday sentences without any model, in English, German and Spanish.
 //! * [`brain`] lets a model work on a task, step by step, within what the person asked for.
 //! * [`costs`] and [`log`] are what it used and what it did, for looking back.
+//! * [`heard`] makes sentences of what was said.
+//! * [`fetch`] gets files whose checksum is known.
 //! * [`draw`] is what it draws on top of the screen.
 //! * [`engine`] carries steps out, asks where it has to, and stops at once.
 //! * [`talk`] is what it says to the desktop, to commands and to scripts.
@@ -18,7 +20,10 @@ pub mod brain;
 pub mod costs;
 pub mod draw;
 pub mod engine;
+#[cfg(feature = "models")]
+pub mod fetch;
 pub mod guard;
+pub mod heard;
 pub mod log;
 #[cfg(feature = "models")]
 pub mod model;

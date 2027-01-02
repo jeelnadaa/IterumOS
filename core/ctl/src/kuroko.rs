@@ -4,9 +4,9 @@
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 
-use iterum_kuroko::log;
 use iterum_kuroko::step::Step;
 use iterum_kuroko::talk::{Event, Request, socket};
+use iterum_kuroko::{heard, log};
 
 type Result = std::result::Result<(), String>;
 
@@ -21,6 +21,19 @@ pub fn run(args: &[&str], as_json: bool) -> Option<Result> {
                 t.lines().enumerate().filter(|(_, l)| !l.trim().is_empty()).map(step).collect::<std::result::Result<Vec<_>, _>>()
             })
             .and_then(|s| ask(&Request::Steps(s), as_json)),
+        // All sentences that are told to a recognizer, and what comes out of two that heard something. For tests.
+        ["sentences", language, programs @ ..] => {
+            heard::sentences(language, &programs.iter().map(ToString::to_string).collect::<Vec<_>>()).iter().for_each(|s| println!("{s}"));
+            Ok(())
+        }
+        ["heard"] => {
+            for l in std::io::stdin().lines().map_while(std::result::Result::ok) {
+                let (told, open) = l.split_once('|').unwrap_or((&l, ""));
+                let steps = heard::meaning(told, open).unwrap_or_default();
+                println!("{}", steps.iter().map(Step::in_short).collect::<Vec<_>>().join("; "));
+            }
+            Ok(())
+        }
         ["log"] => {
             for e in log::read(&log::file()).iter().take(200) {
                 let step = serde_json::to_string(&e.step).unwrap_or_default();
@@ -31,6 +44,10 @@ pub fn run(args: &[&str], as_json: bool) -> Option<Result> {
         }
         ["log", "forget"] => log::forget(&log::file()).map_err(|e| e.to_string()),
         ["stop"] => one(&Request::Stop),
+        ["listen"] => ask(&Request::Listen { hold: false }, as_json),
+        ["hears"] => service_with(&["hears"]),
+        ["hears", language] => service_with(&["hear", language]),
+        ["hears", language, "off"] => service_with(&["deaf", language]),
         // Secrets are read from the input, so that no other program sees them in the list of what runs.
         ["connect", name] => manage("keep", name, "The key, which isn't shown anywhere else: "),
         ["client", name] => manage("keep-client", name, "The client secret: "),
@@ -64,16 +81,18 @@ fn manage(what: &str, name: &str, question: &str) -> Result {
     service(what, name)
 }
 
-/// The service looks after the password store, and is also there when the assistant is off.
-fn service(what: &str, name: &str) -> Result {
+fn service_with(args: &[&str]) -> Result {
     let beside = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join("iterum-kuroko"))).filter(|p| p.exists());
-    let status = std::process::Command::new(beside.unwrap_or_else(|| "iterum-kuroko".into())).args([what, name]).status();
-    match status {
+    match std::process::Command::new(beside.unwrap_or_else(|| "iterum-kuroko".into())).args(args).status() {
         Ok(s) if s.success() => Ok(()),
-        // It has said why.
         Ok(_) => Err(String::new()),
         Err(e) => Err(format!("iterum-kuroko: {e}")),
     }
+}
+
+/// The service looks after the password store, and is also there when the assistant is off.
+fn service(what: &str, name: &str) -> Result {
+    service_with(&[what, name])
 }
 
 fn connect() -> std::result::Result<UnixStream, String> {
@@ -110,6 +129,7 @@ fn ask(r: &Request, as_json: bool) -> Result {
         }
         match e {
             Event::Done { answer, .. } if !answer.is_empty() && !as_json => println!("{answer}"),
+            Event::Heard { text, done: true } if !as_json && matches!(r, Request::Listen { .. }) => eprintln!("\u{201c}{text}\u{201d}"),
             Event::Says(t) if !as_json => println!("{t}"),
             Event::Failed { why, .. } => wrong = Some(why),
             Event::Error(e) => return Err(e),

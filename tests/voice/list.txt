@@ -1,0 +1,291 @@
+# What is said in each recording, and what has to come out of it. Spoken by public-domain voices: see README.md.
+en/001.opus|Open Firefox.|open firefox
+en/002.opus|Please open the text editor|open text editor
+en/003.opus|Kuroko, can you open my files?|open files
+en/004.opus|start the terminal|open terminal
+en/005.opus|Launch Spotify please|open spotify
+en/006.opus|Close this window|close
+en/007.opus|Close it please|close
+en/008.opus|Could you close this?|close
+en/009.opus|shut the window|close
+en/010.opus|Minimize this|minimize
+en/011.opus|Hide the window|minimize
+en/012.opus|Maximize the window|maximize
+en/013.opus|Make this window bigger|maximize
+en/014.opus|Full screen|fullscreen
+en/015.opus|Leave full screen|fullscreen
+en/016.opus|Move this window to the left|snap left
+en/017.opus|Put it on the right side|snap right
+en/018.opus|Snap it to the right|snap right
+en/019.opus|Put the window in the middle|center
+en/020.opus|Keep this window on top|always-on-top
+en/021.opus|Next window|focus next
+en/022.opus|Switch to the other window|focus next
+en/023.opus|Go back to the last window|focus last
+en/024.opus|Show me the desktop|show-desktop
+en/025.opus|Hide everything|show-desktop
+en/026.opus|Show all windows|overview
+en/027.opus|Show me everything that is open|overview
+en/028.opus|Go to the next desktop|desktop next
+en/029.opus|Previous desktop|desktop previous
+en/030.opus|Go to desktop three|desktop 3
+en/031.opus|Desktop 2|desktop 2
+en/032.opus|Make a new desktop|new-desktop
+en/033.opus|Send this window to desktop two|move-to-desktop 2
+en/034.opus|Open the start menu|start-menu
+en/035.opus|Open quick settings|quick-settings
+en/036.opus|Show me my notifications|notification-center
+en/037.opus|What did I miss?|notification-center
+en/038.opus|What did I copy?|clipboard-history
+en/039.opus|Open the emojis|emoji-picker
+en/040.opus|Take a screenshot|screenshot screen
+en/041.opus|Take a screenshot of this window|screenshot window
+en/042.opus|Take a picture of an area|screenshot area
+en/043.opus|Lock the screen|lock
+en/044.opus|I'm leaving|lock
+en/045.opus|Good night|sleep
+en/046.opus|Go to sleep|sleep
+en/047.opus|Shut down the computer|power-menu
+en/048.opus|Restart|power-menu
+en/049.opus|Volume 30 percent|volume 30
+en/050.opus|Set the volume to fifty|volume 50
+en/051.opus|Louder|volume-up
+en/052.opus|Turn the music up|volume-up
+en/053.opus|I can't hear anything|volume-up
+en/054.opus|Make it quieter|volume-down
+en/055.opus|That's too loud|volume-down
+en/056.opus|Mute|volume-mute
+en/057.opus|Be quiet|volume-mute
+en/058.opus|Mute my microphone|microphone-mute
+en/059.opus|Turn off the microphone|microphone-mute
+en/060.opus|Brightness to 70 percent|brightness 70
+en/061.opus|Make the screen brighter|brightness-up
+en/062.opus|It's too dark|brightness-up
+en/063.opus|The screen is too bright|brightness-down
+en/064.opus|Next song|media-next
+en/065.opus|Skip this song|media-next
+en/066.opus|Play the next track|media-next
+en/067.opus|Previous song|media-previous
+en/068.opus|Play that again|media-previous
+en/069.opus|Pause the music|media-play
+en/070.opus|Play|media-play
+en/071.opus|Dark mode please|set theme.scheme dark
+en/072.opus|Make everything dark|set theme.scheme dark
+en/073.opus|Switch to the light theme|set theme.scheme light
+en/074.opus|Make the text bigger|change theme.font-size 1
+en/075.opus|I can't read this|change theme.font-size 1
+en/076.opus|Smaller text|change theme.font-size -1
+en/077.opus|Make the taskbar thicker|change taskbar.height 8
+en/078.opus|Move the taskbar to the left|set taskbar.position left
+en/079.opus|Put the bar at the top|set taskbar.position top
+en/080.opus|Put the bar back to the bottom|set taskbar.position bottom
+en/081.opus|Do not disturb|set notifications.do-not-disturb on
+en/082.opus|Turn off do not disturb|set notifications.do-not-disturb off
+en/083.opus|Zoom in|zoom in
+en/084.opus|Normal size|zoom reset
+en/085.opus|Show me all shortcuts|shortcuts
+en/086.opus|Copy that|send-keys Ctrl+C
+en/087.opus|Paste it here|send-keys Ctrl+V
+en/088.opus|Undo that|send-keys Ctrl+Z
+en/089.opus|Save the file|send-keys Ctrl+S
+en/090.opus|Select everything|send-keys Ctrl+A
+en/091.opus|Open a new tab|send-keys Ctrl+T
+en/092.opus|Print this|send-keys Ctrl+P
+en/093.opus|That was wrong|undo
+en/094.opus|Press enter|press Enter
+en/095.opus|Open the settings|settings
+en/096.opus|Open the settings for sound|settings sound
+en/097.opus|Search the web for apple pie recipes|web https://duckduckgo.com/?q=apple pie recipes
+en/098.opus|Write see you tomorrow|type-text see you tomorrow
+en/099.opus|Click on save|click save
+en/100.opus|Set a timer for ten minutes|timer 600
+en/101.opus|Remind me in half an hour|timer 1800
+en/102.opus|In ten minutes remind me of the tea|timer 600 the tea
+en/103.opus|Remind me in two hours to call Ada|timer 7200 call ada
+en/104.opus|Open Files and go to desktop two|open files; desktop 2
+en/105.opus|Mute the microphone and lock the screen|microphone-mute; lock
+de/001.opus|Öffne Firefox|open firefox
+de/002.opus|Bitte öffne die Einstellungen|settings
+de/003.opus|Kannst du bitte die Dateien öffnen|open dateien
+de/004.opus|Starte das Terminal|open terminal
+de/005.opus|Zeig mir meine Dateien|open dateien
+de/006.opus|Mach Spotify auf|open spotify
+de/007.opus|Schließe das Fenster|close
+de/008.opus|Mach das Fenster zu|close
+de/009.opus|Fenster schließen|close
+de/010.opus|Minimiere das Fenster|minimize
+de/011.opus|Maximiere das|maximize
+de/012.opus|Mach das Fenster größer|maximize
+de/013.opus|Vollbild|fullscreen
+de/014.opus|Vollbild aus|fullscreen
+de/015.opus|Schieb das Fenster nach links|snap left
+de/016.opus|Fenster nach rechts|snap right
+de/017.opus|Schieb es in die Mitte|center
+de/018.opus|Lass das Fenster im Vordergrund|always-on-top
+de/019.opus|Nächstes Fenster|focus next
+de/020.opus|Wechsle zum anderen Fenster|focus next
+de/021.opus|Zeig mir den Desktop|show-desktop
+de/022.opus|Alles minimieren|show-desktop
+de/023.opus|Zeig alle Fenster|overview
+de/024.opus|Nächster Desktop|desktop next
+de/025.opus|Geh auf den vorherigen Desktop|desktop previous
+de/026.opus|Geh zu Desktop drei|desktop 3
+de/027.opus|Neuer Desktop|new-desktop
+de/028.opus|Schick das Fenster auf Desktop zwei|move-to-desktop 2
+de/029.opus|Öffne das Startmenü|start-menu
+de/030.opus|Zeig die Schnelleinstellungen|quick-settings
+de/031.opus|Zeig mir meine Benachrichtigungen|notification-center
+de/032.opus|Was habe ich verpasst?|notification-center
+de/033.opus|Was habe ich kopiert?|clipboard-history
+de/034.opus|Mach ein Bildschirmfoto|screenshot screen
+de/035.opus|Mach ein Foto von diesem Fenster|screenshot window
+de/036.opus|Sperre den Computer|lock
+de/037.opus|Bildschirm sperren|lock
+de/038.opus|Gute Nacht|sleep
+de/039.opus|Fahr den PC herunter|power-menu
+de/040.opus|Neu starten|power-menu
+de/041.opus|Lautstärke auf dreißig Prozent|volume 30
+de/042.opus|Stell die Lautstärke auf 50|volume 50
+de/043.opus|Lauter|volume-up
+de/044.opus|Mach die Musik lauter|volume-up
+de/045.opus|Ich höre nichts|volume-up
+de/046.opus|Leiser bitte|volume-down
+de/047.opus|Das ist zu laut|volume-down
+de/048.opus|Ton aus|volume-mute
+de/049.opus|Stumm|volume-mute
+de/050.opus|Mein Mikrofon stumm|microphone-mute
+de/051.opus|Mach das Mikrofon aus|microphone-mute
+de/052.opus|Helligkeit auf achtzig Prozent|brightness 80
+de/053.opus|Mach den Bildschirm heller|brightness-up
+de/054.opus|Es ist zu dunkel|brightness-up
+de/055.opus|Der Bildschirm ist zu hell|brightness-down
+de/056.opus|Nächstes Lied|media-next
+de/057.opus|Überspringe das Lied|media-next
+de/058.opus|Spiel das nochmal|media-previous
+de/059.opus|Pause|media-play
+de/060.opus|Spiele die Musik|media-play
+de/061.opus|Mach alles dunkel|set theme.scheme dark
+de/062.opus|Schalte das dunkle Design ein|set theme.scheme dark
+de/063.opus|Helles Design|set theme.scheme light
+de/064.opus|Mach die Schrift größer|change theme.font-size 1
+de/065.opus|Ich kann das nicht lesen|change theme.font-size 1
+de/066.opus|Kleinere Schrift|change theme.font-size -1
+de/067.opus|Setz die Leiste nach links|set taskbar.position left
+de/068.opus|Schieb die Taskleiste nach oben|set taskbar.position top
+de/069.opus|Bitte nicht stören|set notifications.do-not-disturb on
+de/070.opus|Zoome rein|zoom in
+de/071.opus|Zeig mir alle Tastenkürzel|shortcuts
+de/072.opus|Kopiere das|send-keys Ctrl+C
+de/073.opus|Einfügen|send-keys Ctrl+V
+de/074.opus|Mach das rückgängig|send-keys Ctrl+Z
+de/075.opus|Speichern|send-keys Ctrl+S
+de/076.opus|Füge das ein|send-keys Ctrl+V
+de/077.opus|Alles markieren|send-keys Ctrl+A
+de/078.opus|Öffne einen neuen Tab|send-keys Ctrl+T
+de/079.opus|Das war falsch|undo
+de/080.opus|Drück Enter|press Enter
+de/081.opus|Öffne die Einstellungen für Bluetooth|settings bluetooth
+de/082.opus|Suche im Internet nach Apfelkuchen|web https://duckduckgo.com/?q=apfelkuchen
+de/083.opus|Schreib bis morgen|type-text bis morgen
+de/084.opus|Klick auf Speichern|click speichern
+de/085.opus|Stell einen Timer auf zehn Minuten|timer 600
+de/086.opus|Erinnere mich in zwei Stunden|timer 7200
+de/087.opus|In zehn Minuten erinnere mich an den Tee|timer 600 den tee
+de/088.opus|Öffne Dateien und dann geh zu Desktop zwei|open dateien; desktop 2
+es/001.opus|Abre Firefox|open firefox
+es/002.opus|Por favor abre los archivos|open archivos
+es/003.opus|¿Puedes abrir la terminal?|open terminal
+es/004.opus|Inicia Spotify|open spotify
+es/005.opus|Cierra la ventana|close
+es/006.opus|Cierra esto|close
+es/007.opus|Minimiza la ventana|minimize
+es/008.opus|Maximizar|maximize
+es/009.opus|Pantalla completa|fullscreen
+es/010.opus|Mueve la ventana a la izquierda|snap left
+es/011.opus|Pon la ventana a la derecha|snap right
+es/012.opus|Centra la ventana|center
+es/013.opus|Siguiente ventana|focus next
+es/014.opus|Cambia a la otra ventana|focus next
+es/015.opus|Muéstrame el escritorio|show-desktop
+es/016.opus|Minimiza todo|show-desktop
+es/017.opus|Muestra todas las ventanas|overview
+es/018.opus|Ve al siguiente escritorio|desktop next
+es/019.opus|Escritorio tres|desktop 3
+es/020.opus|Crea un nuevo escritorio|new-desktop
+es/021.opus|Manda esta ventana al escritorio dos|move-to-desktop 2
+es/022.opus|Abre el menú de inicio|start-menu
+es/023.opus|Muéstrame mis notificaciones|notification-center
+es/024.opus|¿Qué me he perdido?|notification-center
+es/025.opus|Haz una captura de pantalla|screenshot screen
+es/026.opus|Haz una captura de esta ventana|screenshot window
+es/027.opus|Bloquea la pantalla|lock
+es/028.opus|Buenas noches|sleep
+es/029.opus|Apaga el ordenador|power-menu
+es/030.opus|Reinicia|power-menu
+es/031.opus|Pon el volumen al treinta por ciento|volume 30
+es/032.opus|Más alto|volume-up
+es/033.opus|Sube la música|volume-up
+es/034.opus|No oigo nada|volume-up
+es/035.opus|Baja el volumen|volume-down
+es/036.opus|Está demasiado alto|volume-down
+es/037.opus|Silencio|volume-mute
+es/038.opus|Apaga el micrófono|microphone-mute
+es/039.opus|Brillo al ochenta por ciento|brightness 80
+es/040.opus|Sube el brillo|brightness-up
+es/041.opus|Está muy oscuro|brightness-up
+es/042.opus|Baja el brillo|brightness-down
+es/043.opus|Siguiente canción|media-next
+es/044.opus|Canción anterior|media-previous
+es/045.opus|Pausa la música|media-play
+es/046.opus|Modo oscuro|set theme.scheme dark
+es/047.opus|Activa el modo claro|set theme.scheme light
+es/048.opus|Haz el texto más grande|change theme.font-size 1
+es/049.opus|No puedo leer esto|change theme.font-size 1
+es/050.opus|Letra más pequeña|change theme.font-size -1
+es/051.opus|Pon la barra a la izquierda|set taskbar.position left
+es/052.opus|Mueve la barra de tareas arriba|set taskbar.position top
+es/053.opus|No molestar|set notifications.do-not-disturb on
+es/054.opus|Muestra los atajos|shortcuts
+es/055.opus|Copia esto|send-keys Ctrl+C
+es/056.opus|Pega eso aquí|send-keys Ctrl+V
+es/057.opus|Deshaz eso|send-keys Ctrl+Z
+es/058.opus|Guardar|send-keys Ctrl+S
+es/059.opus|Selecciona todo|send-keys Ctrl+A
+es/060.opus|Abre una pestaña nueva|send-keys Ctrl+T
+es/061.opus|Pulsa intro|press Enter
+es/062.opus|Abre los ajustes|settings
+es/063.opus|Abre los ajustes de sonido|settings sonido
+es/064.opus|Busca en internet tarta de manzana|web https://duckduckgo.com/?q=tarta de manzana
+es/065.opus|Escribe hasta mañana|type-text hasta mañana
+es/066.opus|Haz clic en guardar|click guardar
+es/067.opus|Pon un temporizador de diez minutos|timer 600
+es/068.opus|Avísame en una hora|timer 3600
+es/069.opus|Abre Firefox y cierra la ventana|open firefox; close
+de/089.opus|Erinnere mich in einer halben Stunde|timer 1800
+es/070.opus|Avísame en media hora|timer 1800
+en/106.opus|Where is the mute button?|show mute
+en/107.opus|Point at the search field|show search field
+en/108.opus|Show me where the clock is|show clock
+en/109.opus|Show numbers|numbers
+en/110.opus|Twelve|click #12
+en/111.opus|Press number seven|click #7
+en/112.opus|Number one hundred and five|click #105
+en/113.opus|Number seven hundred|click #700
+en/114.opus|Clear the screen|wipe
+en/115.opus|Scroll down|scroll 5
+en/116.opus|Scroll up a bit|scroll -5
+de/090.opus|Wo ist der Papierkorb?|show papierkorb
+de/091.opus|Zeig mir die Nummern|numbers
+de/092.opus|Nummer drei|click #3
+de/093.opus|Nummer hundertfünfundzwanzig|click #125
+de/094.opus|Scroll nach unten|scroll 5
+es/071.opus|¿Dónde está el volumen?|show volumen
+es/072.opus|Muestra los números|numbers
+es/073.opus|Número cuatro|click #4
+es/074.opus|Número ciento treinta y dos|click #132
+en/117.opus|How do I bake a cake?|?
+en/118.opus|What is the capital of France|?
+en/119.opus|Don't close this window|?
+de/095.opus|Mach bloß nichts kaputt|?
+de/096.opus|Was ist der Sinn des Lebens?|?
+es/075.opus|¿Qué tiempo hace mañana?|?

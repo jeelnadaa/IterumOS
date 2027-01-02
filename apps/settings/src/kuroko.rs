@@ -175,9 +175,50 @@ fn draw(b: &gtk::Box, live: &Live) {
         "What goes to a service: your sentence, the names of the open programs, and the words in a window if the task needs them. Never passwords, and nothing of programs you leave out. A model on this PC sends nothing at all.",
     )));
 
+    b.append(&title(&tr("Talking to it")));
+    b.append(&talking(b, live));
+    b.append(&note(&tr("What you say becomes text on this PC, and the sound is never kept or sent. The sign for the microphone stands on the bar while it listens.")));
+
     b.append(&title(&tr("What it cost and did")));
     b.append(&costs());
     b.append(&done(b, live));
+}
+
+/// Hearing and speaking. What is needed to hear is fetched only when somebody wants it, and says how large it is before.
+fn talking(page: &gtk::Box, live: &Live) -> gtk::ListBox {
+    let info = Kuroko::info();
+    let row = |key: &str| info.settings.iter().find(|s| s.key == key).map(|s| controls::row(live, info, s));
+    let missing: Vec<(String, u64)> = service(&["hears"], None)
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|l| l.split_once(' ').and_then(|(l, n)| Some((l.to_string(), n.parse().ok()?))))
+        .filter(|(_, n)| *n > 0)
+        .collect();
+    let mut rows: Vec<gtk::ListBoxRow> = vec![];
+    if missing.is_empty() {
+        rows.extend(row("listens"));
+    } else {
+        let size: u64 = missing.iter().map(|m| m.1).sum();
+        let get = named_button(&format!("{} ({} MB)", tr("Download"), size.div_ceil(1_000_000)), &tr("Download what it needs to hear"));
+        let (page, live) = (page.clone(), live.clone());
+        get.connect_clicked(move |b| {
+            b.set_sensitive(false);
+            b.set_label(&tr("Loading…"));
+            let (page, live, missing) = (page.clone(), live.clone(), missing.clone());
+            glib::spawn_future_local(async move {
+                let done = gio::spawn_blocking(move || missing.iter().try_for_each(|(l, _)| service(&["hear", l], None).map(|_| ()))).await;
+                match done {
+                    Ok(Ok(())) => drop(live.set("kuroko", "listens", Some(Value::Bool(true)))),
+                    Ok(Err(e)) => tell(&page, &e),
+                    Err(_) => tell(&page, "iterum-kuroko"),
+                }
+                draw(&page, &live);
+            });
+        });
+        rows.push(fact(&tr("Listening"), &tr("For this a small model of your language is needed (Vosk, Apache-2.0)"), &get));
+    }
+    rows.extend(["language", "speaks"].into_iter().filter_map(row));
+    card(rows)
 }
 
 fn made(name: &str, way: Speaks, address: &str) -> ModelService {

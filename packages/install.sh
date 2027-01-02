@@ -8,7 +8,7 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 built=${2:-${CARGO_TARGET_DIR:-$repo/target}/release}
 files=$repo/packages/files
 
-for p in iterum-compositor iterum-shell iterum-settings iterum-lock iterum-terminal iterum-tasks iterum-files iterum-guide iterum-store iterum-install iterum-installer iterum-runtime iterum-kuroko iter iterumctl; do
+for p in iterum-compositor iterum-shell iterum-settings iterum-lock iterum-terminal iterum-tasks iterum-files iterum-guide iterum-store iterum-install iterum-installer iterum-runtime iterum-kuroko iterum-ears iter iterumctl; do
   [ -e "$built/$p" ] || { echo "$p isn't built yet: $built/$p" >&2; exit 1; }
   install -Dm755 "$built/$p" "$to/usr/bin/$p"
 done

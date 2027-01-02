@@ -179,6 +179,7 @@ Kopiere das|send-keys Ctrl+C
 Einfügen|send-keys Ctrl+V
 Mach das rückgängig|send-keys Ctrl+Z
 Speichern|send-keys Ctrl+S
+Füge das ein|send-keys Ctrl+V
 Alles markieren|send-keys Ctrl+A
 Öffne einen neuen Tab|send-keys Ctrl+T
 Das war falsch|undo

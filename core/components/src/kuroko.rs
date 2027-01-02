@@ -87,6 +87,15 @@ pub struct Kuroko {
     /// The service that is used when the first one doesn't answer. Empty for none.
     #[setting(default = "", advanced, title = "If it doesn't answer")]
     pub instead: String,
+    /// Listens when you press the key for talking, or the microphone in its field. What you say becomes text on this PC.
+    #[setting(default = false)]
+    pub listens: bool,
+    /// The languages you speak: `en`, `de`, `es`. None means the one of the desktop.
+    #[setting(node = "language", default = Vec::new(), title = "You speak")]
+    pub languages: Vec<String>,
+    /// Reads its answers out.
+    #[setting(default = false)]
+    pub speaks: bool,
     /// Nothing leaves this PC, whatever else is chosen.
     #[setting(default = false)]
     pub only_here: bool,
@@ -164,6 +173,9 @@ pub const KUROKO_SAYS: &[&str] = &[
     tr_later("This task would cost more than you allowed."),
     tr_later("It took too many steps, so it was ended."),
     tr_later("You have to sign in again."),
+    tr_later("It doesn't listen. That can be switched on in Settings."),
+    tr_later("The model for \"{}\" isn't there yet. Settings fetches it."),
+    tr_later("What came isn't what it should be, so it was deleted."),
     tr_later("Nobody signed in, so it was ended."),
     tr_later("The password store was not opened."),
 ];

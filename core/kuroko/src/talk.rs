@@ -30,9 +30,15 @@ pub enum Request {
     },
     /// Nothing moves any more.
     Stop,
-    /// A key is held: it listens until `Hush`.
-    Listen,
+    /// It listens: with `hold` until `Hush`, as long as a key is held, and otherwise until somebody makes a pause. Ends
+    /// everything it does and says.
+    Listen {
+        #[serde(default)]
+        hold: bool,
+    },
     Hush,
+    /// Reads something out. Who shows its words has them in the right language.
+    Speak(String),
     /// What it does now, and everything from now on.
     Follow,
     State,

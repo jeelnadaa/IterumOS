@@ -366,6 +366,21 @@ impl Desktop {
     }
 }
 
+/// What the installed programs are called, for telling it to a recognizer.
+pub fn spoken_programs() -> Vec<String> {
+    let usual = [
+        "files", "terminal", "browser", "music", "photos", "mail", "store", "settings", "dateien", "musik", "fotos", "laden", "archivos",
+        "música", "correo", "tienda",
+    ];
+    let installed = gio::AppInfo::all().into_iter().filter(AppInfoExt::should_show).map(|a| a.name().to_lowercase());
+    let mut all: Vec<String> =
+        installed.filter(|n| n.chars().all(|c| c.is_alphabetic() || c == ' ')).chain(usual.map(String::from)).collect();
+    all.sort();
+    all.dedup();
+    all.truncate(120);
+    all
+}
+
 /// The installed programs: their id, and the names people use.
 fn program(said: &str) -> Option<(String, String)> {
     let all = gio::AppInfo::all();
@@ -403,6 +418,26 @@ fn program(said: &str) -> Option<(String, String)> {
         })
         .max_by_key(|(how, len, ..)| (*how, *len))
         .map(|(_, _, id, name)| (id, name))
+        .or_else(|| sounds_like(said, all.iter().filter(|i| i.should_show()).filter_map(of)))
+}
+
+/// A name that was heard wrong: "fire fogs" is Firefox. Only if no other one is nearly as like.
+fn sounds_like(said: &str, all: impl Iterator<Item = (String, String)>) -> Option<(String, String)> {
+    let only = |t: &str| t.to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect::<Vec<_>>();
+    let said = only(said);
+    if said.len() < 5 {
+        return None;
+    }
+    let like = |n: &str| {
+        let n = only(n);
+        1.0 - iterum_kuroko::heard::distance(&said, &n, 99) as f64 / said.len().max(n.len()) as f64
+    };
+    let mut best: Vec<(f64, (String, String))> = all.map(|(id, name)| (like(&name), (id, name))).filter(|(l, _)| *l >= 0.6).collect();
+    best.sort_by(|a, b| b.0.total_cmp(&a.0));
+    if best.len() > 1 && best[0].0 - best[1].0 < 0.1 {
+        return None;
+    }
+    best.into_iter().next().map(|(_, a)| a)
 }
 
 fn set_brightness(percent: u32) -> Result<String, String> {

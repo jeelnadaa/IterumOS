@@ -12,6 +12,7 @@ use crate::step::Step;
 const SENTENCES: &str = include_str!("../data/words.txt");
 
 struct Known {
+    language: &'static str,
     /// The step as JSON, with names in braces for what stands in the sentence.
     step: &'static str,
     pattern: Pattern,
@@ -24,12 +25,24 @@ fn known() -> &'static [Known] {
         for l in SENTENCES.lines().filter(|l| !l.trim().is_empty() && !l.starts_with('#')) {
             match l.split_once(' ') {
                 Some(("=", s)) => step = s,
-                Some((_, p)) => all.push(Known { step, pattern: Pattern::new(p) }),
+                Some((language, p)) => all.push(Known { language, step, pattern: Pattern::new(p) }),
                 None => {}
             }
         }
         all
     })
+}
+
+/// The known sentences of a language. `unknown` stands where somebody can say anything.
+pub(crate) fn sentences(language: &str, programs: &[String], unknown: &str) -> Vec<String> {
+    /// From one pattern. Some have thousands of ways to say the same.
+    const MOST: usize = 500;
+    let slot = |name: &str| match name {
+        "n" => crate::pattern::numbers(language).into_iter().step_by(3).collect(),
+        "app" => programs.iter().cloned().chain([unknown.to_string()]).collect(),
+        _ => vec![unknown.to_string()],
+    };
+    known().iter().filter(|k| k.language == language).flat_map(|k| k.pattern.all(&slot, MOST)).collect()
 }
 
 /// Words that say nothing about what shall be done. Longer ones first.

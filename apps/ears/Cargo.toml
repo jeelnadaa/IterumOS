@@ -1,0 +1,17 @@
+[package]
+name = "iterum-ears"
+description = "Turns speech into text on this PC, for Kuroko. A process of its own, without network, that is there only while it listens"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+# The recognizer itself is a library of the system (vosk-api, Apache-2.0). This is its Rust side (MIT).
+vosk = "0.3.1"
+
+[lints]
+workspace = true

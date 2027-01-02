@@ -436,7 +436,8 @@ es (copia|copiar) [esto|eso]
 
 = {"step":"do","action":"send-keys","to":"Ctrl+V"}
 en paste [this|that|it] [here]
-de (einfügen|füge [es|das] ein)
+de einfügen
+de füge [es|das] ein
 de füg [es|das] [hier] ein
 es (pega|pegar) [esto|eso] [aquí]
 
@@ -448,7 +449,7 @@ es (corta|cortar) [esto|eso]
 = {"step":"do","action":"send-keys","to":"Ctrl+Z"}
 en undo [that|this|it]
 de (rückgängig|mach das rückgängig)
-es (deshacer|deshaz eso|deshaz)
+es (deshacer|deshaz|deshace) [eso|esto]
 
 = {"step":"do","action":"send-keys","to":"Ctrl+S"}
 en save [this|that|it|the file]

@@ -172,6 +172,9 @@ actions! {
     SystemMenu Shell "",
     /// Writes or talks to Kuroko, the assistant, or stops it.
     Kuroko Shell "",
+    /// Talks to Kuroko: it listens until you make a pause. Once more stops it.
+    #[choice(title = "Talk to Kuroko")]
+    KurokoListen Shell "",
     /// Goes to the next one of the looks you kept.
     NextLook Shell "",
     /// Lets you point at anything to see what it is called, why it looks like that, and to change it.

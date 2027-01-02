@@ -51,6 +51,38 @@ impl Pattern {
         Self(out)
     }
 
+    /// Every sentence that fits, or a fair choice of them if there are more than `most`. `slot` gives what can stand in
+    /// place of a name.
+    pub fn all(&self, slot: &dyn Fn(&str) -> Vec<String>, most: usize) -> Vec<String> {
+        let parts: Vec<Vec<String>> = self
+            .0
+            .iter()
+            .map(|p| match p {
+                Piece::Word(all) => all.iter().map(|w| w.join(" ")).collect(),
+                Piece::Maybe(all) => std::iter::once(String::new()).chain(all.iter().map(|w| w.join(" "))).collect(),
+                Piece::Slot(name) => slot(name),
+            })
+            .collect();
+        let count = parts.iter().fold(1usize, |n, p| n.saturating_mul(p.len()));
+        // Steps of a size that has nothing in common with the number of choices, so that each of them comes up.
+        let (take, step) = if count <= most { (count, 1) } else { (most, (count / most) | 1) };
+        (0..take)
+            .map(|i| {
+                let mut at = i.wrapping_mul(step) % count.max(1);
+                let words: Vec<&str> = parts
+                    .iter()
+                    .map(|p| {
+                        let w = p.get(at % p.len().max(1)).map_or("", String::as_str);
+                        at /= p.len().max(1);
+                        w
+                    })
+                    .filter(|w| !w.is_empty())
+                    .collect();
+                words.join(" ")
+            })
+            .collect()
+    }
+
     /// Takes a whole sentence, never only a part of it: "don't close this" is not "close this".
     pub fn find(&self, sentence: &[String]) -> Option<Found> {
         let mut found = Found::new();
@@ -101,100 +133,126 @@ pub fn number(words: &[String]) -> Option<u32> {
     all.get(&text).copied()
 }
 
-fn spelled(n: u32) -> Vec<String> {
-    const EN: [&str; 20] = [
-        "zero",
-        "one",
-        "two",
-        "three",
-        "four",
-        "five",
-        "six",
-        "seven",
-        "eight",
-        "nine",
-        "ten",
-        "eleven",
-        "twelve",
-        "thirteen",
-        "fourteen",
-        "fifteen",
-        "sixteen",
-        "seventeen",
-        "eighteen",
-        "nineteen",
-    ];
-    const EN10: [&str; 10] = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
-    const DE: [&str; 20] = [
-        "null",
-        "eins",
-        "zwei",
-        "drei",
-        "vier",
-        "fünf",
-        "sechs",
-        "sieben",
-        "acht",
-        "neun",
-        "zehn",
-        "elf",
-        "zwölf",
-        "dreizehn",
-        "vierzehn",
-        "fünfzehn",
-        "sechzehn",
-        "siebzehn",
-        "achtzehn",
-        "neunzehn",
-    ];
-    const DE10: [&str; 10] = ["", "", "zwanzig", "dreißig", "vierzig", "fünfzig", "sechzig", "siebzig", "achtzig", "neunzig"];
-    const ES: [&str; 30] = [
-        "cero",
-        "uno",
-        "dos",
-        "tres",
-        "cuatro",
-        "cinco",
-        "seis",
-        "siete",
-        "ocho",
-        "nueve",
-        "diez",
-        "once",
-        "doce",
-        "trece",
-        "catorce",
-        "quince",
-        "dieciséis",
-        "diecisiete",
-        "dieciocho",
-        "diecinueve",
-        "veinte",
-        "veintiuno",
-        "veintidós",
-        "veintitrés",
-        "veinticuatro",
-        "veinticinco",
-        "veintiséis",
-        "veintisiete",
-        "veintiocho",
-        "veintinueve",
-    ];
-    const ES10: [&str; 10] = ["", "", "", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
-    let i = n as usize;
-    let (tens, ones) = (i / 10, i % 10);
-    let mut out = vec![];
-    if i < 20 {
-        out.extend([EN[i].into(), DE[i].into()]);
-    } else if i < 100 {
-        out.push(if ones == 0 { EN10[tens].into() } else { format!("{} {}", EN10[tens], EN[ones]) });
-        let one = if ones == 1 { "ein" } else { DE[ones] };
-        out.push(if ones == 0 { DE10[tens].into() } else { format!("{one}und{}", DE10[tens]) });
+const EN: [&str; 20] = [
+    "zero",
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+];
+const EN10: [&str; 10] = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+const DE: [&str; 20] = [
+    "null",
+    "eins",
+    "zwei",
+    "drei",
+    "vier",
+    "fünf",
+    "sechs",
+    "sieben",
+    "acht",
+    "neun",
+    "zehn",
+    "elf",
+    "zwölf",
+    "dreizehn",
+    "vierzehn",
+    "fünfzehn",
+    "sechzehn",
+    "siebzehn",
+    "achtzehn",
+    "neunzehn",
+];
+const DE10: [&str; 10] = ["", "", "zwanzig", "dreißig", "vierzig", "fünfzig", "sechzig", "siebzig", "achtzig", "neunzig"];
+const ES: [&str; 30] = [
+    "cero",
+    "uno",
+    "dos",
+    "tres",
+    "cuatro",
+    "cinco",
+    "seis",
+    "siete",
+    "ocho",
+    "nueve",
+    "diez",
+    "once",
+    "doce",
+    "trece",
+    "catorce",
+    "quince",
+    "dieciséis",
+    "diecisiete",
+    "dieciocho",
+    "diecinueve",
+    "veinte",
+    "veintiuno",
+    "veintidós",
+    "veintitrés",
+    "veinticuatro",
+    "veinticinco",
+    "veintiséis",
+    "veintisiete",
+    "veintiocho",
+    "veintinueve",
+];
+const ES10: [&str; 10] = ["", "", "", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
+
+/// The words for numbers in one language, for telling them to a recognizer. Those above a hundred are made of these.
+pub fn numbers(language: &str) -> Vec<String> {
+    match language {
+        "en" => (0..100).map(spelled_en).chain(["hundred".into(), "one hundred".into()]).collect(),
+        "de" => (0..100).map(spelled_de).chain(["hundert".into()]).collect(),
+        "es" => (0..100).map(spelled_es).chain(["cien".into(), "ciento".into()]).collect(),
+        _ => vec![],
     }
-    if i < 30 {
-        out.push(ES[i].into());
-    } else if i < 100 {
-        out.push(if ones == 0 { ES10[tens].into() } else { format!("{} y {}", ES10[tens], ES[ones]) });
+}
+
+fn spelled_en(i: usize) -> String {
+    match (i / 10, i % 10) {
+        _ if i < 20 => EN[i].into(),
+        (t, 0) => EN10[t].into(),
+        (t, o) => format!("{} {}", EN10[t], EN[o]),
+    }
+}
+
+fn spelled_de(i: usize) -> String {
+    match (i / 10, i % 10) {
+        _ if i < 20 => DE[i].into(),
+        (t, 0) => DE10[t].into(),
+        (t, 1) => format!("einund{}", DE10[t]),
+        (t, o) => format!("{}und{}", DE[o], DE10[t]),
+    }
+}
+
+fn spelled_es(i: usize) -> String {
+    match (i / 10, i % 10) {
+        _ if i < 30 => ES[i].into(),
+        (t, 0) => ES10[t].into(),
+        (t, o) => format!("{} y {}", ES10[t], ES[o]),
+    }
+}
+
+fn spelled(n: u32) -> Vec<String> {
+    let i = n as usize;
+    let mut out = vec![];
+    if i < 100 {
+        out.extend([spelled_en(i), spelled_de(i), spelled_es(i)]);
     }
     if i == 1 {
         out.extend(["a", "an", "ein", "eine", "einen", "einer", "un", "una"].map(String::from));
