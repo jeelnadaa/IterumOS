@@ -33,6 +33,7 @@ install -Dm644 -t "$to/usr/lib/systemd/system/earlyoom.service.d" "$files/earlyo
 install -Dm644 -t "$to/usr/lib/systemd/system/plymouth-quit.service.d" "$files/plymouth/quit.conf"
 install -Dm644 -t "$to/usr/lib/systemd/system/plymouth-quit-wait.service.d" "$files/plymouth/wait.conf"
 install -Dm644 -t "$to/etc/systemd/system" "$files/login/systemd-user-sessions.service"
+install -Dm644 "$files/flatpak/document-portal.conf" "$to/usr/lib/systemd/user/xdg-document-portal.service.d/iterum.conf"
 # The Rust version of sudo answers to the usual names. The other one stays for packages that ask for it.
 mkdir -p "$to/usr/local/bin"
 for p in sudo sudoedit visudo; do ln -sfn "/usr/bin/$p-rs" "$to/usr/local/bin/$p"; done

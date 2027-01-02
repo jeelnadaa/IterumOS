@@ -28,6 +28,7 @@ use smithay::utils::{Logical, Point, SERIAL_COUNTER};
 use smithay::wayland::input_method::InputMethodSeat;
 use smithay::wayland::pointer_constraints::{PointerConstraint, with_pointer_constraint};
 use smithay::wayland::shell::wlr_layer::{KeyboardInteractivity, Layer};
+use smithay::wayland::text_input::TextInputSeat;
 use smithay::wayland::virtual_keyboard::VirtualKeyboardBackend;
 use tracing::{info, warn};
 
@@ -715,6 +716,65 @@ impl State {
             return true;
         }
         false
+    }
+
+    /// Types a text into the program in use. False if that isn't possible, and then the shell does it with the clipboard.
+    ///
+    /// For a moment the keyboard has a layout with just the letters of this text, and they are pressed like all other keys.
+    /// So every program takes them, in every writing, and nothing that is pressed afterwards can overtake them.
+    pub fn type_text(&mut self, text: &str) -> bool {
+        /// More would take programs long that do something with each letter. Pasting is right for that.
+        const MOST: usize = 2000;
+        // A menu that asked for this may still be closing.
+        if text.is_empty() || text.chars().count() > MOST || self.panel_focus.is_some() || self.lock.active {
+            return false;
+        }
+        let input = self.seat.input_method().clone();
+        if input.keyboard_grabbed() {
+            // Somebody writes Korean or the like, and these keys would become other letters there.
+            return self.commit_text(text);
+        }
+        let Some(k) = self.seat.get_keyboard() else { return false };
+        let Some(keys) = crate::keys::pressed_for(text) else { return false };
+        let (real, layout) = (k.modifier_state(), self.input_layout);
+        for (map, codes) in keys {
+            if let Err(e) = k.set_keymap_from_string(self, map) {
+                warn!("A text can't be typed: {e:?}");
+                self.apply_keyboard();
+                return false;
+            }
+            k.set_modifier_state(ModifiersState { num_lock: real.num_lock, ..ModifiersState::default() });
+            k.advertise_modifier_state(self);
+            for c in codes {
+                for state in [KeyState::Pressed, KeyState::Released] {
+                    let (serial, now) = (SERIAL_COUNTER.next_serial(), smithay::backend::input::InputTime::now());
+                    k.input::<(), _>(self, Keycode::new(c), state, serial, now, |_, _, _| FilterResult::Forward);
+                }
+            }
+        }
+        self.apply_keyboard();
+        if layout > 0 {
+            k.with_xkb_state(self, |mut cx| cx.set_layout(smithay::input::keyboard::Layout(layout as u32)));
+        }
+        k.set_modifier_state(real);
+        k.advertise_modifier_state(self);
+        true
+    }
+
+    /// Gives a text to a program as the input method does that somebody writes with.
+    fn commit_text(&mut self, text: &str) -> bool {
+        if text.contains(['\n', '\r', '\t']) || text.len() > 3000 {
+            return false;
+        }
+        let (input, mut taken) = (self.seat.text_input().clone(), false);
+        input.with_active_text_input(|t, _| {
+            t.commit_string(Some(text.into()));
+            taken = true;
+        });
+        if taken {
+            input.done(false);
+        }
+        taken
     }
 
     pub fn send_keys(&mut self, keys: &str) {

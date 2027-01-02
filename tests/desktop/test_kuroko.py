@@ -119,6 +119,19 @@ def pressing(check):
         r = steps({"step": "do", "action": "close"})
         check(r.returncode != 0 and "locked" in r.stderr, "nothing is done while the PC is locked", r.stderr)
 
+    # Text and keys right after each other, in a program that says nothing about what it shows. Not one may overtake another.
+    with Helped() as d:
+        lines = d.home / "lines"
+        d.open("foot", "--title=Lines", "sh", "-c", f"cat > {lines}")
+        want = [f"Zeile {n}: äöü €" for n in range(40)]
+        script = d.home / "task"
+        script.write_text("\n".join(json.dumps(x) for t in want for x in ({"step": "type", "text": t}, {"step": "press", "keys": "Enter"})))
+        subprocess.run(["wl-copy", "mine"], env=d.env, timeout=5, check=True)
+        r = ctl(d, "kuroko", "steps", str(script))
+        got = lambda: lines.read_text().split("\n")[:-1]  # noqa: E731
+        check(r.returncode == 0 and wait(lambda: got() == want, 5), "forty texts, each with Enter after it, arrive in order", (r.stderr, len(got()), [x for x in zip(want, got()) if x[0] != x[1]][:6]))
+        check(subprocess.run(["wl-paste", "-n"], env=d.env, capture_output=True, text=True, timeout=5).stdout == "mine", "and the clipboard wasn't touched")
+
 
 def fast(check):
     """SPEC section 14: a thousand steps a minute on the real desktop, and a stop within fifty milliseconds."""

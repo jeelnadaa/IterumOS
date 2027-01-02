@@ -78,7 +78,10 @@ pub fn fetch(language: &str) -> Result<(), String> {
         return Ok(());
     }
     let to = folder();
-    std::fs::create_dir_all(&to).map_err(|e| format!("{}: {e}", to.display()))?;
+    let _alone = iterum_kuroko::fetch::alone(&to)?;
+    if has(language) {
+        return Ok(());
+    }
     let zip = to.join(format!("{}.zip", m.0));
     let result = iterum_kuroko::fetch::file(&format!("{FROM}/{}.zip", m.0), &zip, m.1, m.2).and_then(|()| {
         // Into a folder of its own first, so that half a model is never taken for a whole one.

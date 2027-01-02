@@ -70,7 +70,10 @@ pub fn fetch(language: &str) -> Result<(), String> {
         return Ok(());
     }
     let to = file(language);
-    std::fs::create_dir_all(ears::folder()).map_err(|e| e.to_string())?;
+    let _alone = iterum_kuroko::fetch::alone(&ears::folder())?;
+    if has(language) {
+        return Ok(());
+    }
     iterum_kuroko::fetch::file(&format!("{FROM}/{at}.onnx"), &to, sum, *size)?;
     iterum_kuroko::fetch::file(&format!("{FROM}/{at}.onnx.json"), &to.with_extension("onnx.json"), card, *card_size)
 }

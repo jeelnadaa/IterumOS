@@ -20,6 +20,7 @@ mod handlers;
 mod idle;
 mod input;
 mod ipc;
+mod keys;
 mod layout;
 mod logind;
 mod reader;

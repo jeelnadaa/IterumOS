@@ -88,6 +88,8 @@ impl State {
                 Action::Sleep => self.sleep_now(),
                 Action::PlainLook => self.plain_look(),
                 Action::SwitchWindows | Action::SwitchApps | Action::SwitchAppWindows => self.switch(d.action, d.to != "previous"),
+                // The shell does it with the clipboard, for programs that take text in no other way.
+                Action::TypeText if self.type_text(&d.to) => {}
                 _ => self.tell_shell(d),
             },
             Target::Windows => {

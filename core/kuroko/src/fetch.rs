@@ -7,6 +7,16 @@ use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 
+/// Only one program at a time fetches something into a folder. The others wait here, and find it there afterwards. It ends with
+/// what this gives back.
+pub fn alone(folder: &Path) -> Result<std::fs::File, String> {
+    let bad = |e: std::io::Error| format!("{}: {e}", folder.display());
+    std::fs::create_dir_all(folder).map_err(bad)?;
+    let f = std::fs::File::options().create(true).truncate(false).write(true).open(folder.join(".fetching")).map_err(bad)?;
+    f.lock().map_err(bad)?;
+    Ok(f)
+}
+
 /// Downloads to a file. It is deleted again if it isn't exactly what it should be.
 pub fn file(from: &str, to: &Path, sha256: &str, size: u64) -> Result<(), String> {
     let result = get(from, to, sha256, size);
