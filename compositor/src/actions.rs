@@ -86,6 +86,7 @@ impl State {
                 // Not the shell's business: these must work even if it has a fault.
                 Action::Lock => self.start_lock(),
                 Action::Sleep => self.sleep_now(),
+                Action::PlainLook => self.plain_look(),
                 Action::SwitchWindows | Action::SwitchApps | Action::SwitchAppWindows => self.switch(d.action, d.to != "previous"),
                 _ => self.tell_shell(d),
             },
@@ -97,6 +98,16 @@ impl State {
                 }
             }
         }
+    }
+
+    /// Switches the user's CSS off. What is written in it stays as it is.
+    fn plain_look(&mut self) {
+        if let Err(e) = self.config.set("theme", "css", Some(iterum_schema::Value::Bool(false))) {
+            tracing::error!("The CSS can't be switched off: {e}");
+            return;
+        }
+        self.reload_config();
+        self.tell_shell(&Doing::just(Action::PlainLook, ""));
     }
 
     /// Puts the pointer into the middle of the window in use, unless it is in there already.

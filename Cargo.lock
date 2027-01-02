@@ -335,6 +335,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
+name = "csscolorparser"
+version = "0.8.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "168dbdf4dced8f57fa4246ac9080598452b49d70bb2d0e46422142f113140dd8"
+dependencies = [
+ "num-traits",
+ "phf",
+ "uncased",
+]
+
+[[package]]
 name = "cursor-icon"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1209,6 +1220,7 @@ name = "iterum-components"
 version = "0.1.0"
 dependencies = [
  "iterum-config",
+ "iterum-css",
  "iterum-install",
  "iterum-runtime",
  "iterum-schema",
@@ -1225,6 +1237,7 @@ dependencies = [
  "image",
  "iterum-components",
  "iterum-config",
+ "iterum-css",
  "iterum-ipc",
  "iterum-pictures",
  "iterum-schema",
@@ -1244,10 +1257,20 @@ dependencies = [
 name = "iterum-config"
 version = "0.1.0"
 dependencies = [
+ "iterum-css",
  "iterum-schema",
  "kdl",
  "rustix 1.1.7",
  "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "iterum-css"
+version = "0.1.0"
+dependencies = [
+ "csscolorparser",
+ "iterum-schema",
  "serde_json",
 ]
 
@@ -1370,6 +1393,7 @@ dependencies = [
  "iterum-bluetooth",
  "iterum-components",
  "iterum-config",
+ "iterum-css",
  "iterum-ipc",
  "iterum-pictures",
  "iterum-runtime",
@@ -1457,6 +1481,7 @@ dependencies = [
  "iterum-bluetooth",
  "iterum-components",
  "iterum-config",
+ "iterum-css",
  "iterum-schema",
 ]
 
@@ -1469,6 +1494,7 @@ dependencies = [
  "iterum-bluetooth",
  "iterum-components",
  "iterum-config",
+ "iterum-css",
  "iterum-ipc",
  "iterum-runtime",
  "iterum-schema",
@@ -2098,6 +2124,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
 dependencies = [
  "autocfg",
+ "libm",
 ]
 
 [[package]]
@@ -2347,6 +2374,50 @@ dependencies = [
  "fixedbitset",
  "hashbrown 0.15.5",
  "indexmap",
+]
+
+[[package]]
+name = "phf"
+version = "0.13.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c1562dc717473dbaa4c1f85a36410e03c047b2e7df7f45ee938fbef64ae7fadf"
+dependencies = [
+ "phf_macros",
+ "phf_shared",
+]
+
+[[package]]
+name = "phf_generator"
+version = "0.13.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "135ace3a761e564ec88c03a77317a7c6b80bb7f7135ef2544dbe054243b89737"
+dependencies = [
+ "fastrand",
+ "phf_shared",
+]
+
+[[package]]
+name = "phf_macros"
+version = "0.13.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "812f032b54b1e759ccd5f8b6677695d5268c588701effba24601f6932f8269ef"
+dependencies = [
+ "phf_generator",
+ "phf_shared",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "uncased",
+]
+
+[[package]]
+name = "phf_shared"
+version = "0.13.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e57fef6bc5981e38c2ce2d63bfa546861309f875b8a75f092d1d54ae2d64f266"
+dependencies = [
+ "siphasher",
+ "uncased",
 ]
 
 [[package]]
@@ -3190,6 +3261,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "uncased"
+version = "0.9.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e1b88fcfe09e89d3866a5c11019378088af2d24c3fbd4f0543f96b479ec90697"
+dependencies = [
+ "version_check",
+]
+
+[[package]]
 name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3224,6 +3304,12 @@ name = "version-compare"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0d4a1f349e2ec5ca1ec3dcaa1baae4dac542a45b9d7ea1778f88ab1ed96e48c9"
+
+[[package]]
+name = "version_check"
+version = "0.9.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vte4"

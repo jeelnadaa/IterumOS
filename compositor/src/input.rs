@@ -492,6 +492,13 @@ impl State {
             if pressed && s.vt_key(&key, mods) {
                 return FilterResult::Intercept(());
             }
+            // No setting, no program and no lock screen can take this one away: a style may have hidden everything else.
+            let own_css = || s.config.sheets().iter().any(|l| l.origin == iterum_config::Origin::Css);
+            if pressed && name == "Esc" && before == [true, true, false, true] && own_css() {
+                actions.push(Doing::just(Action::PlainLook, ""));
+                s.input.ignored.push(key.raw_code());
+                return FilterResult::Intercept(());
+            }
             if let Some(sw) = &s.switcher {
                 // The switcher stays open while its modifiers are held.
                 if !pressed && sw.held.iter().zip(s.input.held).any(|(needed, now)| *needed && !now) {

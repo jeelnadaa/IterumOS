@@ -9,6 +9,7 @@ use gtk::{gdk, gio, glib, pango, prelude::*};
 use gtk4_layer_shell::{Edge, Layer, LayerShell};
 use iterum_components::{Align, BarItem, Edge as Side, Grouping, Hiding, Taskbar};
 use iterum_ipc::{Request, State, Target, Window};
+use iterum_schema::Choice;
 use iterum_ui::tr;
 
 use crate::desk::Guard;
@@ -48,6 +49,13 @@ pub fn button(name: &str, child: &impl IsA<gtk::Widget>) -> gtk::Button {
     let b = gtk::Button::builder().child(child).tooltip_text(name).focus_on_click(false).build();
     b.update_property(&[Property::Label(name)]);
     b
+}
+
+/// The name of a program as a class, so that a style can mean only this one: `.taskbar .app.firefox`.
+pub fn program_class(b: &gtk::Button, id: &str) {
+    let plain = |t: &str| t.to_lowercase().replace(|c: char| !c.is_alphanumeric(), "-");
+    b.add_css_class(&plain(id));
+    b.add_css_class(&plain(id.rsplit('.').next().unwrap_or(id)));
 }
 
 fn icon(name: &str, size: i32) -> gtk::Image {
@@ -163,6 +171,7 @@ impl Bar {
             let b = gtk::Box::new(way, 0);
             for i in items {
                 if let Some(w) = item(*i, set, &screen, upright, &window, &mut guards) {
+                    w.add_css_class(&format!("it-{}", i.as_str()));
                     b.append(&w);
                     there.push((*i, w));
                 }
@@ -786,6 +795,7 @@ fn task(id: &str, set: &Taskbar, upright: bool) -> (gtk::Widget, TaskParts) {
     over.add_overlay(&mark);
     let b = button("", &over);
     b.add_css_class("task");
+    program_class(&b, id);
     b.set_widget_name(id);
     let windows: Rc<RefCell<Vec<Window>>> = Rc::default();
     let (name, now) = (id.to_string(), windows.clone());

@@ -170,6 +170,8 @@ actions! {
     Screenshot Shell "screen, area, window, tools",
     /// Opens the menu with system tools.
     SystemMenu Shell "",
+    /// Switches off your own CSS at once. For when it made the desktop unusable.
+    PlainLook Shell "",
     /// Opens Settings.
     Settings Shell "a page name",
     /// Lets you select a part of the desktop and change it.

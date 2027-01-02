@@ -31,7 +31,9 @@ impl Watcher {
 
     /// Watching the same folder twice is harmless, so this can run after every change.
     fn refresh(&self) {
-        let mut folders: Vec<PathBuf> = vec![self.paths.user.clone(), self.paths.user.join("designs"), self.paths.user.join("apps")];
+        let mut folders = vec![self.paths.user.clone()];
+        // `designs`, `apps`, and folders with files that a style imports.
+        below(&self.paths.user, 3, &mut folders);
         for themes in &self.paths.themes {
             folders.push(themes.clone());
             folders.extend(entries(themes).into_iter().filter(|p| p.is_dir()));
@@ -64,6 +66,19 @@ impl Watcher {
             self.refresh();
         }
         changed
+    }
+}
+
+/// The folders in a folder. Not without end: somebody may keep a whole collection there.
+fn below(folder: &Path, deep: u32, out: &mut Vec<PathBuf>) {
+    for p in entries(folder).into_iter().filter(|p| p.is_dir() && !p.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.'))) {
+        if out.len() >= 100 {
+            return;
+        }
+        out.push(p.clone());
+        if deep > 1 {
+            below(&p, deep - 1, out);
+        }
     }
 }
 

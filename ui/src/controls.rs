@@ -794,6 +794,41 @@ pub(crate) fn own_origin(scope: &iterum_config::Scope) -> Origin {
     }
 }
 
+/// Says that the user's CSS decides one of these settings, and leads there. What is chosen in Settings is kept, but doesn't
+/// show as long as the CSS says something else.
+pub fn css_note(live: &Live, settings: Vec<(&'static str, &'static str)>) -> gtk::Button {
+    let words = gtk::Label::builder().xalign(0.0).wrap(true).build();
+    words.add_css_class("small");
+    let b = gtk::Button::builder().child(&words).halign(gtk::Align::Start).visible(false).build();
+    b.add_css_class("flat");
+    b.connect_clicked(|_| {
+        if let Err(e) = crate::alone::command("iterum-settings").arg("css").spawn() {
+            eprintln!("The page for CSS can't be opened: {e}");
+        }
+    });
+    let refresh = {
+        let (live, b) = (live.clone(), b.downgrade());
+        move || {
+            let Some(b) = b.upgrade() else { return };
+            let mut places: Vec<String> = live.with(|c| {
+                let place = |(part, key): &(&str, &str)| {
+                    let (file, line) = c.css_place(part, key)?;
+                    Some(format!("{}, {line}", file.file_name()?.to_string_lossy()))
+                };
+                settings.iter().filter_map(place).collect()
+            });
+            places.dedup();
+            let text = format!("{} ({})", tr("Your CSS decides this"), places.join("; "));
+            words.set_label(&text);
+            b.update_property(&[Property::Label(&text)]);
+            b.set_visible(!places.is_empty());
+        }
+    };
+    refresh();
+    live.follow(&b, move |_| refresh());
+    b
+}
+
 /// A full row for Settings: title, help, control, and a menu with the code.
 pub fn row(live: &Live, info: &'static ComponentInfo, setting: &'static Setting) -> gtk::ListBoxRow {
     let error = gtk::Label::builder().xalign(0.0).wrap(true).visible(false).build();
@@ -863,6 +898,7 @@ pub fn row(live: &Live, info: &'static ComponentInfo, setting: &'static Setting)
         all.append(&editor.widget);
     }
     all.append(&error);
+    all.append(&css_note(live, vec![(info.name, setting.key)]));
     let row = gtk::ListBoxRow::builder().child(&all).activatable(false).focusable(false).build();
     let keys = gtk::EventControllerKey::new();
     keys.connect_key_pressed(move |_, k, _, _| {

@@ -418,7 +418,7 @@ mod tests {
         let theme =
             Theme { scheme: if dark { Scheme::Dark } else { Scheme::Light }, material, high_contrast, corners: 20, ..Theme::default() };
         let palette = palette::palette(&Wallpaper::default(), dark, |_| None);
-        Look { theme: theme.with(&palette), palette, dark, parts: iterum_components::Parts::default() }
+        Look { theme: theme.with(&palette), palette, dark, parts: iterum_components::Parts::default(), own: vec![] }
     }
 
     fn shape(mac: bool) -> Shape {

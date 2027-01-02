@@ -54,7 +54,7 @@ def main():
     check(r.returncode == 0 and "Unknown parameter" not in r.stderr and "Invalid" not in r.stderr, "Samba understands the whole file", r.stderr)
     subprocess.run(["smbpasswd", "-c", str(conf), "-s", "-a", who], input="for others\nfor others\n", text=True, check=True, capture_output=True)
     # When it ends, it ends everything that was started together with it. That would be this test, too.
-    server = subprocess.Popen(["smbd", "--foreground", "--no-process-group", f"--configfile={conf}"], stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT, start_new_session=True)
+    server = subprocess.Popen(["smbd", "--foreground", "--no-process-group", f"--configfile={conf}"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
 
     def go(share, command, password="for others", *more):
         args = ["smbclient", f"//127.0.0.1/{share}", "-p", PORT, "-U", f"{who}%{password}", *more, "-c", command]
@@ -66,6 +66,11 @@ def main():
                 break
             time.sleep(0.2)
         code, said = go("Look", "ls")
+        if server.poll() is not None or "CONNECTION_REFUSED" in said:
+            # Without a server nobody gets in, and the checks below would say that all is well.
+            log = (folder / "log").read_text()[-3000:] if (folder / "log").exists() else "no log"
+            check(False, "the server runs", f"ended with {server.poll()}\n{said}\n{log}\n{server.stdout.read() if server.poll() is not None else ''}")
+            return
         check(code == 0 and "letter.txt" in said, "with name and password the files are there", said)
         check("NT_STATUS" in go("Look", "ls", "wrong")[1], "not with a wrong password", go("Look", "ls", "wrong"))
         r = subprocess.run(["smbclient", "-L", "127.0.0.1", "-p", PORT, "-N"], capture_output=True, text=True, timeout=30)
@@ -82,8 +87,8 @@ def main():
         server.terminate()
         server.wait(10)
         shutil.rmtree(folder, ignore_errors=True)
-    print("All passed." if not failed else f"{len(failed)} failed")
-    sys.exit(bool(failed))
+        print("All passed." if not failed else f"{len(failed)} failed")
+        sys.exit(bool(failed))
 
 
 if __name__ == "__main__":

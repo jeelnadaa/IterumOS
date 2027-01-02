@@ -23,3 +23,18 @@ pub fn start() {
         _ => {}
     });
 }
+
+/// The user's CSS was switched off with the keys for it.
+pub fn css_is_off() {
+    let buttons = [("on", tr("Turn it on again")), ("edit", tr("Edit it"))];
+    let text = tr("The desktop looks as it would without it. Nothing in your files was changed.");
+    shell().notes.say("dialog-information", &tr("Your CSS is switched off"), &text, &buttons, |b| match b {
+        "on" => {
+            if let Err(e) = shell().live.set("theme", "css", Some(iterum_ui::Value::Bool(true))) {
+                eprintln!("The CSS can't be turned on: {e}");
+            }
+        }
+        "edit" => shell().open_settings("css"),
+        _ => {}
+    });
+}

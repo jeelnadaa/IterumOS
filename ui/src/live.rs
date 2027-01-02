@@ -76,6 +76,14 @@ impl Live {
         live
     }
 
+    /// For who looks once a minute: reads the CSS again when day became night and it says something about that.
+    pub fn follow_daylight(&self) {
+        if self.with(Config::is_late) {
+            self.0.config.borrow_mut().reload();
+            self.tell();
+        }
+    }
+
     pub fn get<C: Component>(&self) -> C {
         self.0.config.borrow().get()
     }

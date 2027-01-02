@@ -241,5 +241,9 @@ pub fn top(live: &Live) -> Vec<gtk::Widget> {
         fact(&tr("Colours from the wallpaper"), &tr("They follow the picture"), &from_picture),
         fact(&tr("Arrange windows by themselves"), &tr("Tiles instead of overlapping"), &tiles),
     ]);
-    vec![designs(live).upcast(), iterum_ui::keys::offer(live).upcast(), first.upcast(), second.upcast()]
+    let css = iterum_ui::controls::css_note(
+        live,
+        vec![("theme", "accent"), ("theme", "scheme"), ("theme", "opacity"), ("windows", "corner-radius"), ("tiling", "layout")],
+    );
+    vec![designs(live).upcast(), iterum_ui::keys::offer(live).upcast(), css.upcast(), first.upcast(), second.upcast()]
 }

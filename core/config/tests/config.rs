@@ -74,6 +74,12 @@ struct Theme {
     base: String,
     /// Look.
     look: String,
+    /// Light or dark.
+    #[setting(default = "dark")]
+    scheme: String,
+    /// The user's CSS.
+    #[setting(default = true)]
+    css: bool,
 }
 
 struct Sandbox(PathBuf);
@@ -653,4 +659,82 @@ fn the_state_folder_can_be_missing_or_damaged() {
     c.set("taskbar", "height", Some(Value::Int(60))).unwrap();
     assert_eq!(c.history().len(), 1);
     assert!(Path::new(&s.0.join("state/lock")).exists());
+}
+
+// -- the user's own CSS
+
+#[test]
+fn css_comes_last_and_says_where() {
+    let s = Sandbox::new();
+    s.put("user/taskbar.kdl", "taskbar { height 50; label \"Go\"; }\n");
+    s.put("user/style.css", ".taskbar {\n  --height: 60px;\n  --side: top;\n  --items: a, b;\n  color: red;\n}\n");
+    let mut c = s.load();
+    let t: Taskbar = c.get();
+    assert_eq!((t.height, t.position, t.label.as_str(), t.items.len()), (60, Side::Top, "Go", 2));
+    assert_eq!((c.origin("taskbar", "height"), c.origin("taskbar", "label")), (Origin::Css, Origin::User));
+    let place = c.css_place("taskbar", "height").map(|(f, l)| (f.file_name().unwrap().to_owned(), l));
+    assert_eq!(place, Some(("style.css".into(), 2)));
+    assert_eq!(c.css_place("taskbar", "label"), None);
+    assert!(c.problems().is_empty(), "{:?}", c.problems());
+    // A change goes into the file as always. It counts again when the CSS is turned off.
+    c.set("taskbar", "height", Some(Value::Int(70))).unwrap();
+    assert!(s.user("taskbar.kdl").contains("height 70"));
+    assert_eq!(c.get::<Taskbar>().height, 60);
+    c.set("theme", "css", Some(Value::Bool(false))).unwrap();
+    assert_eq!((c.get::<Taskbar>().height, c.origin("taskbar", "height")), (70, Origin::User));
+    assert!(c.sheets().is_empty());
+    c.undo().unwrap();
+    assert_eq!(c.get::<Taskbar>().height, 60);
+}
+
+#[test]
+fn css_of_a_design_a_program_and_a_look() {
+    let s = Sandbox::new();
+    s.put("themes/windows/style.css", ".taskbar { --height: 30px; --opacity: 0.1 }");
+    s.put("user/style.css", ".taskbar { --label: all; --items: a } @media (prefers-color-scheme: light) { .taskbar { --label: bright } }");
+    for d in ["designs", "apps"] {
+        fs::create_dir_all(s.0.join("user").join(d)).unwrap();
+    }
+    s.put("user/designs/mac.css", ".taskbar { --label: mac }");
+    s.put("user/apps/org.a.B.css", ":root { } .taskbar { --label: b } window:hover { color: red }");
+    let all = || vec![Taskbar::info(), Shortcuts::info(), Theme::info()];
+    let of = |app: Option<&str>| Config::load_for(s.paths(), all(), app);
+    let label = |app: Option<&str>| of(app).get::<Taskbar>().label;
+    let c = of(None);
+    let t: Taskbar = c.get();
+    assert_eq!((t.label.as_str(), t.height, c.origin("taskbar", "height")), ("all", 30, Origin::Theme), "a theme's file said 40");
+    assert_eq!([label(None), label(Some("org.a.B")), label(Some("org.c.D"))], ["all", "b", "all"]);
+    assert_eq!(c.apps(), ["org-a-b"]);
+    // What the user chose counts more than the CSS of a theme.
+    s.put("user/taskbar.kdl", "taskbar { height 44; }\n");
+    assert_eq!(of(None).get::<Taskbar>().height, 44);
+    s.put("user/theme.kdl", "theme { base \"mac\"; scheme \"light\"; }\n");
+    assert_eq!(label(None), "mac");
+    s.put("user/theme.kdl", "theme { scheme \"light\"; }\n");
+    assert_eq!(label(None), "bright");
+    // The CSS may choose light itself.
+    s.put("user/theme.kdl", "theme { scheme \"dark\"; }\n");
+    s.put("user/designs/windows.css", ":root { --scheme: light }");
+    assert_eq!(label(None), "bright");
+}
+
+#[test]
+fn mistakes_in_css_are_named_and_the_rest_counts() {
+    let s = Sandbox::new();
+    s.put("user/style.css", ".taskbar {\n  --heigth: 60px;\n  --label: ok;\n  colr: red;\n}\n.taskbar { --label: fine }");
+    let mut c = s.load();
+    let said: Vec<String> = c.problems().iter().map(ToString::to_string).collect();
+    assert_eq!(said.len(), 2, "{said:?}");
+    assert!(said[0].contains("style.css:2:1") && said[0].contains("--height"), "{said:?}");
+    assert!(said[1].contains("style.css:4:1") && said[1].contains("color"), "{said:?}");
+    assert_eq!(c.get::<Taskbar>().label, "fine");
+    // Written by a program, it is a step that can be undone, and everybody is told of a change that is no setting.
+    c.take_changed();
+    let file = s.0.join("user/style.css");
+    c.write_css("Style", &file, ".taskbar { color: red }").unwrap();
+    assert!(c.problems().is_empty() && c.take_changed().contains(&"css"));
+    assert_eq!(c.get::<Taskbar>().label, "Start");
+    c.undo().unwrap();
+    assert_eq!(c.get::<Taskbar>().label, "fine");
+    assert!(c.write_css("Style", &s.0.join("other.css"), "").is_err() && c.write_css("Style", &s.0.join("user/theme.kdl"), "").is_err());
 }

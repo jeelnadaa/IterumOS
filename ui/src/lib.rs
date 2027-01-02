@@ -17,6 +17,7 @@ pub mod kvantum;
 pub mod live;
 pub mod mini;
 pub mod others;
+pub mod own_css;
 pub mod parts;
 mod pictures;
 mod program;
@@ -49,5 +50,6 @@ pub fn start(app_id: &str) -> Live {
     let _ = gettextrs::textdomain("iterum");
     gtk::glib::set_prgname(Some(app_id));
     fit::watch();
+    iterum_config::set_evening(|| gtk::glib::DateTime::now_local().is_ok_and(|t| !(7..19).contains(&t.hour())));
     Live::start_for(app_id)
 }

@@ -1836,6 +1836,10 @@ msgid "Layouts"
 msgstr "Anordnung"
 
 #: apps/settings/src/pages.rs
+msgid "Your own CSS"
+msgstr "Eigenes CSS"
+
+#: apps/settings/src/pages.rs
 msgid "Notifications"
 msgstr "Mitteilungen"
 
@@ -2887,6 +2891,46 @@ msgstr "Die Dateien darin sind endgültig weg."
 msgid "Empty"
 msgstr "Leeren"
 
+#: apps/settings/src/style.rs
+msgid "Your CSS"
+msgstr "Dein CSS"
+
+#: apps/settings/src/style.rs
+msgid "Line"
+msgstr "Zeile"
+
+#: apps/settings/src/style.rs
+msgid "Open in another editor"
+msgstr "In einem anderen Editor öffnen"
+
+#: apps/settings/src/style.rs
+msgid "Part"
+msgstr "Teil"
+
+#: apps/settings/src/style.rs
+msgid "A part as it is now"
+msgstr "Ein Teil, wie er jetzt ist"
+
+#: apps/settings/src/style.rs
+msgid "Writes all its settings into the editor, to change them from there"
+msgstr "Schreibt alle seine Einstellungen in den Editor, um sie dort zu ändern"
+
+#: apps/settings/src/style.rs
+msgid "Names of the desktop"
+msgstr "Namen des Desktops"
+
+#: apps/settings/src/style.rs
+msgid "Names in every program"
+msgstr "Namen in jedem Programm"
+
+#: apps/settings/src/style.rs
+msgid "Inside of parts"
+msgstr "Innerhalb von Teilen"
+
+#: apps/settings/src/style.rs
+msgid "Variables of the theme"
+msgstr "Variablen des Designs"
+
 #: apps/store/src/cards.rs
 msgid "Sandboxed"
 msgstr "Abgeschottet"
@@ -3318,6 +3362,546 @@ msgstr "Tasten, zum Beispiel Ctrl+C"
 #: core/components/src/action.rs
 msgid "the text"
 msgstr "der Text"
+
+#: core/css/src/names.rs
+msgid "The taskbar."
+msgstr "Die Taskleiste."
+
+#: core/css/src/names.rs
+msgid "The Dock."
+msgstr "Das Dock."
+
+#: core/css/src/names.rs
+msgid "The menu bar at the top of the screen."
+msgstr "Die Menüleiste oben am Bildschirm."
+
+#: core/css/src/names.rs
+msgid "The strip with one piece for each desktop."
+msgstr "Der Streifen mit einem Stück für jeden Desktop."
+
+#: core/css/src/names.rs
+msgid "The clock on the desktop."
+msgstr "Die Uhr auf dem Desktop."
+
+#: core/css/src/names.rs
+msgid "The Start menu."
+msgstr "Das Startmenü."
+
+#: core/css/src/names.rs
+msgid "All programs on the whole screen."
+msgstr "Alle Programme auf dem ganzen Bildschirm."
+
+#: core/css/src/names.rs
+msgid "The search window."
+msgstr "Das Suchfenster."
+
+#: core/css/src/names.rs
+msgid "The quick settings or the control centre."
+msgstr "Die Schnelleinstellungen oder das Kontrollzentrum."
+
+#: core/css/src/names.rs
+msgid "The list of notifications with the calendar."
+msgstr "Die Liste der Mitteilungen mit dem Kalender."
+
+#: core/css/src/names.rs
+msgid "One notification."
+msgstr "Eine Mitteilung."
+
+#: core/css/src/names.rs
+msgid "The window switcher, Alt+Tab."
+msgstr "Der Fensterwechsler, Alt+Tab."
+
+#: core/css/src/names.rs
+msgid "All windows and desktops at once."
+msgstr "Alle Fenster und Desktops auf einmal."
+
+#: core/css/src/names.rs
+msgid "What shows the volume or the brightness for a moment."
+msgstr "Was kurz die Lautstärke oder die Helligkeit anzeigt."
+
+#: core/css/src/names.rs
+msgid "The list of all shortcuts."
+msgstr "Die Liste aller Tastenkürzel."
+
+#: core/css/src/names.rs
+msgid "The keyboard on the screen."
+msgstr "Die Tastatur auf dem Bildschirm."
+
+#: core/css/src/names.rs
+msgid "The buttons while taking a picture of the screen."
+msgstr "Die Knöpfe beim Aufnehmen des Bildschirms."
+
+#: core/css/src/names.rs
+msgid "The question for the password before the system changes."
+msgstr "Die Frage nach dem Passwort, bevor sich am System etwas ändert."
+
+#: core/css/src/names.rs
+msgid "An add-on on the desktop."
+msgstr "Eine Erweiterung auf dem Desktop."
+
+#: core/css/src/names.rs
+msgid "Every panel and menu of the desktop."
+msgstr "Jede Fläche und jedes Menü des Desktops."
+
+#: core/css/src/names.rs
+msgid "The lock screen and the login."
+msgstr "Der Sperrbildschirm und die Anmeldung."
+
+#: core/css/src/names.rs
+msgid "The questions of the first start."
+msgstr "Die Fragen beim ersten Start."
+
+#: core/css/src/names.rs
+msgid "The frame around the desktop."
+msgstr "Der Rahmen um den Desktop."
+
+#: core/css/src/names.rs
+msgid "What is shown while the PC starts."
+msgstr "Was beim Start des PCs zu sehen ist."
+
+#: core/css/src/names.rs
+msgid "The picture behind everything."
+msgstr "Das Bild hinter allem."
+
+#: core/css/src/names.rs
+msgid "The mouse pointer."
+msgstr "Der Mauszeiger."
+
+#: core/css/src/names.rs
+msgid "A key, where a shortcut is shown."
+msgstr "Eine Taste, wo ein Tastenkürzel gezeigt wird."
+
+#: core/css/src/names.rs
+msgid "The button of a program. Only that of Firefox is .app.firefox."
+msgstr "Der Knopf eines Programms. Nur der von Firefox ist .app.firefox."
+
+#: core/css/src/names.rs
+msgid "The icon of a program. Only that of Firefox is .app.firefox."
+msgstr "Das Symbol eines Programms. Nur das von Firefox ist .app.firefox."
+
+#: core/css/src/names.rs
+msgid "The trash."
+msgstr "Der Papierkorb."
+
+#: core/css/src/names.rs
+msgid "The picture in a button."
+msgstr "Das Bild in einem Knopf."
+
+#: core/css/src/names.rs
+msgid "The sign of a program that runs."
+msgstr "Das Zeichen eines laufenden Programms."
+
+#: core/css/src/names.rs
+msgid "The Start button."
+msgstr "Die Start-Taste."
+
+#: core/css/src/names.rs
+msgid "Time and date."
+msgstr "Zeit und Datum."
+
+#: core/css/src/names.rs
+msgid "The numbers of the desktops."
+msgstr "Die Nummern der Desktops."
+
+#: core/css/src/names.rs
+msgid "A number on a button."
+msgstr "Eine Zahl auf einem Knopf."
+
+#: core/css/src/names.rs
+msgid "The button for searching."
+msgstr "Der Knopf zum Suchen."
+
+#: core/css/src/names.rs
+msgid "The button for all windows."
+msgstr "Der Knopf für alle Fenster."
+
+#: core/css/src/names.rs
+msgid "The layout of the windows."
+msgstr "Die Anordnung der Fenster."
+
+#: core/css/src/names.rs
+msgid "The icons of programs that run in the background."
+msgstr "Die Symbole von Programmen im Hintergrund."
+
+#: core/css/src/names.rs
+msgid "The language of the keyboard."
+msgstr "Die Sprache der Tastatur."
+
+#: core/css/src/names.rs
+msgid "Network, sound and battery."
+msgstr "Netzwerk, Ton und Akku."
+
+#: core/css/src/names.rs
+msgid "The button of the control centre."
+msgstr "Der Knopf des Kontrollzentrums."
+
+#: core/css/src/names.rs
+msgid "The button of the notifications."
+msgstr "Der Knopf der Mitteilungen."
+
+#: core/css/src/names.rs
+msgid "The corner that shows the desktop."
+msgstr "Die Ecke, die den Desktop zeigt."
+
+#: core/css/src/names.rs
+msgid "The title of the window in use."
+msgstr "Der Titel des aktuellen Fensters."
+
+#: core/css/src/names.rs
+msgid "How busy the PC is."
+msgstr "Wie ausgelastet der PC ist."
+
+#: core/css/src/names.rs
+msgid "The weather."
+msgstr "Das Wetter."
+
+#: core/css/src/names.rs
+msgid "The name of the program in use."
+msgstr "Der Name des aktuellen Programms."
+
+#: core/css/src/names.rs
+msgid "One desktop."
+msgstr "Ein Desktop."
+
+#: core/css/src/names.rs
+msgid "The time."
+msgstr "Die Uhrzeit."
+
+#: core/css/src/names.rs
+msgid "The date."
+msgstr "Das Datum."
+
+#: core/css/src/names.rs
+msgid "A program."
+msgstr "Ein Programm."
+
+#: core/css/src/names.rs
+msgid "The field to type in."
+msgstr "Das Feld zum Tippen."
+
+#: core/css/src/names.rs
+msgid "Something used lately."
+msgstr "Etwas zuletzt Verwendetes."
+
+#: core/css/src/names.rs
+msgid "The picture of the user."
+msgstr "Das Bild des Benutzers."
+
+#: core/css/src/names.rs
+msgid "The row at the bottom."
+msgstr "Die Reihe ganz unten."
+
+#: core/css/src/names.rs
+msgid "One line of the list."
+msgstr "Eine Zeile der Liste."
+
+#: core/css/src/names.rs
+msgid "A switch such as Wi-Fi. It is .on when it is on."
+msgstr "Ein Schalter wie WLAN. Er ist .on, wenn er an ist."
+
+#: core/css/src/names.rs
+msgid "Volume and brightness."
+msgstr "Lautstärke und Helligkeit."
+
+#: core/css/src/names.rs
+msgid "The music that plays."
+msgstr "Die Musik, die läuft."
+
+#: core/css/src/names.rs
+msgid "The month."
+msgstr "Der Monat."
+
+#: core/css/src/names.rs
+msgid "One day."
+msgstr "Ein Tag."
+
+#: core/css/src/names.rs
+msgid "The day of today."
+msgstr "Der heutige Tag."
+
+#: core/css/src/names.rs
+msgid "Its title."
+msgstr "Ihr Titel."
+
+#: core/css/src/names.rs
+msgid "Its text."
+msgstr "Ihr Text."
+
+#: core/css/src/names.rs
+msgid "Its button for closing."
+msgstr "Ihr Knopf zum Schließen."
+
+#: core/css/src/names.rs
+msgid "One window."
+msgstr "Ein Fenster."
+
+#: core/css/src/names.rs
+msgid "The window that is chosen."
+msgstr "Das gewählte Fenster."
+
+#: core/css/src/names.rs
+msgid "One desktop. It is .current when it is in use."
+msgstr "Ein Desktop. Er ist .current, wenn er benutzt wird."
+
+#: core/css/src/names.rs
+msgid "The one in use."
+msgstr "Der gerade benutzte."
+
+#: core/css/src/names.rs
+msgid "The button that closes a window."
+msgstr "Der Knopf, der ein Fenster schließt."
+
+#: core/css/src/names.rs
+msgid "One key."
+msgstr "Eine Taste."
+
+#: core/css/src/names.rs
+msgid "Shortcuts that belong together."
+msgstr "Tastenkürzel, die zusammengehören."
+
+#: core/css/src/names.rs
+msgid "One shortcut."
+msgstr "Ein Tastenkürzel."
+
+#: core/css/src/names.rs
+msgid "The name of the user."
+msgstr "Der Name des Benutzers."
+
+#: core/css/src/names.rs
+msgid "The field for the password."
+msgstr "Das Feld für das Passwort."
+
+#: core/css/src/names.rs
+msgid "A button."
+msgstr "Ein Knopf."
+
+#: core/css/src/names.rs
+msgid "The button that does what the window is for."
+msgstr "Der Knopf, der tut, wofür das Fenster da ist."
+
+#: core/css/src/names.rs
+msgid "A button that deletes something."
+msgstr "Ein Knopf, der etwas löscht."
+
+#: core/css/src/names.rs
+msgid "A field to type in."
+msgstr "Ein Feld zum Tippen."
+
+#: core/css/src/names.rs
+msgid "A large field for text."
+msgstr "Ein großes Feld für Text."
+
+#: core/css/src/names.rs
+msgid "A choice that opens a list."
+msgstr "Eine Auswahl, die eine Liste öffnet."
+
+#: core/css/src/names.rs
+msgid "A switch. It is :checked when it is on."
+msgstr "Ein Schalter. Er ist :checked, wenn er an ist."
+
+#: core/css/src/names.rs
+msgid "A box for a tick."
+msgstr "Ein Kästchen für ein Häkchen."
+
+#: core/css/src/names.rs
+msgid "A circle, of which one is chosen."
+msgstr "Ein Kreis, von denen einer gewählt ist."
+
+#: core/css/src/names.rs
+msgid "A slider."
+msgstr "Ein Schieberegler."
+
+#: core/css/src/names.rs
+msgid "How far something is."
+msgstr "Wie weit etwas ist."
+
+#: core/css/src/names.rs
+msgid "A list."
+msgstr "Eine Liste."
+
+#: core/css/src/names.rs
+msgid "One line of a list. It is :selected when it is chosen."
+msgstr "Eine Zeile einer Liste. Sie ist :selected, wenn sie gewählt ist."
+
+#: core/css/src/names.rs
+msgid "A table."
+msgstr "Eine Tabelle."
+
+#: core/css/src/names.rs
+msgid "Text."
+msgstr "Text."
+
+#: core/css/src/names.rs
+msgid "A picture or an icon."
+msgstr "Ein Bild oder Symbol."
+
+#: core/css/src/names.rs
+msgid "The title of a page."
+msgstr "Der Titel einer Seite."
+
+#: core/css/src/names.rs
+msgid "A heading."
+msgstr "Eine Überschrift."
+
+#: core/css/src/names.rs
+msgid "A line between things."
+msgstr "Eine Linie zwischen Dingen."
+
+#: core/css/src/names.rs
+msgid "A menu that opens over a window."
+msgstr "Ein Menü, das sich über einem Fenster öffnet."
+
+#: core/css/src/names.rs
+msgid "A tab. It is :checked when it is in front."
+msgstr "Ein Tab. Er ist :checked, wenn er vorn ist."
+
+#: core/css/src/names.rs
+msgid "The small help text under the pointer."
+msgstr "Der kleine Hilfetext unter dem Zeiger."
+
+#: core/css/src/names.rs
+msgid "A bar for scrolling."
+msgstr "Eine Leiste zum Rollen."
+
+#: core/css/src/names.rs
+msgid "The bar at the side of a program."
+msgstr "Die Leiste an der Seite eines Programms."
+
+#: core/css/src/names.rs
+msgid "The row at the top of a window."
+msgstr "Die Zeile oben in einem Fenster."
+
+#: core/css/src/names.rs
+msgid "The same row."
+msgstr "Dieselbe Zeile."
+
+#: core/css/src/names.rs
+msgid "A field for searching."
+msgstr "Ein Feld zum Suchen."
+
+#: core/css/src/names.rs
+msgid "A box with things that belong together."
+msgstr "Ein Kasten mit Dingen, die zusammengehören."
+
+#: core/css/src/names.rs
+msgid "Text that is less important."
+msgstr "Weniger wichtiger Text."
+
+#: core/css/src/names.rs
+msgid "The window in use."
+msgstr "Das aktuelle Fenster."
+
+#: core/css/src/names.rs
+msgid "A window that isn't in use."
+msgstr "Ein Fenster, das nicht benutzt wird."
+
+#: core/css/src/names.rs
+msgid "A window that fills the whole screen."
+msgstr "Ein Fenster, das den ganzen Bildschirm füllt."
+
+#: core/css/src/names.rs
+msgid "The colour for what is chosen."
+msgstr "Die Farbe für das Gewählte."
+
+#: core/css/src/names.rs
+msgid "Text on that colour."
+msgstr "Text auf dieser Farbe."
+
+#: core/css/src/names.rs
+msgid "The same colour, easy to read as text."
+msgstr "Dieselbe Farbe, als Text gut lesbar."
+
+#: core/css/src/names.rs
+msgid "The same colour for lines and small shapes."
+msgstr "Dieselbe Farbe für Linien und kleine Formen."
+
+#: core/css/src/names.rs
+msgid "Behind everything in a window."
+msgstr "Hinter allem in einem Fenster."
+
+#: core/css/src/names.rs
+msgid "Fields, lists and cards."
+msgstr "Felder, Listen und Karten."
+
+#: core/css/src/names.rs
+msgid "Buttons and menus."
+msgstr "Knöpfe und Menüs."
+
+#: core/css/src/names.rs
+msgid "Lines between things."
+msgstr "Linien zwischen Dingen."
+
+#: core/css/src/names.rs
+msgid "What the pointer is on."
+msgstr "Worauf der Zeiger steht."
+
+#: core/css/src/names.rs
+msgid "What is pressed or chosen."
+msgstr "Was gedrückt oder gewählt ist."
+
+#: core/css/src/names.rs
+msgid "A hollow to type or slide in."
+msgstr "Eine Mulde zum Tippen oder Schieben."
+
+#: core/css/src/names.rs
+msgid "A very thin line."
+msgstr "Eine sehr dünne Linie."
+
+#: core/css/src/names.rs
+msgid "All is well."
+msgstr "Alles in Ordnung."
+
+#: core/css/src/names.rs
+msgid "Something is wrong."
+msgstr "Etwas stimmt nicht."
+
+#: core/css/src/names.rs
+msgid "The colour in the glass."
+msgstr "Die Farbe im Glas."
+
+#: core/css/src/names.rs
+msgid "The frame around the desktop, and the bar in it."
+msgstr "Der Rahmen um den Desktop und die Leiste darin."
+
+#: core/css/src/names.rs
+msgid "Text on the frame."
+msgstr "Text auf dem Rahmen."
+
+#: core/css/src/names.rs
+msgid "Less important text on the frame."
+msgstr "Weniger wichtiger Text auf dem Rahmen."
+
+#: core/css/src/names.rs
+msgid "The colour for what is chosen on the frame."
+msgstr "Die Farbe für das Gewählte auf dem Rahmen."
+
+#: core/css/src/names.rs
+msgid "How round panels are."
+msgstr "Wie rund Flächen sind."
+
+#: core/css/src/names.rs
+msgid "How round buttons are."
+msgstr "Wie rund Knöpfe sind."
+
+#: core/css/src/names.rs
+msgid "How solid panels are."
+msgstr "Wie deckend Flächen sind."
+
+#: core/css/src/names.rs
+msgid "The font for text."
+msgstr "Die Schrift für Text."
+
+#: core/css/src/names.rs
+msgid "The font for headings."
+msgstr "Die Schrift für Überschriften."
+
+#: core/css/src/names.rs
+msgid "The font for code."
+msgstr "Die Schrift für Code."
+
+#: core/css/src/names.rs
+msgid "The size of text."
+msgstr "Die Größe von Text."
 
 #: core/install/src/answers.rs
 msgid "A name to log in is needed."
@@ -4521,6 +5105,22 @@ msgstr "Deine eigenen Einstellungen sind ausgeschaltet, und nichts darin wurde g
 msgid "Safe mode"
 msgstr "Sicherer Modus"
 
+#: shell/src/safe.rs
+msgid "Turn it on again"
+msgstr "Wieder einschalten"
+
+#: shell/src/safe.rs
+msgid "Edit it"
+msgstr "Bearbeiten"
+
+#: shell/src/safe.rs
+msgid "The desktop looks as it would without it. Nothing in your files was changed."
+msgstr "Der Desktop sieht aus, wie er ohne es aussähe. In deinen Dateien wurde nichts geändert."
+
+#: shell/src/safe.rs
+msgid "Your CSS is switched off"
+msgstr "Dein CSS ist ausgeschaltet"
+
 #: shell/src/search.rs
 msgid "File"
 msgstr "Datei"
@@ -5044,6 +5644,10 @@ msgid "Move down"
 msgstr "Nach unten"
 
 #: ui/src/controls.rs
+msgid "Your CSS decides this"
+msgstr "Dein CSS bestimmt das"
+
+#: ui/src/controls.rs
 msgid "Back to the theme's value"
 msgstr "Zurück zum Wert des Aussehens"
 
@@ -5318,6 +5922,10 @@ msgstr "Wählen, was Bildschirme zeigen"
 #: themes/iterum/iterum.kdl
 msgid "Lock, sign out or shut down"
 msgstr "Sperren, abmelden oder herunterfahren"
+
+#: themes/iterum/iterum.kdl
+msgid "Turn off your own CSS"
+msgstr "Eigenes CSS ausschalten"
 
 #: themes/iterum/iterum.kdl
 msgid "Window menu"
@@ -5899,6 +6507,10 @@ msgstr "Auch andere Programme"
 msgid "Gives programs from elsewhere this look too: glass, colours, corners, icons and fonts, as far as they allow it."
 msgstr "Gibt auch fremden Programmen dieses Aussehen: Glas, Farben, Ecken, Symbole und Schriften, so weit sie es zulassen."
 
+#: setting theme
+msgid "Uses what you wrote in style.css. Super+Ctrl+Shift+Esc turns it off when nothing can be used any more."
+msgstr "Verwendet, was du in style.css geschrieben hast. Super+Strg+Umschalt+Esc schaltet es aus, wenn nichts mehr bedienbar ist."
+
 #: setting wallpaper
 msgid "The picture or colour behind your windows."
 msgstr "Das Bild oder die Farbe hinter deinen Fenstern."
@@ -6268,10 +6880,6 @@ msgid "What is on the bar, in order."
 msgstr "Was auf der Leiste steht, der Reihe nach."
 
 #: setting taskbar
-msgid "The Start button."
-msgstr "Die Start-Taste."
-
-#: setting taskbar
 msgid "A search button."
 msgstr "Eine Taste zum Suchen."
 
@@ -6324,10 +6932,6 @@ msgid "Status"
 msgstr "Status"
 
 #: setting taskbar
-msgid "Network, sound and battery."
-msgstr "Netzwerk, Ton und Akku."
-
-#: setting taskbar
 msgid "Opens the control centre."
 msgstr "Öffnet das Kontrollzentrum."
 
@@ -6342,10 +6946,6 @@ msgstr "Monitor"
 #: setting taskbar
 msgid "Processor and memory use."
 msgstr "Auslastung von Prozessor und Speicher."
-
-#: setting taskbar
-msgid "Time and date."
-msgstr "Zeit und Datum."
 
 #: setting taskbar
 msgid "The weather, once you have named a place."
@@ -7592,6 +8192,38 @@ msgid "Shows the program's icon."
 msgstr "Zeigt das Symbol des Programms."
 
 #: setting title-bar
+msgid "Colour"
+msgstr "Farbe"
+
+#: setting title-bar
+msgid "Its colour in the window in use. Empty takes it from the theme."
+msgstr "Ihre Farbe im aktuellen Fenster. Leer kommt sie vom Design."
+
+#: setting title-bar
+msgid "Colour, other windows"
+msgstr "Farbe, andere Fenster"
+
+#: setting title-bar
+msgid "Its colour in the other windows."
+msgstr "Ihre Farbe in den anderen Fenstern."
+
+#: setting title-bar
+msgid "Text colour"
+msgstr "Textfarbe"
+
+#: setting title-bar
+msgid "The colour of the title in the window in use. Empty takes it from the theme."
+msgstr "Die Farbe des Titels im aktuellen Fenster. Leer kommt sie vom Design."
+
+#: setting title-bar
+msgid "Text colour, other windows"
+msgstr "Textfarbe, andere Fenster"
+
+#: setting title-bar
+msgid "The colour of the title in the other windows."
+msgstr "Die Farbe des Titels in den anderen Fenstern."
+
+#: setting title-bar
 msgid "Double click"
 msgstr "Doppelklick"
 
@@ -8364,10 +8996,6 @@ msgid "Single parts that look different from the theme, in all programs or in on
 msgstr "Einzelne Teile, die anders aussehen als der Rest, in allen Programmen oder in einem."
 
 #: setting parts
-msgid "Part"
-msgstr "Teil"
-
-#: setting parts
 msgid "One kind of part and how it looks."
 msgstr "Eine Art von Teil und wie sie aussieht."
 
@@ -8454,10 +9082,6 @@ msgstr "Leisten zum Scrollen."
 #: setting parts
 msgid "Title row"
 msgstr "Titelzeile"
-
-#: setting parts
-msgid "The row at the top of a window."
-msgstr "Die Zeile oben in einem Fenster."
 
 #: setting parts
 msgid "Heading"
@@ -8904,10 +9528,6 @@ msgid "Shortcut"
 msgstr "Tastenkürzel"
 
 #: setting shortcuts
-msgid "One shortcut."
-msgstr "Ein Tastenkürzel."
-
-#: setting shortcuts
 msgid "The keys, such as Super+E. Super is the Windows key."
 msgstr "Die Tasten, etwa Super+E. Super ist die Windows-Taste."
 
@@ -9338,6 +9958,14 @@ msgstr "Öffnet die Emoji-Auswahl."
 #: setting shortcuts
 msgid "Opens the menu with system tools."
 msgstr "Öffnet das Menü mit Systemwerkzeugen."
+
+#: setting shortcuts
+msgid "Plain look"
+msgstr "Schlichtes Aussehen"
+
+#: setting shortcuts
+msgid "Switches off your own CSS at once. For when it made the desktop unusable."
+msgstr "Schaltet dein eigenes CSS sofort aus. Für den Fall, dass der Desktop damit unbenutzbar wurde."
 
 #: setting shortcuts
 msgid "Opens Settings."

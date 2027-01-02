@@ -607,7 +607,7 @@ Whoever can design a web page can design IterumOS. What is written in `~/.config
 
 window.iterum-terminal titlebar { background: #101418; color: #9fe8c5; }
 
-app.firefox { --tabs: side; --accent: #9fe8c5; }
+app.firefox { --tabs: left; --accent: #9fe8c5; }
 
 boot-animation { background: #101418; --speed: 1.2; }
 ```
@@ -661,7 +661,7 @@ Being able to change everything helps nobody who doesn't know where to begin. Th
 | **Take the style along** | "Copy style" on one part and "Paste style" on another, also from one program to the next |
 | **Always readable** | Colours that are hard to read are marked while choosing, with a button that corrects them as little as needed |
 | **What it costs** | Each look and effect shows what it costs in speed and battery, measured on this PC. "Make it lighter" gives up what costs most and is seen least |
-| **Describe it** | Say or type it in words, see it, and keep it or not. Part of [the assistant](#the-assistant) |
+| **Describe it** | Say or type it in words, see it, and keep it or not. Part of [the assistant](#kuroko-the-assistant) |
 | **Simple or everything** | Settings shows what most people need, and one switch shows all. Searching finds both, in everyday words |
 
 **After 1.0:**
@@ -700,7 +700,7 @@ Three rules for all of this: nothing needs an account or the internet, everythin
 | One design | Headers in the Mac design | the same in `designs/mac.css` |
 | One program | The header of Files | `app.files header { … }` |
 | One window | Only the window with this title | `window[title*="Invoices"] header { … }` |
-| One kind of part | Every search field | `.search { … }` |
+| One kind of part | Every search field | `.search-field { … }` |
 | One single part | The back button in the header of Files | `app.files header #back { … }` |
 | One state of it | The same while the pointer is on it, pressed, chosen, switched off, or without focus | `#back:hover { … }` |
 | One situation | Only in the dark, on the second screen, on battery, or in a small window | `@media (prefers-color-scheme: dark) { … }` |
@@ -1077,7 +1077,7 @@ People change their OS when staying becomes painful and moving feels safe. Most 
 | 6 | **Light theme for old PCs.** | Gives Windows 10 machines a second life |
 | 7 | **No ads, no account, no tracking.** | A clear difference that is easy to explain |
 | 8 | **Describe it.** Say or type "put the clock on the left and make it bigger", see it, and keep it or not. Part of the assistant. | Makes customization available to everyone; fits our config system very well |
-| 15 | **Talk to your PC.** An assistant that hears, sees the screen and does things, with a model on this PC or in the cloud. Described in detail [below](#the-assistant). | The fastest way to use a PC for many, and the only one for some |
+| 15 | **Talk to your PC.** An assistant that hears, sees the screen and does things, with a model on this PC or in the cloud. Described in detail [below](#kuroko-the-assistant). | The fastest way to use a PC for many, and the only one for some |
 
 ### Do after 1.0
 
@@ -1099,7 +1099,9 @@ People change their OS when staying becomes painful and moving feels safe. Most 
 
 **If only three get done:** 1, 3 and 4. Together they make moving safe, staying safe, and sharing easy.
 
-### The assistant
+### Kuroko, the assistant
+
+**Kuroko** is its name. In the Japanese theatre a kuroko is the stagehand in black: on the stage all the time, moving what has to be moved, and never in the way.
 
 **Part of version 1.0** (tasks 3.9, 3.10 and 5.10). It is off until somebody sets it up, and the whole system works without it.
 
@@ -1119,7 +1121,7 @@ People change their OS when staying becomes painful and moving feels safe. Most 
 
 #### How it is used
 
-- **Start:** hold a key and talk, press it once to go on talking, or type into the search box. A spoken name that wakes it is possible, off by default, and always heard on this PC only.
+- **Start:** hold a key and talk, press it once to go on talking, or type into the search box. Saying "Kuroko" can wake it: off by default, and always heard on this PC only.
 - **Talking over it** stops it at once. "No, the other one" is enough; it knows what it was doing.
 - **You see what it does.** A frame marks what it works on, and a short line says the next step. `Esc`, or taking the mouse, stops it.
 - **It answers** by voice, in writing or not at all, as you like.
@@ -1194,7 +1196,7 @@ Every part has the choice, and they can be mixed, such as hearing on this PC and
 | **Tools (MCP)** | Connects the assistant with other things, such as a calendar, each with rights of its own |
 
 - Several can be connected at once. Each part says which one it uses, and there can be a second choice.
-- **Keys and tokens lie in the password store of the desktop,** never in a config file, in the history or in a log. `iterumctl assistant connect` reads them from the keyboard, not from the command line, where others could see them.
+- **Keys and tokens lie in the password store of the desktop,** never in a config file, in the history or in a log. `iterumctl kuroko connect` reads them from the keyboard, not from the command line, where others could see them.
 - New tokens are fetched in time by themselves. Disconnecting deletes them here and, where the service allows it, there too.
 - **What it costs** is counted for each service, with a limit for a day and a month. At the limit it stops and asks.
 
@@ -1217,7 +1219,7 @@ As everywhere (section 5.1), nothing is only in a window:
 A sketch, since none of it exists yet:
 
 ```text
-assistant {
+kuroko {
     enabled #true
     key "Super+Space"
     hearing "local"
@@ -1230,7 +1232,7 @@ assistant {
 }
 ```
 
-`iterumctl assistant do "make the clock bigger"`, `… connect`, `… models`, `… log`, `… stop`. Programs and scripts can use it over the same socket, with the rights the user gave them.
+`iterumctl kuroko do "make the clock bigger"`, `… connect`, `… models`, `… log`, `… stop`. Programs and scripts can use it over the same socket, with the rights the user gave them.
 
 #### When it is finished
 
@@ -1340,8 +1342,8 @@ Daily work without a terminal.
 | 3.6 | Hyprland import | A sample set of real configs converts, with a list of what didn't |
 | 3.7 | Every app in the design | GTK 3, GTK 4, libadwaita and Qt programs that nobody prepared have the glass, colours, corners, icons and fonts of the design in all three designs, follow a change while they are open where their toolkit allows it (6.1), and stay readable |
 | 3.8 | Change one program, one part | The look can be changed for everything, one design, one program, one part or one window, in Settings, in files and by command; the narrowest wins; tests do it with GTK 3, GTK 4, libadwaita and Qt programs; the steps and ways back of section 5.12 work down to one single piece |
-| 3.9 | Assistant: hears and does | Steps A and B of [the assistant](#the-assistant): a recorded task runs at 1,000 steps a minute and stops within 50 ms; 200 everyday sentences work by voice without the internet, in English, German and Spanish |
-| 3.10 | Assistant: models and safety | Steps C and D: a model on this PC and two services do the same 100 tasks; all four ways to connect are tested; 200 pages and files that try to give it orders get nothing done that wasn't asked for; everything in "It always asks" and "It never" has a test |
+| 3.9 | Kuroko: hears and does | Steps A and B of [the assistant](#kuroko-the-assistant): a recorded task runs at 1,000 steps a minute and stops within 50 ms; 200 everyday sentences work by voice without the internet, in English, German and Spanish |
+| 3.10 | Kuroko: models and safety | Steps C and D: a model on this PC and two services do the same 100 tasks; all four ways to connect are tested; 200 pages and files that try to give it orders get nothing done that wasn't asked for; everything in "It always asks" and "It never" has a test |
 
 ### Phase 4: Install and protect
 
@@ -1370,7 +1372,7 @@ Fast, accessible and ready for the public.
 | 5.7 | Three complete designs | Windows-style, Mac-style and IterumOS designs show every part in section 4 "Three designs" and "Wallpapers" with their animations, the check for cut and overlapping text finds nothing, and the owner approves them |
 | 5.8 | Build the approved designs | The OS looks and moves like the approved designs in tests that compare pictures, the change of look included; the nine wallpapers are installed; no text is cut or covered; shortcuts can be chosen separately and stay when the theme changes, and choosing another set asks whether it replaces all of them or only those that weren't changed; section 9 budgets still hold |
 | 5.9 | Website and trailer | The website explains what IterumOS is, what works and what doesn't, offers the ISO, and has a guide with the risks, dual boot and removal that uses the installer's real rules and words. It can be used with keyboard, screen reader and less motion, asks nobody else for anything, and runs on Cloudflare as plain files. The trailer shows the real system and is safe for people with epilepsy. Tests check all of this, and the numbers against this repository. When version 1.0 is ready, the download button gives exactly the ISO that passed every test |
-| 5.10 | Assistant: compared and used | Steps E and F: the same tasks as Skydive are filmed on both, with the numbers published whatever they are; somebody who can't use their hands does a day's work with it |
+| 5.10 | Kuroko: compared and used | Steps E and F: the same tasks as Skydive are filmed on both, with the numbers published whatever they are; somebody who can't use their hands does a day's work with it |
 
 Speed, security and accessibility are checked from Phase 1 on. Phase 5 is for tuning and proof, not for adding them.
 

@@ -746,7 +746,7 @@ impl State {
             }));
         }
         if has_frame {
-            let title_color = self.title_color(focused, dark);
+            let title_color = self.title_color(id, focused, dark);
             if let Some(p) = &self.drawing.programs {
                 let s = self.drawing.shapes.entry((id, ShapeKind::Frame)).or_default();
                 s.used = self.drawing.frame;
@@ -798,7 +798,13 @@ impl State {
         }
     }
 
-    fn title_color(&self, focused: bool, dark: bool) -> [f32; 4] {
+    fn title_color(&self, id: u64, focused: bool, dark: bool) -> [f32; 4] {
+        let set = self.win(id).map_or(&self.set.title, |w| self.set.title_of(&w.app));
+        let own =
+            if focused { &set.background } else { set.background_inactive.as_ref().map_or(&set.background, |_| &set.background_inactive) };
+        if let Some(c) = own.as_ref().filter(|_| !self.set.theme.high_contrast) {
+            return color(c);
+        }
         if self.set.theme.material == Material::Flat && !self.set.theme.high_contrast {
             return color(&self.set.palette.surface);
         }
@@ -838,6 +844,8 @@ impl State {
             (false, true) => "#111619",
             (false, false) => "#555C61",
         };
+        let own = if focused { &set.text } else { set.text_inactive.as_ref().map_or(&set.text, |_| &set.text_inactive) };
+        let ink = own.as_deref().filter(|_| !self.set.theme.high_contrast).unwrap_or(ink);
         let font = self.set.theme.font.clone();
         let size = self.set.theme.font_size;
         let mut texts = std::mem::take(&mut self.drawing.texts);

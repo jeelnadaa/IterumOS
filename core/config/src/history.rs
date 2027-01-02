@@ -78,7 +78,8 @@ impl History {
         if !undone
             && let Some(last) = self.entries.last_mut()
             && entry.time.saturating_sub(last.time) <= JOIN_SECONDS
-            && !entry.settings.is_empty()
+            // Typing in the editor for CSS is one step too, as long as it goes on.
+            && (!entry.settings.is_empty() || (entry.title == last.title && entry.files.iter().all(|f| f.path.extension().is_some_and(|e| e == "css"))))
             && last.settings.len() == entry.settings.len()
             && last.settings.iter().zip(&entry.settings).all(|(a, b)| (&a.component, &a.key) == (&b.component, &b.key))
             && last.files.len() == entry.files.len()

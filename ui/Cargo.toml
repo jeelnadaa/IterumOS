@@ -15,6 +15,7 @@ iterum-bluetooth.workspace = true
 gettext-rs = { version = "0.7", features = ["gettext-system"] }
 iterum-components.workspace = true
 iterum-config.workspace = true
+iterum-css.workspace = true
 iterum-schema.workspace = true
 
 [build-dependencies]

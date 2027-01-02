@@ -11,7 +11,7 @@ use kdl::KdlDocument;
 
 use crate::history::{Entry, FileChange, History, SettingChange};
 use crate::read::{self, Source};
-use crate::{Diagnostic, Error, edit};
+use crate::{Diagnostic, Error, css, edit};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Paths {
@@ -69,6 +69,8 @@ pub enum Origin {
     Design,
     /// Chosen by the user, for one program.
     App,
+    /// Written by the user in CSS.
+    Css,
 }
 
 /// What a change applies to (SPEC section 6.2). The narrowest choice wins.
@@ -131,9 +133,10 @@ pub struct Config {
     problems: Vec<Diagnostic>,
     changed: std::collections::BTreeSet<&'static str>,
     /// The program whose own choices count too.
-    app: Option<String>,
+    pub(crate) app: Option<String>,
     /// What changes are for.
     scope: Scope,
+    pub(crate) css: css::Css,
 }
 
 /// The component and settings that say which theme and look are in use, and whose shortcuts.
@@ -170,6 +173,7 @@ impl Config {
             changed: Default::default(),
             app: app.map(Into::into),
             scope: Scope::Everything,
+            css: css::Css::default(),
         };
         config.reload();
         config.changed.clear();
@@ -204,6 +208,12 @@ impl Config {
                     .collect()
             })
             .unwrap_or_default();
+        // `app.firefox` in CSS is the same program as `org.mozilla.firefox.kdl`.
+        for name in self.css_apps() {
+            if !all.iter().any(|a| iterum_css::settings::is_program(&name, a)) {
+                all.push(name);
+            }
+        }
         all.sort();
         all
     }
@@ -271,13 +281,17 @@ impl Config {
         let mut missing = Vec::new();
         let mut layers = Vec::new();
         let mut own_keys = None;
+        let mut folders = vec![];
         for (origin, name, word) in [(Some(Origin::Theme), theme, "theme"), (Some(Origin::Look), look, "look"), (None, keys, "theme")] {
             let Some(name) = name else { continue };
             let safe = !name.contains(['/', '\\']) && !name.starts_with('.');
             let folder = self.paths.themes.iter().rev().map(|t| t.join(&name)).find(|f| safe && f.is_dir());
             match folder {
                 Some(f) => match origin {
-                    Some(o) => layers.push((o, self.read_folder(&f, &[], false))),
+                    Some(o) => {
+                        layers.push((o, self.read_folder(&f, &[], false)));
+                        folders.push((o, f));
+                    }
                     None => own_keys = Some(self.read_folder(&f, &[], false)),
                 },
                 None if self.paths.themes.iter().any(|t| t.is_dir()) => {
@@ -298,6 +312,7 @@ impl Config {
             _ => base,
         };
         layers.push((Origin::User, user));
+        let style = design.clone();
         for scope in [design.map(Scope::Design), self.app.clone().map(Scope::App)].into_iter().flatten() {
             let Some(file) = scope.file() else { continue };
             let read = self.read_file(self.paths.user.join(file), &before(scope.origin()), true);
@@ -305,9 +320,30 @@ impl Config {
         }
         self.layers = layers;
         self.keys = own_keys;
-        self.problems = self.layers.iter().flat_map(|(_, l)| l.iter().flat_map(|f| f.problems.clone())).chain(missing).collect();
+        let theme = self.find(THEME.0, THEME.1).map(|(i, _)| self.resolve_one(i, Origin::App).0).unwrap_or_default();
+        let on = theme.get("css") != Some(&Value::Bool(false));
+        let scheme = if let Some(Value::Text(t)) = theme.get("scheme") { t.as_str() } else { "dark" };
+        let mut css = self.read_css(&folders, style.as_deref(), on, scheme);
+        let (mut said, mut wrong) = self.css_settings(&css);
+        // The CSS may say itself whether it is light or dark.
+        let own = said.iter().flat_map(|(_, s)| &s.found).rfind(|f| (f.component, f.key) == ("theme", "scheme")).map(|f| f.value.clone());
+        if let Some(Value::Text(own)) = own.filter(|o| *o != Value::Text(scheme.into())) {
+            css = self.read_css(&folders, style.as_deref(), on, &own);
+            (said, wrong) = self.css_settings(&css);
+        }
+        self.problems =
+            self.layers.iter().flat_map(|(_, l)| l.iter().flat_map(|f| f.problems.clone())).chain(missing).chain(wrong).collect();
+        if (&css.layers, css.now) != (&self.css.layers, self.css.now) {
+            self.changed.insert("css");
+        }
+        for (origin, s) in &said {
+            for f in &s.found {
+                css.places.insert((f.component, f.key), (*origin, f.file.clone(), f.line));
+            }
+        }
+        self.css = css;
 
-        let new = self.resolve();
+        let new = self.resolve(&said);
         let changed: Vec<&'static str> =
             new.iter().filter(|(k, v)| self.resolved.get(*k).map(|o| &o.0) != Some(&v.0)).map(|(k, _)| *k).collect();
         self.resolved = new;
@@ -375,8 +411,21 @@ impl Config {
         }
     }
 
-    fn resolve(&self) -> Resolved {
-        self.all.iter().map(|info| (info.name, self.resolve_one(info, Origin::App))).collect()
+    /// What the files say, with what the CSS says in its place: that of a theme or a look right after it, and that of the
+    /// user last.
+    fn resolve(&mut self, said: &[(Origin, iterum_css::settings::Settings)]) -> Resolved {
+        let mut all: Resolved = self.all.iter().map(|info| (info.name, self.resolve_one(info, Origin::App))).collect();
+        self.css.places.retain(|(c, k), (from, ..)| {
+            let Some((values, origins)) = all.get_mut(c) else { return false };
+            let counts = origins.get(k).is_none_or(|o| *o <= *from);
+            let found = said.iter().filter(|(o, _)| o == from).flat_map(|(_, s)| &s.found).rfind(|f| (f.component, f.key) == (*c, *k));
+            if let (true, Some(f)) = (counts, found) {
+                values.insert(f.key, f.value.clone());
+                origins.insert(f.key, *from);
+            }
+            counts
+        });
+        all
     }
 
     /// The values of a component using layers up to `top`.
@@ -612,7 +661,7 @@ impl Config {
         History::load(&self.paths.state).entries
     }
 
-    fn lock(&self) -> Result<File, Error> {
+    pub(crate) fn lock(&self) -> Result<File, Error> {
         let path = self.paths.state.join("lock");
         let open = || {
             fs::create_dir_all(&self.paths.state)?;
@@ -729,7 +778,7 @@ fn put(path: &Path, text: Option<&String>) -> io::Result<()> {
 }
 
 /// Writes all files, or puts back the ones already written if one fails.
-fn write_all(files: &[FileChange], back: bool) -> Result<(), Error> {
+pub(crate) fn write_all(files: &[FileChange], back: bool) -> Result<(), Error> {
     let sides = |f: &FileChange| if back { (f.after.clone(), f.before.clone()) } else { (f.before.clone(), f.after.clone()) };
     for (i, f) in files.iter().enumerate() {
         if let Err(e) = put(&f.path, sides(f).1.as_ref()) {

@@ -121,3 +121,33 @@ pub fn load_watched(app: Option<&str>) -> (iterum_config::Config, std::io::Resul
 pub fn load() -> iterum_config::Config {
     iterum_config::Config::load(iterum_config::Paths::standard(), all())
 }
+
+#[cfg(test)]
+mod tests {
+    use iterum_css::settings::{is_open, read, text};
+
+    /// What `iterumctl css of` and "Copy as CSS" write must be read as the same value.
+    #[test]
+    fn every_setting_can_be_written_in_css_and_read_again() {
+        let mut n = 0;
+        for info in super::all() {
+            for s in info.settings.iter().filter(|s| is_open(info, s)) {
+                let Some(t) = text(s, &s.default) else { continue };
+                assert_eq!(read(s, &t).as_ref(), Ok(&s.default), "{}.{}: {t}", info.name, s.key);
+                n += 1;
+            }
+        }
+        // Enough to know that the loop above looked at something.
+        assert!(n > 200, "{n}");
+    }
+
+    /// Whoever adds a part decides whether a style that somebody shares may change it.
+    #[test]
+    fn what_is_open_to_css_is_known() {
+        let open: Vec<&str> = super::all().iter().filter(|i| i.settings.iter().any(|s| is_open(i, s))).map(|i| i.name).collect();
+        assert_eq!(
+            open.join(" "),
+            "theme wallpaper desktop-frame screen-colors taskbar desktop-strip desktop-clock clocks weather dock menu-bar start-menu search switcher overview notifications quick-settings lock-screen boot-animation windows glass title-bar snapping desktops tiling dwindle master scrolling tabs animations pointer file-manager terminal task-manager screenshots firefox vscode"
+        );
+    }
+}

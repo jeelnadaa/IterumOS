@@ -5,6 +5,7 @@ use std::process::ExitCode;
 
 mod about;
 mod bluetooth;
+mod css;
 mod desktop;
 mod hyprland;
 mod pads;
@@ -30,6 +31,11 @@ Settings
   list, get, set, add, remove and reset. The narrowest one wins.
   check                       find mistakes in your config files
   help PART[.SETTING]         explain a part or setting
+  css                         your own CSS in ~/.config/iterum/style.css: which files are in use
+  css check [FILE]            finds mistakes in it
+  css names [PART]            everything that can be named, and the settings of a part
+  css of PART                 how a part is now, as CSS to copy
+  css on|off                  uses it or not; Super+Ctrl+Shift+Esc turns it off at once
   import-hyprland [FILE]      bring over a Hyprland config; with --try it only shows the result
 
 Windows and desktops
@@ -153,6 +159,7 @@ fn main() -> ExitCode {
         [command, rest @ ..] => settings::run(command, rest, json)
             .or_else(|| desktop::run(command, rest, json))
             .or_else(|| system::run(command, rest, json))
+            .or_else(|| (*command == "css").then(|| css::run(rest, json))?)
             .or_else(|| (*command == "about").then(|| about::run(json)))
             .or_else(|| (*command == "import-hyprland").then(|| hyprland::run(rest))?)
             .or_else(|| (*command == "bluetooth").then(|| bluetooth::run(rest, json))?)

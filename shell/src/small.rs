@@ -142,6 +142,7 @@ impl Small {
             Action::DisplayMode => self.screens(),
             Action::Customize => crate::edit::toggle(&d.to),
             Action::Shortcuts => crate::cheat::toggle(),
+            Action::PlainLook => crate::safe::css_is_off(),
             Action::TypeText => type_text(&d.to),
             Action::Tour => crate::tour::start(),
             Action::ScreenKeyboard => crate::keys::toggle(),

@@ -88,6 +88,9 @@ pub struct Theme {
     /// Gives programs from elsewhere this look too: glass, colours, corners, icons and fonts, as far as they allow it.
     #[setting(default = true, title = "Other programs too")]
     pub other_programs: bool,
+    /// Uses what you wrote in style.css. Super+Ctrl+Shift+Esc turns it off when nothing can be used any more.
+    #[setting(default = true, title = "Your own CSS")]
+    pub css: bool,
 }
 
 #[derive(Choice, Clone, Copy, Debug, PartialEq, Eq)]

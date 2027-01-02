@@ -25,10 +25,10 @@ const fn page(
     top: &'static [&'static [&'static str]],
     parts: &'static [&'static str],
 ) -> Page {
-    Page { id, title, icon, group, top, parts, per_app: matches!(id.as_bytes(), b"look" | b"windows") }
+    Page { id, title, icon, group, top, parts, per_app: matches!(id.as_bytes(), b"look" | b"windows" | b"css") }
 }
 
-pub const PAGES: [Page; 30] = [
+pub const PAGES: [Page; 31] = [
     page("", "look", "Look", "applications-graphics-symbolic", &[], &["theme", "parts", "pointer", "animations"]),
     page(
         "",
@@ -57,6 +57,7 @@ pub const PAGES: [Page; 30] = [
         &[&["tiling.layout", "desktops.count", "desktops.automatic"]],
         &["tiling", "desktops", "dwindle", "master", "scrolling", "tabs"],
     ),
+    page("", "css", "Your own CSS", "iterum-code-symbolic", &[], &[]),
     page("", "shortcuts", "Shortcuts", "input-keyboard-symbolic", &[], &["shortcuts", "gestures", "hot-corners", "automation"]),
     page(
         "",

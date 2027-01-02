@@ -17,6 +17,7 @@ publish = false
 iterum-schema = { path = "core/schema" }
 iterum-schema-derive = { path = "core/schema-derive" }
 iterum-config = { path = "core/config" }
+iterum-css = { path = "core/css" }
 iterum-components = { path = "core/components" }
 iterum-ui = { path = "ui" }
 iterum-ipc = { path = "core/ipc" }

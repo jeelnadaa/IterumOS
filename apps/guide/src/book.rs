@@ -20,7 +20,7 @@ pub struct Page {
     pub blocks: Vec<Block>,
 }
 
-const WRITTEN: [(&str, &str, &str); 14] = [
+const WRITTEN: [(&str, &str, &str); 15] = [
     ("welcome", "Begin", include_str!("../pages/welcome.md")),
     ("from-windows", "Begin", include_str!("../pages/from-windows.md")),
     ("from-mac", "Begin", include_str!("../pages/from-mac.md")),
@@ -34,6 +34,7 @@ const WRITTEN: [(&str, &str, &str); 14] = [
     ("safety", "Every day", include_str!("../pages/safety.md")),
     ("trouble", "Every day", include_str!("../pages/trouble.md")),
     ("look", "Change it", include_str!("../pages/look.md")),
+    ("css", "Change it", include_str!("../pages/css.md")),
     ("commands", "Change it", include_str!("../pages/commands.md")),
 ];
 
@@ -270,6 +271,7 @@ mod tests {
             "power",
             "programs",
             "security",
+            "css",
         ];
         for (from, to) in links(&all) {
             let Some((kind, name)) = to.split_once(':') else { panic!("{from}: {to}") };
@@ -324,7 +326,8 @@ mod tests {
                 }
                 let t = std::env::temp_dir().join(format!("iterum-guide-{}-{}", p.id, std::process::id()));
                 std::fs::create_dir_all(&t).unwrap();
-                std::fs::write(t.join("example.kdl"), code).unwrap();
+                // The page about CSS has examples of that.
+                std::fs::write(t.join(if p.id == "css" { "style.css" } else { "example.kdl" }), code).unwrap();
                 let paths = iterum_config::Paths { user: t.clone(), ..c.paths().clone() };
                 let read = Config::load(paths, iterum_components::all());
                 assert!(read.problems().is_empty(), "{}: {:?}", p.id, read.problems());

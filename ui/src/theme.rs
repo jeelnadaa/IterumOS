@@ -83,6 +83,8 @@ pub struct Look {
     pub dark: bool,
     /// What was chosen for single parts.
     pub parts: Parts,
+    /// Colours that the user's CSS changes, by the names of [`colors`].
+    pub own: Vec<(String, String)>,
 }
 
 thread_local! {
@@ -120,7 +122,9 @@ pub fn look_of(c: &iterum_config::Config, dark: bool) -> Look {
         KNOWN.set(Some((wallpaper, dark, p.clone())));
         p
     });
-    Look { theme: theme.with(&palette), palette, dark, parts: c.get() }
+    let mut look = Look { theme: theme.with(&palette), palette, dark, parts: c.get(), own: vec![] };
+    look.own = crate::own_css::changed_colors(c, &look);
+    look
 }
 
 fn blend(a: &str, b: &str, share: f32) -> String {
@@ -159,6 +163,15 @@ pub fn colors(look: &Look) -> Vec<(&'static str, String)> {
             }
         }
     }
+    let own = |colors: &mut Vec<(&'static str, String)>| {
+        for (n, c) in colors {
+            if let Some((_, o)) = look.own.iter().find(|(k, _)| k == n) {
+                c.clone_from(o);
+            }
+        }
+    };
+    // Before the colours that are made from these, and once more for those.
+    own(&mut colors);
     if theme.high_contrast {
         for (n, c) in &mut colors {
             match *n {
@@ -210,6 +223,7 @@ pub fn colors(look: &Look) -> Vec<(&'static str, String)> {
     for (n, c) in ["icon1", "icon2", "icon3", "icon4"].into_iter().zip(&look.palette.icons) {
         colors.push((n, c.clone()));
     }
+    own(&mut colors);
     colors
 }
 
@@ -471,6 +485,7 @@ pub fn install(live: &Live) {
     sign(&windows);
     windows.connect_items_changed(move |l, _, _, _| sign(l));
     update();
+    crate::own_css::install(live);
     let update = std::rc::Rc::new(update);
     let again = update.clone();
     std::mem::forget(live.on_change(move |_| again()));
@@ -501,18 +516,21 @@ mod tests {
                     let what = |x: &str| format!("{x} {scheme:?} {material:?} contrast {high_contrast}");
                     let silk = palette::palette(&wall("silk"), dark, |_| None);
                     for a in ["#F2B01E", "#000000", "#FFFFFF", "#0000FF", "#FFFF00", "#808080", "#FF0000", "#00FF00", "#946B0E"] {
-                        all.push((what(a), Look { theme: theme(a), palette: silk.clone(), dark, parts: Parts::default() }));
+                        all.push((what(a), Look { theme: theme(a), palette: silk.clone(), dark, parts: Parts::default(), own: vec![] }));
                     }
                     for name in palette::names() {
                         let palette = palette::palette(&wall(name), dark, |_| None);
-                        all.push((what(name), Look { theme: theme("wallpaper").with(&palette), palette, dark, parts: Parts::default() }));
+                        all.push((
+                            what(name),
+                            Look { theme: theme("wallpaper").with(&palette), palette, dark, parts: Parts::default(), own: vec![] },
+                        ));
                     }
                     // Any photo, from any direction of the colour circle.
                     for c in [[255, 0, 0], [255, 255, 0], [0, 255, 0], [0, 255, 255], [0, 0, 255], [255, 0, 255], [90, 90, 90]] {
                         let palette = palette::from_pixels(std::iter::repeat_n(c, 20), dark);
                         all.push((
                             what(&format!("{c:?}")),
-                            Look { theme: theme("wallpaper").with(&palette), palette, dark, parts: Parts::default() },
+                            Look { theme: theme("wallpaper").with(&palette), palette, dark, parts: Parts::default(), own: vec![] },
                         ));
                     }
                 }

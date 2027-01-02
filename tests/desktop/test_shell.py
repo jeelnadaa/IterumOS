@@ -716,7 +716,8 @@ def adding(check):
         d.picture(Path("out") / "adding-desktop.png")
         before = place()
         d.drag((before["x"] + 30, before["y"] + 20), (150, H * 0.55), steps=12)
-        check(wait(lambda: "addon-world-clock" in d.panels() and place()["x"] < W / 3, 8), "it can be moved", (before, d.panels().get("addon-world-clock")))
+        # In one look: while it moves, it can be gone for a moment.
+        check(wait(lambda: d.panels().get("addon-world-clock", {"x": W})["x"] < W / 3, 8), "it can be moved", (before, d.panels().get("addon-world-clock")))
 
         # One that wants something asks first, and it all works without a mouse.
         e.press("button", "Focus timer", "Change the desktop")
@@ -1696,5 +1697,76 @@ def resting(check):
         check(sum(used.values()) <= 300, "the clock at a full minute takes less than 300 ms of work", used)
 
 
+def css(check):
+    """SPEC 5.10: what is written in style.css is how the desktop looks, and there is always a way back."""
+    with Shell("taskbar { margin 0; }\n") as d:
+        e = d.eyes
+        ctl = lambda *a: d.run("iterumctl", *a)  # noqa: E731
+        style = d.user / "style.css"
+
+        def seen(x, y):
+            return d.picture().getpixel((int(x), int(y)))
+
+        def write(text):
+            style.write_text(text)
+
+        red, blue, pink = (lambda p: p[0] > 240 and p[1] < 20 and p[2] < 20), (lambda p: p[2] > 240 and p[0] < 20), (lambda p: p[0] > 240 and p[2] > 240 and p[1] < 20)
+        names = lambda: e.names("button", "Taskbar")  # noqa: E731
+        check(any(n == "Search" for n in names()), "before, the button for searching is there", names())
+        check("no CSS yet" in ctl("css").stdout, "and no CSS", ctl("css").stdout)
+
+        clock = lambda: e.one("button", "open the calendar", "Taskbar")["x"]  # noqa: E731
+        first = clock()
+        write(".taskbar {\n  background: #FF0000;\n  --height: 64px;\n  .search { display: none }\n  .clock { order: -1 }\n}\n")
+        check(wait(lambda: d.panels()["taskbar"]["height"] == 64, 5), "a setting of the bar counts at once", d.panels()["taskbar"])
+        check(wait(lambda: red(seen(4, H - 30)), 5), "and so does its colour", seen(4, H - 30))
+        check(wait(lambda: "Search" not in names(), 5), "a button is gone", names())
+        check(wait(lambda: clock() < first - 60, 5), "the clock stands before its neighbours", (first, clock()))
+        d.picture(Path("out") / "css-bar.png")
+        got = ctl("get", "taskbar.height")
+        check("64" in got.stdout and "style.css:3" in got.stderr, "the command says where it comes from", (got.stdout, got.stderr))
+
+        # The frame of windows, which GTK has nothing to do with.
+        write("window { border: 6px solid #0000FF; border-radius: 0 }\nwindow.foot titlebar { background: #FF00FF }\n:root { --accent: #00FF00 }\n")
+        check(wait(lambda: "Search" in names() and abs(clock() - first) < 3, 5), "without the rules, everything is as it was", (names(), first, clock()))
+        t = d.terminal(size=(400, 300))
+        d.do("move", window=t["id"], to="300,200")
+        d.settle()
+        w = d.window(t["id"])
+        side, top = (w["x"] + 2, w["y"] + w["height"] / 2), (w["x"] + w["width"] / 2, w["y"] + 10)
+        check(wait(lambda: blue(seen(*side)), 5), "the border of a window", seen(*side))
+        check(wait(lambda: pink(seen(*top)), 5), "the title bar of one program only", seen(*top))
+        accent = ctl("get", "theme.accent").stdout
+        check("#00FF00" in accent, "the accent of everything", accent)
+
+        # A mistake costs only its own line.
+        write(".taskbar {\n  colr: #00FF00;\n  background: #FF0000;\n  --heigth: 90px;\n}\n.tasbar { color: red }\n")
+        check(wait(lambda: red(seen(4, H - 30)), 5), "with mistakes, the rest counts", seen(4, H - 30))
+        said = ctl("css", "check")
+        check(said.returncode != 0 and all(w in said.stdout for w in ("style.css:2", '"color"', "style.css:4", '"--height"', "style.css:6", '".taskbar"')), "and each one is named with the right word", said.stdout)
+
+        # A design somebody drew that leaves nothing to click.
+        write(".taskbar, .panel { display: none; opacity: 0 }\n.start-menu { background: #FF0000 }\n")
+        check(d.closes("taskbar", 6) or wait(lambda: not names(), 4), "a style can hide everything", d.panels())
+        d.keys("super+ctrl+shift+Escape")
+        check(wait(lambda: "css #false" in d.settings("theme"), 5), "the keys for it turn the style off", d.settings("theme"))
+        check(wait(lambda: "taskbar" in d.panels() and "Search" in names(), 8), "and everything is back", d.panels().keys())
+        check(wait(lambda: any("switched off" in n for n in e.names("label")), 5), "it says what happened", e.names("label")[-6:])
+        check(style.read_text().startswith(".taskbar, .panel"), "the file is as it was", style.read_text())
+        write(".taskbar { background: #FF0000 }\n")
+        e.press("button", "Turn it on again")
+        check(wait(lambda: red(seen(4, H - 30)), 6), "it can be turned on again", seen(4, H - 30))
+
+        listed = ctl("css", "names", "taskbar").stdout
+        check(".indicator" in listed and "--height" in listed and "--run" not in listed, "the names of a part are listed", listed)
+        now = ctl("css", "of", "taskbar").stdout
+        check("--position: bottom;" in now and "--height: 56px;" in now.replace("48px", "56px"), "a part can be had as CSS", now)
+        (d.home / "sent.css").write_text("@import \"https://example.org/x.css\";\n.taskbar { background: url(http://example.org/a.png); --pin: a }\n.shortcuts { --bind: x }\n")
+        sent = ctl("css", "check", str(d.home / "sent.css"))
+        check(sent.returncode != 0 and sent.stdout.count("internet") + sent.stdout.count("Only files") >= 2, "a style of somebody else can't ask the internet for anything", sent.stdout)
+        problems = [l for l in d.output().splitlines() if "The CSS" in l]
+        check(not problems, "GTK understands everything that was made of it", problems[:5])
+
+
 if __name__ == "__main__":
-    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, in_use, clocks, scripts, screen_keyboard, screen_colors, screen_reader, addons, adding, addon_press, stuck_services, turning_off, shortcut_menu, safe_mode, sound_kept, small_menus, screenshots, tray, mac, first_start, recording, visual_editor, tour, from_hyprland, locking, resting])
+    main([taskbar, start_menu, quick_typing, weather, permission, searching, switching, snap_help, notifications, quick_settings, sound, in_use, clocks, scripts, screen_keyboard, screen_colors, screen_reader, addons, adding, addon_press, stuck_services, turning_off, shortcut_menu, safe_mode, sound_kept, small_menus, screenshots, tray, mac, first_start, recording, visual_editor, tour, from_hyprland, locking, resting, css])

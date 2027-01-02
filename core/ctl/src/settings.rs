@@ -30,6 +30,16 @@ fn origin(o: Origin) -> &'static str {
         Origin::User => "set by you",
         Origin::Design => "set by you for this design",
         Origin::App => "set by you for this program",
+        Origin::Css => "set in your CSS",
+    }
+}
+
+/// Where a value comes from, and the line when it is in a style.
+fn whence(config: &Config, name: &str, key: &str) -> String {
+    let from = origin(config.origin(name, key));
+    match config.css_place(name, key) {
+        Some((file, line)) => format!("{from}, {}:{line}", file.display()),
+        None => from.into(),
     }
 }
 
@@ -179,7 +189,7 @@ fn get(config: &Config, target: &str, as_json: bool) -> Result {
         println!("{}", json!(value));
     } else {
         println!("{}", lines(info, s, value));
-        eprintln!("({})", origin(config.origin(name, key)));
+        eprintln!("({})", whence(config, name, key));
     }
     Ok(())
 }
@@ -188,7 +198,11 @@ fn set(config: &mut Config, target: &str, values: &[&str]) -> Result {
     let (name, key) = split(target)?;
     let (_, s) = config.find(name, key).map_err(text)?;
     let value = parse_value(s, values).map_err(text)?;
-    config.set(name, key, Some(value)).map_err(text)
+    config.set(name, key, Some(value)).map_err(text)?;
+    if let Some((file, line)) = config.css_place(name, key) {
+        eprintln!("It is saved, but your CSS says something else, and that counts: {}:{line}", file.display());
+    }
+    Ok(())
 }
 
 fn add(config: &mut Config, target: &str, value: &str) -> Result {
@@ -333,6 +347,6 @@ fn help(config: &Config, target: &str) -> Result {
     for l in example.lines().take(12) {
         println!("  {l}");
     }
-    println!("\n({})", origin(config.origin(name, key)));
+    println!("\n({})", whence(config, name, key));
     Ok(())
 }

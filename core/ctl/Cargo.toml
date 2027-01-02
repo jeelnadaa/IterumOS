@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 iterum-components.workspace = true
 iterum-config.workspace = true
+iterum-css.workspace = true
 iterum-ipc.workspace = true
 iterum-system.workspace = true
 iterum-runtime.workspace = true

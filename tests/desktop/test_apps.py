@@ -1176,6 +1176,41 @@ def bluetooth(check):
         check(wait(lambda: ["hci0", "StopDiscovery", []] in radio.asked()[-8:], 5), "on another page the looking ends, because it costs battery", radio.asked()[-8:])
 
 
+def css_editor(check):
+    """SPEC 5.10: the editor in Settings. The desktop changes while one types."""
+    with Shell("taskbar { margin 0; }\n") as d:
+        style = d.user / "style.css"
+        d.open(str(BIN / "iterum-settings"), "css")
+        e = Eyes(d, "iterum-settings")
+        field = e.one("text", "Your CSS")
+        check("Your own CSS" in field["text"], "the editor is there, with something to begin with", field)
+        red = lambda: (lambda p: p[0] > 240 and p[1] < 20)(d.picture().getpixel((4, 800 - 20)))  # noqa: E731
+        check(not style.exists() and not red(), "opening it writes nothing")
+        e.click("text", "Your CSS")
+        d.keys("ctrl+a", "Delete")
+        d.xdo("type", "--delay", "30", ".taskb")
+        offered = lambda: e.names("list item")  # noqa: E731
+        check(wait(lambda: any(".taskbar" in n for n in offered()) or any(n == ".taskbar" for n in e.names("label")), 4), "names are offered while typing", (offered(), e.names("label")[-8:]))
+        d.picture(OUT / "css-editor-offer.png")
+        d.keys("Tab")
+        d.xdo("type", "--delay", "30", " { background: #ff0000; --heigth: 60px; }")
+        check(wait(red, 6), "the bar is red without saving anything", style.read_text() if style.exists() else None)
+        check(wait(lambda: any("--height" in n for n in e.names("button")), 5), "the mistake is named, with the right word", e.names("button")[-6:])
+        d.picture(OUT / "css-editor.png")
+        check(".taskbar { background: #ff0000;" in style.read_text(), "and it is in the file", style.read_text())
+        # One step in the history, however many letters it were.
+        said = subprocess.run([BIN / "iterumctl", "history"], env=d.env, capture_output=True, text=True).stdout
+        check(said.count("Your CSS") <= 3, "typing is not a step for each letter", said)
+        style.write_text(".taskbar { --position: top }\n:root { --accent: #00FF00 }\n")
+        # It is made anew on another side, so for a moment there is none.
+        check(wait(lambda: d.panels().get("taskbar", {"y": -1})["y"] == 0, 6), "what another editor writes counts too", d.panels())
+        text = lambda: e.one("text", "Your CSS").get("text", "")  # noqa: E731
+        check(wait(lambda: "--position" in text(), 4), "and is shown here", text())
+        d.start("iterum-settings", "look")
+        check(wait(lambda: any("Your CSS decides this" in n and "style.css, 2" in n for n in e.names("button")), 6), "a setting says that the CSS decides it", [n for n in e.names("button") if "CSS" in n])
+        d.picture(OUT / "css-decides.png")
+
+
 def sharing(check):
     """SPEC 2.9: another PC sees and uses this one. Samba itself is in tests/system/test_share.py."""
     folder = Path(tempfile.mkdtemp(prefix="iterum-sharing-"))
@@ -1711,4 +1746,4 @@ def file_manager(check):
 
 
 if __name__ == "__main__":
-    main([terminal, task_manager, network, proxy, devices, controllers, camera, windows_program, store, guide, standard, clock, boot, people, limits, screens_page, what_is_this, sound_page, moving_in, backup, power, drivers, printers, bluetooth, bluetooth_files, sharing, storage, gallery, shortcuts_page, shortcuts_own, file_manager])
+    main([terminal, task_manager, network, proxy, devices, controllers, camera, windows_program, store, guide, standard, clock, boot, people, limits, screens_page, what_is_this, sound_page, moving_in, backup, power, drivers, printers, bluetooth, bluetooth_files, css_editor, sharing, storage, gallery, shortcuts_page, shortcuts_own, file_manager])

@@ -12,6 +12,7 @@ use gtk::{gdk, gio, prelude::*};
 use gtk4_layer_shell::{Edge, Layer, LayerShell};
 use iterum_components::{BarItem, Edge as Side, Hiding, MenuBar, Taskbar};
 use iterum_ipc::State;
+use iterum_schema::Choice;
 use iterum_ui::tr;
 
 use crate::desk::Guard;
@@ -87,6 +88,7 @@ impl MenuBarWindow {
         let screen = monitor.connector().map(|c| c.to_string()).unwrap_or_default();
         for i in set.items.iter().filter(|i| **i != BarItem::Space) {
             if let Some(w) = bar::item(*i, &like, &screen, false, &window, &mut guards) {
+                w.add_css_class(&format!("it-{}", i.as_str()));
                 right.append(&w);
             }
         }

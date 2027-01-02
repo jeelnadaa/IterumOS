@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 iterum-schema.workspace = true
+iterum-css.workspace = true
 kdl.workspace = true
 serde.workspace = true
 serde_json.workspace = true

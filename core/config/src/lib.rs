@@ -5,8 +5,10 @@
 //! * [`Config::set`] changes one setting in the user's file and leaves the rest
 //!   of the file exactly as it was: comments, order and spacing.
 //! * Every change can be undone, including edits made by hand.
+//! * The user's CSS can say all of it too, and comes last (see `iterum_css`).
 //! * A broken file never breaks the desktop: the last working version stays.
 
+mod css;
 mod edit;
 mod history;
 mod load;
@@ -17,6 +19,7 @@ mod watch;
 use std::fmt;
 use std::path::PathBuf;
 
+pub use css::{Layer, set_evening};
 pub use edit::snippet;
 pub use history::Entry;
 pub use load::{Change, Config, Origin, Paths, Scope, is_safe};

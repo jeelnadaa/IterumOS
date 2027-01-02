@@ -22,6 +22,7 @@ mod screens;
 mod sharing;
 mod sound;
 mod storage;
+mod style;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -114,6 +115,9 @@ const CSS: &str = "
 .section .card { background: none; }
 .coded { margin: 10px 14px 14px; padding: 18px; background: #0D1116; color: #CFD8DF; border-radius: 13px; }
 .coded .code-text { font-size: 12.5px; }
+.css-editor textview, .css-editor textview text { background: none; }
+.css-editor { border-radius: 13px; }
+.css-offers row { padding: 5px 10px; border-radius: 8px; }
 .pill { font-size: 13px; }
 .pill:checked { background: @it_accent; color: @it_on_accent; }
 ";
@@ -409,6 +413,7 @@ impl Window {
         }
         match page.id {
             "look" => look::top(&self.live).iter().for_each(|w| column.append(w)),
+            "css" => column.append(&style::page(&self.live)),
             "shortcuts" => column.append(&keys::page(&self.live)),
             "screens" => column.append(&screens::page(&self.live)),
             "sound" => column.append(&sound::page(&self.live)),

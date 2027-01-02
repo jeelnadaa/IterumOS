@@ -131,6 +131,7 @@ struct Parts {
 fn trash(set: &Dock) -> (gtk::Widget, Option<Parts>) {
     let image = gtk::Image::builder().icon_name("user-trash").pixel_size(set.icon_size as i32).build();
     let b = bar::button(&tr("Trash"), &image);
+    b.add_css_class("it-trash");
     b.connect_clicked(|_| {
         let mut c = iterum_ui::alone::command("iterum-files");
         c.arg("trash:///");
@@ -152,6 +153,8 @@ fn one(id: &str, set: &Dock, upright: bool) -> (gtk::Widget, Option<Parts>) {
     let b = bar::button(&s.apps.name(id), &column);
     b.set_valign(gtk::Align::End);
     b.set_widget_name(id);
+    b.add_css_class("it-app");
+    bar::program_class(&b, id);
     let name = id.to_string();
     b.connect_clicked(move |_| {
         // As on a Mac, a click never hides a program.

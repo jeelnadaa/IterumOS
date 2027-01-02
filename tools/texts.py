@@ -62,6 +62,11 @@ def from_code():
             if where == "core/components/src/action.rs":
                 for m in NEEDS.finditer(code):
                     found.setdefault((plain(m.group(1)), None), where)
+            # What the editor for CSS says about each name.
+            if where == "core/css/src/names.rs":
+                for m in SAID.finditer(code.split("#[cfg(test)]")[0]):
+                    if re.match(r"[A-Z].*\.$", plain(m.group(1))):
+                        found.setdefault((plain(m.group(1)), None), where)
             if where == "apps/settings/src/pages.rs":
                 for m in PAGE.finditer(code):
                     for t in (m.group(1), m.group(3)):

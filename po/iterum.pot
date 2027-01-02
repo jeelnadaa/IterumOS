@@ -1836,6 +1836,10 @@ msgid "Layouts"
 msgstr ""
 
 #: apps/settings/src/pages.rs
+msgid "Your own CSS"
+msgstr ""
+
+#: apps/settings/src/pages.rs
 msgid "Notifications"
 msgstr ""
 
@@ -2887,6 +2891,46 @@ msgstr ""
 msgid "Empty"
 msgstr ""
 
+#: apps/settings/src/style.rs
+msgid "Your CSS"
+msgstr ""
+
+#: apps/settings/src/style.rs
+msgid "Line"
+msgstr ""
+
+#: apps/settings/src/style.rs
+msgid "Open in another editor"
+msgstr ""
+
+#: apps/settings/src/style.rs
+msgid "Part"
+msgstr ""
+
+#: apps/settings/src/style.rs
+msgid "A part as it is now"
+msgstr ""
+
+#: apps/settings/src/style.rs
+msgid "Writes all its settings into the editor, to change them from there"
+msgstr ""
+
+#: apps/settings/src/style.rs
+msgid "Names of the desktop"
+msgstr ""
+
+#: apps/settings/src/style.rs
+msgid "Names in every program"
+msgstr ""
+
+#: apps/settings/src/style.rs
+msgid "Inside of parts"
+msgstr ""
+
+#: apps/settings/src/style.rs
+msgid "Variables of the theme"
+msgstr ""
+
 #: apps/store/src/cards.rs
 msgid "Sandboxed"
 msgstr ""
@@ -3317,6 +3361,546 @@ msgstr ""
 
 #: core/components/src/action.rs
 msgid "the text"
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The taskbar."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The Dock."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The menu bar at the top of the screen."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The strip with one piece for each desktop."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The clock on the desktop."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The Start menu."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "All programs on the whole screen."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The search window."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The quick settings or the control centre."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The list of notifications with the calendar."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "One notification."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The window switcher, Alt+Tab."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "All windows and desktops at once."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "What shows the volume or the brightness for a moment."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The list of all shortcuts."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The keyboard on the screen."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The buttons while taking a picture of the screen."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The question for the password before the system changes."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "An add-on on the desktop."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "Every panel and menu of the desktop."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The lock screen and the login."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The questions of the first start."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The frame around the desktop."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "What is shown while the PC starts."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The picture behind everything."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The mouse pointer."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A key, where a shortcut is shown."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The button of a program. Only that of Firefox is .app.firefox."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The icon of a program. Only that of Firefox is .app.firefox."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The trash."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The picture in a button."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The sign of a program that runs."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The Start button."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "Time and date."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The numbers of the desktops."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A number on a button."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The button for searching."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The button for all windows."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The layout of the windows."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The icons of programs that run in the background."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The language of the keyboard."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "Network, sound and battery."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The button of the control centre."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The button of the notifications."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The corner that shows the desktop."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The title of the window in use."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "How busy the PC is."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The weather."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The name of the program in use."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "One desktop."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The time."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The date."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A program."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The field to type in."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "Something used lately."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The picture of the user."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The row at the bottom."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "One line of the list."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A switch such as Wi-Fi. It is .on when it is on."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "Volume and brightness."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The music that plays."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The month."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "One day."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The day of today."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "Its title."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "Its text."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "Its button for closing."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "One window."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The window that is chosen."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "One desktop. It is .current when it is in use."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The one in use."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The button that closes a window."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "One key."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "Shortcuts that belong together."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "One shortcut."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The name of the user."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The field for the password."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A button."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The button that does what the window is for."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A button that deletes something."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A field to type in."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A large field for text."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A choice that opens a list."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A switch. It is :checked when it is on."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A box for a tick."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A circle, of which one is chosen."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A slider."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "How far something is."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A list."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "One line of a list. It is :selected when it is chosen."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A table."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "Text."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A picture or an icon."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The title of a page."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A heading."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A line between things."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A menu that opens over a window."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A tab. It is :checked when it is in front."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The small help text under the pointer."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A bar for scrolling."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The bar at the side of a program."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The row at the top of a window."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The same row."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A field for searching."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A box with things that belong together."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "Text that is less important."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The window in use."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A window that isn't in use."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A window that fills the whole screen."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The colour for what is chosen."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "Text on that colour."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The same colour, easy to read as text."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The same colour for lines and small shapes."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "Behind everything in a window."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "Fields, lists and cards."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "Buttons and menus."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "Lines between things."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "What the pointer is on."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "What is pressed or chosen."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A hollow to type or slide in."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "A very thin line."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "All is well."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "Something is wrong."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The colour in the glass."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The frame around the desktop, and the bar in it."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "Text on the frame."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "Less important text on the frame."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The colour for what is chosen on the frame."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "How round panels are."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "How round buttons are."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "How solid panels are."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The font for text."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The font for headings."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The font for code."
+msgstr ""
+
+#: core/css/src/names.rs
+msgid "The size of text."
 msgstr ""
 
 #: core/install/src/answers.rs
@@ -4521,6 +5105,22 @@ msgstr ""
 msgid "Safe mode"
 msgstr ""
 
+#: shell/src/safe.rs
+msgid "Turn it on again"
+msgstr ""
+
+#: shell/src/safe.rs
+msgid "Edit it"
+msgstr ""
+
+#: shell/src/safe.rs
+msgid "The desktop looks as it would without it. Nothing in your files was changed."
+msgstr ""
+
+#: shell/src/safe.rs
+msgid "Your CSS is switched off"
+msgstr ""
+
 #: shell/src/search.rs
 msgid "File"
 msgstr ""
@@ -5044,6 +5644,10 @@ msgid "Move down"
 msgstr ""
 
 #: ui/src/controls.rs
+msgid "Your CSS decides this"
+msgstr ""
+
+#: ui/src/controls.rs
 msgid "Back to the theme's value"
 msgstr ""
 
@@ -5317,6 +5921,10 @@ msgstr ""
 
 #: themes/iterum/iterum.kdl
 msgid "Lock, sign out or shut down"
+msgstr ""
+
+#: themes/iterum/iterum.kdl
+msgid "Turn off your own CSS"
 msgstr ""
 
 #: themes/iterum/iterum.kdl
@@ -5899,6 +6507,10 @@ msgstr ""
 msgid "Gives programs from elsewhere this look too: glass, colours, corners, icons and fonts, as far as they allow it."
 msgstr ""
 
+#: setting theme
+msgid "Uses what you wrote in style.css. Super+Ctrl+Shift+Esc turns it off when nothing can be used any more."
+msgstr ""
+
 #: setting wallpaper
 msgid "The picture or colour behind your windows."
 msgstr ""
@@ -6268,10 +6880,6 @@ msgid "What is on the bar, in order."
 msgstr ""
 
 #: setting taskbar
-msgid "The Start button."
-msgstr ""
-
-#: setting taskbar
 msgid "A search button."
 msgstr ""
 
@@ -6324,10 +6932,6 @@ msgid "Status"
 msgstr ""
 
 #: setting taskbar
-msgid "Network, sound and battery."
-msgstr ""
-
-#: setting taskbar
 msgid "Opens the control centre."
 msgstr ""
 
@@ -6341,10 +6945,6 @@ msgstr ""
 
 #: setting taskbar
 msgid "Processor and memory use."
-msgstr ""
-
-#: setting taskbar
-msgid "Time and date."
 msgstr ""
 
 #: setting taskbar
@@ -7592,6 +8192,38 @@ msgid "Shows the program's icon."
 msgstr ""
 
 #: setting title-bar
+msgid "Colour"
+msgstr ""
+
+#: setting title-bar
+msgid "Its colour in the window in use. Empty takes it from the theme."
+msgstr ""
+
+#: setting title-bar
+msgid "Colour, other windows"
+msgstr ""
+
+#: setting title-bar
+msgid "Its colour in the other windows."
+msgstr ""
+
+#: setting title-bar
+msgid "Text colour"
+msgstr ""
+
+#: setting title-bar
+msgid "The colour of the title in the window in use. Empty takes it from the theme."
+msgstr ""
+
+#: setting title-bar
+msgid "Text colour, other windows"
+msgstr ""
+
+#: setting title-bar
+msgid "The colour of the title in the other windows."
+msgstr ""
+
+#: setting title-bar
 msgid "Double click"
 msgstr ""
 
@@ -8364,10 +8996,6 @@ msgid "Single parts that look different from the theme, in all programs or in on
 msgstr ""
 
 #: setting parts
-msgid "Part"
-msgstr ""
-
-#: setting parts
 msgid "One kind of part and how it looks."
 msgstr ""
 
@@ -8453,10 +9081,6 @@ msgstr ""
 
 #: setting parts
 msgid "Title row"
-msgstr ""
-
-#: setting parts
-msgid "The row at the top of a window."
 msgstr ""
 
 #: setting parts
@@ -8904,10 +9528,6 @@ msgid "Shortcut"
 msgstr ""
 
 #: setting shortcuts
-msgid "One shortcut."
-msgstr ""
-
-#: setting shortcuts
 msgid "The keys, such as Super+E. Super is the Windows key."
 msgstr ""
 
@@ -9337,6 +9957,14 @@ msgstr ""
 
 #: setting shortcuts
 msgid "Opens the menu with system tools."
+msgstr ""
+
+#: setting shortcuts
+msgid "Plain look"
+msgstr ""
+
+#: setting shortcuts
+msgid "Switches off your own CSS at once. For when it made the desktop unusable."
 msgstr ""
 
 #: setting shortcuts

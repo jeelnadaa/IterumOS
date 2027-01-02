@@ -225,7 +225,9 @@ impl Settings {
 
     /// The frame of a program, when it isn't the usual one. Windows and menus don't always write a name the same.
     pub fn frame_of(&self, app: &str) -> Option<&AppFrame> {
-        self.apps.iter().find(|(a, _)| a.eq_ignore_ascii_case(app)).map(|(_, f)| f)
+        let exact = self.apps.iter().find(|(a, _)| a.eq_ignore_ascii_case(app));
+        // In CSS `app.firefox` is enough.
+        exact.or_else(|| self.apps.iter().find(|(a, _)| iterum_css::settings::is_program(a, app))).map(|(_, f)| f)
     }
 
     pub fn glass_of(&self, app: &str) -> &iterum_components::Glass {
@@ -790,6 +792,9 @@ impl State {
     pub fn follow_daylight(&mut self) {
         if self.set.theme.scheme == iterum_components::Scheme::Auto {
             self.colors_changed();
+        }
+        if self.config.is_late() {
+            self.reload_config();
         }
         let tone = self.config.get::<iterum_components::ScreenColors>().tone(crate::render::local_minute());
         if tone != self.set.tone {

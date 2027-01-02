@@ -218,6 +218,18 @@ pub struct TitleBar {
     /// Shows the program's icon.
     #[setting(default = true)]
     pub icon: bool,
+    /// Its colour in the window in use. Empty takes it from the theme.
+    #[setting(kind = "Color", advanced, title = "Colour")]
+    pub background: Option<String>,
+    /// Its colour in the other windows.
+    #[setting(kind = "Color", advanced, title = "Colour, other windows")]
+    pub background_inactive: Option<String>,
+    /// The colour of the title in the window in use. Empty takes it from the theme.
+    #[setting(kind = "Color", advanced, title = "Text colour")]
+    pub text: Option<String>,
+    /// The colour of the title in the other windows.
+    #[setting(kind = "Color", advanced, title = "Text colour, other windows")]
+    pub text_inactive: Option<String>,
     /// What a double click does.
     #[setting(default = TitleClick::Maximize)]
     pub double_click: TitleClick,
